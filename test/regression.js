@@ -3812,7 +3812,246 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* The picture above「ぜんぶで いくつ？」used to be squeezed by the column it sits
+     in: overflow:hidden let it shrink to ~120px while the animals kept their size,
+     so they piled up and lost their heads. Counting them is the hint. */
+  function storyPictureStaysCountable(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = finishSpeech;
+    const bad = [];
+    try{
+      for (const [gid, lv] of [['add', 1], ['add', 1], ['sub', 1], ['g1shiki', 0]]){
+        leavePlay();
+        K.Session.startLevel(K.Games.byId[gid], lv);
+        S.flushTimers(40);
+        const scene = q('#play .scene');
+        if (!scene){ bad.push(gid + ': no scene'); continue; }
+        // the arrival is a CSS transition; look at where they end up, not mid-walk
+        qa('#play .scene .actor').forEach(a => { a.style.transition = 'none'; });
+        void scene.offsetWidth;
+        K.UI.fitPlayfield(q('#play .playfield'));
+        const box = scene.getBoundingClientRect();
+        const actors = qa('#play .scene .actor').filter(a => !a.classList.contains('leaving'))
+          .map(a => a.getBoundingClientRect()).filter(r => r.width > 4);
+        const cut = actors.filter(r => r.top < box.top - 2 || r.bottom > box.bottom + 2
+          || r.left < box.left - 2 || r.right > box.right + 2).length;
+        let piled = 0;
+        for (let i = 0; i < actors.length; i++) for (let j = i + 1; j < actors.length; j++){
+          const a = actors[i], c = actors[j];
+          const ix = Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left));
+          const iy = Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
+          if (ix * iy > .3 * Math.min(a.width * a.height, c.width * c.height)) piled++;
+        }
+        if (cut || piled || box.height < actors.reduce((m, r) => Math.max(m, r.height), 0) * 2)
+          bad.push(gid + ':' + lv + ' scene ' + Math.round(box.height) + 'px, cut ' + cut + ', piled ' + piled);
+      }
+    } finally { leavePlay(); K.Sound.say = say; K.Store.reset(); }
+    check('the picture above a story sum keeps its height, and every animal in it can be seen and counted',
+      !bad.length, bad.join(' / '));
+  }
+
+  /* かずの すごろく: a whole game, played by tapping the lit square one at a time. */
+  function sugorokuGame(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const G = K.Sugoroku, T = G._test, d = {};
+    const playHuman = () => {
+      let guard = 0;
+      while (G.state && G.state.phase === 'move' && !G.state.players[G.state.turn].auto && guard++ < 20){
+        const lit = q('#sugoroku .sg-sq.next');
+        if (!lit) break;
+        T.tap(Number(lit.dataset.n));
+      }
+    };
+    try{
+      K.Home.render(); K.UI.show('home');
+      d.noCardBeforeTheFirstAdventure = !q('#home .sugoroku-card');
+      K.Store.recordDiagnostic([], null);
+      K.Home.render();
+      d.card = !!q('#home .sugoroku-card');
+      K.Sugoroku.open();
+      d.setup = K.UI.currentName() === 'sugoroku' && !q('#sugoroku .sg-setup').hidden;
+      T.instant(true);
+      T.start(20, 'kazu');
+      d.board = qa('#sugoroku .sg-sq').length === 20 && !!q('#sugoroku .sg-startpad .sg-piece');
+      T.roll(3);
+      d.firstLit = (q('#sugoroku .sg-sq.next') || {}).dataset && q('#sugoroku .sg-sq.next').dataset.n === '1';
+      T.tap(3);                              // not the next square: nothing moves
+      d.wrongTapStays = G.state.players[0].pos === 0 && G.state.left === 3;
+      T.tap(1); T.tap(2);
+      d.countsOn = G.state.players[0].pos === 2 && heard.includes('に');
+      T.tap(3);                              // a jump square: two more, counted on
+      d.jumpLit = G.state.phase === 'move' && q('#sugoroku .sg-sq.next').dataset.n === '4';
+      playHuman();
+      d.jumped = G.state.players[0].pos === 5;
+      let turns = 0;
+      while (G.state && !G.state.done && turns++ < 80){
+        if (G.state.turn === 0 && G.state.phase === 'roll'){ T.roll(1 + (turns % 6)); playHuman(); }
+        else break;
+      }
+      const st = G.state;
+      d.finished = st.done && st.finish.includes(0) && st.players[0].pos === 20;
+      d.endScreen = !q('#sugoroku .sg-end').hidden && /ゴール/.test(q('#sugoroku .sg-end').textContent)
+        && !/null|undefined/.test(q('#sugoroku').textContent);
+      d.berry = st.rewarded.berry === true && K.Store.berries() === 1;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.length === 0;
+
+      // a step-back square: the lit square is the one behind, and the count goes down
+      T.start(20, 'kazu');
+      T.roll(6); playHuman();
+      d.pokeSquare = G.state.players[0].pos === 6 && G.state.turn === 0 && G.state.phase === 'roll';
+      T.roll(3); T.tap(7); T.tap(8); heard.length = 0; T.tap(9);
+      d.backLit = G.state.phase === 'move' && q('#sugoroku .sg-sq.next').dataset.n === '8';
+      T.tap(8);
+      d.backCounted = G.state.players[0].pos === 8 && heard.includes('はち');
+
+      // two people at one iPad: both play to the goal, and neither is called a loser
+      T.start(20, 'family');
+      turns = 0;
+      while (G.state && !G.state.done && turns++ < 120){ T.roll(6); playHuman(); }
+      const fam = G.state;
+      d.familyBoth = fam.done && fam.finish.length === 2 && fam.players.every(p => p.pos === 20);
+      d.noLoser = !/まけ/.test(q('#sugoroku').textContent) && !heard.some(t => /負け|まけ/.test(t));
+    } finally {
+      T.instant(false); T.stop(); K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('かずの すごろく is played by counting on one square at a time, ends with everyone at the goal, and writes no learning record',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
+  /* こどもが せんせい: the child builds the story, sets it, and judges the answer. */
+  function childSetsTheQuestion(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const C = K.Teacher, T = C._test, d = {};
+    try{
+      K.Home.render();
+      d.hiddenBeforeStories = !q('#home .teacher-card');
+      K.Store.markIntroduced('add', 0);
+      K.Home.render();
+      d.card = !!q('#home .teacher-card');
+      C.open();
+      d.setup = K.UI.currentName() === 'teacher' && !q('#teacher .tc-setup').hidden
+        && qa('#teacher .tc-cast .tc-option').length >= 1;
+      d.adultNote = !!q('#teacher .tc-adult');
+      T.instant(true);
+
+      // かずぴょん answers 3 + 2 wrongly with 4: the child catches it and counts out 5
+      T.pick({ who: 'kazu', kind: '+' });
+      T.begin();
+      T.more('a'); T.more('a'); T.more('a');
+      d.builtFirst = C.state.a === 3 && qa('#teacher .scene .actor').length === 3 && heard.includes('さん');
+      T.next();
+      T.more('b'); T.more('b');
+      d.builtSecond = C.state.b === 2 && qa('#teacher .scene .actor.g2').length === 2;
+      T.kazuSays(4);
+      T.next();                                  // できた！ → the story is told, かずぴょん answers
+      d.toldStory = heard.some(t => /やってきたよ。全部で、いくつ？/.test(t));
+      d.judging = C.state.phase === 'judge' && C.state.given === 4 && qa('#teacher .spot-judge').length === 2;
+      T.judge(false);                            // ✕: caught it
+      d.counting = C.state.phase === 'count' && qa('#teacher .actor.tc-countable').length === 5;
+      T.countAll();
+      d.shown = C.state.phase === 'done' && /5/.test(q('#teacher .tc-eq').textContent)
+        && /ほんとうは 5/.test(q('#teacher .tc-guide').textContent)
+        && !/null|undefined/.test(q('#teacher').textContent);
+
+      // an adult answers 6 − 2 rightly; the child says ◯ and it is done without counting
+      T.pick({ who: 'family', kind: '-' });
+      T.begin();
+      for (let i = 0; i < 6; i++) T.more('a');
+      T.next(); T.more('b'); T.more('b');
+      d.leavingShown = qa('#teacher .scene .actor.tc-going').length === 2;
+      T.next();
+      d.pad = qa('#teacher .tc-key').length === 11;
+      qa('#teacher .tc-key').find(b => b.textContent === '4').click();
+      T.judge(true);
+      d.rightDone = C.state.phase === 'done' && /4/.test(q('#teacher .tc-eq').textContent);
+
+      // a misjudged right answer is settled by counting, not by a cross
+      T.begin(); T.more('a'); T.more('a'); T.next(); T.more('b'); T.next();
+      qa('#teacher .tc-key').find(b => b.textContent === '1').click();
+      T.judge(false);
+      d.recount = C.state.phase === 'count' && qa('#teacher .actor.tc-countable').length === 1;
+      T.countAll();
+      d.answererWasRight = /あってたね/.test(q('#teacher .tc-guide').textContent);
+      d.berryAfterThree = C.state.made === 3 && C.state.berryGiven && K.Store.berries() === 1;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.length === 0;
+    } finally {
+      T.instant(false); T.stop(); K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('こどもが せんせい: the child builds a story, sets it, judges the answer and counts out a slip, and nothing is recorded but a berry',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
+  /* きせつの ぼうけん: the right season on the right day, five questions, and the
+     decoration stays on the island — through a backup, and with nothing else recorded. */
+  function seasonalAdventure(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = finishSpeech;
+    const Z = K.Seasons, T = Z._test, d = {};
+    try{
+      T.at('2026-11-20T10:00:00'); K.Home.render();
+      d.noneInNovember = !Z.current() && !q('#home .season-card');
+      T.at('2027-01-03T10:00:00');
+      d.newYearAcrossTheYear = Z.current() && Z.current().id === 'newyear';
+      T.at('2027-02-02T10:00:00');
+      d.setsubun = Z.current() && Z.current().id === 'setsubun';
+      T.at('2026-12-08T10:00:00'); K.Home.render();
+      d.card = !!q('#home .season-card[data-season="xmas"]');
+
+      T.instant(true);
+      q('#home .season-card').click();
+      d.started = K.UI.currentName() === 'season' && Z.state.id === 'xmas' && Z.state.i === 0;
+      T.wrong();
+      d.wrongStays = Z.state.i === 0 && Z.state.wrong === 1 && qa('#season .ss-countable').length > 0;
+      for (let i = 0; i < 5; i++) T.answer();
+      d.finished = Z.state.done && K.Store.season('xmas') === 1;
+      d.berry = K.Store.berries() === 1;
+      K.StickerWorld.open();
+      d.onIsland = !!q('#sticker-world .world-season[data-season="xmas"]');
+
+      // from the island, a season that has begun can be played; a later one waits with its month
+      T.at('2027-01-03T10:00:00');
+      Z.openList('island');
+      const btn = id => q('#season .ss-season[data-season="' + id + '"]');
+      d.list = !btn('xmas').disabled && !btn('newyear').disabled && btn('setsubun').disabled
+        && /2がつ|1がつ/.test(btn('setsubun').textContent) && !/いましか/.test(q('#season').textContent);
+
+      // 節分's beans are taken into the ます one at a time; the wrong number is not accepted
+      T.at('2027-01-25T10:00:00');
+      Z.start('setsubun');
+      T.wrong();
+      d.beansCounted = Z.state.i === 0 && Z.state.wrong === 1;
+      for (let i = 0; i < 5; i++) T.answer();
+      d.setsubunDone = Z.state.done && K.Store.season('setsubun') === 1;
+
+      const backup = K.Store.exportText();
+      K.Store.reset();
+      d.resetClears = K.Store.season('xmas') === 0;
+      K.Store.importText(backup, 'replace');
+      d.backupKeeps = K.Store.season('xmas') === 1 && K.Store.season('setsubun') === 1;
+      K.Store.importText(backup);
+      d.mergeDoesNotDouble = K.Store.season('xmas') === 1;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.length === 0;
+    } finally {
+      T.instant(false); T.at(null); T.stop(); K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('きせつの ぼうけん comes with its season, can be played later from the island, and leaves only its decoration',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
   function finish(){
+    storyPictureStaysCountable();
+    sugorokuGame();
+    childSetsTheQuestion();
+    seasonalAdventure();
     instantAnswerKeepsItsSpeed();
     localDays();
     mergeKeepsPracticeOnly();

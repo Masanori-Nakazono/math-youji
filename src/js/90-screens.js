@@ -198,6 +198,16 @@ const Home = (() => {
       text: 'かずぴょんの こたえ、あってるか みて くれる？', say: 'かずぴょんの答え、合ってるか、見てくれる？' });
     if (shown(focusEl)) picks.push({ key: 'focus', target: focusEl,
       text: 'とっくんで つよく なろう！', say: '特訓で、強くなろう！' });
+    /* after some questions today, the one thing on the screen that is only a game */
+    const sugo = $('.sugoroku-card', questsEl);
+    if (sugo && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
+      text: 'すごろくで あそぼう！ サイコロを ふって すすむよ', say: 'すごろくで遊ぼう！サイコロを振って、進むよ。' });
+    const seasonCard = $('.season-card', questsEl), seasonNow = Seasons.current();
+    if (seasonCard && seasonNow && !Store.season(seasonNow.id)) picks.push({ key: 'season:' + seasonNow.id, target: seasonCard,
+      text: seasonNow.name + 'の ぼうけんが はじまったよ！', say: seasonNow.name + 'の冒険が、始まったよ！' });
+    const teach = $('.teacher-card', questsEl);
+    if (teach && Store.todayCount() >= 8) picks.push({ key: 'teacher', target: teach,
+      text: 'こんどは きみが せんせい！ もんだいを だして みて', say: '今度は、きみが先生！問題を、出してみて。' });
     if (Store.berries() > 0) picks.push({ key: 'berry', target: islandBtn,
       text: 'きのみが あるよ。しまで ポケモンに あげよう', say: '木の実があるよ。おうちのボタンで島に行って、ポケモンにあげよう。' });
     /* a Pokémon is out of its ball and none has been brought along yet: the
@@ -331,7 +341,10 @@ const Home = (() => {
       .filter(b => b && !b.hidden).map(b => ($('.t', b) || {}).textContent).filter(Boolean);
     const balls = Session.dueChecks().length ? 'ボールが待っているよ。ボールを押して、開けにいこう。' : '';
     const spot = Session.canSpot() ? '虫眼鏡のボタンは、かずぴょんの間違い探しだよ。' : '';
-    return 'いまは'+Store.round()+'周目だよ。地図も本も、この周の記録で遊べるよ。' + balls + '上のボタンから選んでね。' + names.join('、') + '。' + spot + '下の地図から、好きな遊びも選べるよ。';
+    const sugo = ($('.season-card', questsEl) ? Seasons.current().name + 'の冒険も、あるよ。' : '')
+      + ($('.sugoroku-card', questsEl) ? 'サイコロのボタンは、すごろくだよ。' : '')
+      + ($('.teacher-card', questsEl) ? '先生のボタンは、きみが問題を出す遊びだよ。' : '');
+    return 'いまは'+Store.round()+'周目だよ。地図も本も、この周の記録で遊べるよ。' + balls + '上のボタンから選んでね。' + names.join('、') + '。' + spot + sugo + '下の地図から、好きな遊びも選べるよ。';
   }
 
   /* 「ボールを あけに いこう」: one button per ball that can be opened today. Each
@@ -508,6 +521,9 @@ const Home = (() => {
        screen that was not here yesterday, and nothing used to say they were waiting. */
     const balls = ballCard();
     if (balls) questsEl.append(balls);
+    // the time of year's card, while its season is on
+    const season = Seasons.homeCard();
+    if (season) questsEl.append(season);
     const textbook = TextbookReview.homeCard();
     if (textbook) questsEl.append(textbook);
     const transfer = TransferAdventure.homeCard();
@@ -520,6 +536,10 @@ const Home = (() => {
     if (adventure) questsEl.append(adventure);
     const spot = spotCard();
     if (spot) questsEl.append(spot);
+    const sugoroku = Sugoroku.homeCard();
+    if (sugoroku) questsEl.append(sugoroku);
+    const teacher = Teacher.homeCard();
+    if (teacher) questsEl.append(teacher);
     questsEl.hidden = !questsEl.childElementCount;
 
     const got = Store.data.stickers;

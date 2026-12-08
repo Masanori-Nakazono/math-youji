@@ -78,6 +78,10 @@ const Store = (() => {
        companion and the island — no learning record reads it. */
     bond: {},
     islandJobs: {}, // boat/snack -> current hands-on work and a lasting completed scene
+    /* きせつの ぼうけん: season id -> times its five questions were finished. Only
+       the island reads it (the season's decoration stays there); like the island,
+       no learning record does. It belongs to the child across both laps. */
+    seasons: {},
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -254,6 +258,7 @@ const Store = (() => {
   const isCount = v => Number.isFinite(v) && v >= 0;
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
+  const SEASON_MAX = 999;
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
   /** {missKind: count} — a small tally, and every key has to be one we know */
   const isMissMap = (v, startup) => isRecord(v) && Object.keys(v).every(
@@ -397,6 +402,14 @@ const Store = (() => {
       for (const k of Object.keys(data.bond).slice(0, 800)){
         if (!safeKey(k) || k.length > 64 || !isCount(data.bond[k])) return null;
         out.bond[k] = Math.min(BOND_MAX, Math.floor(data.bond[k]));
+      }
+    }
+    if (data.seasons !== undefined){
+      if (!isRecord(data.seasons)) return null;
+      out.seasons = {};
+      for (const k of Object.keys(data.seasons).slice(0, 40)){
+        if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
+        out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
       }
     }
     if (data.buddy !== undefined){
@@ -641,6 +654,10 @@ const Store = (() => {
     out.bond = {};
     for (const src of [add.bond || {}, base.bond || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.bond[k] = maxNum(out.bond[k], src[k]);
+    // max per season, never sum: the same backup read twice must not finish one twice
+    out.seasons = {};
+    for (const src of [add.seasons || {}, base.seasons || {}])
+      for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -804,6 +821,15 @@ const Store = (() => {
     },
     /* ---- berries for the island ---- */
     berries: () => record.berries || 0,
+    /** how many times a season's adventure was finished (0 = its decoration is not on the island yet) */
+    season(id){ const s = record.seasons; return s && Object.hasOwn(s, id) && s[id] > 0 ? s[id] : 0; },
+    finishSeason(id){
+      if (typeof id !== 'string' || !/^[a-z0-9]{1,16}$/.test(id)) return 0;
+      if (!record.seasons || typeof record.seasons !== 'object' || Array.isArray(record.seasons)) record.seasons = {};
+      record.seasons[id] = Math.min(SEASON_MAX, (Object.hasOwn(record.seasons, id) ? record.seasons[id] || 0 : 0) + 1);
+      save();
+      return record.seasons[id];
+    },
     berriesToday(){ const b = record.berryDay || [0, 0]; return b[0] === dayNo() ? b[1] : 0; },
     /** one for a finished sitting; false once today's few are given or the basket is full */
     earnBerry(){

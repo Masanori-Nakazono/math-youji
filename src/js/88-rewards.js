@@ -537,7 +537,10 @@ const StickerWorld = (() => {
           onclick(){ Store.setStickerWorldBackground(bg.id); Sound.sfx.tap(); render(); }
         }, bg.icon + ' ' + bg.label)),
         el('button.btn.btn-accent.world-job-open', { type: 'button',
-          onclick(){ Sound.sfx.tap(); IslandJobs.open(); } }, '⛵️ しまの おしごと')),
+          onclick(){ Sound.sfx.tap(); IslandJobs.open(); } }, '⛵️ しまの おしごと'),
+        // every season — now, before (to play again) and later (with its month)
+        el('button.btn.world-season-open', { type: 'button',
+          onclick(){ Sound.sfx.tap(); Seasons.openList('island'); } }, '🗓️ きせつ')),
       board, hint, palette);
     return UI.register('sticker-world', node);
   }
@@ -569,6 +572,10 @@ const StickerWorld = (() => {
       onclick(e){ e.stopPropagation(); berryTap(); } },
       el('span.berry', { text: '🍓', 'aria-hidden': 'true' }),
       el('b', { text: '×' + berries })));
+    /* a finished season's decoration stays where it was put up */
+    Seasons.decorations().forEach(d => board.append(el('span.world-season', {
+      text: d.e, title: d.name, dataset: { season: d.id }, 'aria-label': d.name,
+      style: { left: d.x + '%', top: d.y + '%' } })));
     if (Store.islandJob('boat') && Store.islandJob('boat').completed)
       board.append(el('span.world-job.boat', { text: '⛵️', title: 'つくった ふね' }));
     if (Store.islandJob('snack') && Store.islandJob('snack').completed)

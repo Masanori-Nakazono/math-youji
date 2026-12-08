@@ -1339,16 +1339,31 @@ body::before{
 /* ===========================================================
    STORY SCENE (たしざん / ひきざん)
    =========================================================== */
+/* The scene must not be squeezed by the column it sits in. With overflow:hidden
+   its smallest flex size is zero, so when the sum arrived underneath it the
+   playfield shrank the picture box to ~120px while the animals inside kept their
+   size: they piled on top of each other and lost their heads, and「ぜんぶ タップ
+   して かぞえよう」asked a child to count what could not be counted. Holding the
+   height makes UI.fitPlayfield shrink --u instead, which shrinks everything
+   together. */
 .scene{
   position: relative;
+  flex: 0 0 auto;
   width: min(100%, calc(var(--u)*54));
   height: calc(var(--u)*22);
+  /* On a portrait iPad the board is narrower than 54 units, and the animals kept
+     their size while the gaps between them (percentages of the width) closed up.
+     The picture now keeps its shape and the animals are sized from its width, so
+     a narrow scene is the same picture, only smaller. */
+  aspect-ratio: 54 / 22;
+  container-type: inline-size;
   background: var(--card);
   border: calc(var(--u)*.26) solid var(--card-edge);
   border-radius: var(--wob-a);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
 }
+@supports (aspect-ratio: 1){ .scene{ height: auto; } }
 .scene .ground{
   position: absolute; left:0; right:0; bottom:0; height: 58%;
   background: color-mix(in srgb, var(--c-green) 22%, var(--card));
@@ -1360,6 +1375,7 @@ body::before{
 .actor{
   position: absolute;
   font-size: calc(var(--u)*3.8); line-height: 1;
+  font-size: min(calc(var(--u)*3.8), 7cqw);
   transform: translate(-50%,-50%);
   transition: left .7s cubic-bezier(.3,.8,.4,1), transform .7s cubic-bezier(.3,.8,.4,1), opacity .5s;
   will-change: transform, opacity;
@@ -3571,6 +3587,259 @@ button.sticker:active{ transform: scale(.96); }
 .result-reward.pair > .newsticker{ flex: 0 1 auto; min-width: 0; max-width: 48%; }
 .result-reward.pair .newsticker .e .pokemon-sticker{ --pokemon-size: clamp(96px, calc(var(--u)*8.5), 160px); }
 @media (max-width: 600px){ .result-reward.pair > .newsticker{ max-width: 100%; } }
+
+/* ===========================================================
+   かずの すごろく — a row of tens, a die, and someone to play with
+   =========================================================== */
+#sugoroku{ gap: calc(var(--u)*.6); }
+.sugoroku-card{ background: color-mix(in srgb, var(--c-green) 12%, var(--card)); border-color: var(--c-green); }
+.sg-setup{
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.8); text-align: center;
+}
+.sg-setup[hidden], .sg-play[hidden], .sg-end[hidden]{ display: none !important; }
+.sg-me{ display: flex; align-items: center; gap: calc(var(--u)*.6); font-size: calc(var(--u)*1.5); font-weight: 800; }
+.sg-question{ font-size: calc(var(--u)*1.7); font-weight: 800; margin-top: calc(var(--u)*.4); }
+.sg-options{ display: flex; gap: calc(var(--u)*.9); flex-wrap: wrap; justify-content: center; }
+.sg-option{
+  min-width: calc(var(--u)*15); min-height: calc(var(--u)*8);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.35);
+  font-size: calc(var(--u)*1.35);
+}
+.sg-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
+.sg-size{ font-family: var(--fs-num); font-size: calc(var(--u)*2); color: var(--c-blue); }
+.sg-start-btn{ font-size: calc(var(--u)*1.8); padding: calc(var(--u)*.7) calc(var(--u)*3); margin-top: calc(var(--u)*.6); }
+
+.sg-piece{
+  display: inline-flex; align-items: center; justify-content: center;
+  width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); flex: 0 0 auto;
+}
+.sg-piece svg, .sg-piece img{ width: 100%; height: 100%; object-fit: contain; display: block; }
+.sg-piece-emoji{ font-size: calc(var(--u)*2.7); line-height: 1; }
+
+.sg-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); }
+.sg-status{ min-height: calc(var(--u)*2.2); font-size: calc(var(--u)*1.55); font-weight: 800; text-align: center; }
+/* The squares are as big as the room allows: as wide as ten fit across, or as tall
+   as the rows fit down, whichever is smaller — a finger has to land on the next one. */
+.sg-boardwrap{
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  container-type: size;
+}
+.sg-board{
+  --sg-gap: calc(var(--u)*.35);
+  --sg-side: min(calc((100cqw - var(--u)*1 - var(--sg-gap)*9) / 11),
+                 calc((100cqh - var(--sg-gap)*(var(--sg-rows) - 1)) / var(--sg-rows)));
+  display: flex; align-items: flex-start; gap: calc(var(--u)*.5);
+}
+.sg-startpad{
+  position: relative; flex: 0 0 auto;
+  width: calc(var(--u)*6.2); aspect-ratio: 1;
+  border: calc(var(--u)*.2) dashed var(--card-edge); border-radius: var(--wob-b);
+  background: var(--paper-2);
+}
+.sg-label{ position: absolute; top: calc(var(--u)*.25); left: 0; right: 0; text-align: center;
+  font-size: calc(var(--u)*.95); font-weight: 800; color: var(--ink-soft); }
+.sg-grid{ flex: 0 0 auto; display: grid; grid-template-columns: repeat(10, var(--sg-side, calc(var(--u)*6))); gap: var(--sg-gap); }
+.sg-sq{
+  position: relative; aspect-ratio: 1; min-width: 0; padding: 0;
+  container-type: inline-size;
+  font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--card); border: calc(var(--u)*.2) solid var(--card-edge); border-radius: calc(var(--u)*.8);
+  box-shadow: var(--shadow-sm);
+}
+/* every fifth square a little warmer: the 5s and 10s the rest of the app is built on */
+.sg-sq.five{ background: color-mix(in srgb, var(--c-yellow) 16%, var(--card)); }
+.sg-sq.jump{ background: color-mix(in srgb, var(--c-green) 22%, var(--card)); }
+.sg-sq.back{ background: color-mix(in srgb, var(--c-orange) 22%, var(--card)); }
+.sg-sq.poke{ background: color-mix(in srgb, var(--c-pink) 16%, var(--card)); }
+.sg-sq.goal{ background: color-mix(in srgb, var(--c-yellow) 40%, var(--card)); border-color: var(--c-orange); }
+.sg-num{ position: absolute; top: 5cqw; left: 8cqw;
+  font-family: var(--fs-num); font-weight: 800; font-size: max(calc(var(--u)*1.3), 26cqw); line-height: 1; }
+.sg-mark{ position: absolute; top: 5cqw; right: 6cqw; font-size: max(calc(var(--u)*1), 20cqw); line-height: 1; }
+.sg-poke{ position: absolute; right: calc(var(--u)*.1); top: calc(var(--u)*.1); width: 48%; height: 48%; object-fit: contain; opacity: .9; }
+.sg-here{ position: absolute; inset: 22% 0 2% 0; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.sg-startpad .sg-here{ inset: 26% 0 4% 0; }
+.sg-piece.on-board{ width: 62%; height: auto; aspect-ratio: 1; transition: transform .2s; }
+.sg-piece.on-board + .sg-piece.on-board{ margin-left: -34%; }
+.sg-piece.on-board.now{ transform: scale(1.12); filter: drop-shadow(0 0 calc(var(--u)*.35) var(--accent)); z-index: 1; }
+.sg-piece.on-board.hop{ animation: sgHop .38s cubic-bezier(.3,1.5,.5,1); }
+@keyframes sgHop{ 40%{ translate: 0 calc(var(--u)*-.9); } }
+.sg-sq.next{ border-color: var(--accent); animation: sgNext 1.1s ease-in-out infinite; }
+@keyframes sgNext{
+  0%,100%{ box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  50%{ box-shadow: 0 0 0 calc(var(--u)*.45) color-mix(in srgb, var(--accent) 45%, transparent); }
+}
+.sg-sq.nudge{ animation: shake .4s, sgNext 1.1s ease-in-out .4s infinite; }
+.sg-sq img.hop{ animation: sgHop .5s cubic-bezier(.3,1.5,.5,1) 2; }
+
+.sg-bottom{ flex: 0 0 auto; width: min(98%, calc(var(--u)*80)); display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u)*1); }
+.sg-players{ display: flex; gap: calc(var(--u)*.6); flex-wrap: wrap; }
+.sg-player{
+  display: flex; align-items: center; gap: calc(var(--u)*.35);
+  padding: calc(var(--u)*.3) calc(var(--u)*.7); border-radius: calc(var(--u)*1.2);
+  border: calc(var(--u)*.18) solid var(--card-edge); background: var(--card); font-weight: 800; font-size: calc(var(--u)*1.2);
+}
+.sg-player.now{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.sg-rank{ font-size: calc(var(--u)*.95); color: var(--c-orange); }
+.sg-dice{ display: flex; align-items: center; gap: calc(var(--u)*.8); }
+.sg-die{
+  display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u)*.35);
+  padding: calc(var(--u)*.6); background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge);
+  border-radius: calc(var(--u)*1); box-shadow: var(--shadow-sm);
+}
+.sg-die .fdot{ width: calc(var(--u)*1.5); height: calc(var(--u)*1.5); transition: opacity .2s; }
+.sg-die .fdot.spent{ opacity: .18; }
+.sg-die.blank .fdot{ background: transparent; }
+.sg-die.landed{ animation: pop .3s cubic-bezier(.2,.9,.3,1.6); }
+.sg-extra{ grid-column: 1 / -1; display: flex; align-items: center; gap: calc(var(--u)*.4); min-height: calc(var(--u)*5.2); }
+.sg-extra b{ font-size: calc(var(--u)*1.8); }
+.sg-roll{ font-size: calc(var(--u)*1.55); min-height: var(--tap); padding: calc(var(--u)*.5) calc(var(--u)*1.2); }
+.sg-roll[hidden]{ display: none; }
+.sg-roll:disabled{ opacity: .35; filter: grayscale(.5); }
+.sg-startpad{ width: var(--sg-side, calc(var(--u)*6.2)); }
+
+.sg-end{
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.8); text-align: center;
+}
+.sg-end-title{ font-size: calc(var(--u)*4); font-weight: 900; color: var(--c-orange); }
+.sg-end-first{ display: flex; align-items: center; gap: calc(var(--u)*.6); font-size: calc(var(--u)*1.6); font-weight: 800; }
+.sg-end-first .sg-piece{ width: calc(var(--u)*5); height: calc(var(--u)*5); }
+.sg-end-news{ font-size: calc(var(--u)*1.35); font-weight: 800; }
+.sg-end-actions{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
+@media (prefers-reduced-motion: reduce){
+  .sg-sq.next, .sg-sq.nudge, .sg-piece.on-board.hop, .sg-sq img.hop, .sg-die.landed{ animation: none; }
+}
+
+/* ===========================================================
+   こどもが せんせい — the child makes the story and judges the answer
+   =========================================================== */
+#teacher{ gap: calc(var(--u)*.6); }
+.teacher-card{ background: color-mix(in srgb, var(--c-purple) 11%, var(--card)); border-color: var(--c-purple); }
+.tc-setup{
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.6); text-align: center;
+}
+.tc-setup[hidden], .tc-work[hidden]{ display: none !important; }
+.tc-question{ font-size: calc(var(--u)*1.6); font-weight: 800; margin-top: calc(var(--u)*.3); }
+.tc-options{ display: flex; gap: calc(var(--u)*.7); flex-wrap: wrap; justify-content: center; }
+.tc-option{
+  min-width: calc(var(--u)*12.5); min-height: calc(var(--u)*7.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.25);
+  font-size: calc(var(--u)*1.2);
+}
+.tc-cast .tc-option{ min-width: calc(var(--u)*9.5); }
+.tc-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
+.tc-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
+.tc-emoji{ font-size: calc(var(--u)*2.6); line-height: 1; }
+.tc-face{ display: inline-flex; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
+.tc-face svg{ width: 100%; height: 100%; }
+.tc-sign{ font-family: var(--fs-num); font-size: calc(var(--u)*2.6); line-height: 1; color: var(--c-red); }
+.tc-adult{ font-size: calc(var(--u)*1); color: var(--ink-soft); max-width: calc(var(--u)*46); }
+.tc-go{ font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.6) calc(var(--u)*3); margin-top: calc(var(--u)*.5); }
+
+.tc-work{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.7); }
+.tc-guide{ min-height: calc(var(--u)*2.4); font-size: calc(var(--u)*1.65); font-weight: 800; text-align: center; }
+.tc-stage{ flex: 1 1 auto; min-height: 0; width: min(96%, calc(var(--u)*64)); display: flex; align-items: center; justify-content: center; container-type: size; }
+.tc-stage .scene{ width: min(100cqw, calc(100cqh * 54 / 22)); height: auto; aspect-ratio: 54 / 22; }
+/* no sum underneath here, so the story's animals can be bigger than in a question */
+.tc-stage .actor{ font-size: 8.5cqw; }
+.actor.tc-going{ opacity: .45; filter: grayscale(.4); }
+.actor.tc-countable{ cursor: pointer; }
+.actor.counted{ filter: drop-shadow(0 0 calc(var(--u)*.4) var(--good)); }
+.tc-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.8); min-height: calc(var(--u)*7); }
+.tc-controls > .btn{ font-size: calc(var(--u)*1.45); min-height: var(--tap); padding: calc(var(--u)*.5) calc(var(--u)*1.2); }
+.tc-thinking{ display: flex; align-items: center; gap: calc(var(--u)*.6); font-size: calc(var(--u)*1.4); font-weight: 800; }
+.tc-padlabel{ width: 100%; text-align: center; font-weight: 800; font-size: calc(var(--u)*1.2); }
+.tc-pad{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.45); justify-content: center; }
+.tc-key{ min-width: calc(var(--u)*4.4); min-height: calc(var(--u)*4.4); font-family: var(--fs-num); font-size: calc(var(--u)*1.9); }
+.tc-says{ display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.tc-eq{ font-size: calc(var(--u)*3.2); }
+.tc-news{ width: 100%; text-align: center; font-weight: 800; font-size: calc(var(--u)*1.3); }
+.tc-actions{ display: flex; gap: calc(var(--u)*.7); flex-wrap: wrap; justify-content: center; }
+
+/* ===========================================================
+   きせつの ぼうけん — five questions in the season's pictures
+   =========================================================== */
+#season{ gap: calc(var(--u)*.6); }
+.season-card{ background: color-mix(in srgb, var(--c-red) 10%, var(--card)); border-color: var(--c-red); }
+.ss-list[hidden], .ss-play[hidden], .ss-end[hidden]{ display: none !important; }
+.ss-list{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: calc(var(--u)*1); }
+.ss-season{
+  width: calc(var(--u)*15); min-height: calc(var(--u)*12);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.3);
+  font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: var(--wob-a); box-shadow: var(--shadow-sm);
+}
+.ss-season b{ font-size: calc(var(--u)*1.3); }
+.ss-season small{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+.ss-season-icon{ font-size: calc(var(--u)*4.2); line-height: 1; }
+.ss-season.now{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.ss-season.later{ opacity: .55; cursor: default; }
+.ss-pips{ margin-left: auto; }
+.ss-pips .pip.done{ background: var(--good); }
+
+.ss-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.8); }
+.ss-prompt{ font-size: calc(var(--u)*1.8); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.ss-board{ flex: 1 1 auto; min-height: 0; width: min(96%, calc(var(--u)*70)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.ss-item{ position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--u)*3.6); line-height: 1; }
+.ss-rows{ display: grid; gap: calc(var(--u)*.45); }
+.ss-row{ display: flex; gap: calc(var(--u)*.45); }
+.ss-item.gone{ opacity: .22; filter: grayscale(.7); }
+/* one line, never wrapped: the board is shrunk to fit instead, so「3 ＋ 2」always reads across */
+.ss-groups{ display: flex; align-items: center; gap: calc(var(--u)*1.2); flex-wrap: nowrap; justify-content: center; }
+/* the two groups glow like the story scenes' two groups: blue first, red the ones added */
+.ss-groups > .ss-rows:first-child .ss-item{ filter: drop-shadow(0 0 calc(var(--u)*.35) color-mix(in srgb, var(--c-blue) 70%, transparent)); }
+.ss-groups .ss-item.b{ filter: drop-shadow(0 0 calc(var(--u)*.35) color-mix(in srgb, var(--c-red) 70%, transparent)); }
+.ss-groups.teen{ flex-direction: column; align-items: flex-start; gap: calc(var(--u)*.7); }
+.ss-plus{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*2.6); color: var(--c-red); }
+.ss-frame{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*5)); gap: calc(var(--u)*.3);
+  padding: calc(var(--u)*.4); border: calc(var(--u)*.25) solid var(--c-blue); border-radius: calc(var(--u)*.8); background: var(--card); }
+.ss-cell{ position: relative; width: calc(var(--u)*5); height: calc(var(--u)*5); display: grid; place-items: center;
+  border-radius: calc(var(--u)*.5); background: var(--paper-2); }
+.ss-cell .ss-item{ font-size: calc(var(--u)*3.2); }
+.ss-pairs{ display: grid; gap: calc(var(--u)*.6); }
+.ss-pairrow{ display: grid; grid-template-columns: repeat(var(--pn), calc(var(--u)*4.6)); justify-items: center; }
+.ss-item.over{ filter: drop-shadow(0 0 calc(var(--u)*.3) var(--c-orange)); }
+.ss-train{ display: flex; gap: calc(var(--u)*.5); align-items: center; }
+.ss-q.box{ min-width: calc(var(--u)*5); height: calc(var(--u)*5); display: grid; place-items: center;
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*3);
+  border: calc(var(--u)*.3) dashed var(--accent); border-radius: calc(var(--u)*.8); color: var(--accent); }
+.ss-q.box.filled{ border-style: solid; font-size: calc(var(--u)*3.4); background: color-mix(in srgb, var(--good) 20%, var(--card)); }
+.ss-line{ display: flex; gap: calc(var(--u)*.6); align-items: center; }
+.ss-line.down{ flex-direction: column; gap: calc(var(--u)*.25); }
+.ss-line.down .ss-step{ font-size: calc(var(--u)*3.1); padding: 0 calc(var(--u)*1.2); border-bottom: calc(var(--u)*.3) solid #c0392b; }
+.ss-die{ padding: calc(var(--u)*.6); background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: calc(var(--u)*1); }
+.ss-take{ display: flex; gap: calc(var(--u)*1.6); align-items: center; flex-wrap: wrap; justify-content: center; }
+.ss-pile{ display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u)*.4); }
+.ss-box{ position: relative; min-width: calc(var(--u)*20); min-height: calc(var(--u)*10); display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  gap: calc(var(--u)*.4); padding: calc(var(--u)*1.6) calc(var(--u)*.8) calc(var(--u)*.6);
+  background: color-mix(in srgb, #b9864a 30%, var(--card)); border: calc(var(--u)*.3) solid #8a5a2b; border-radius: calc(var(--u)*.6); }
+.ss-boxlabel{ position: absolute; top: calc(var(--u)*.2); left: 0; right: 0; text-align: center; font-weight: 800; font-size: calc(var(--u)*1); color: #6b4423; }
+.ss-bean{ font: inherit; font-size: calc(var(--u)*3); background: none; border: 0; padding: calc(var(--u)*.15); cursor: pointer; }
+.ss-countable{ cursor: pointer; }
+.ss-counted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
+.ss-unit{ animation: coachPulse .9s ease-in-out 3; }
+.ss-eq{ font-size: calc(var(--u)*3.2); }
+.ss-choices{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*1); justify-content: center; flex-wrap: wrap; min-height: calc(var(--u)*7); }
+.ss-choice{ min-width: calc(var(--u)*8.4); }
+.ss-choices .ss-choice.pic{ font-size: calc(var(--u)*4.2); line-height: 1; }
+.ss-choice.wrong{ animation: shake .42s; }
+.ss-choice.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+.ss-done{ font-size: calc(var(--u)*1.8); padding: calc(var(--u)*.6) calc(var(--u)*2.4); }
+.ss-done.wrong{ animation: shake .42s; }
+.ss-end{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.9); text-align: center; }
+.ss-end-deco{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
+.ss-end-title{ font-size: calc(var(--u)*2.1); font-weight: 900; }
+.ss-end-news{ font-size: calc(var(--u)*1.35); font-weight: 800; }
+.ss-end-actions{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
+.world-season{ position: absolute; z-index: 0; transform: translate(-50%, -50%); font-size: calc(var(--u)*5.2); line-height: 1; pointer-events: none; }
+@media (prefers-reduced-motion: reduce){ .ss-unit, .ss-choice.ss-point, .ss-end-deco{ animation: none; } }
 </style>
 <div id="stage"></div>
 <div id="fx" aria-hidden="true"></div>
@@ -4419,6 +4688,10 @@ const Store = (() => {
        companion and the island — no learning record reads it. */
     bond: {},
     islandJobs: {}, // boat/snack -> current hands-on work and a lasting completed scene
+    /* きせつの ぼうけん: season id -> times its five questions were finished. Only
+       the island reads it (the season's decoration stays there); like the island,
+       no learning record does. It belongs to the child across both laps. */
+    seasons: {},
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -4595,6 +4868,7 @@ const Store = (() => {
   const isCount = v => Number.isFinite(v) && v >= 0;
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
+  const SEASON_MAX = 999;
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
   /** {missKind: count} — a small tally, and every key has to be one we know */
   const isMissMap = (v, startup) => isRecord(v) && Object.keys(v).every(
@@ -4738,6 +5012,14 @@ const Store = (() => {
       for (const k of Object.keys(data.bond).slice(0, 800)){
         if (!safeKey(k) || k.length > 64 || !isCount(data.bond[k])) return null;
         out.bond[k] = Math.min(BOND_MAX, Math.floor(data.bond[k]));
+      }
+    }
+    if (data.seasons !== undefined){
+      if (!isRecord(data.seasons)) return null;
+      out.seasons = {};
+      for (const k of Object.keys(data.seasons).slice(0, 40)){
+        if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
+        out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
       }
     }
     if (data.buddy !== undefined){
@@ -4982,6 +5264,10 @@ const Store = (() => {
     out.bond = {};
     for (const src of [add.bond || {}, base.bond || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.bond[k] = maxNum(out.bond[k], src[k]);
+    // max per season, never sum: the same backup read twice must not finish one twice
+    out.seasons = {};
+    for (const src of [add.seasons || {}, base.seasons || {}])
+      for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -5145,6 +5431,15 @@ const Store = (() => {
     },
     /* ---- berries for the island ---- */
     berries: () => record.berries || 0,
+    /** how many times a season's adventure was finished (0 = its decoration is not on the island yet) */
+    season(id){ const s = record.seasons; return s && Object.hasOwn(s, id) && s[id] > 0 ? s[id] : 0; },
+    finishSeason(id){
+      if (typeof id !== 'string' || !/^[a-z0-9]{1,16}$/.test(id)) return 0;
+      if (!record.seasons || typeof record.seasons !== 'object' || Array.isArray(record.seasons)) record.seasons = {};
+      record.seasons[id] = Math.min(SEASON_MAX, (Object.hasOwn(record.seasons, id) ? record.seasons[id] || 0 : 0) + 1);
+      save();
+      return record.seasons[id];
+    },
     berriesToday(){ const b = record.berryDay || [0, 0]; return b[0] === dayNo() ? b[1] : 0; },
     /** one for a finished sitting; false once today's few are given or the basket is full */
     earnBerry(){
@@ -12943,7 +13238,10 @@ const StickerWorld = (() => {
           onclick(){ Store.setStickerWorldBackground(bg.id); Sound.sfx.tap(); render(); }
         }, bg.icon + ' ' + bg.label)),
         el('button.btn.btn-accent.world-job-open', { type: 'button',
-          onclick(){ Sound.sfx.tap(); IslandJobs.open(); } }, '⛵️ しまの おしごと')),
+          onclick(){ Sound.sfx.tap(); IslandJobs.open(); } }, '⛵️ しまの おしごと'),
+        // every season — now, before (to play again) and later (with its month)
+        el('button.btn.world-season-open', { type: 'button',
+          onclick(){ Sound.sfx.tap(); Seasons.openList('island'); } }, '🗓️ きせつ')),
       board, hint, palette);
     return UI.register('sticker-world', node);
   }
@@ -12975,6 +13273,10 @@ const StickerWorld = (() => {
       onclick(e){ e.stopPropagation(); berryTap(); } },
       el('span.berry', { text: '🍓', 'aria-hidden': 'true' }),
       el('b', { text: '×' + berries })));
+    /* a finished season's decoration stays where it was put up */
+    Seasons.decorations().forEach(d => board.append(el('span.world-season', {
+      text: d.e, title: d.name, dataset: { season: d.id }, 'aria-label': d.name,
+      style: { left: d.x + '%', top: d.y + '%' } })));
     if (Store.islandJob('boat') && Store.islandJob('boat').completed)
       board.append(el('span.world-job.boat', { text: '⛵️', title: 'つくった ふね' }));
     if (Store.islandJob('snack') && Store.islandJob('snack').completed)
@@ -13800,6 +14102,1275 @@ const Rounds = (() => {
   return {current,progress,unlocked,select,go,switcher,collection,parentSummary,rewardKeys:()=>gate.slice(),decorate};
 })();
 
+/* ---- 89-seasons.js ---- */
+/* ===========================================================
+   89 — きせつの ぼうけん (adventures for the time of year)
+   =========================================================== */
+'use strict';
+
+/* The app is used every day from autumn until school starts in April, and nothing
+   in it knew what time of year it was. Between December and April there are five
+   things a five-year-old's year is made of — Christmas, New Year, 節分, ひなまつり,
+   and getting ready for school — and each one already has numbers in it: presents
+   in a sack of ten, the dice of a New Year すごろく, a bean for every oni, the steps
+   of the doll stand, a pencil box of ten.
+
+   While a season is on, the home screen has one more card: five questions in that
+   season's pictures, the same mathematics as the levels (counting, あと いくつで
+   10, ＋ and −, pairing up what is left over, 10と いくつ, patterns, order). The
+   first time the five are finished, that season's decoration goes up on the island
+   and stays.
+
+   Nothing is lost by missing one. A season that has begun this school year can be
+   played any time afterwards from the island's「きせつ」button, and the card never
+   says「いましか ない」. A future season is shown with its month, so there is
+   something to look forward to. No stars, stickers, facts or today's count are
+   written: only the season (for the island) and a berry within the daily limit. */
+const Seasons = (() => {
+  /* months run Dec → Apr; `from`/`to` are [month, day], inclusive */
+  const LIST = [
+    { id: 'xmas', name: 'クリスマス', icon: '🎄', from: [12, 1], to: [12, 25],
+      deco: { e: '🎄', name: 'クリスマスツリー', x: 71, y: 50 } },
+    { id: 'newyear', name: 'おしょうがつ', icon: '🎍', from: [12, 26], to: [1, 15],
+      deco: { e: '🎍', name: 'かどまつ', x: 26, y: 78 } },
+    { id: 'setsubun', name: 'せつぶん', icon: '👹', from: [1, 20], to: [2, 3],
+      deco: { e: '👹', name: 'おにの おめん', x: 62, y: 60 } },
+    { id: 'hina', name: 'ひなまつり', icon: '🎎', from: [2, 15], to: [3, 3],
+      deco: { e: '🎎', name: 'おひなさま', x: 44, y: 84 } },
+    { id: 'school', name: '1ねんせいの じゅんび', icon: '🎒', from: [3, 10], to: [4, 10],
+      deco: { e: '🎒', name: 'ランドセル', x: 10, y: 66 } }
+  ];
+  const byId = Object.fromEntries(LIST.map(s => [s.id, s]));
+  const N = 5;
+
+  /* ---------------- the calendar ---------------- */
+  /** position within a December-to-April school year: Dec 1 = 1, Apr 30 = 151; other months 0 */
+  function yearDay(m, d){
+    const before = { 12: 0, 1: 31, 2: 62, 3: 91, 4: 122 };
+    return before[m] === undefined ? 0 : before[m] + d;
+  }
+  let clock = null;                   // test seam: a fixed date
+  const now = () => clock ? new Date(clock) : new Date();
+  const today = () => { const t = now(); return yearDay(t.getMonth() + 1, t.getDate()); };
+  const startOf = s => yearDay(s.from[0], s.from[1]);
+  const endOf = s => yearDay(s.to[0], s.to[1]);
+  /** the season on today, or null */
+  function current(){
+    const t = today();
+    return t ? LIST.find(s => t >= startOf(s) && t <= endOf(s)) || null : null;
+  }
+  /** a season can be played once it has begun this school year — or once finished */
+  function open(s){
+    const t = today();
+    return Store.season(s.id) > 0 || (t > 0 && t >= startOf(s));
+  }
+  const monthOf = s => s.from[0] + 'がつ';
+
+  /* ---------------- questions ----------------
+     Each season is five questions made from a handful of kinds. A kind draws the
+     board, says what it is asking, gives the answer and the choices, and knows
+     which pictures a child counts when it goes wrong. */
+  const r = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const numberChoices = (ans, lo, hi) => shuffle([ans].concat(distractors(ans, 2, lo, hi, 2)));
+
+  function rowsOf(n, e, cls){
+    // fives, the way the whole app shows quantity
+    const wrap = el('div.ss-rows');
+    for (let i = 0; i < n; i += 5){
+      const row = el('div.ss-row');
+      for (let k = i; k < Math.min(n, i + 5); k++) row.append(el('span.ss-item' + (cls ? '.' + cls : ''), { text: e }));
+      wrap.append(row);
+    }
+    return wrap;
+  }
+  function frameOf(filled, e, size){
+    const f = el('div.ss-frame');
+    for (let i = 0; i < (size || 10); i++)
+      f.append(el('span.ss-cell' + (i < filled ? '.full' : '.empty'), null, i < filled ? el('span.ss-item', { text: e }) : null));
+    return f;
+  }
+
+  const KINDS = {
+    /** how many — in rows of five */
+    count(o){
+      const n = r(o.lo, o.hi);
+      const board = rowsOf(n, o.e);
+      return { board, text: o.text, say: o.say, ans: n, choices: numberChoices(n, 1, 12),
+               countables: () => $$('.ss-item', board), hint: ['ひとつずつ タップして かぞえよう', '一つずつタップして、数えよう。'] };
+    },
+    /** a frame of ten with some in it: how many more */
+    make10(o){
+      const k = r(o.lo, o.hi), ans = 10 - k;
+      const board = frameOf(k, o.e);
+      return { board, text: o.text(k), say: o.say(k), ans, choices: numberChoices(ans, 0, 10),
+               countables: () => $$('.ss-cell.empty', board), hint: ['あいている ところを かぞえよう', '空いているところを、数えよう。'] };
+    },
+    /** two groups that come together */
+    add(o){
+      const a = r(o.a[0], o.a[1]), b = r(o.b[0], o.b[1]);
+      const board = el('div.ss-groups', null, rowsOf(a, o.e1 || o.e), el('span.ss-plus', { text: '＋' }), rowsOf(b, o.e2 || o.e, 'b'));
+      return { board, text: o.text(a, b), say: o.say(a, b), ans: a + b, eq: [a, '＋', b], choices: numberChoices(a + b, 1, 12),
+               countables: () => $$('.ss-item', board), hint: ['ぜんぶ タップして かぞえよう', '全部タップして、数えよう。'] };
+    },
+    /** some go: what is left */
+    sub(o){
+      const a = r(o.a[0], o.a[1]), b = r(o.b[0], Math.min(o.b[1], a - 1));
+      const board = rowsOf(a, o.e);
+      $$('.ss-item', board).slice(a - b).forEach(x => x.classList.add('gone'));
+      return { board, text: o.text(a, b), say: o.say(a, b), ans: a - b, eq: [a, '−', b], choices: numberChoices(a - b, 0, 10),
+               countables: () => $$('.ss-item:not(.gone)', board), hint: ['うすいのは もう ない ぶん。のこりを かぞえよう', '薄いのは、もうない分。残りを、数えよう。'] };
+    },
+    /** one each: how many are over */
+    pair(o){
+      const b = r(o.b[0], o.b[1]), a = b + r(1, o.d || 3);
+      const board = el('div.ss-pairs', { style: { '--pn': String(a) } });
+      const top = el('div.ss-pairrow'), bot = el('div.ss-pairrow');
+      for (let i = 0; i < a; i++) top.append(el('span.ss-item' + (i >= b ? '.over' : ''), { text: o.eTop }));
+      for (let i = 0; i < b; i++) bot.append(el('span.ss-item.b', { text: o.eBot }));
+      board.append(top, bot);
+      return { board, text: o.text, say: o.say, ans: a - b, choices: numberChoices(a - b, 0, 8),
+               countables: () => $$('.ss-item.over', board), hint: ['ペアに ならない ぶんを かぞえよう', '上と下をペアにして、ペアにならない分を、数えよう。'] };
+    },
+    /** a box of ten and some more */
+    teen(o){
+      const k = r(o.lo, o.hi);
+      // the box of ten on top and the loose ones under it, the way 20までの かず lays out a teen
+      const board = el('div.ss-groups.teen', null, frameOf(10, o.e), rowsOf(k, o.e, 'b'));
+      return { board, text: o.text(k), say: o.say(k), ans: 10 + k, choices: numberChoices(10 + k, 10, 20),
+               countables: () => $$('.ss-groups > .ss-rows .ss-item', board), countFrom: 10,
+               hint: ['はこは 10。そこから かぞえよう', '箱は、十。十から、続けて数えよう。'] };
+    },
+    /** the two dice of a すごろく */
+    dice(o){
+      const a = r(1, 5), b = r(1, 5);
+      const board = el('div.ss-groups', null, dieNode(a), el('span.ss-plus', { text: '＋' }), dieNode(b, true));
+      return { board, text: o.text, say: o.say, ans: a + b, eq: [a, '＋', b], choices: numberChoices(a + b, 2, 11),
+               countables: () => $$('.fdot.on', board), hint: ['てんを ぜんぶ かぞえよう', '点を、全部数えよう。'] };
+    },
+    /** what comes next */
+    pattern(o){
+      const unit = o.unit, len = 5;
+      const seq = Array.from({ length: len }, (_, i) => unit[i % unit.length]);
+      const ans = unit[len % unit.length];
+      const board = el('div.ss-train', null, ...seq.map(e => el('span.ss-item', { text: e })), el('span.ss-q.box', { text: '?' }));
+      const others = o.pool.filter(e => e !== ans);
+      return { board, text: o.text, say: o.say, ans, choices: shuffle([ans].concat(others.slice(0, 2))), pictures: true,
+               pattern: () => $$('.ss-item', board).slice(0, unit.length),
+               hint: ['おなじ ならびが くりかえして いるよ', '同じ並びが、繰り返しているよ。よく見てね。'] };
+    },
+    /** the Nth one */
+    ordinal(o){
+      const items = shuffle(o.items.slice()).slice(0, 5), n = r(2, 4), ans = items[n - 1];
+      const board = el('div.ss-line' + (o.down ? '.down' : ''), null,
+        ...items.map(e => el('span.ss-item.ss-step', { text: e })));
+      const others = shuffle(items.filter(e => e !== ans)).slice(0, 2);
+      return { board, text: o.text(n), say: o.say(n), ans, choices: shuffle([ans].concat(others)), pictures: true,
+               countables: () => $$('.ss-item', board), hint: [o.down ? 'うえから じゅんばんに かぞえよう' : 'ひだりから じゅんばんに かぞえよう',
+                 o.down ? '上から、順番に数えよう。' : '左から、順番に数えよう。'] };
+    },
+    /** take this many out of a pile */
+    take(o){
+      const pile = el('div.ss-pile'), box = el('div.ss-box', null, el('span.ss-boxlabel', { text: o.boxLabel }));
+      for (let i = 0; i < 10; i++) pile.append(el('button.ss-item.ss-bean', { type: 'button', text: o.e }));
+      const board = el('div.ss-take', null, pile, box);
+      return { board, text: o.text, say: o.say, ans: o.n, take: { pile, box }, hint: ['いれた まめを かぞえて みよう', '入れた豆を、数えてみよう。'] };
+    }
+  };
+
+  function dieNode(n, second){
+    const PIPS = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]],
+      4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]] };
+    const g = el('div.dice.ss-die');
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++){
+      const on = PIPS[n].some(p => p[0] === x && p[1] === y);
+      g.append(el('span.fdot' + (on ? (second ? '.on.b' : '.on') : '')));
+    }
+    return g;
+  }
+
+  const k = (kind, o) => () => KINDS[kind](o);
+  const QUESTIONS = {
+    xmas: [
+      k('count', { e: '🎁', lo: 6, hi: 9, text: 'プレゼントは いくつ？', say: 'プレゼントは、いくつ？' }),
+      k('make10', { e: '🎁', lo: 6, hi: 9, text: n => 'ふくろに 10こ はいるよ。いま ' + n + 'こ。あと いくつ？',
+        say: n => '袋に、十個入るよ。今、' + koKana(n) + '。あと、いくつ？' }),
+      k('pattern', { unit: ['🔴', '⭐'], pool: ['🔴', '⭐', '🔔'], text: 'かざりの つぎは どれ？', say: '飾りの、次は、どれ？' }),
+      k('add', { e: '🍓', a: [2, 5], b: [1, 4], text: (a, b) => 'ケーキに いちごが ' + a + 'こ。' + b + 'こ のせたよ。ぜんぶで？',
+        say: (a, b) => 'ケーキに、いちごが' + koKana(a) + '。' + koKana(b) + '、のせたよ。全部で、いくつ？' }),
+      k('pair', { eTop: '🎁', eBot: '🧦', b: [3, 5], text: 'くつしたに 1つずつ いれたよ。プレゼントは いくつ あまる？',
+        say: '靴下に、一つずつ入れたよ。プレゼントは、いくつ余る？' })
+    ],
+    newyear: [
+      k('dice', { text: 'すごろくの サイコロ。ぜんぶで いくつ？', say: 'すごろくのサイコロ。全部で、いくつ？' }),
+      k('count', { e: '🪁', lo: 5, hi: 9, text: 'たこは いくつ？', say: '凧は、いくつ？' }),
+      k('sub', { e: '🍡', a: [5, 9], b: [1, 4], text: (a, b) => 'おだんごが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
+        say: (a, b) => 'お団子が、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
+      k('teen', { e: '🍊', lo: 1, hi: 6, text: n => 'みかん 10この はこと ' + n + 'こ。ぜんぶで？',
+        say: n => 'みかん十個の箱と、' + koKana(n) + '。全部で、いくつ？' }),
+      k('ordinal', { items: ['🪁', '🍊', '🎍', '🐉', '⛩️', '🎴'], text: n => 'ひだりから ' + n + 'ばんめは どれ？',
+        say: n => '左から、' + banmeKana(n) + 'は、どれ？' })
+    ],
+    setsubun: [
+      k('take', { e: '🫘', n: 6, boxLabel: 'ます', text: 'まめを 6こ ますに いれよう', say: '豆を、六個、ますに入れよう。入れたら、できたを押してね。' }),
+      k('pair', { eTop: '🫘', eBot: '👹', b: [2, 4], text: 'おにに まめを 1こずつ。まめは いくつ あまる？',
+        say: '鬼に、豆を一つずつ。豆は、いくつ余る？' }),
+      k('sub', { e: '🫘', a: [6, 9], b: [2, 4], text: (a, b) => 'まめが ' + a + 'こ。' + b + 'こ なげたよ。のこりは？',
+        say: (a, b) => '豆が、' + koKana(a) + '。' + koKana(b) + '、投げたよ。残りは、いくつ？' }),
+      k('count', { e: '👹', lo: 5, hi: 10, text: 'おには なんびき？', say: '鬼は、何匹？' }),
+      k('add', { e: '🐟', a: [2, 5], b: [2, 4], text: (a, b) => 'いわしが ' + a + 'ひきと ' + b + 'ひき。ぜんぶで？',
+        say: (a, b) => 'いわしが、' + numKana(a) + 'ひきと、' + numKana(b) + 'ひき。全部で、何匹？' })
+    ],
+    hina: [
+      k('ordinal', { down: true, items: ['🎎', '🏮', '🌸', '🍡', '🍑', '🎵'], text: n => 'ひなだんの うえから ' + n + 'ばんめは どれ？',
+        say: n => 'ひな壇の、上から' + banmeKana(n) + 'は、どれ？' }),
+      k('pattern', { unit: ['🌸', '⬜', '🟩'], pool: ['🌸', '⬜', '🟩'], text: 'ひしもちの いろ。つぎは どれ？', say: 'ひし餅の色。次は、どれ？' }),
+      k('make10', { e: '🌸', lo: 5, hi: 9, text: n => 'ももの はなが ' + n + 'こ さいたよ。あと いくつで 10こ？',
+        say: n => '桃の花が、' + koKana(n) + '咲いたよ。あと、いくつで十個？' }),
+      k('add', { e1: '🌸', e2: '🌼', a: [2, 5], b: [2, 4], text: (a, b) => 'ピンクの はなが ' + a + 'こ、きいろが ' + b + 'こ。ぜんぶで？',
+        say: (a, b) => 'ピンクの花が' + koKana(a) + '、黄色が' + koKana(b) + '。全部で、いくつ？' }),
+      k('count', { e: '🍑', lo: 6, hi: 10, text: 'ももは いくつ？', say: '桃は、いくつ？' })
+    ],
+    school: [
+      k('pair', { eTop: '📕', eBot: '🎒', b: [2, 4], text: 'ランドセルに 1さつずつ。きょうかしょは いくつ あまる？',
+        say: 'ランドセルに、一冊ずつ。教科書は、いくつ余る？' }),
+      k('teen', { e: '✏️', lo: 1, hi: 8, text: n => 'えんぴつ 10ぽんの はこと ' + n + 'ほん。ぜんぶで？',
+        say: n => '鉛筆十本の箱と、' + numKana(n) + '本。全部で、何本？' }),
+      k('ordinal', { items: ['🐰', '🐻', '🐱', '🐶', '🐼', '🐸'], text: n => 'ならんでるよ。ひだりから ' + n + 'ばんめは どれ？',
+        say: n => '並んでるよ。左から、' + banmeKana(n) + 'は、どれ？' }),
+      k('sub', { e: '🍙', a: [5, 9], b: [1, 4], text: (a, b) => 'おにぎりが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
+        say: (a, b) => 'おにぎりが、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
+      k('count', { e: '🌷', lo: 7, hi: 10, text: 'にゅうがくしきの チューリップは いくつ？', say: '入学式の、チューリップは、いくつ？' })
+    ]
+  };
+
+  /* ---------------- home and island ---------------- */
+  function homeCard(){
+    const s = current();
+    if (!s) return null;
+    const done = Store.season(s.id) > 0;
+    return el('button.home-quest.adventure-card.season-card', { type: 'button', dataset: { season: s.id },
+      'aria-label': s.name + 'の ぼうけん',
+      onclick(){ Sound.sfx.tap(); start(s.id); } },
+      el('span.icon', { text: s.icon, 'aria-hidden': 'true' }),
+      el('span.copy', null, el('b', { text: s.name + 'の ぼうけん' }),
+        el('small', { text: done ? 'しまに ' + s.deco.e + ' が あるよ　もういちど 5もん' : '5もん　しまに ' + s.deco.e + ' が かざれるよ' })),
+      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
+  }
+  /** the decorations of finished seasons, for the island to draw */
+  const decorations = () => LIST.filter(s => Store.season(s.id) > 0).map(s => Object.assign({ id: s.id }, s.deco));
+
+  /* ---------------- screens ---------------- */
+  let node, titleEl, pipsEl, promptEl, boardEl, choicesEl, listEl, endEl, playEl;
+  let run = null, timers = [], instant = false;
+  function later(fn, ms){
+    if (instant){ if (UI.currentName() === 'season') fn(); return; }
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'season') fn(); }, ms);
+    timers.push(id);
+  }
+  function stop(){ timers.forEach(clearTimeout); timers = []; }
+
+  function build(){
+    if (node) return node;
+    titleEl = el('h2', { text: 'きせつの ぼうけん' });
+    pipsEl = el('div.pips.ss-pips');
+    promptEl = el('div.ss-prompt', { role: 'status', 'aria-live': 'polite' });
+    boardEl = el('div.ss-board');
+    // grown to fill its room like a question's board, and re-fitted as it changes
+    UI.watchFit(boardEl);
+    choicesEl = el('div.ss-choices');
+    listEl = el('div.ss-list', { hidden: true });
+    endEl = el('div.ss-end', { hidden: true });
+    playEl = el('div.ss-play', { hidden: true }, promptEl, boardEl, choicesEl);
+    node = el('div#season', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); leave(); } }, '←'),
+        titleEl, pipsEl, speakBtn(() => run && run.q ? run.q.say : 'きせつのぼうけんだよ。遊びたい季節を、選んでね。')),
+      listEl, playEl, endEl);
+    return UI.register('season', node);
+  }
+  function leave(){
+    stop();
+    const from = run && run.from;
+    run = null;
+    if (from === 'island') StickerWorld.open();
+    else { Home.render(); UI.show('home', { replace: true }); }
+  }
+
+  /** every season, from the island: now, before (to play again) and later (with its month) */
+  function openList(from){
+    build(); stop(); run = { from: from || 'home' };
+    titleEl.textContent = 'きせつの ぼうけん';
+    clear(pipsEl);
+    listEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
+    clear(listEl);
+    const now = current();
+    LIST.forEach(s => {
+      const can = open(s), done = Store.season(s.id) > 0;
+      listEl.append(el('button.ss-season' + (now === s ? '.now' : '') + (can ? '' : '.later'), {
+        type: 'button', disabled: !can, dataset: { season: s.id },
+        'aria-label': s.name + (can ? '' : '　' + monthOf(s) + 'から'),
+        onclick(){ Sound.sfx.tap(); start(s.id, run.from); } },
+        el('span.ss-season-icon', { text: can ? s.icon : '🔒' }),
+        el('b', { text: s.name }),
+        el('small', { text: now === s ? 'いま' : can ? (done ? 'しまに ' + s.deco.e + ' が あるよ' : 'あそべるよ') : monthOf(s) + 'から' })));
+    });
+    UI.show('season');
+    Sound.say('季節の冒険だよ。遊びたい季節を、選んでね。', { delay: 140 });
+  }
+
+  function start(id, from){
+    const s = byId[id];
+    if (!s) return;
+    build(); stop();
+    run = { s, from: from || (run && run.from) || 'home', i: 0, q: null, wrong: 0, berry: false, first: Store.season(id) === 0 };
+    titleEl.textContent = s.icon + ' ' + s.name + 'の ぼうけん';
+    listEl.hidden = true; endEl.hidden = true; playEl.hidden = false;
+    clear(pipsEl);
+    for (let i = 0; i < N; i++) pipsEl.append(el('div.pip'));
+    UI.show('season');
+    ask();
+  }
+
+  function ask(){
+    const s = run.s;
+    run.wrong = 0;
+    run.q = QUESTIONS[s.id][run.i]();
+    $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
+    promptEl.textContent = run.q.text;
+    clear(boardEl); boardEl.append(run.q.board);
+    clear(choicesEl);
+    if (run.q.take) setupTake();
+    else run.q.choices.forEach(v => choicesEl.append(el('button.btn.choice.ss-choice' + (run.q.pictures ? '.pic' : ''), {
+      type: 'button', dataset: { v: String(v) }, text: String(v),
+      onclick(e){ pick(v, e.currentTarget); } })));
+    Sound.say(run.q.say, { delay: 160 });
+  }
+
+  /* 節分: the beans are taken one at a time into the ます, and one can be put back */
+  function setupTake(){
+    const { pile, box } = run.q.take;
+    const tally = () => $$('.ss-bean', box).length;
+    $$('.ss-bean', pile).forEach(b => b.addEventListener('click', () => {
+      if (!run || !run.q) return;
+      (b.parentNode === pile ? box : pile).append(b);
+      Sound.sfx.count(Math.max(0, tally() - 1));
+      if (b.parentNode === box) Sound.say(numKana(tally()), { delay: 0, rate: 1.08 });
+    }));
+    choicesEl.append(el('button.btn.btn-accent.ss-done', { type: 'button', text: 'できた！',
+      onclick(e){ const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + n + 'こ だよ。', '今、' + koKana(n) + 'だよ。'); } }));
+  }
+
+  function pick(v, btn){
+    if (!run || !run.q || run.q.solved) return;
+    if (v === run.q.ans) return right(btn);
+    miss(btn);
+  }
+
+  function right(btn){
+    const q = run.q;
+    q.solved = true;
+    Sound.sfx.correct();
+    if (btn) btn.classList.add('correct');
+    const box = $('.ss-q', boardEl);
+    if (box){ box.textContent = String(q.ans); box.classList.add('filled'); }
+    $$('.ss-choice', choicesEl).forEach(b => { b.disabled = true; });
+    if (q.eq) boardEl.append(el('div.eq.ss-eq', null, String(q.eq[0]), el('span.op', { text: q.eq[1] }), String(q.eq[2]),
+      el('span.op', { text: '＝' }), el('span.box.filled', { text: String(q.ans) })));
+    UI.bigMark('◯');
+    Sound.say(typeof q.ans === 'number' ? 'そう！' + numKana(q.ans) + '！' : 'そう！', { delay: 60 });
+    later(() => { run.i++; if (run.i < N) ask(); else finish(); }, 1400);
+  }
+
+  function miss(btn, text, say){
+    run.wrong++;
+    Sound.sfx.wrong();
+    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    const q = run.q;
+    if (q.take){ promptEl.textContent = q.text + '　' + (text || ''); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
+    promptEl.textContent = q.text + '　' + q.hint[0];
+    if (run.wrong === 1){
+      if (q.countables) makeCountable(q.countables(), q.countFrom || 0);
+      if (q.pattern) q.pattern().forEach(n => { n.classList.remove('ss-unit'); void n.offsetWidth; n.classList.add('ss-unit'); });
+    }
+    /* after a few, the right one is pointed at — never pressed for the child */
+    if (run.wrong >= 3){
+      const b = $$('.ss-choice', choicesEl).find(x => x.dataset.v === String(q.ans));
+      if (b){ b.classList.remove('ss-point'); void b.offsetWidth; b.classList.add('ss-point'); }
+    }
+    Sound.say(q.hint[1], { delay: 60 });
+  }
+
+  /** the board becomes something to count with a finger, starting after `from` */
+  function makeCountable(nodes, from){
+    let n = from;
+    nodes.forEach(x => {
+      x.classList.add('ss-countable');
+      x.addEventListener('click', () => {
+        if (x.classList.contains('ss-counted')) return;
+        n++;
+        x.classList.add('ss-counted');
+        x.append(el('span.ctag', { text: String(n) }));
+        Sound.sfx.count(n - from - 1);
+        Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+      });
+    });
+  }
+
+  function finish(){
+    const s = run.s;
+    const firstTime = Store.season(s.id) === 0;
+    Store.finishSeason(s.id);
+    const berry = Store.earnBerry();
+    run.q = null;
+    playEl.hidden = true; endEl.hidden = false;
+    $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
+    clear(endEl);
+    endEl.append(...[
+      el('div.ss-end-deco', { text: s.deco.e }),
+      el('div.ss-end-title', { text: firstTime ? 'しまに ' + s.deco.name + 'を かざったよ！' : s.name + 'の ぼうけん、5もん できたね！' }),
+      berry ? el('div.ss-end-news', { text: '🍓 きのみを 1こ もらったよ' }) : null,
+      el('div.ss-end-actions', null,
+        el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); run = null; StickerWorld.open(); } }, '🏡 しまを みる'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); start(s.id); } }, '🔄 もういちど'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, run.from === 'island' ? '← しまに もどる' : '🏠 ホーム'))
+    ].filter(Boolean));
+    UI.confetti(40);
+    Sound.sfx.finish();
+    Sound.say((firstTime ? '島に、' + s.deco.name + 'を、飾ったよ！' : '五問、できたね！') + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+  }
+
+  return {
+    LIST, current, open, homeCard, decorations, openList, start, build,
+    get state(){ return run && run.s ? { id: run.s.id, i: run.i, wrong: run.wrong, ans: run.q ? run.q.ans : null,
+      done: !endEl.hidden } : null; },
+    _test: {
+      at(dateText){ clock = dateText ? new Date(dateText).getTime() : null; },
+      instant(on){ instant = !!on; },
+      /** answer the current question rightly (by tapping, as a child would) */
+      answer(){
+        const q = run && run.q;
+        if (!q) return false;
+        if (q.take){
+          const { pile, box } = q.take;
+          while ($$('.ss-bean', box).length < q.ans) $('.ss-bean', pile).click();
+          $('.ss-done', choicesEl).click();
+          return true;
+        }
+        const b = $$('.ss-choice', choicesEl).find(x => x.dataset.v === String(q.ans));
+        if (b) b.click();
+        return !!b;
+      },
+      wrong(){
+        const q = run && run.q;
+        if (!q) return false;
+        if (q.take){ $('.ss-done', choicesEl).click(); return true; }
+        const b = $$('.ss-choice', choicesEl).find(x => x.dataset.v !== String(q.ans));
+        if (b) b.click();
+        return !!b;
+      },
+      stop
+    }
+  };
+})();
+
+/* ---- 89-sugoroku.js ---- */
+/* ===========================================================
+   89 — かずの すごろく (a number board game)
+   =========================================================== */
+'use strict';
+
+/* Everything else in the app is a question with an answer. This is a game: a row
+   of numbered squares, a die, and somebody to play with — かずぴょん, or an adult
+   passing the iPad back and forth. Who gets to the end first is the die's doing,
+   so it cannot be heard as a verdict on the child.
+
+   The number work is the moving. Linear boards with numbered squares are what
+   improved young children's number sense in Siegler & Ramani's studies, and
+   children who moved by counting on from the square they stood on ("6, 7, 8")
+   gained about twice as much as children who counted "1, 2, 3" (Laski & Siegler,
+   2014). So the child moves their own piece one square at a time, starting with
+   the square after the one they are on; each square says its number, and one dot
+   on the die goes out per step. The die shows the same dot shapes as「ぱっと みて
+   いくつ」. The rows are tens, like a hundred chart, so 11–20 sit under 1–10.
+
+   Nothing here is a record: no stars, no stickers, no facts, and today's question
+   count is untouched. A finished game gives a berry (within the island's daily
+   limit), and a game played with the companion as the child's piece counts a
+   little towards their friendship. */
+const Sugoroku = (() => {
+  const PIPS = {
+    1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]],
+    4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]],
+    6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]]
+  };
+  /* Squares that do something. A jump is more counting on, a step back is counting
+     back (the start of くり下がり); a Pokémon square is only a hello. None of them
+     lands on another, so one move never sets off a chain. */
+  const BOARDS = {
+    20: { jump: [3, 12], back: [9, 17], poke: [6, 14] },
+    30: { jump: [4, 13, 22], back: [8, 19, 27], poke: [6, 16, 25] }
+  };
+  const JUMP = 2, BACK = 1;
+  const BUDDY_BOND = 2;                    // a game together, a little less than a berry
+  const AUTO_STEP_MS = 620, AUTO_ROLL_MS = 900;
+
+  let node, statusEl, boardEl, dieEl, rollBtn, playersEl, setupEl, playEl, endEl;
+  let opts = { size: 20, rival: 'kazu' };
+  let game = null, token = 0, timers = [];
+
+  /* ---------------- pieces ---------------- */
+  function childPiece(){
+    const b = Buddy.info();
+    return b ? { label: b.name, make: () => el('img.sg-piece-img', { src: b.image, alt: '', draggable: 'false' }), buddy: b.key }
+             : { label: 'きみ', make: () => el('span.sg-piece-emoji', { text: '🧒' }) };
+  }
+  const RIVALS = {
+    kazu: { label: 'かずぴょん', auto: true, make: () => mascotSVG('happy') },
+    family: { label: 'おうちのひと', auto: false, make: () => el('span.sg-piece-emoji', { text: '🧑' }) }
+  };
+
+  /* ---------------- home ---------------- */
+  /** the card on the home screen; not before the first adventure has found a start */
+  function homeCard(){
+    if (Store.round() === 1 && Diagnostic.shouldRun()) return null;
+    return el('button.home-quest.adventure-card.sugoroku-card', { type: 'button',
+      'aria-label': 'かずの すごろく',
+      onclick(){ Sound.sfx.tap(); open(); } },
+      el('span.icon', { text: '🎲', 'aria-hidden': 'true' }),
+      el('span.copy', null, el('b', { text: 'かずの すごろく' }),
+        el('small', { text: 'サイコロで すすもう　かずぴょんや おうちのひとと' })),
+      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
+  }
+
+  /* ---------------- timers that die with the game ---------------- */
+  let instant = false;          // test seam: run the game's pauses at once
+  function later(fn, ms){
+    const t = token;
+    if (instant){ if (UI.currentName() === 'sugoroku') fn(); return; }
+    const id = setTimeout(() => {
+      timers = timers.filter(x => x !== id);
+      if (t === token && UI.currentName() === 'sugoroku') fn();
+    }, ms);
+    timers.push(id);
+  }
+  function stop(){ token++; timers.forEach(clearTimeout); timers = []; }
+
+  /* ---------------- screen ---------------- */
+  function build(){
+    if (node) return node;
+    statusEl = el('div.sg-status', { role: 'status', 'aria-live': 'polite' });
+    boardEl = el('div.sg-board');
+    dieEl = el('div.sg-die', { 'aria-hidden': 'true' });
+    rollBtn = el('button.btn.btn-accent.sg-roll', { type: 'button', onclick(){ humanRoll(); } }, '🎲 サイコロを ふる');
+    playersEl = el('div.sg-players');
+    setupEl = el('div.sg-setup');
+    endEl = el('div.sg-end', { hidden: true });
+    playEl = el('div.sg-play', null, statusEl, el('div.sg-boardwrap', null, boardEl),
+      el('div.sg-bottom', null, playersEl, el('div.sg-dice', null, dieEl, rollBtn)));
+    node = el('div#sugoroku', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        el('h2', { text: 'かずの すごろく' }), speakBtn(() => speech())),
+      setupEl, playEl, endEl);
+    return UI.register('sugoroku', node);
+  }
+
+  function speech(){
+    if (!game) return 'すごろくだよ。だれと遊ぶか、どのすごろくにするかを選んで、はじめるを押してね。';
+    if (game.done) return 'ゴール！また遊ぼうね。';
+    const p = game.players[game.turn];
+    if (game.phase === 'move') return p.label + 'の番。' + (p.auto ? '' : '光っているマスを、一つずつタップして進もう。');
+    return p.label + 'の番だよ。' + (p.auto ? '' : 'サイコロを振ってね。');
+  }
+
+  function open(){
+    build(); stop(); game = null;
+    renderSetup();
+    UI.show('sugoroku');
+    Sound.say('すごろくだよ。サイコロを振って、出た数だけ進もう。だれと遊ぶ？', { delay: 160 });
+  }
+
+  function renderSetup(){
+    clear(setupEl);
+    setupEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
+    const me = childPiece();
+    const choice = (group, value, label, icon, say) => el('button.btn.sg-option' + (opts[group] === value ? '.selected' : ''), {
+      type: 'button', 'aria-pressed': String(opts[group] === value),
+      onclick(){ Sound.sfx.tap(); opts[group] = value; renderSetup(); Sound.say(say, { delay: 60 }); }
+    }, icon, el('span', { text: label }));
+    setupEl.append(
+      el('div.sg-me', null, el('span.sg-piece', null, me.make()),
+        el('span', { text: me.buddy ? me.label + 'で すすむよ' : 'きみの コマ' })),
+      el('div.sg-question', { text: 'だれと あそぶ？' }),
+      el('div.sg-options', null,
+        choice('rival', 'kazu', 'かずぴょん', el('span.sg-piece', null, RIVALS.kazu.make()), 'かずぴょんと、遊ぼう。'),
+        choice('rival', 'family', 'おうちのひと', el('span.sg-piece', null, RIVALS.family.make()), 'おうちの人と、交代で遊ぼう。')),
+      el('div.sg-question', { text: 'どの すごろく？' }),
+      el('div.sg-options', null,
+        choice('size', 20, '20まで', el('b.sg-size', { text: '1→20' }), '20までの、すごろく。'),
+        choice('size', 30, '30まで（ながい）', el('b.sg-size', { text: '1→30' }), '30までの、長いすごろく。')),
+      el('button.btn.btn-accent.sg-start-btn', { type: 'button',
+        onclick(){ Sound.sfx.tap(); start(); } }, 'はじめる ▶'));
+  }
+
+  /* ---------------- the game ---------------- */
+  function start(size, rival){
+    stop();
+    if (size) opts.size = size;
+    if (rival) opts.rival = rival;
+    const me = childPiece(), r = RIVALS[opts.rival] || RIVALS.kazu;
+    game = {
+      size: opts.size, marks: BOARDS[opts.size] || BOARDS[20],
+      players: [
+        { id: 'child', label: me.label === 'きみ' ? 'きみ' : me.label, auto: false, pos: 0, make: me.make, buddy: me.buddy || '' },
+        { id: opts.rival, label: r.label, auto: r.auto, pos: 0, make: r.make }
+      ],
+      turn: 0, phase: 'roll', die: 0, left: 0, dir: 1, used: 0, finish: [], done: false, rewarded: null,
+      hinted: false
+    };
+    setupEl.hidden = true; playEl.hidden = false; endEl.hidden = true;
+    drawBoard(); drawPlayers(); drawDie(0);
+    beginTurn(true);
+  }
+
+  function markOf(n){
+    const m = game.marks;
+    return m.jump.includes(n) ? 'jump' : m.back.includes(n) ? 'back' : m.poke.includes(n) ? 'poke' : '';
+  }
+  let pokeCache = {};
+  /** a Pokémon the child already has, the same one on the same square all game */
+  function pokeFor(n){
+    if (pokeCache[n] !== undefined) return pokeCache[n];
+    const owned = Store.ownedStickerKeys().filter(k => Store.canBeBuddy(k));
+    const k = owned.length ? owned[(n * 7 + owned.length) % owned.length] : '';
+    const r = k ? PokemonStickers.reward(k) : null;
+    return (pokeCache[n] = r && r.image ? { name: r.name, image: r.image } : null);
+  }
+
+  function drawBoard(){
+    pokeCache = {};
+    clear(boardEl);
+    boardEl.style.setProperty('--sg-rows', String(game.size / 10));
+    boardEl.append(el('div.sg-startpad', { dataset: { n: '0' } }, el('span.sg-label', { text: 'スタート' }), el('span.sg-here')));
+    const grid = el('div.sg-grid');
+    for (let n = 1; n <= game.size; n++){
+      const mark = markOf(n), goal = n === game.size;
+      const poke = mark === 'poke' ? pokeFor(n) : null;
+      const sq = el('button.sg-sq' + (mark ? '.' + mark : '') + (goal ? '.goal' : '') + (n % 5 === 0 ? '.five' : ''), {
+        type: 'button', dataset: { n: String(n) },
+        'aria-label': n + (goal ? '　ゴール' : mark === 'jump' ? '　2つ すすむ マス' : mark === 'back' ? '　1つ もどる マス' : ''),
+        onclick(){ squareTapped(n); }
+      },
+        el('span.sg-num', { text: String(n) }),
+        goal ? el('span.sg-mark', { text: '🏁', 'aria-hidden': 'true' })
+        : mark === 'jump' ? el('span.sg-mark', { text: '⏩', 'aria-hidden': 'true' })
+        : mark === 'back' ? el('span.sg-mark', { text: '⏪', 'aria-hidden': 'true' })
+        : poke ? el('img.sg-poke', { src: poke.image, alt: '', draggable: 'false' })
+        : mark === 'poke' ? el('span.sg-mark', { text: '⭐', 'aria-hidden': 'true' }) : null,
+        el('span.sg-here'));
+      grid.append(sq);
+    }
+    boardEl.append(grid);
+    placePieces();
+  }
+  const cellOf = n => n === 0 ? $('.sg-startpad', boardEl) : $('.sg-sq[data-n="' + n + '"]', boardEl);
+
+  function placePieces(){
+    $$('.sg-piece.on-board', boardEl).forEach(x => x.remove());
+    game.players.forEach((p, i) => {
+      const cell = cellOf(p.pos);
+      if (!cell) return;
+      $('.sg-here', cell).append(el('span.sg-piece.on-board.p' + i + (i === game.turn && !game.done ? '.now' : ''),
+        { 'aria-label': p.label + ' ' + (p.pos || 'スタート') }, p.make()));
+    });
+  }
+
+  function drawPlayers(){
+    clear(playersEl);
+    game.players.forEach((p, i) => playersEl.append(el('div.sg-player' + (i === game.turn && !game.done ? '.now' : ''), null,
+      el('span.sg-piece', null, p.make()),
+      el('span.sg-pname', { text: p.label }),
+      game.finish.includes(i) ? el('span.sg-rank', { text: (game.finish.indexOf(i) + 1) + 'ばん ゴール' }) : null)));
+  }
+
+  function drawDie(n, used){
+    clear(dieEl);
+    dieEl.classList.toggle('blank', !n);
+    const spots = PIPS[n] || [];
+    let k = 0;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){
+      const on = spots.some(p => p[0] === c && p[1] === r);
+      const spent = on && k < (used || 0);
+      if (on) k++;
+      dieEl.append(el('span.fdot' + (on ? '.on' : '') + (spent ? '.spent' : '')));
+    }
+  }
+
+  function setStatus(text){ statusEl.textContent = text; }
+
+  function beginTurn(first){
+    if (!game || game.done) return;
+    const p = game.players[game.turn];
+    game.phase = 'roll'; game.left = 0; game.used = 0; game.extra = null;
+    placePieces(); drawPlayers();
+    clearNext();
+    rollBtn.disabled = p.auto;
+    rollBtn.hidden = p.auto;
+    setStatus(p.auto ? p.label + 'の ばん' : p.label + 'の ばん　サイコロを ふろう');
+    const line = (first ? 'はじめよう！' : '') + p.label + 'の番。' + (p.auto ? '' : 'サイコロを振ってね。');
+    Sound.say(line, { delay: 120 });
+    if (p.auto) later(() => roll(), AUTO_ROLL_MS + (first ? 900 : 0));
+  }
+
+  let forced = null;            // test seam: the next roll
+  function humanRoll(){
+    if (!game || game.done || game.phase !== 'roll' || game.players[game.turn].auto) return;
+    Sound.sfx.tap();
+    roll();
+  }
+  function roll(){
+    if (!game || game.phase !== 'roll') return;
+    game.phase = 'rolling';
+    rollBtn.disabled = true;
+    const n = forced || 1 + Math.floor(Math.random() * 6);
+    forced = null;
+    let spins = 0;
+    const spin = () => {
+      if (!instant && spins++ < 6){ drawDie(1 + Math.floor(Math.random() * 6)); Sound.sfx.count(spins); later(spin, 70); return; }
+      drawDie(n);
+      dieEl.classList.remove('landed'); void dieEl.offsetWidth; dieEl.classList.add('landed');
+      game.die = n; game.left = n; game.used = 0; game.dir = 1;
+      game.phase = 'move';
+      const p = game.players[game.turn];
+      /* the die is not read out for the child: the dots are there to be seen */
+      if (p.auto){ Sound.say(numKana(n) + '！', { delay: 40 }); later(autoStep, AUTO_STEP_MS + 300); }
+      else { setStatus('ひかっている マスから 1つずつ タップ'); showNext(); }
+    };
+    later(spin, 40);
+  }
+
+  function clearNext(){ $$('.sg-sq.next', boardEl).forEach(x => x.classList.remove('next')); }
+  function nextSquare(){
+    const p = game.players[game.turn];
+    return p.pos + game.dir;
+  }
+  function showNext(){
+    clearNext();
+    const n = nextSquare(), sq = n >= 1 ? cellOf(n) : null;
+    if (sq && sq.classList.contains('sg-sq')) sq.classList.add('next');
+  }
+
+  function squareTapped(n){
+    if (!game || game.done || game.phase !== 'move') return;
+    const p = game.players[game.turn];
+    if (p.auto) return;
+    if (n !== nextSquare()){
+      Sound.sfx.wrong();
+      const want = nextSquare();
+      const sq = cellOf(want);
+      if (sq){ sq.classList.remove('nudge'); void sq.offsetWidth; sq.classList.add('nudge'); }
+      if (!game.hinted){
+        game.hinted = true;
+        Sound.say(game.dir > 0 ? '今いるマスの、となりから進むよ。光っているマスだよ。' : '一つ、戻るよ。光っているマスだよ。', { delay: 60 });
+      }
+      return;
+    }
+    step();
+  }
+
+  function autoStep(){
+    if (!game || game.phase !== 'move') return;
+    step();
+  }
+
+  /** one square along: the piece moves, the square says its number, one dot goes out */
+  function step(){
+    const p = game.players[game.turn];
+    p.pos = Math.max(0, Math.min(game.size, p.pos + game.dir));
+    game.left--; game.used++;
+    Sound.sfx.place();
+    Sound.say(numKana(p.pos), { delay: 0, rate: 1.08 });
+    placePieces();
+    const piece = $('.sg-piece.on-board.p' + game.turn, boardEl);
+    if (piece) Buddy.hop(piece);
+    if (game.extra) drawExtra(); else drawDie(game.die, game.used);
+    if (p.pos >= game.size){ game.left = 0; return later(() => arrived(), 450); }
+    if (game.left > 0){
+      if (p.auto) later(autoStep, AUTO_STEP_MS); else showNext();
+      return;
+    }
+    clearNext();
+    later(() => landed(), 420);
+  }
+
+  /** the jump and the step back show their own little count instead of the die */
+  function drawExtra(){
+    clear(dieEl);
+    dieEl.classList.remove('blank');
+    const x = game.extra;
+    dieEl.append(el('span.sg-extra', null, el('b', { text: x.dir > 0 ? '⏩' : '⏪' }),
+      ...Array.from({ length: x.n }, (_, i) => el('span.fdot.on' + (i < game.used ? '.spent' : '')))));
+  }
+
+  function landed(){
+    const p = game.players[game.turn];
+    const mark = game.extra ? '' : markOf(p.pos);      // a jump's landing square does nothing more
+    if (mark === 'jump' || mark === 'back'){
+      const fwd = mark === 'jump';
+      game.extra = { dir: fwd ? 1 : -1, n: fwd ? JUMP : BACK };
+      game.dir = game.extra.dir; game.left = game.extra.n; game.used = 0;
+      drawExtra();
+      const say = fwd ? 'ジャンプのマス！あと二つ、進もう。' : 'おっと、一つ戻るよ。';
+      setStatus(fwd ? '⏩ あと 2つ すすもう' : '⏪ 1つ もどろう');
+      Sound.say(say, { delay: 60 });
+      if (p.auto) later(autoStep, 1500); else showNext();
+      return;
+    }
+    if (mark === 'poke'){
+      const poke = pokeFor(p.pos), sq = cellOf(p.pos), img = sq && $('.sg-poke', sq);
+      if (img) Buddy.hop(img);
+      Sound.sfx.star(0);
+      if (poke) Sound.say(poke.name + 'に、会えたね！', { delay: 60 });
+      return later(nextTurn, 1500);
+    }
+    nextTurn();
+  }
+
+  function arrived(){
+    const i = game.turn, p = game.players[i];
+    clearNext();
+    if (!game.finish.includes(i)) game.finish.push(i);
+    Sound.sfx.finish();
+    UI.confetti(20);
+    /* The child always plays to the end. When かずぴょん is there first it waits at
+       the goal and cheers; when the child is there first, かずぴょん's walk is not
+       made to wait for. Two people at one iPad both finish. */
+    const others = game.players.map((x, k) => k).filter(k => !game.finish.includes(k));
+    if (!others.length || (i === 0 && others.every(k => game.players[k].auto))) return later(() => end(), 900);
+    const waiting = p.auto;
+    Sound.say(p.label + '、ゴール！' + (waiting ? 'ゴールで待ってるよ。がんばれ！' : ''), { delay: 80 });
+    setStatus(p.label + ' ゴール！');
+    later(nextTurn, 1700);
+  }
+
+  function nextTurn(){
+    if (!game || game.done) return;
+    game.extra = null; game.dir = 1;
+    const n = game.players.length;
+    for (let k = 1; k <= n; k++){
+      const t = (game.turn + k) % n;
+      if (!game.finish.includes(t)){ game.turn = t; return beginTurn(false); }
+    }
+    end();
+  }
+
+  function end(){
+    if (!game || game.done) return;
+    game.done = true; game.phase = 'done';
+    clearNext(); placePieces(); drawPlayers();
+    rollBtn.hidden = true;
+    const berry = Store.earnBerry();
+    const child = game.players[0];
+    const bond = child.buddy ? Buddy.addBond(child.buddy, BUDDY_BOND) : null;
+    game.rewarded = { berry, bond: !!bond };
+    clear(endEl); endEl.hidden = false;
+    const first = game.players[game.finish[0]];
+    // a plain DOM append writes a skipped null out as the word "null"
+    endEl.append(...[
+      el('div.sg-end-title', { text: 'ゴール！' }),
+      el('div.sg-end-first', null, el('span.sg-piece', null, first.make()),
+        el('span', { text: first.label + 'が いちばん' })),
+      berry ? el('div.sg-end-news', { text: '🍓 きのみを 1こ もらったよ' }) : null,
+      bond && bond.grew ? el('div.sg-end-news', { text: grewText(child.label, bond.hearts) }) : null,
+      el('div.sg-end-actions', null,
+        el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); start(); } }, '🔄 もういちど'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; renderSetup(); } }, '⚙️ えらびなおす'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
+    ].filter(Boolean));
+    Sound.say('ゴール！楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+    UI.confetti(36);
+  }
+  const grewText = (name, hearts) => Buddy.grewLine(name, hearts)[0];
+
+  return {
+    homeCard, open, build,
+    get state(){ return game ? JSON.parse(JSON.stringify({ size: game.size, turn: game.turn, phase: game.phase,
+      die: game.die, left: game.left, done: game.done, finish: game.finish, rewarded: game.rewarded,
+      players: game.players.map(p => ({ id: p.id, pos: p.pos, auto: p.auto, label: p.label })) })) : null; },
+    BOARDS,
+    _test: {
+      start, roll(n){ forced = n; humanRoll(); }, tap: squareTapped,
+      /** the next die, for a human or for かずぴょん */
+      force(n){ forced = n; },
+      instant(on){ instant = !!on; },
+      stop
+    }
+  };
+})();
+
+/* ---- 89-teacher.js ---- */
+/* ===========================================================
+   89 — こどもが せんせい (the child sets the question)
+   =========================================================== */
+'use strict';
+
+/* Everywhere else the child is the one being asked. Here they make the question —
+   with their own Pokémon: how many are there, how many come (or go home) — and set
+   it for someone else: an adult beside them, or かずぴょん. Then they are the one who
+   says whether the answer is right, and when it is not, they count it out and show
+   the right one.
+
+   Teaching someone else makes children try harder than learning for themselves
+   (the protégé effect), and young children have learned words by teaching a robot
+   that needed their help; making a problem is the step after solving one. None of
+   that is promised here: it is a turn of the tables that the rest of the app does
+   not have, with the people who are there.
+
+   Nothing is recorded but a berry for three questions set (within the island's
+   daily limit), and a little friendship when the companion was the story's star.
+   No stars, stickers, facts or today's count. */
+const Teacher = (() => {
+  const MAX = 10, MAX_FIRST = 9;
+  const BERRY_AFTER = 3;
+  let node, setupEl, workEl, guideEl, sceneWrap, controlsEl;
+  let opts = { who: 'family', kind: '+', mon: null };
+  let q = null, made = 0, berryGiven = false, timers = [];
+
+  /* ---------------- who can be in the story ---------------- */
+  /** Pokémon the child has out of their balls: the companion first, then the newest */
+  function cast(){
+    const buddy = Store.buddy();
+    const keys = Store.ownedStickerKeys().filter(k => Store.canBeBuddy(k) && !Store.ownedStickerPending(k));
+    const order = (buddy ? [buddy] : []).concat(keys.slice().reverse().filter(k => k !== buddy));
+    const out = [];
+    for (const k of order){
+      const r = PokemonStickers.reward(k);
+      if (r && r.image && !out.some(x => x.name === r.name)) out.push({ key: k, name: r.name, img: r.image });
+      if (out.length >= 6) break;
+    }
+    if (!out.length) MOVING_THINGS.slice(0, 3).forEach(t => out.push({ key: '', name: t.n, e: t.e }));
+    return out;
+  }
+  const thingOf = m => m.img ? { n: m.name, counter: 'hiki', img: m.img, moving: true, mon: m.name }
+                             : Object.assign({}, MOVING_THINGS.find(t => t.e === m.e) || MOVING_THINGS[0]);
+
+  /** shown once the child has met story sums */
+  function ready(){
+    return ['add', 'sub'].some(g => Games.byId[g] && (Store.introduced(g, 0) || Store.stars(g, 0) > 0));
+  }
+  function homeCard(){
+    if (!ready()) return null;
+    return el('button.home-quest.adventure-card.teacher-card', { type: 'button',
+      'aria-label': 'もんだいを だそう',
+      onclick(){ Sound.sfx.tap(); open(); } },
+      el('span.icon', { text: '🧑‍🏫', 'aria-hidden': 'true' }),
+      el('span.copy', null, el('b', { text: 'もんだいを だそう' }),
+        el('small', { text: 'きみが せんせい　ポケモンで おはなしを つくろう' })),
+      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
+  }
+
+  let instant = false;          // test seam: the story and かずぴょん's thinking at once
+  function later(fn, ms){
+    if (instant){ if (UI.currentName() === 'teacher') fn(); return; }
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'teacher') fn(); }, ms);
+    timers.push(id);
+  }
+  function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+  /* ---------------- screen ---------------- */
+  function build(){
+    if (node) return node;
+    setupEl = el('div.tc-setup');
+    guideEl = el('div.tc-guide', { role: 'status', 'aria-live': 'polite' });
+    sceneWrap = el('div.tc-stage');
+    controlsEl = el('div.tc-controls');
+    workEl = el('div.tc-work', { hidden: true }, guideEl, sceneWrap, controlsEl);
+    node = el('div#teacher', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); leave(); } }, '←'),
+        el('h2', { text: 'もんだいを だそう' }), speakBtn(() => speech())),
+      setupEl, workEl);
+    return UI.register('teacher', node);
+  }
+  function leave(){ stopTimers(); q = null; Home.render(); UI.show('home', { replace: true }); }
+
+  const whoName = () => opts.who === 'kazu' ? 'かずぴょん' : 'おうちのひと';
+  function speech(){
+    if (!q) return 'きみが先生だよ。誰に問題を出すか、増えるお話か減るお話か、誰のお話かを選んでね。';
+    return q.line || '';
+  }
+
+  function open(){
+    build(); stopTimers(); q = null; made = 0; berryGiven = false;
+    const c = cast();
+    if (!opts.mon || !c.some(m => m.name === opts.mon.name)) opts.mon = c[0];
+    renderSetup();
+    UI.show('teacher');
+    Sound.say('今日は、きみが先生だよ。ポケモンで、お話の問題を作ろう。誰に出す？', { delay: 160 });
+  }
+
+  function renderSetup(){
+    clear(setupEl);
+    setupEl.hidden = false; workEl.hidden = true;
+    const pick = (group, value, sel, label, face, say) => el('button.btn.tc-option' + (sel ? '.selected' : ''), {
+      type: 'button', 'aria-pressed': String(sel),
+      onclick(){ Sound.sfx.tap(); opts[group] = value; renderSetup(); if (say) Sound.say(say, { delay: 60 }); }
+    }, face, el('span', { text: label }));
+    const monFace = m => m.img ? el('img.tc-mon', { src: m.img, alt: '', draggable: 'false' }) : el('span.tc-emoji', { text: m.e });
+    // a plain DOM append writes a skipped null out as the word "null"
+    setupEl.append(...[
+      el('div.tc-question', { text: 'だれに もんだいを だす？' }),
+      el('div.tc-options', null,
+        pick('who', 'family', opts.who === 'family', 'おうちのひと', el('span.tc-emoji', { text: '🧑' }), 'おうちの人に、問題を出そう。'),
+        pick('who', 'kazu', opts.who === 'kazu', 'かずぴょん', el('span.tc-face', null, mascotSVG('happy')), 'かずぴょんに、問題を出そう。')),
+      opts.who === 'family' ? el('div.tc-adult', { text: 'おうちのかたへ：ときどき わざと まちがえて、せんせいに なおして もらってください。' }) : null,
+      el('div.tc-question', { text: 'どんな おはなし？' }),
+      el('div.tc-options', null,
+        pick('kind', '+', opts.kind === '+', 'ふえる おはなし', el('b.tc-sign', { text: '＋' }), '増える、お話。'),
+        pick('kind', '-', opts.kind === '-', 'へる おはなし', el('b.tc-sign', { text: '−' }), '減る、お話。')),
+      el('div.tc-question', { text: 'だれの おはなし？' }),
+      el('div.tc-options.tc-cast', null, ...cast().map(m =>
+        pick('mon', m, opts.mon && opts.mon.name === m.name, m.name, monFace(m), m.img ? m.name + '！' : null))),
+      el('button.btn.btn-accent.tc-go', { type: 'button', onclick(){ Sound.sfx.tap(); begin(); } }, 'つくる ▶')
+    ].filter(Boolean));
+  }
+
+  /* ---------------- making the story ---------------- */
+  function begin(){
+    stopTimers();
+    q = { a: 0, b: 0, phase: 'first', thing: thingOf(opts.mon || cast()[0]), kind: opts.kind, who: opts.who,
+          given: null, judged: null, counted: 0, line: '' };
+    setupEl.hidden = true; workEl.hidden = false;
+    step();
+  }
+  const sum = () => q.kind === '+' ? q.a + q.b : q.a - q.b;
+  const nameOf = () => q.thing.mon || q.thing.n;
+
+  function guide(text, say, quiet){
+    guideEl.textContent = text;
+    q.line = say;
+    if (say && !quiet) Sound.say(say, { delay: 80 });
+  }
+
+  /** draw the picture as it stands; `story` puts the second group where the story
+      starts (outside, or still at home) so it can be played out */
+  function drawScene(story){
+    clear(sceneWrap);
+    const scene = el('div.scene.tc-scene');
+    scene.append(el('div.ground'));
+    const t = q.thing, add = q.kind === '+';
+    const first = clusterSpots(Math.max(q.a, 0), add ? 30 : 50);
+    first.forEach((p, i) => {
+      const going = !add && i >= q.a - q.b;
+      const n = el('div.actor.' + (going ? 'g2' : 'g1') + (going && q.phase !== 'story' && !story ? '.tc-going' : ''),
+        { style: { left: p[0] + '%', top: p[1] + '%' }, dataset: { i: String(i) } }, thingFace(t));
+      scene.append(n);
+    });
+    if (add){
+      clusterSpots(q.b, 72).forEach((p, i) => {
+        const n = el('div.actor.g2', { style: { left: (story ? 112 : p[0]) + '%', top: p[1] + '%' },
+          dataset: { home: p[0] + '%', i: String(q.a + i) } }, thingFace(t));
+        scene.append(n);
+      });
+    }
+    sceneWrap.append(scene);
+    return scene;
+  }
+
+  const btn = (label, fn, cls) => el('button.btn' + (cls ? '.' + cls : ''), { type: 'button',
+    onclick(){ Sound.sfx.tap(); fn(); } }, label);
+
+  function step(){
+    clear(controlsEl);
+    const add = q.kind === '+';
+    if (q.phase === 'first'){
+      drawScene();
+      guide(nameOf() + 'を なんびき だす？　＋で ふやそう',
+        nameOf() + 'を、何匹出す？プラスのボタンで、増やそう。', q.a > 0);
+      controlsEl.append(
+        btn('− ひとつ へらす', () => { if (q.a > 1){ q.a--; step(); } }, 'tc-less'),
+        btn('＋ ひとつ ふやす', () => grow('a'), 'btn-accent.tc-more'),
+        q.a >= (add ? 1 : 2) ? btn('つぎへ ▶', () => { q.phase = 'second'; q.b = 0; step(); Sound.say(add
+          ? '次は、何匹やってくる？' : '次は、何匹おうちに帰る？', { delay: 60 }); }, 'tc-next') : null);
+      return;
+    }
+    if (q.phase === 'second'){
+      drawScene();
+      guide(add ? 'なんびき やってくる？' : 'なんびき おうちに かえる？',
+        add ? '何匹、やってくる？' : '何匹、おうちに帰る？', true);
+      const room = add ? MAX - q.a : q.a - 1;
+      controlsEl.append(
+        btn('← もどる', () => { q.phase = 'first'; q.b = 0; step(); }, 'tc-less'),
+        btn(add ? '＋ ひとつ くる' : '＋ ひとつ かえる', () => { if (q.b < room) grow('b'); else full(); }, 'btn-accent.tc-more'),
+        q.b >= 1 ? btn('できた！ もんだいに する ▶', () => ask(), 'tc-next') : null);
+      return;
+    }
+  }
+  function full(){ Sound.sfx.wrong(); Sound.say(q.kind === '+' ? '全部で、十までにしよう。' : '一匹は、残しておこう。', { delay: 40 }); }
+  function grow(which){
+    if (which === 'a' && q.a >= (q.kind === '+' ? MAX_FIRST : MAX)) return full();
+    q[which]++;
+    Sound.sfx.count(q[which] - 1);
+    step();
+    Sound.say(numKana(q[which]), { delay: 0, rate: 1.08 });
+  }
+
+  /* ---------------- setting it ---------------- */
+  function storyLine(){
+    const t = q.thing, add = q.kind === '+';
+    return {
+      text: nameOf() + ' ' + thingCountTag(t, q.a) + '。' + thingCountTag(t, q.b) + (add ? ' やってきた。ぜんぶで いくつ？' : ' かえった。のこりは いくつ？'),
+      say: nameOf() + 'が、' + thingCountKana(t, q.a) + 'いるよ。' + thingCountKana(t, q.b)
+        + (add ? '、やってきたよ。全部で、いくつ？' : '、おうちに帰ったよ。残りは、いくつ？')
+    };
+  }
+  function ask(){
+    q.phase = 'story';
+    clear(controlsEl);
+    const scene = drawScene(true);
+    const s = storyLine();
+    guideEl.innerHTML = '';
+    guideEl.append(el('span', { text: s.text }));
+    q.line = s.say;
+    Sound.say((q.who === 'kazu' ? 'かずぴょん、問題だよ。' : 'おうちの人、問題だよ。') + s.say, { delay: 100 });
+    later(() => {
+      Sound.sfx.swoosh();
+      $$('.actor.g2', scene).forEach(n => {
+        if (q.kind === '+') n.style.left = n.dataset.home;
+        else { n.classList.add('leaving'); n.style.transform = 'translate(160%,-160%)'; }
+      });
+      later(answerTurn, 900);
+    }, 1200);
+  }
+
+  function answerTurn(){
+    q.phase = 'answer';
+    clear(controlsEl);
+    if (q.who === 'kazu'){
+      controlsEl.append(el('div.tc-thinking', null, el('span.tc-face', null, mascotSVG('idle')), el('span', { text: 'かずぴょん かんがえちゅう…' })));
+      Sound.afterSpeech(() => later(() => given(kazuAnswer()), 1400));
+      return;
+    }
+    const pad = el('div.tc-pad');
+    for (let v = 0; v <= MAX; v++) pad.append(el('button.btn.tc-key', { type: 'button', text: String(v),
+      onclick(){ Sound.sfx.tap(); given(v); } }));
+    controlsEl.append(el('div.tc-padlabel', { text: '🧑 おうちのひとが こたえてね' }), pad);
+  }
+  /** right about half the time; otherwise the slips children make with stories */
+  let forcedKazu = null;
+  function kazuAnswer(){
+    const ans = sum();
+    if (forcedKazu != null){ const v = forcedKazu; forcedKazu = null; return v; }
+    if (Math.random() < .5) return ans;
+    const slips = [ans - 1, ans + 1, q.a, q.b].filter(v => v >= 0 && v <= MAX && v !== ans);
+    return slips[Math.floor(Math.random() * slips.length)];
+  }
+
+  function given(v){
+    if (!q || q.phase !== 'answer') return;
+    q.given = v; q.phase = 'judge';
+    clear(controlsEl);
+    const judge = (says, sym, label) => el('button.btn.spot-judge' + (says ? '.yes' : '.no'), {
+      type: 'button', dataset: { says: says ? 'right' : 'wrong' },
+      onclick(){ judged(says); } },
+      el('span.bi', { text: sym, 'aria-hidden': 'true' }), el('span.bl', { text: label }));
+    controlsEl.append(
+      el('div.spot-says.tc-says', null,
+        q.who === 'kazu' ? el('span.tc-face', null, mascotSVG('idle')) : el('span.tc-emoji', { text: '🧑' }),
+        el('span.spot-lead', { text: whoName() + 'の こたえ' }), el('b.spot-value', { text: String(v) })),
+      el('div.spot-btns', null, judge(true, '◯', 'あってる'), judge(false, '✕', 'ちがうよ')));
+    guide(storyLine().text + '　せんせい、あってるかな？', whoName() + 'は、' + numKana(v) + 'だって。先生、合ってるかな？');
+  }
+
+  function judged(saysRight){
+    if (!q || q.phase !== 'judge') return;
+    const right = q.given === sum();
+    q.judged = saysRight;
+    Sound.sfx.tap();
+    if (saysRight === right && right){
+      Sound.sfx.correct();
+      return done('ほんとだ、あってたね！', '本当だ、合ってたね！');
+    }
+    // caught a slip, or not sure yet: either way the answer is found by counting
+    count(saysRight === right
+      ? ['みつけたね！ ほんとうは いくつか、かぞえて おしえて あげよう', 'よく見つけたね！本当はいくつか、数えて、教えてあげよう。']
+      : ['ほんとかな？ かぞえて たしかめよう', '本当かな？数えて、確かめよう。']);
+  }
+
+  /** the child counts what the story ends with, one tap each */
+  function count(line){
+    q.phase = 'count'; q.counted = 0;
+    clear(controlsEl);
+    const targets = $$('.scene .actor', sceneWrap).filter(n => !n.classList.contains('leaving'));
+    if (q.kind === '-') $$('.scene .actor.leaving', sceneWrap).forEach(n => {
+      n.classList.remove('leaving'); n.classList.add('coachgone'); n.style.transform = 'translate(-50%,-50%)';
+    });
+    targets.forEach(n => {
+      n.classList.add('tc-countable');
+      n.setAttribute('role', 'button');
+      n.addEventListener('click', () => {
+        if (!q || q.phase !== 'count' || n.classList.contains('counted')) return;
+        q.counted++;
+        n.classList.add('counted');
+        n.append(el('span.ctag', { text: String(q.counted) }));
+        Sound.sfx.count(q.counted - 1);
+        Sound.say(numKana(q.counted), { delay: 0, rate: 1.08 });
+        if (q.counted === targets.length) later(() => counted(), 700);
+      });
+    });
+    if (!targets.length) later(() => counted(), 400);
+    guide(line[0], line[1]);
+  }
+  function counted(){
+    const ans = sum(), right = q.given === ans;
+    const tail = right ? (q.who === 'kazu' ? 'かずぴょんの こたえで あってたね' : 'おうちのひとの こたえで あってたね')
+                       : 'ほんとうは ' + ans + '！ おしえて くれて ありがとう';
+    const say = right ? whoName() + 'の答えで、合ってたね。' : '本当は、' + numKana(ans) + '！教えてくれて、ありがとう。';
+    Sound.sfx.finish();
+    done(tail, say);
+  }
+
+  function done(text, say){
+    q.phase = 'done';
+    made++;
+    clear(controlsEl);
+    const add = q.kind === '+', ans = sum();
+    const eq = el('div.eq.tc-eq', null, el('span.n1', { text: String(q.a) }), el('span.op', { text: add ? '＋' : '−' }),
+      el('span.n2', { text: String(q.b) }), el('span.op', { text: '＝' }), el('span.box.filled', { text: String(ans) }));
+    let news = null;
+    if (q.thing.img && opts.mon && opts.mon.key) Buddy.addBond(opts.mon.key, 1);
+    if (made >= BERRY_AFTER && !berryGiven){
+      berryGiven = true;
+      if (Store.earnBerry()) news = el('div.tc-news', { text: '🍓 ' + BERRY_AFTER + 'もん だしたね！ きのみを 1こ もらったよ' });
+    }
+    controlsEl.append(...[eq, news,
+      el('div.tc-actions', null,
+        btn('🔄 もう 1もん つくる', () => begin(), 'btn-accent'),
+        btn('⚙️ えらびなおす', () => { q = null; renderSetup(); }),
+        btn('🏠 ホーム', () => leave()))].filter(Boolean));
+    guide(text, say + (news ? '三問、出したね。木の実を、一つもらったよ。' : ''));
+    UI.confetti(18);
+  }
+
+  return {
+    homeCard, open, build, ready,
+    get state(){ return q ? { a: q.a, b: q.b, kind: q.kind, who: q.who, phase: q.phase, given: q.given,
+      counted: q.counted, made, berryGiven } : { phase: 'setup', made, berryGiven }; },
+    _test: {
+      pick(o){ Object.assign(opts, o); },
+      begin, more(which){ grow(which); }, next(){ const b = $('.tc-next', controlsEl); if (b) b.click(); },
+      kazuSays(v){ forcedKazu = v; }, answer: given, judge: judged,
+      instant(on){ instant = !!on; },
+      /** tap every picture that is waiting to be counted */
+      countAll(){ $$('.scene .actor.tc-countable:not(.counted)', sceneWrap).forEach(n => n.click()); },
+      stop: stopTimers
+    }
+  };
+})();
+
 /* ---- 89-transfer.js ---- */
 /* Learn it, then use it: six hands-on adventures after the original 60 levels.
    A medal needs four independent first-try answers in five questions; finishing
@@ -14303,6 +15874,16 @@ const Home = (() => {
       text: 'かずぴょんの こたえ、あってるか みて くれる？', say: 'かずぴょんの答え、合ってるか、見てくれる？' });
     if (shown(focusEl)) picks.push({ key: 'focus', target: focusEl,
       text: 'とっくんで つよく なろう！', say: '特訓で、強くなろう！' });
+    /* after some questions today, the one thing on the screen that is only a game */
+    const sugo = $('.sugoroku-card', questsEl);
+    if (sugo && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
+      text: 'すごろくで あそぼう！ サイコロを ふって すすむよ', say: 'すごろくで遊ぼう！サイコロを振って、進むよ。' });
+    const seasonCard = $('.season-card', questsEl), seasonNow = Seasons.current();
+    if (seasonCard && seasonNow && !Store.season(seasonNow.id)) picks.push({ key: 'season:' + seasonNow.id, target: seasonCard,
+      text: seasonNow.name + 'の ぼうけんが はじまったよ！', say: seasonNow.name + 'の冒険が、始まったよ！' });
+    const teach = $('.teacher-card', questsEl);
+    if (teach && Store.todayCount() >= 8) picks.push({ key: 'teacher', target: teach,
+      text: 'こんどは きみが せんせい！ もんだいを だして みて', say: '今度は、きみが先生！問題を、出してみて。' });
     if (Store.berries() > 0) picks.push({ key: 'berry', target: islandBtn,
       text: 'きのみが あるよ。しまで ポケモンに あげよう', say: '木の実があるよ。おうちのボタンで島に行って、ポケモンにあげよう。' });
     /* a Pokémon is out of its ball and none has been brought along yet: the
@@ -14436,7 +16017,10 @@ const Home = (() => {
       .filter(b => b && !b.hidden).map(b => ($('.t', b) || {}).textContent).filter(Boolean);
     const balls = Session.dueChecks().length ? 'ボールが待っているよ。ボールを押して、開けにいこう。' : '';
     const spot = Session.canSpot() ? '虫眼鏡のボタンは、かずぴょんの間違い探しだよ。' : '';
-    return 'いまは'+Store.round()+'周目だよ。地図も本も、この周の記録で遊べるよ。' + balls + '上のボタンから選んでね。' + names.join('、') + '。' + spot + '下の地図から、好きな遊びも選べるよ。';
+    const sugo = ($('.season-card', questsEl) ? Seasons.current().name + 'の冒険も、あるよ。' : '')
+      + ($('.sugoroku-card', questsEl) ? 'サイコロのボタンは、すごろくだよ。' : '')
+      + ($('.teacher-card', questsEl) ? '先生のボタンは、きみが問題を出す遊びだよ。' : '');
+    return 'いまは'+Store.round()+'周目だよ。地図も本も、この周の記録で遊べるよ。' + balls + '上のボタンから選んでね。' + names.join('、') + '。' + spot + sugo + '下の地図から、好きな遊びも選べるよ。';
   }
 
   /* 「ボールを あけに いこう」: one button per ball that can be opened today. Each
@@ -14613,6 +16197,9 @@ const Home = (() => {
        screen that was not here yesterday, and nothing used to say they were waiting. */
     const balls = ballCard();
     if (balls) questsEl.append(balls);
+    // the time of year's card, while its season is on
+    const season = Seasons.homeCard();
+    if (season) questsEl.append(season);
     const textbook = TextbookReview.homeCard();
     if (textbook) questsEl.append(textbook);
     const transfer = TransferAdventure.homeCard();
@@ -14625,6 +16212,10 @@ const Home = (() => {
     if (adventure) questsEl.append(adventure);
     const spot = spotCard();
     if (spot) questsEl.append(spot);
+    const sugoroku = Sugoroku.homeCard();
+    if (sugoroku) questsEl.append(sugoroku);
+    const teacher = Teacher.homeCard();
+    if (teacher) questsEl.append(teacher);
     questsEl.hidden = !questsEl.childElementCount;
 
     const got = Store.data.stickers;
@@ -16351,7 +17942,7 @@ const Parent = (() => {
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Seasons, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,
