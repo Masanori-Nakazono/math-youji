@@ -3813,6 +3813,93 @@ button.sticker:active{ transform: scale(.96); }
 :where(.sg-board.ny) .sg-sq.goal .sg-mark{ font-size: 34cqw; top: 4cqw; right: 4cqw; }
 .sg-end-ny{ font-size: calc(var(--u)*1.8); font-weight: 900; color: var(--c-red); }
 
+/* ---- more boards to choose from: five tiles in a row still fit ---- */
+.sg-options.many{ gap: calc(var(--u)*.6); }
+.sg-options.many .sg-option{ min-width: calc(var(--u)*11); min-height: calc(var(--u)*5.8); font-size: calc(var(--u)*1.2); }
+.sg-options.many .sg-size{ font-size: calc(var(--u)*1.7); }
+.sg-size.home{ color: var(--c-orange); }
+.sg-cards[hidden], .sg-ten-btn[hidden], .sg-map[hidden]{ display: none !important; }
+
+/* ---- 100まで: a column of ten-rods beside the rows; five rows at a time when ten would be too small ---- */
+.sg-lead{ flex: 0 0 auto; display: flex; flex-direction: column; gap: var(--sg-gap); }
+.sg-board.hundred .sg-startpad{ width: var(--sg-side); }
+.sg-tens{
+  width: var(--sg-side); height: var(--sg-side); flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
+  border-radius: calc(var(--u)*.8); background: var(--paper-2); opacity: .3;
+  transition: opacity .3s, background-color .3s;
+}
+.sg-tens.got{ opacity: 1; background: color-mix(in srgb, var(--c-blue) 18%, var(--card)); box-shadow: var(--shadow-sm); }
+.sg-rods{ display: flex; gap: calc(var(--sg-side)*.03); height: 52%; }
+.sg-rod{ width: calc(var(--sg-side)*.06); border-radius: 2px; background: var(--c-blue); }
+.sg-tens-num{ font-family: var(--fs-num); font-weight: 900; font-size: calc(var(--sg-side)*.22); line-height: 1; color: var(--ink-soft); }
+.sg-tens.hop{ animation: sgHop .38s cubic-bezier(.3,1.5,.5,1); }
+.sg-board .off{ display: none !important; }
+.sg-map{
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(10, calc(var(--u)*.5)); grid-auto-rows: calc(var(--u)*.5);
+  gap: 1px; padding: calc(var(--u)*.25); border-radius: calc(var(--u)*.4); background: var(--paper-2);
+}
+.sg-map span{ border-radius: 1px; background: color-mix(in srgb, var(--card-edge) 60%, var(--card)); }
+.sg-map span.win{ background: color-mix(in srgb, var(--accent) 28%, var(--card)); }
+.sg-map span.p1{ background: var(--c-blue); }
+.sg-map span.p0{ background: var(--accent); box-shadow: 0 0 0 1px var(--ink); }
+
+/* ---- かえりみち: 0 is home, a square to step on ---- */
+.sg-startpad.home{
+  font: inherit; color: var(--ink); padding: 0; cursor: pointer;
+  border-style: solid; border-color: var(--c-orange);
+  background: color-mix(in srgb, var(--c-yellow) 30%, var(--card));
+}
+.sg-label.zero{ font-size: calc(var(--u)*1.05); color: var(--ink); }
+.sg-startpad.next{ border-color: var(--accent); animation: sgNext 1.1s ease-in-out infinite; }
+.sg-startpad.land{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 34%, var(--card)); }
+.sg-startpad.path{ background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.sg-startpad.nudge{ animation: shake .4s, sgNext 1.1s ease-in-out .4s infinite; }
+.sg-sq.homestart{ background: color-mix(in srgb, var(--c-green) 16%, var(--card)); }
+
+/* ---- カードで すすむ: the child's own Pokémon, five to a row ---- */
+.sg-play.cards .sg-bottom{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+.sg-play.cards .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+.sg-play.cards .sg-go, .sg-ten-btn{ white-space: nowrap; }
+.sg-cards{ display: flex; gap: calc(var(--u)*.6); align-items: flex-end; }
+.sg-card{
+  font: inherit; color: var(--ink); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.25);
+  padding: calc(var(--u)*.4) calc(var(--u)*.45);
+  background: var(--card); border: calc(var(--u)*.2) solid var(--card-edge); border-radius: calc(var(--u)*.9);
+  box-shadow: var(--shadow-sm); transition: transform .15s, opacity .2s;
+}
+.sg-card:disabled{ cursor: default; }
+.sg-card.pickable{ border-color: color-mix(in srgb, var(--accent) 60%, var(--card-edge)); }
+.sg-card.chosen{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); transform: translateY(calc(var(--u)*-.4)); }
+.sg-card.unused{ opacity: .35; }
+.sg-card-frame{
+  display: grid; grid-template-columns: repeat(5, calc(var(--u)*2.8)); grid-auto-rows: calc(var(--u)*2.8);
+  gap: calc(var(--u)*.15); padding: calc(var(--u)*.2); border-radius: calc(var(--u)*.4); background: var(--paper-2);
+}
+.sg-card-cell{ display: flex; align-items: center; justify-content: center; background: var(--card); border-radius: calc(var(--u)*.25); }
+.sg-card-art{ width: 100%; height: 100%; object-fit: contain; transition: opacity .2s; }
+.sg-card-art.emoji{ font-size: calc(var(--u)*2); line-height: 1; display: flex; align-items: center; justify-content: center; }
+.sg-card-art.spent{ opacity: .18; }
+.sg-card-num{ font-family: var(--fs-num); font-size: calc(var(--u)*2); line-height: 1; }
+.sg-card.back{
+  width: calc(var(--u)*16.2); height: calc(var(--u)*9.4); justify-content: center;
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-blue) 18%, var(--card)) 0 calc(var(--u)*.6),
+    var(--card) calc(var(--u)*.6) calc(var(--u)*1.2));
+}
+.sg-card-backface{ font-size: calc(var(--u)*2.6); line-height: 1; }
+.sg-ten-btn{
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.15);
+  min-height: var(--tap); padding: calc(var(--u)*.35) calc(var(--u)*.7); font-size: calc(var(--u)*1.1);
+}
+.sg-ten-btn b{ font-size: calc(var(--u)*1.7); line-height: 1; }
+.sg-ten-btn.chosen{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+.sg-end-news.tens{ color: var(--c-blue); }
+@media (prefers-reduced-motion: reduce){
+  .sg-startpad.next, .sg-startpad.nudge, .sg-tens.hop{ animation: none; }
+  .sg-card.chosen{ transform: none; }
+}
+
 /* ===========================================================
    こどもが せんせい — the child makes the story and judges the answer
    =========================================================== */

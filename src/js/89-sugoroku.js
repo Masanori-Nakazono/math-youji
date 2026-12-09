@@ -17,7 +17,7 @@
    on the die goes out per step. The die shows the same dot shapes as「ぱっと みて
    いくつ」. The rows are tens, like a hundred chart, so 11–20 sit under 1–10.
 
-   Three ways to play, chosen before the game (the first is the original one):
+   Ways to play, chosen before the game (the first is the original one):
      one  — one die, count on;
      pick — two dice, and the child chooses which one to move by. Touching a die
             lights the squares it would cover and the square it would stop on, so a
@@ -26,13 +26,32 @@
             exactly on one makes it follow along. The choice is the arithmetic
             (where do I land? how many do I need to reach it?), not a quiz put in
             front of the move (Habgood & Ainsworth 2011; Cordova & Lepper 1996);
+     card — the same, but the child holds three cards instead of rolling: each
+            card shows 1–10 of one of their own Pokémon, five to a row like a ten
+            frame, with the numeral under them. Counting the Pokémon is the move,
+            and two cards that make 10 can be played together for ten squares
+            (「10の おともだち」 on the board);
      sum  — after addition has started: a 50-square board, both dice added, and the
             child taps where they will land before moving. A miss is not a loss:
             the piece walks the bigger die's dots, and the child counts on the
             rest one square at a time (bigger number first — the min strategy).
             Slides go straight down a row (+10), ladders straight up (−10). Each
             row is one of the island's places, and the Pokémon the child put there
-            on the island wait in that row.
+            on the island wait in that row. The 100-square board is the same game
+            on a whole hundred chart — the 0–100 board of Laski & Siegler (2014) —
+            with a column of ten-rods beside the rows and "10が みっつ" said at each
+            ten; it can start from 51 for a shorter game. Where ten rows would make
+            the squares too small for a finger (an iPad held sideways), five rows
+            are shown at a time around whoever is moving, with a small map of all
+            hundred.
+
+   かえりみち (the way home) is the 20 board walked the other way: both pieces start
+   on 20 and count back, one square before the other, to 0 — home. Home has to be
+   reached exactly; too many and the piece bounces back off it (the old rule of
+   すごろく), at most three times. The numbers stay where they always are; only the
+   direction turns round. Saying the number before another is much harder for young
+   children than the one after (Sella & Lucangeli 2020), and it is how ひきざん
+   counts; 0 is first met as what is left when things go one by one.
 
    With an adult at the iPad, the child picks the adult's piece from their own
    Pokémon, and on the adult's turn a small card for the adult (not read aloud)
@@ -63,11 +82,15 @@ const Sugoroku = (() => {
   const BOARDS = {
     20: { jump: [3, 12], back: [9, 17], poke: [6, 14] },
     30: { jump: [4, 13, 22], back: [8, 19, 27], poke: [6, 16, 25] },
-    /* the adding board: slides go down a row (+10), ladders up a row (−10); no
-       square they reach is itself a slide or a ladder */
-    50: { slide: [3, 16, 22, 35], ladder: [19, 28, 44], jump: [], back: [], poke: [] }
+    /* the adding boards: slides go down a row (+10), ladders up a row (−10); no
+       square they reach is itself a slide or a ladder, and 50 (where the short
+       hundred game starts) is neither */
+    50: { slide: [3, 16, 22, 35], ladder: [19, 28, 44], jump: [], back: [], poke: [] },
+    100: { slide: [3, 16, 25, 37, 42, 58, 64, 73, 86], ladder: [19, 28, 34, 49, 55, 69, 78, 91, 97],
+      jump: [], back: [], poke: [] }
   };
-  /* the adding board's rows, top to bottom, are the island's places */
+  /* the adding boards' rows, top to bottom, are the island's places (two rows each
+     on the hundred board) */
   const ROW_PLACES = ['sky', 'mountain', 'forest', 'water', 'grass'];
   const PLACE_ICON = { sky: '☁️', mountain: '⛰️', forest: '🌳', water: '💧', grass: '🌼' };
   /* friends for a child who has no Pokémon yet; they follow, but have no hearts */
@@ -75,17 +98,26 @@ const Sugoroku = (() => {
   /* the New Year board's pictures; what each square does is unchanged */
   const NY = { jump: '🪁', back: '🌀', goal: '🌅', start: '🎍' };
   const JUMP = 2, BACK = 1, TEN = 10;
+  const HOME_BOUNCES = 3;                  // after this many, the way home stops at 0
+  const HAND = 3;                          // cards held
+  const MIN_SIDE = 56;                     // px: smaller than this, the hundred board goes five rows at a time
   const BUDDY_BOND = 2;                    // a game together, a little less than a berry
   const FOLLOW_BOND = 1;                   // a Pokémon that came along: one question's worth
   const AUTO_STEP_MS = 620, AUTO_ROLL_MS = 900, AUTO_THINK_MS = 1100;
 
-  let node, statusEl, tipEl, boardEl, dieEl, die2El, rollBtn, goBtn, stepBtn, playersEl, setupEl, playEl, endEl;
-  let opts = { size: 20, rival: 'kazu', dice: 'one', family: '', look: '' };
+  let node, statusEl, tipEl, boardEl, dieEl, die2El, cardsEl, tenBtn, mapEl, rollBtn, goBtn, stepBtn,
+    playersEl, setupEl, playEl, endEl;
+  let opts = { size: 20, rival: 'kazu', dice: 'one', family: '', look: '', way: '', from: 1 };
   let game = null, token = 0, timers = [];
 
-  /** the adding board opens with addition, like「もんだいを だそう」 */
+  /** the adding boards open with addition, like「もんだいを だそう」 */
   const sumReady = () => !!(Games.byId.add && (Store.introduced('add', 0) || Store.stars('add', 0) > 0));
-  const modeOf = () => opts.size === 50 ? 'sum' : opts.dice === 'pick' ? 'pick' : 'one';
+  const homeWay = () => opts.way === 'home';
+  const modeOf = () => opts.size >= 50 ? 'sum' : opts.dice === 'card' ? 'card' : opts.dice === 'pick' ? 'pick' : 'one';
+  /** the direction of travel: up the numbers, or (the way home) down them */
+  const baseDir = () => game && game.home ? -1 : 1;
+  const goalPos = () => game.home ? 0 : game.size;
+  const rowOf = n => n <= 0 ? 0 : Math.floor((n - 1) / 10);
   /** お正月 now, on the seasons' calendar */
   const nyNow = () => { const s = typeof Seasons !== 'undefined' && Seasons.current(); return !!s && s.id === 'newyear'; };
   /** the New Year board: on by itself at お正月, unless the child chose the usual one */
@@ -160,6 +192,10 @@ const Sugoroku = (() => {
     boardEl = el('div.sg-board');
     dieEl = el('div.sg-die', { 'aria-hidden': 'true', onclick(){ dieTapped(0); } });
     die2El = el('div.sg-die.second', { 'aria-hidden': 'true', hidden: true, onclick(){ dieTapped(1); } });
+    cardsEl = el('div.sg-cards', { hidden: true, role: 'group', 'aria-label': 'カード' });
+    tenBtn = el('button.btn.sg-ten-btn', { type: 'button', hidden: true, onclick(){ tenTapped(); } },
+      el('b', { text: '🔟' }), el('span', { text: '2まいで 10' }));
+    mapEl = el('div.sg-map', { hidden: true, 'aria-hidden': 'true' });
     rollBtn = el('button.btn.btn-accent.sg-roll', { type: 'button', onclick(){ humanRoll(); } }, '🎲 サイコロを ふる');
     goBtn = el('button.btn.btn-accent.sg-go', { type: 'button', hidden: true, onclick(){ humanGo(); } }, 'これで すすむ ▶');
     stepBtn = el('button.btn.sg-stepwise', { type: 'button', hidden: true, onclick(){ humanStepwise(); } }, '👣 1つずつ すすむ');
@@ -167,29 +203,41 @@ const Sugoroku = (() => {
     setupEl = el('div.sg-setup');
     endEl = el('div.sg-end', { hidden: true });
     playEl = el('div.sg-play', null, statusEl, tipEl, el('div.sg-boardwrap', null, boardEl),
-      el('div.sg-bottom', null, playersEl, el('div.sg-dice', null, dieEl, die2El, rollBtn, goBtn, stepBtn)));
+      el('div.sg-bottom', null, playersEl, mapEl,
+        el('div.sg-dice', null, dieEl, die2El, cardsEl, tenBtn, rollBtn, goBtn, stepBtn)));
     node = el('div#sugoroku', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
           onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '←'),
         el('h2', { text: 'かずの すごろく' }), speakBtn(() => speech())),
       setupEl, playEl, endEl);
+    /* the hundred board is shown whole or five rows at a time, by the room there is */
+    let resizing = 0;
+    window.addEventListener('resize', () => {
+      cancelAnimationFrame(resizing);
+      resizing = requestAnimationFrame(() => {
+        if (game && game.size === 100 && !game.done && !playEl.hidden && pagedBy === null){ measurePaged(); applyWindow(); }
+      });
+    });
     return UI.register('sugoroku', node);
   }
 
   function speech(){
     if (!game) return 'すごろくだよ。だれと遊ぶか、どのすごろくにするかを選んで、はじめるを押してね。';
-    if (game.done) return 'ゴール！また遊ぼうね。';
+    if (game.done) return game.home ? 'おうちに着いたね。また遊ぼうね。' : 'ゴール！また遊ぼうね。';
     const p = game.players[game.turn];
-    if (game.phase === 'choose') return p.label + 'の番。' + (p.auto ? '' : 'どっちのサイコロで進むか、選んでね。サイコロを触ると、止まるマスが光るよ。');
+    if (game.phase === 'choose') return p.label + 'の番。' + (p.auto ? '' : game.mode === 'card'
+      ? 'どのカードで進むか、選んでね。カードを触ると、止まるマスが光るよ。'
+      : 'どっちのサイコロで進むか、選んでね。サイコロを触ると、止まるマスが光るよ。');
     if (game.phase === 'guess') return p.label + 'の番。' + (p.auto ? '' : '二つのサイコロを合わせた数だけ進むよ。止まるマスを、先にタップしてね。');
-    if (game.phase === 'move') return p.label + 'の番。' + (p.auto ? '' : '光っているマスを、一つずつタップして進もう。');
+    if (game.phase === 'move') return p.label + 'の番。' + (p.auto ? '' : game.home
+      ? '光っているマスを、一つずつタップして、おうちへ帰ろう。' : '光っているマスを、一つずつタップして進もう。');
     return p.label + 'の番だよ。' + (p.auto ? '' : 'サイコロを振ってね。');
   }
 
   function open(){
     build(); stop(); game = null;
-    if (opts.size === 50 && !sumReady()) opts.size = 20;
+    if (opts.size >= 50 && !sumReady()) opts.size = 20;
     renderSetup();
     UI.show('sugoroku');
     Sound.say((nyOn() ? 'お正月の、' : '') + 'すごろくだよ。サイコロを振って、出た数だけ進もう。だれと遊ぶ？', { delay: 160 });
@@ -199,16 +247,28 @@ const Sugoroku = (() => {
     clear(setupEl);
     setupEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
     const me = childPiece();
-    const choice = (group, value, label, icon, say) => el('button.btn.sg-option' + (opts[group] === value ? '.selected' : ''), {
-      type: 'button', 'aria-pressed': String(opts[group] === value), dataset: { group, value: String(value) },
-      onclick(){ Sound.sfx.tap(); opts[group] = value; renderSetup(); Sound.say(say, { delay: 60 }); }
+    const option = (on, data, label, icon, say, pickIt) => el('button.btn.sg-option' + (on ? '.selected' : ''), {
+      type: 'button', 'aria-pressed': String(on), dataset: data,
+      onclick(){ Sound.sfx.tap(); pickIt(); renderSetup(); Sound.say(say, { delay: 60 }); }
     }, icon, el('span', { text: label }));
+    const choice = (group, value, label, icon, say) => option(opts[group] === value, { group, value: String(value) },
+      label, icon, say, () => { opts[group] = value; });
+    /* a board: its size, and whether it is the way home */
+    const board = (size, way, label, icon, say) => option(opts.size === size && opts.way === way,
+      { group: 'size', value: way ? way : String(size) }, label, icon, say, () => { opts.size = size; opts.way = way; });
     const sizes = [
-      choice('size', 20, '20まで', el('b.sg-size', { text: '1→20' }), '20までの、すごろく。'),
-      choice('size', 30, '30まで（ながい）', el('b.sg-size', { text: '1→30' }), '30までの、長いすごろく。')
+      board(20, '', '20まで', el('b.sg-size', { text: '1→20' }), '20までの、すごろく。'),
+      board(30, '', '30まで（ながい）', el('b.sg-size', { text: '1→30' }), '30までの、長いすごろく。'),
+      board(20, 'home', 'かえりみち', el('b.sg-size.home', { text: '20→0' }),
+        'かえりみちの、すごろく。20から、一つずつ戻って、0のおうちへ帰るよ。')
     ];
-    if (sumReady()) sizes.push(choice('size', 50, 'たしざん サイコロ', el('b.sg-size', { text: '1→50' }),
-      '50までの、たしざんすごろく。サイコロ二つを、合わせた数だけ進むよ。'));
+    if (sumReady()){
+      sizes.push(board(50, '', 'たしざん サイコロ', el('b.sg-size', { text: '1→50' }),
+        '50までの、たしざんすごろく。サイコロ二つを、合わせた数だけ進むよ。'));
+      sizes.push(board(100, '', '100まで', el('b.sg-size', { text: '1→100' }),
+        '100までの、すごろく。サイコロ二つを合わせて、100を目指そう。'));
+    }
+    const diceRow = opts.size < 50;
     setupEl.append(...[
       el('div.sg-me', null, ...[el('span.sg-piece', null, me.make()),
         el('span', { text: me.buddy ? me.label + 'で すすむよ' : 'きみの コマ' }),
@@ -219,12 +279,18 @@ const Sugoroku = (() => {
         choice('rival', 'family', 'おうちのひと', el('span.sg-piece', null, RIVALS.family.make()), 'おうちの人と、交代で遊ぼう。')),
       opts.rival === 'family' ? familyPicker() : null,
       el('div.sg-question', { text: 'どの すごろく？' }),
-      el('div.sg-options', null, ...sizes),
-      opts.size !== 50 ? el('div.sg-question', { text: 'サイコロは？' }) : null,
-      opts.size !== 50 ? el('div.sg-options', null,
+      el('div.sg-options' + (sizes.length > 3 ? '.many' : ''), null, ...sizes),
+      diceRow ? el('div.sg-question', { text: 'サイコロは？' }) : null,
+      diceRow ? el('div.sg-options', null,
         choice('dice', 'one', '1つ', el('span.sg-dice-icon', { text: '🎲' }), 'サイコロ一つで、遊ぼう。'),
         choice('dice', 'pick', '2つから えらぶ', el('span.sg-dice-icon', { text: '🎲🎲' }),
-          'サイコロを二つ振って、どっちで進むか選ぶよ。ポケモンに、ぴったり止まると、ついてくるよ。')) : null,
+          'サイコロを二つ振って、どっちで進むか選ぶよ。ポケモンに、ぴったり止まると、ついてくるよ。'),
+        choice('dice', 'card', 'カード', el('span.sg-dice-icon', { text: '🃏' }),
+          'ポケモンのカードで進むよ。カードのポケモンを数えて、その数だけ進もう。')) : null,
+      opts.size === 100 ? el('div.sg-question', { text: 'どこから？' }) : null,
+      opts.size === 100 ? el('div.sg-options', null,
+        choice('from', 1, '1から', el('b.sg-size', { text: '1→100' }), '1から、100まで。'),
+        choice('from', 51, '51から（みじかい）', el('b.sg-size', { text: '51→100' }), '51から、100まで。短いすごろくだよ。')) : null,
       el('button.btn.btn-accent.sg-start-btn', { type: 'button',
         onclick(){ Sound.sfx.tap(); start(); } }, 'はじめる ▶')
     ].filter(Boolean));
@@ -264,28 +330,43 @@ const Sugoroku = (() => {
   }
 
   /* ---------------- the game ---------------- */
-  function start(size, rival, dice, family){
+  /** `more` (tests, and the setup's own choices): { way: '' | 'home', from: 1 | 51 } */
+  function start(size, rival, dice, family, more){
     stop();
     if (size) opts.size = size;
     if (rival) opts.rival = rival;
     if (dice) opts.dice = dice;
     if (family !== undefined) opts.family = family || '';
-    if (opts.size === 50 && !sumReady()) opts.size = 20;
+    if (more){
+      if (more.way !== undefined) opts.way = more.way || '';
+      if (more.from !== undefined) opts.from = more.from === 51 ? 51 : 1;
+    } else if (size){
+      opts.way = '';                      // a board asked for by its size alone is the usual way up
+    }
+    if (opts.size >= 50 && !sumReady()) opts.size = 20;
+    if (homeWay()) opts.size = 20;
     const me = childPiece(), r = RIVALS[opts.rival] || RIVALS.kazu;
     const mode = modeOf();
+    const home = homeWay() && mode !== 'sum';
+    const at = home ? opts.size : opts.size === 100 && opts.from === 51 ? 50 : 0;
     game = {
-      size: opts.size, mode, marks: BOARDS[opts.size] || BOARDS[20], ny: nyOn(),
+      size: opts.size, mode, home, startAt: at, marks: BOARDS[opts.size] || BOARDS[20], ny: nyOn(),
       players: [
-        { id: 'child', label: me.label === 'きみ' ? 'きみ' : me.label, auto: false, pos: 0, make: me.make, buddy: me.buddy || '', parade: [] },
-        { id: opts.rival, label: r.label, auto: r.auto, pos: 0, make: r.make, parade: [] }
+        { id: 'child', label: me.label === 'きみ' ? 'きみ' : me.label, auto: false, pos: at, make: me.make, buddy: me.buddy || '', parade: [], bounces: 0 },
+        { id: opts.rival, label: r.label, auto: r.auto, pos: at, make: r.make, parade: [], bounces: 0 }
       ],
-      turn: 0, phase: 'roll', die: 0, dice: [], chosen: -1, left: 0, dir: 1, used: 0, finish: [], done: false, rewarded: null,
-      hinted: false, misses: 0, pokes: {}, tips: 0, follow: []
+      turn: 0, phase: 'roll', die: 0, dice: [], chosen: -1, left: 0, dir: home ? -1 : 1, used: 0, finish: [], done: false, rewarded: null,
+      hinted: false, misses: 0, pokes: {}, tips: 0, follow: [], paged: false, top: 0, deck: [], discard: []
     };
     placePokemon();
+    if (mode === 'card') dealCards();
     setupEl.hidden = true; playEl.hidden = false; endEl.hidden = true;
-    die2El.hidden = mode === 'one';
+    dieEl.hidden = mode === 'card';
+    die2El.hidden = mode === 'one' || mode === 'card';
+    cardsEl.hidden = mode !== 'card';
+    tenBtn.hidden = true;
     playEl.classList.toggle('two-dice', mode !== 'one');
+    playEl.classList.toggle('cards', mode === 'card');
     playEl.classList.toggle('ny', game.ny);
     drawBoard(); drawPlayers(); paintDice();
     beginTurn(true);
@@ -298,7 +379,7 @@ const Sugoroku = (() => {
       m.poke.forEach(n => { g.pokes[n] = pokeFor(n); });
       return;
     }
-    const busy = new Set([1, g.size].concat(m.jump, m.back, m.slide || [], m.ladder || []));
+    const busy = new Set([1, g.size, g.startAt].concat(m.jump, m.back, m.slide || [], m.ladder || []));
     const buddy = Store.buddy();
     const pool = shuffle(ownPokemon().filter(p => p.key !== buddy));
     const stand = shuffle(STAND_INS.slice());
@@ -313,10 +394,11 @@ const Sugoroku = (() => {
       return { key: '', name: '', emoji: stand.shift() || '⭐' };
     };
     if (g.mode === 'sum'){
-      ROW_PLACES.forEach((place, row) => {
+      const rows = g.size / 10;
+      for (let row = rowOf(g.startAt + 1); row < rows; row++){
         const free = range(row * 10 + 1, row * 10 + 10).filter(n => !busy.has(n));
-        g.pokes[pick(free)] = next(place);
-      });
+        g.pokes[pick(free)] = next(placeOfRow(row));
+      }
     } else {
       const count = g.size >= 30 ? 4 : 3;
       const free = shuffle(range(2, g.size - 1).filter(n => !busy.has(n)));
@@ -329,6 +411,8 @@ const Sugoroku = (() => {
       chosen.forEach(n => { g.pokes[n] = next(null); });
     }
   }
+  /** the island place a row of an adding board belongs to */
+  const placeOfRow = row => ROW_PLACES[Math.floor(row * ROW_PLACES.length / (game.size / 10))];
 
   function markOf(n){
     const m = game.marks;
@@ -350,15 +434,20 @@ const Sugoroku = (() => {
   const pokeArt = (p, cls) => p.image ? el('img.' + cls, { src: p.image, alt: '', draggable: 'false' })
     : el('span.' + cls + '.emoji', { text: p.emoji || '⭐', 'aria-hidden': 'true' });
 
+  /* The arrow on a square says which way the numbers go: ⏩ to bigger ones, ⏪ to
+     smaller. On the way home a jump goes on towards 0 (⏪) and a step back goes
+     away from it (⏩). */
+  const arrowOf = numberDir => numberDir > 0 ? '⏩' : '⏪';
+  const markDir = mark => mark === 'jump' ? baseDir() : -baseDir();
   function squareMark(n){
-    const mark = markOf(n), goal = n === game.size, poke = game.pokes[n];
+    const mark = markOf(n), goal = n === game.size && !game.home, poke = game.pokes[n];
     if (goal) return el('span.sg-mark', { text: game.ny ? NY.goal : '🏁', 'aria-hidden': 'true' });
+    if (game.home && n === game.size) return el('span.sg-mark', { text: '🚩', 'aria-hidden': 'true' });
     /* on the New Year board the picture comes first and the arrow, which says what
        the square does, stays underneath it */
     if (game.ny && (mark === 'jump' || mark === 'back'))
-      return el('span.sg-mark.ten.ny', { 'aria-hidden': 'true' }, NY[mark], el('small', { text: mark === 'jump' ? '⏩' : '⏪' }));
-    if (mark === 'jump') return el('span.sg-mark', { text: '⏩', 'aria-hidden': 'true' });
-    if (mark === 'back') return el('span.sg-mark', { text: '⏪', 'aria-hidden': 'true' });
+      return el('span.sg-mark.ten.ny', { 'aria-hidden': 'true' }, NY[mark], el('small', { text: arrowOf(markDir(mark)) }));
+    if (mark === 'jump' || mark === 'back') return el('span.sg-mark', { text: arrowOf(markDir(mark)), 'aria-hidden': 'true' });
     if (mark === 'slide') return el('span.sg-mark.ten', { 'aria-hidden': 'true' }, '⬇️', el('small', { text: '+10' }));
     if (mark === 'ladder') return el('span.sg-mark.ten', { 'aria-hidden': 'true' }, '⬆️', el('small', { text: '−10' }));
     if (poke) return pokeArt(poke, 'sg-poke');
@@ -366,26 +455,48 @@ const Sugoroku = (() => {
   }
   function squareLabel(n){
     const mark = markOf(n), poke = game.pokes[n];
-    return n + (n === game.size ? '　ゴール' + (game.ny ? '　はつひので' : '')
-      : mark === 'jump' ? (game.ny ? '　たこあげ' : '') + '　2つ すすむ マス'
-      : mark === 'back' ? (game.ny ? '　こま' : '') + '　1つ もどる マス'
+    if (game.home && n === game.size) return n + '　スタート';
+    return n + (n === game.size && !game.home ? '　ゴール' + (game.ny ? '　はつひので' : '')
+      : mark === 'jump' ? (game.ny ? '　たこあげ' : game.home ? '　ちかみち' : '') + '　2つ すすむ マス'
+      : mark === 'back' ? (game.ny ? '　こま' : game.home ? '　わすれもの' : '') + '　1つ もどる マス'
       : mark === 'slide' ? '　すべりだい　10 すすむ' : mark === 'ladder' ? '　はしご　10 もどる'
       : poke && poke.name ? '　' + poke.name + 'が いる' : '');
   }
 
+  function startPad(){
+    const g = game;
+    if (g.home){
+      /* the way home: 0 is home, and it is a square to step on like the others */
+      return el('button.sg-startpad.home', { type: 'button', dataset: { n: '0', row: '0' }, 'aria-label': '0　おうち',
+        onclick(){ squareTapped(0); } },
+        el('span.sg-label.zero', { text: '0 おうち' }),
+        el('span.sg-ny-deco', { text: '🏠', 'aria-hidden': 'true' }), el('span.sg-here'));
+    }
+    return el('div.sg-startpad', { dataset: { n: '0', row: '0' } }, ...[el('span.sg-label', { text: 'スタート' }),
+      g.ny ? el('span.sg-ny-deco', { text: NY.start, 'aria-hidden': 'true' }) : null, el('span.sg-here')].filter(Boolean));
+  }
+  /** beside each row of the hundred board: how many tens came before it */
+  function tensCell(k){
+    return el('div.sg-tens', { dataset: { row: String(k) }, role: 'img', 'aria-label': '10が ' + k + 'つ　' + (k * 10) },
+      el('span.sg-rods', null, ...Array.from({ length: k }, () => el('span.sg-rod'))),
+      el('span.sg-tens-num', { text: String(k * 10), 'aria-hidden': 'true' }));
+  }
+
   function drawBoard(){
+    const g = game;
     clear(boardEl);
-    boardEl.style.setProperty('--sg-rows', String(game.size / 10));
-    boardEl.classList.toggle('sum', game.mode === 'sum');
-    boardEl.classList.toggle('ny', !!game.ny);
-    boardEl.append(el('div.sg-startpad', { dataset: { n: '0' } }, ...[el('span.sg-label', { text: 'スタート' }),
-      game.ny ? el('span.sg-ny-deco', { text: NY.start, 'aria-hidden': 'true' }) : null, el('span.sg-here')].filter(Boolean)));
+    boardEl.style.setProperty('--sg-rows', String(g.size / 10));
+    boardEl.classList.toggle('sum', g.mode === 'sum');
+    boardEl.classList.toggle('hundred', g.size === 100);
+    boardEl.classList.toggle('home', !!g.home);
+    boardEl.classList.toggle('ny', !!g.ny);
+    boardEl.classList.remove('paged');
     const grid = el('div.sg-grid');
-    for (let n = 1; n <= game.size; n++){
-      const mark = markOf(n), goal = n === game.size;
-      const row = game.mode === 'sum' ? ROW_PLACES[Math.floor((n - 1) / 10)] : '';
+    for (let n = 1; n <= g.size; n++){
+      const mark = markOf(n), goal = n === g.size && !g.home;
+      const row = g.mode === 'sum' ? placeOfRow(rowOf(n)) : '';
       const sq = el('button.sg-sq' + (mark ? '.' + mark : '') + (goal ? '.goal' : '') + (n % 5 === 0 ? '.five' : '')
-        + (row ? '.row-' + row : ''), {
+        + (row ? '.row-' + row : '') + (g.home && n === g.size ? '.homestart' : ''), {
         type: 'button', dataset: { n: String(n) }, 'aria-label': squareLabel(n),
         onclick(){ squareTapped(n); }
       },
@@ -395,7 +506,15 @@ const Sugoroku = (() => {
         el('span.sg-here'));
       grid.append(sq);
     }
-    boardEl.append(grid);
+    if (g.size === 100){
+      const lead = el('div.sg-lead', null, startPad());
+      for (let k = 1; k < 10; k++) lead.append(tensCell(k));
+      boardEl.append(lead, grid);
+    } else {
+      boardEl.append(startPad(), grid);
+    }
+    if (g.size === 100) measurePaged();
+    applyWindow();
     placePieces();
   }
   const cellOf = n => n === 0 ? $('.sg-startpad', boardEl) : $('.sg-sq[data-n="' + n + '"]', boardEl);
@@ -410,14 +529,60 @@ const Sugoroku = (() => {
     sq.setAttribute('aria-label', squareLabel(n));
   }
 
+  /* ---------------- the hundred board, five rows at a time ---------------- */
+  let pagedBy = null;            // test seam: force five rows at a time (true) or the whole board (false)
+  function measurePaged(){
+    const g = game;
+    if (pagedBy !== null){ g.paged = pagedBy; return; }
+    boardEl.classList.remove('paged');
+    boardEl.style.setProperty('--sg-rows', '10');
+    $$('.off', boardEl).forEach(x => x.classList.remove('off'));
+    const sq = $('.sg-sq', boardEl), w = sq ? sq.getBoundingClientRect().width : 0;
+    g.paged = w > 0 && w < MIN_SIDE;
+  }
+  /** show the five rows around whoever is moving (from the row before theirs) */
+  function applyWindow(){
+    const g = game;
+    if (!g || g.size !== 100 || !g.paged){
+      if (g && g.size === 100){ boardEl.style.setProperty('--sg-rows', '10'); $$('.off', boardEl).forEach(x => x.classList.remove('off')); }
+      boardEl.classList.remove('paged');
+      mapEl.hidden = true;
+      return;
+    }
+    const p = g.players[g.turn];
+    const top = Math.max(0, Math.min(5, rowOf(p.pos) - 1));
+    g.top = top;
+    boardEl.classList.add('paged');
+    boardEl.style.setProperty('--sg-rows', '5');
+    $$('.sg-sq', boardEl).forEach(sq => { const r = rowOf(Number(sq.dataset.n)); sq.classList.toggle('off', r < top || r > top + 4); });
+    $$('.sg-lead > *', boardEl).forEach(c => { const r = Number(c.dataset.row); c.classList.toggle('off', r < top || r > top + 4); });
+    mapEl.hidden = false;
+    drawMap();
+  }
+  /** all hundred squares, small: the rows on show, and where each piece is */
+  function drawMap(){
+    const g = game;
+    if (!g || !g.paged || mapEl.hidden) return;
+    clear(mapEl);
+    for (let n = 1; n <= 100; n++){
+      const r = rowOf(n), who = g.players.map((p, i) => p.pos === n ? '.p' + i : '').join('');
+      mapEl.append(el('span' + (r >= g.top && r <= g.top + 4 ? '.win' : '') + who));
+    }
+  }
+
   function placePieces(){
     $$('.sg-piece.on-board', boardEl).forEach(x => x.remove());
     game.players.forEach((p, i) => {
       const cell = cellOf(p.pos);
       if (!cell) return;
       $('.sg-here', cell).append(el('span.sg-piece.on-board.p' + i + (i === game.turn && !game.done ? '.now' : ''),
-        { 'aria-label': p.label + ' ' + (p.pos || 'スタート') }, p.make()));
+        { 'aria-label': p.label + ' ' + (p.pos || (game.home ? 'おうち' : 'スタート')) }, p.make()));
     });
+    if (game.size === 100){
+      const reached = game.players[0].pos;
+      $$('.sg-tens', boardEl).forEach(c => c.classList.toggle('got', reached >= Number(c.dataset.row) * 10));
+      drawMap();
+    }
   }
 
   function drawPlayers(){
@@ -428,7 +593,7 @@ const Sugoroku = (() => {
         el('span.sg-pname', { text: p.label }),
         p.parade.length ? el('span.sg-parade', { 'aria-label': p.parade.length + 'ひき ついてきた' },
           ...p.parade.map(x => pokeArt(x, 'sg-follower'))) : null,
-        game.finish.includes(i) ? el('span.sg-rank', { text: (game.finish.indexOf(i) + 1) + 'ばん ゴール' }) : null
+        game.finish.includes(i) ? el('span.sg-rank', { text: (game.finish.indexOf(i) + 1) + (game.home ? 'ばんに おうち' : 'ばん ゴール') }) : null
       ].filter(Boolean))));
   }
 
@@ -449,14 +614,15 @@ const Sugoroku = (() => {
   /** what each die shows now: rolled, chosen, or partly walked */
   function paintDice(){
     const g = game, d = g.dice;
-    if (g.extra) return drawExtra();
+    if (g.extra){ if (g.mode === 'card') dieEl.hidden = false; return drawExtra(); }
+    if (g.mode === 'card') return paintCards();
     if (g.mode === 'one') return paintDie(dieEl, g.die, g.used);
     if (!d.length){ paintDie(dieEl, 0); paintDie(die2El, 0); return; }
     if (g.mode === 'pick'){
       const live = g.phase === 'choose' && !g.players[g.turn].auto;
       [dieEl, die2El].forEach((box, i) => paintDie(box, d[i],
         g.chosen === i && g.phase !== 'choose' ? g.used : 0,
-        (g.chosen === i ? 'chosen' : g.chosen >= 0 && g.phase !== 'choose' ? 'unused' : '') + (live ? ' pickable' : '')));
+        (g.chosen === i ? 'chosen' : g.chosen !== -1 && g.phase !== 'choose' ? 'unused' : '') + (live ? ' pickable' : '')));
       return;
     }
     /* adding: the bigger die is walked first, then the smaller one */
@@ -474,13 +640,100 @@ const Sugoroku = (() => {
     });
   }
 
+  /* ---------------- cards ---------------- */
+  /* Thirty cards, 1–10 three times over, each showing one of the child's own
+     Pokémon that many times. Drawn from the top; the used ones are shuffled back
+     in when the pile runs out. */
+  function dealCards(){
+    const g = game;
+    const pool = shuffle(ownPokemon());
+    const friends = pool.length ? pool : shuffle(STAND_INS.slice()).map(e => ({ key: '', name: '', emoji: e }));
+    const values = shuffle([].concat(...[0, 1, 2].map(() => range(1, 10))));
+    g.deck = values.map((n, i) => ({ n, poke: friends[i % friends.length] }));
+    g.discard = [];
+    g.players.forEach(p => { p.hand = []; for (let i = 0; i < HAND; i++) p.hand.push(drawCard()); p.played = null; });
+  }
+  function drawCard(){
+    const g = game;
+    if (!g.deck.length){ g.deck = shuffle(g.discard); g.discard = []; }
+    return g.deck.shift() || { n: 1, poke: { key: '', name: '', emoji: '⭐' } };
+  }
+  /** the cards played last turn go, and new ones are drawn in their place */
+  function refillHand(p){
+    if (!p.played) return;
+    p.played.forEach(i => { if (p.hand[i]) game.discard.push(p.hand[i]); p.hand[i] = drawCard(); });
+    p.played = null;
+  }
+  /** two cards in the hand that make 10, or null */
+  function tenPairOf(hand){
+    for (let i = 0; i < hand.length; i++) for (let j = i + 1; j < hand.length; j++)
+      if (hand[i] && hand[j] && hand[i].n + hand[j].n === 10) return [i, j];
+    return null;
+  }
+  /** a card's face: its Pokémon five to a row, like a ten frame, and its numeral */
+  function cardFace(c, spent){
+    const frame = el('span.sg-card-frame');
+    for (let k = 0; k < 10; k++){
+      const cell = el('span.sg-card-cell');
+      if (k < c.n){
+        const art = pokeArt(c.poke, 'sg-card-art');
+        if (k < spent) art.classList.add('spent');
+        cell.append(art);
+      }
+      frame.append(cell);
+    }
+    return [frame, el('b.sg-card-num', { text: String(c.n) })];
+  }
+  function paintCards(){
+    const g = game, p = g.players[g.turn];
+    dieEl.hidden = true; die2El.hidden = true;
+    clear(cardsEl);
+    if (!p.hand) return;
+    const human = !p.auto && !g.done, choosing = g.phase === 'choose';
+    const chosen = g.chosen === 'ten' ? (g.tenPair || []) : g.chosen !== -1 ? [g.chosen] : [];
+    let usedLeft = g.phase === 'move' ? g.used : 0;
+    p.hand.forEach((c, i) => {
+      if (!c) return;
+      const on = chosen.includes(i);
+      const face = human || (on && g.phase !== 'roll');
+      let spent = 0;
+      if (on && g.phase === 'move'){ spent = Math.min(c.n, usedLeft); usedLeft -= spent; }
+      const name = c.poke.name ? c.poke.name + 'が ' + hikiText(c.n) : c.n;
+      cardsEl.append(el('button.sg-card' + (face ? '' : '.back') + (on ? '.chosen' : '')
+        + (!on && chosen.length && !choosing ? '.unused' : '') + (human && choosing ? '.pickable' : ''), {
+        type: 'button', dataset: { i: String(i), n: String(c.n) }, disabled: !(human && choosing),
+        'aria-label': face ? 'カード ' + name : 'カード', 'aria-pressed': String(on),
+        onclick(){ cardTapped(i); }
+      }, ...(face ? cardFace(c, spent) : [el('span.sg-card-backface', { text: '🃏', 'aria-hidden': 'true' })])));
+    });
+    const pair = tenPairOf(p.hand);
+    tenBtn.hidden = !(human && choosing && pair);
+    tenBtn.classList.toggle('chosen', g.chosen === 'ten');
+    tenBtn.setAttribute('aria-pressed', String(g.chosen === 'ten'));
+  }
+  function cardTapped(i){
+    const g = game;
+    if (!g || g.done || g.mode !== 'card' || g.phase !== 'choose' || g.players[g.turn].auto) return;
+    const p = g.players[g.turn];
+    if (!p.hand[i]) return;
+    Sound.sfx.tap();
+    preview(i);
+  }
+  function tenTapped(){
+    const g = game;
+    if (!g || g.done || g.mode !== 'card' || g.phase !== 'choose' || g.players[g.turn].auto) return;
+    if (!tenPairOf(g.players[g.turn].hand)) return;
+    Sound.sfx.tap();
+    preview('ten');
+  }
+
   function setStatus(text){ statusEl.textContent = text; }
   function showButtons(){
     const g = game, p = g && g.players[g.turn], human = g && !g.done && p && !p.auto;
-    rollBtn.hidden = !human || g.phase === 'choose' || g.phase === 'guess';
+    rollBtn.hidden = !human || g.phase === 'choose' || g.phase === 'guess' || (g && g.mode === 'card');
     rollBtn.disabled = !(human && g.phase === 'roll');
     goBtn.hidden = !(human && g.phase === 'choose');
-    goBtn.disabled = !(g && g.chosen >= 0);
+    goBtn.disabled = !(g && g.chosen !== -1);
     stepBtn.hidden = !(human && g.phase === 'guess');
     syncDieRoles();
   }
@@ -493,16 +746,25 @@ const Sugoroku = (() => {
     const out = [];
     if (g.mode === 'pick' && g.phase === 'choose')
       return '『どっちの サイコロが いい？ なんで？』と きいてみて';
+    if (g.mode === 'card' && g.phase === 'choose')
+      return '『どの カードに する？ ポケモンは なんびき？』と きいてみて';
     if (g.mode === 'sum' && g.phase === 'guess' && g.dice.length)
       return '『' + g.dice[0] + 'と ' + g.dice[1] + 'で いくつ？ どうやって かぞえた？』と きいてみて';
     if (g.tipText) return g.tipText;
+    if (g.home){
+      out.push('『おうちまで あと いくつ？』と きいてみて');
+      if (them.pos < g.size) out.push('『いま なんばん？ 1つ まえの かずは？』と きいてみて');
+      if (me.pos !== them.pos) out.push('『どっちが おうちに ちかい？ いくつ ちがう？』と きいてみて');
+      return (g.tipText = out[g.tips++ % out.length]);
+    }
     out.push('サイコロを ふったら、すすむ まえに『どこに とまると おもう？』と きいてみて');
     if (them.pos > 0) out.push('『おうちのひとは いま なんばん？』と きいてみて', '『ゴールまで あと いくつ？』と きいてみて');
     if (me.pos !== them.pos && me.pos > 0 && them.pos > 0)
       out.push('『どっちが さきに いる？ いくつ ちがう？』と きいてみて');
     const cand = Object.keys(g.pokes).filter(n => g.pokes[n] && g.pokes[n].name);
     if (cand.length) out.push('『' + g.pokes[cand[0]].name + 'まで あと いくつ？』と きいてみて');
-    if (g.size === 50) out.push('『つぎの だんの はじめは なんばん？』と きいてみて');
+    if (g.size >= 50) out.push('『つぎの だんの はじめは なんばん？』と きいてみて');
+    if (g.size === 100) out.push('『10が いくつで ' + Math.min(90, (rowOf(them.pos) + 1) * 10) + '？』と きいてみて');
     return (g.tipText = out[g.tips++ % out.length]);
   }
   function showTip(){
@@ -516,15 +778,23 @@ const Sugoroku = (() => {
   /* ---------------- a turn ---------------- */
   function beginTurn(first){
     if (!game || game.done) return;
-    const p = game.players[game.turn];
-    game.phase = 'roll'; game.left = 0; game.used = 0; game.extra = null; game.dice = []; game.chosen = -1; game.die = 0;
-    game.misses = 0; game.tipText = null; game.walking = false; game.walkTo = 0;
+    const g = game, p = g.players[g.turn];
+    g.phase = 'roll'; g.left = 0; g.used = 0; g.extra = null; g.dice = []; g.chosen = -1; g.die = 0; g.tenPair = null;
+    g.misses = 0; g.tipText = null; g.walking = false; g.walkTo = 0; g.dir = baseDir();
+    if (g.mode === 'card'){ refillHand(p); g.phase = 'choose'; }
+    applyWindow();
     placePieces(); drawPlayers();
     clearNext(); clearPath();
     paintDice(); showButtons(); showTip();
+    const hello = first ? 'はじめよう！' + (g.home ? 'おうちへ帰るよ。数を、一つずつ戻ろう。' : '') : '';
+    if (g.mode === 'card'){
+      setStatus(p.auto ? p.label + 'の ばん' : p.label + 'の ばん　どの カードで すすむ？');
+      Sound.say(hello + p.label + 'の番。' + (p.auto ? '' : 'どのカードで進む？カードを触ると、止まるマスが光るよ。'), { delay: 120 });
+      if (p.auto) later(() => autoCard(), AUTO_ROLL_MS + (first ? 900 : 0));
+      return;
+    }
     setStatus(p.auto ? p.label + 'の ばん' : p.label + 'の ばん　サイコロを ふろう');
-    const line = (first ? 'はじめよう！' : '') + p.label + 'の番。' + (p.auto ? '' : 'サイコロを振ってね。');
-    Sound.say(line, { delay: 120 });
+    Sound.say(hello + p.label + 'の番。' + (p.auto ? '' : 'サイコロを振ってね。'), { delay: 120 });
     if (p.auto) later(() => roll(), AUTO_ROLL_MS + (first ? 900 : 0));
   }
 
@@ -550,7 +820,7 @@ const Sugoroku = (() => {
         paintDie(dieEl, d6()); if (two) paintDie(die2El, d6());
         Sound.sfx.count(spins); later(spin, 70); return;
       }
-      game.dice = result; game.die = result[0]; game.used = 0; game.dir = 1;
+      game.dice = result; game.die = result[0]; game.used = 0; game.dir = baseDir();
       [dieEl, die2El].forEach(b => { b.classList.remove('landed'); });
       if (game.mode === 'one') rolledOne();
       else if (game.mode === 'pick') rolledPick();
@@ -569,29 +839,69 @@ const Sugoroku = (() => {
     else { setStatus('ひかっている マスから 1つずつ タップ'); showNext(); }
   }
 
+  /* ---- where a move goes ---- */
+  /** the squares a move of n steps passes over, in order (bouncing off home) */
+  function pathOf(p, n){
+    const g = game, out = [];
+    let pos = p.pos, d = baseDir(), b = p.bounces || 0;
+    for (let i = 0; i < n; i++){
+      pos += d;
+      out.push(pos);
+      if (!g.home && pos >= g.size) break;
+      if (g.home && pos === 0){
+        if (i === n - 1 || b >= HOME_BOUNCES) break;
+        b++; d = 1;
+      }
+    }
+    return out;
+  }
+  const landOf = n => { const p = game.players[game.turn], path = pathOf(p, n); return path.length ? path[path.length - 1] : p.pos; };
+  /** how far a choice would take the player: a die, a card, or two cards that make 10 */
+  function choiceValue(i){
+    const g = game, p = g.players[g.turn];
+    if (g.mode === 'card') return i === 'ten' ? 10 : (p.hand[i] ? p.hand[i].n : 0);
+    return g.dice[i];
+  }
+
   /* ---- two dice, one chosen ---- */
-  const landOf = n => Math.min(game.size, game.players[game.turn].pos + n);
   function rolledPick(){
     const g = game, p = g.players[g.turn];
     g.phase = 'choose'; g.chosen = -1;
     paintDice(); showButtons(); showTip();
     if (p.auto){
       Sound.say(numKana(g.dice[0]) + 'と、' + numKana(g.dice[1]) + '！', { delay: 40 });
-      const i = kazuChooses();
+      const i = autoChoice([0, 1]);
       later(() => { preview(i, true); later(() => commit(i), AUTO_THINK_MS); }, 700);
       return;
     }
     setStatus('どっちの サイコロで すすむ？ さわって みてね');
     Sound.say('どっちで進む？サイコロを触ると、止まるマスが光るよ。', { delay: 80 });
   }
-  /** かずぴょん likes a Pokémon square, but not every time */
-  function kazuChooses(){
-    const g = game, lands = g.dice.map(landOf);
-    const good = [0, 1].filter(i => g.pokes[lands[i]]);
-    if (good.length === 1 && Math.random() < .65) return good[0];
-    const bad = [0, 1].filter(i => markOf(lands[i]) === 'back');
-    if (bad.length === 1 && Math.random() < .6) return 1 - bad[0];
-    return g.dice[0] === g.dice[1] ? 0 : Math.random() < .5 ? 0 : 1;
+  /** かずぴょん likes a Pokémon square (and, on the way home, landing on 0), but not every time */
+  function autoChoice(ids){
+    const g = game, lands = ids.map(id => landOf(choiceValue(id)));
+    const among = test => ids.filter((id, k) => test(lands[k]));
+    if (g.home){
+      const exact = ids.filter(id => { const p = g.players[g.turn], path = pathOf(p, choiceValue(id));
+        return path.length && path[path.length - 1] === 0 && !path.slice(0, -1).includes(0); });
+      if (exact.length && Math.random() < .9) return exact[0];
+    }
+    const good = among(n => g.pokes[n]);
+    if (good.length && good.length < ids.length && Math.random() < .65) return pick(good);
+    const ok = among(n => markOf(n) !== 'back');
+    if (ok.length && ok.length < ids.length && Math.random() < .6) return pick(ok);
+    if (g.mode === 'pick' && g.dice[0] === g.dice[1]) return 0;
+    return pick(ids);
+  }
+  function autoCard(){
+    const g = game;
+    if (!g || g.done || g.mode !== 'card' || g.phase !== 'choose') return;
+    const p = g.players[g.turn];
+    const ids = p.hand.map((c, i) => c ? i : -1).filter(i => i >= 0);
+    if (tenPairOf(p.hand) && Math.random() < .5) ids.push('ten');
+    const id = autoChoice(ids);
+    Sound.say(id === 'ten' ? '二枚で、十！' : 'カードの、' + numKana(choiceValue(id)) + '！', { delay: 40 });
+    later(() => { preview(id, true); later(() => commit(id), AUTO_THINK_MS); }, 700);
   }
   function dieTapped(i){
     const g = game;
@@ -599,37 +909,47 @@ const Sugoroku = (() => {
     Sound.sfx.tap();
     preview(i);
   }
-  function clearPath(){ $$('.sg-sq.path, .sg-sq.land', boardEl).forEach(x => x.classList.remove('path', 'land')); }
-  /** light the squares a die would cover and the one it would stop on */
+  function clearPath(){ $$('.path, .land', boardEl).forEach(x => x.classList.remove('path', 'land')); }
+  /** light the squares a choice would cover and the one it would stop on */
   function preview(i, quiet){
-    const g = game, p = g.players[g.turn], land = landOf(g.dice[i]);
+    const g = game, p = g.players[g.turn];
     g.chosen = i;
+    g.tenPair = i === 'ten' ? tenPairOf(p.hand || []) : null;
+    const path = pathOf(p, choiceValue(i)), land = path.length ? path[path.length - 1] : p.pos;
     clearPath();
-    for (let n = p.pos + 1; n < land; n++){ const sq = cellOf(n); if (sq) sq.classList.add('path'); }
+    path.slice(0, -1).forEach(n => { const sq = cellOf(n); if (sq) sq.classList.add('path'); });
     const sq = cellOf(land);
     if (sq) sq.classList.add('land');
     paintDice(); showButtons();
     const poke = g.pokes[land], mark = markOf(land);
-    const what = land === g.size ? 'ゴール！' : poke ? (poke.name ? poke.name + 'の ところ！' : 'なかまの ところ！')
-      : mark === 'jump' ? (g.ny ? 'たこあげの マス' : 'ジャンプの マス') : mark === 'back' ? (g.ny ? 'こまの マス' : 'もどる マス') : '';
+    const bounced = g.home && path.slice(0, -1).includes(0);
+    const atGoal = land === goalPos() && !bounced;
+    const what = atGoal ? (g.home ? 'おうち！ ぴったり' : 'ゴール！') : bounced ? 'おうちで はねかえる'
+      : poke ? (poke.name ? poke.name + 'の ところ！' : 'なかまの ところ！')
+      : mark === 'jump' ? (g.ny ? 'たこあげの マス' : g.home ? 'ちかみちの マス' : 'ジャンプの マス')
+      : mark === 'back' ? (g.ny ? 'こまの マス' : g.home ? 'わすれものの マス' : 'もどる マス') : '';
     if (!p.auto) setStatus(land + 'に とまるよ' + (what ? '　' + what : '') + '　これで いい？');
-    if (!quiet) Sound.say(numKana(land) + '。' + (poke && poke.name ? poke.name + 'のところだよ。' : land === g.size ? 'ゴールだよ。'
-      : mark === 'back' ? (g.ny ? 'こまのマス。一つ戻るよ。' : '戻るマスだよ。')
-      : mark === 'jump' ? (g.ny ? '凧揚げのマス。二つ進むよ。' : 'ジャンプのマスだよ。') : ''), { delay: 40, rate: 1.05 });
+    if (!quiet) Sound.say(numKana(land) + '。' + (atGoal ? (g.home ? 'おうちに、ぴったりだよ。' : 'ゴールだよ。')
+      : bounced ? 'おうちで、はね返るよ。'
+      : poke && poke.name ? poke.name + 'のところだよ。'
+      : mark === 'back' ? (g.ny ? 'こまのマス。' : g.home ? 'わすれもののマス。' : '戻るマスだよ。')
+      : mark === 'jump' ? (g.ny ? '凧揚げのマス。' : g.home ? 'ちかみちのマス。' : 'ジャンプのマスだよ。') : ''), { delay: 40, rate: 1.05 });
   }
   function humanGo(){
     const g = game;
-    if (!g || g.phase !== 'choose' || g.chosen < 0 || g.players[g.turn].auto) return;
+    if (!g || g.phase !== 'choose' || g.chosen === -1 || g.players[g.turn].auto) return;
     Sound.sfx.tap();
     commit(g.chosen);
   }
   function commit(i){
     const g = game;
     if (!g || g.phase !== 'choose') return;
-    g.chosen = i; g.die = g.dice[i]; g.left = g.die; g.used = 0; g.dir = 1;
+    const p = g.players[g.turn];
+    g.chosen = i; g.die = choiceValue(i); g.left = g.die; g.used = 0; g.dir = baseDir();
+    if (g.mode === 'card') p.played = i === 'ten' ? (tenPairOf(p.hand) || []).slice() : [i];
     g.phase = 'move';
     clearPath(); paintDice(); showButtons(); showTip();
-    if (g.players[g.turn].auto) later(autoStep, AUTO_STEP_MS);
+    if (p.auto) later(autoStep, AUTO_STEP_MS);
     else { setStatus('ひかっている マスから 1つずつ タップ'); showNext(); }
   }
 
@@ -685,15 +1005,15 @@ const Sugoroku = (() => {
   }
 
   /* ---------------- moving ---------------- */
-  function clearNext(){ $$('.sg-sq.next', boardEl).forEach(x => x.classList.remove('next')); }
+  function clearNext(){ $$('.next', boardEl).forEach(x => x.classList.remove('next')); }
   function nextSquare(){
     const p = game.players[game.turn];
     return p.pos + game.dir;
   }
   function showNext(){
     clearNext();
-    const n = nextSquare(), sq = n >= 1 ? cellOf(n) : null;
-    if (sq && sq.classList.contains('sg-sq')) sq.classList.add('next');
+    const n = nextSquare(), sq = n >= 1 || (n === 0 && game.home) ? cellOf(n) : null;
+    if (sq && (sq.classList.contains('sg-sq') || game.home)) sq.classList.add('next');
   }
 
   function squareTapped(n){
@@ -727,12 +1047,25 @@ const Sugoroku = (() => {
     p.pos = Math.max(0, Math.min(g.size, p.pos + g.dir));
     g.left--; g.used++;
     Sound.sfx.place();
-    Sound.say(numKana(p.pos), { delay: 0, rate: 1.08 });
+    /* on the hundred board each ten is said as tens: 「さんじゅう。じゅうが、みっつ」 */
+    const tens = g.size === 100 && p.pos > 0 && p.pos % 10 === 0;
+    Sound.say(numKana(p.pos) + (tens ? '。じゅうが、' + tsuKana(p.pos / 10) : ''), { delay: 0, rate: 1.08 });
     placePieces();
     const piece = $('.sg-piece.on-board.p' + g.turn, boardEl);
     if (piece) Buddy.hop(piece);
+    if (tens && p.pos < 100){ const t = $('.sg-tens[data-row="' + (p.pos / 10) + '"]', boardEl); if (t) Buddy.hop(t); }
     paintDice();
-    if (p.pos >= g.size){ g.left = 0; g.walking = false; return later(() => arrived(), 450); }
+    if (!g.home && p.pos >= g.size){ g.left = 0; g.walking = false; return later(() => arrived(), 450); }
+    if (g.home && p.pos === 0){
+      if (g.left <= 0 || p.bounces >= HOME_BOUNCES){ g.left = 0; g.walking = false; clearNext(); return later(() => arrived(), 450); }
+      /* too many: home is reached exactly, so the piece bounces back off it */
+      p.bounces++;
+      g.dir = 1;
+      setStatus('おうちを とおりすぎちゃう！ はねかえって あと ' + g.left);
+      Sound.say('おっと、ぴったりじゃないね。はね返って、あと' + numKana(g.left) + '。', { delay: 300 });
+      if (p.auto || g.walking) later(autoStep, AUTO_STEP_MS + 900); else showNext();
+      return;
+    }
     if (g.left > 0){
       /* the walked-for-you part of an adding turn ends at the bigger die */
       if (g.walking && g.walkTo && g.used >= g.walkTo){
@@ -755,8 +1088,8 @@ const Sugoroku = (() => {
     dieEl.className = 'sg-die';
     die2El.className = 'sg-die second blank';
     clear(die2El);
-    const x = game.extra;
-    dieEl.append(el('span.sg-extra', null, el('b', { text: game.ny ? NY[x.dir > 0 ? 'jump' : 'back'] : x.dir > 0 ? '⏩' : '⏪' }),
+    const x = game.extra, along = x.dir === baseDir();
+    dieEl.append(el('span.sg-extra', null, el('b', { text: game.ny ? NY[along ? 'jump' : 'back'] : arrowOf(x.dir) }),
       ...Array.from({ length: x.n }, (_, i) => el('span.fdot.on' + (i < game.used ? '.spent' : '')))));
   }
 
@@ -767,12 +1100,17 @@ const Sugoroku = (() => {
     const mark = g.extra || afterTen ? '' : markOf(p.pos);      // a jump's landing square does nothing more
     if (mark === 'jump' || mark === 'back'){
       const fwd = mark === 'jump';
-      g.extra = { dir: fwd ? 1 : -1, n: fwd ? JUMP : BACK };
+      g.extra = { dir: markDir(mark), n: fwd ? JUMP : BACK };
       g.dir = g.extra.dir; g.left = g.extra.n; g.used = 0;
       drawExtra();
-      const say = g.ny ? (fwd ? '凧揚げ！凧が飛んだよ。あと二つ、進もう。' : 'こまが、くるっと回ったよ。一つ戻ろう。')
+      const arrow = arrowOf(g.extra.dir);
+      const say = g.ny ? (fwd ? '凧揚げ！凧が飛んだよ。あと二つ、' + (g.home ? '帰ろう。' : '進もう。')
+          : 'こまが、くるっと回ったよ。' + (g.home ? '一つ、離れるよ。' : '一つ戻ろう。'))
+        : g.home ? (fwd ? 'ちかみち！あと二つ、帰ろう。' : 'わすれもの！一つ、取りに行こう。')
         : fwd ? 'ジャンプのマス！あと二つ、進もう。' : 'おっと、一つ戻るよ。';
-      setStatus(g.ny ? (fwd ? NY.jump + ' たこあげ！ あと 2つ すすもう' : NY.back + ' こまが くるっ！ 1つ もどろう')
+      setStatus(g.ny ? (fwd ? NY.jump + ' たこあげ！ あと 2つ ' + (g.home ? 'かえろう' : 'すすもう')
+          : NY.back + ' こまが くるっ！ 1つ ' + (g.home ? 'はなれるよ' : 'もどろう'))
+        : g.home ? (fwd ? arrow + ' ちかみち！ あと 2つ' : arrow + ' わすれもの！ 1つ とりに いこう')
         : fwd ? '⏩ あと 2つ すすもう' : '⏪ 1つ もどろう');
       Sound.say(say, { delay: 60 });
       if (p.auto) later(autoStep, 1500); else showNext();
@@ -845,14 +1183,15 @@ const Sugoroku = (() => {
     const others = g.players.map((x, k) => k).filter(k => !g.finish.includes(k));
     if (!others.length || (i === 0 && others.every(k => g.players[k].auto))) return later(() => end(), 900);
     const waiting = p.auto;
-    Sound.say(p.label + '、ゴール！' + (waiting ? 'ゴールで待ってるよ。がんばれ！' : ''), { delay: 80 });
-    setStatus(p.label + ' ゴール！');
+    Sound.say(g.home ? p.label + '、おうちに着いた！' + (waiting ? 'おうちで待ってるよ。がんばれ！' : '')
+      : p.label + '、ゴール！' + (waiting ? 'ゴールで待ってるよ。がんばれ！' : ''), { delay: 80 });
+    setStatus(p.label + (g.home ? ' おうちに ついた！' : ' ゴール！'));
     later(nextTurn, 1700);
   }
 
   function nextTurn(){
     if (!game || game.done) return;
-    game.extra = null; game.dir = 1;
+    game.extra = null; game.dir = baseDir();
     const n = game.players.length;
     for (let k = 1; k <= n; k++){
       const t = (game.turn + k) % n;
@@ -882,7 +1221,8 @@ const Sugoroku = (() => {
     game.done = true; game.phase = 'done';
     clearNext(); clearPath(); placePieces(); drawPlayers();
     showButtons(); tipEl.hidden = true;
-    setStatus('ゴール！');
+    if (game.mode === 'card') paintCards();
+    setStatus(game.home ? 'おうちに ついた！' : 'ゴール！');
     /* the two-dice games end on who came along, which needs the room the board had */
     if (joins()) playEl.hidden = true;
     const berry = Store.earnBerry();
@@ -895,7 +1235,8 @@ const Sugoroku = (() => {
     const hello = game.ny ? nyGreeting() : null;
     // a plain DOM append writes a skipped null out as the word "null"
     endEl.append(...[
-      el('div.sg-end-title', { text: 'ゴール！' }),
+      el('div.sg-end-title', { text: game.home ? '🏠 おうちに ついた！' : 'ゴール！' }),
+      game.size === 100 ? el('div.sg-end-news.tens', { text: '🔟 10が 10こで 100！' }) : null,
       hello ? el('div.sg-end-ny', { text: NY.goal + ' ' + hello.text + ' ' + NY.start }) : null,
       el('div.sg-end-first', null, el('span.sg-piece', null, first.make()),
         el('span', { text: first.label + 'が いちばん' })),
@@ -908,18 +1249,23 @@ const Sugoroku = (() => {
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; renderSetup(); } }, '⚙️ えらびなおす'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
     ].filter(Boolean));
-    const brought = joins() && child.parade.length ? hikiKana(child.parade.length) + '、連れてきたね。' : '';
-    Sound.say('ゴール！' + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + brought + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+    const brought = joins() && child.parade.length
+      ? hikiKana(child.parade.length) + (game.home ? '、一緒に帰ってきたね。' : '、連れてきたね。') : '';
+    Sound.say((game.home ? 'おうちに着いたね！' : 'ゴール！') + (game.size === 100 ? '十が、十こで、百！' : '')
+      + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + brought + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
     UI.confetti(36);
   }
   const grewText = (name, hearts) => Buddy.grewLine(name, hearts)[0];
 
   return {
     homeCard, open, build,
-    get state(){ return game ? JSON.parse(JSON.stringify({ size: game.size, mode: game.mode, ny: !!game.ny, turn: game.turn, phase: game.phase,
+    get state(){ return game ? JSON.parse(JSON.stringify({ size: game.size, mode: game.mode, home: !!game.home, ny: !!game.ny,
+      turn: game.turn, phase: game.phase, paged: !!game.paged, top: game.top,
       die: game.die, dice: game.dice, chosen: game.chosen, left: game.left, done: game.done, finish: game.finish, rewarded: game.rewarded,
       pokes: Object.keys(game.pokes).filter(n => game.pokes[n]).map(Number),
-      players: game.players.map(p => ({ id: p.id, pos: p.pos, auto: p.auto, label: p.label, parade: p.parade.map(x => x.key || x.emoji) })) })) : null; },
+      players: game.players.map(p => ({ id: p.id, pos: p.pos, auto: p.auto, label: p.label, bounces: p.bounces,
+        hand: p.hand ? p.hand.map(c => c ? c.n : 0) : null,
+        parade: p.parade.map(x => x.key || x.emoji) })) })) : null; },
     get options(){ return Object.assign({}, opts); },
     BOARDS,
     _test: {
@@ -931,6 +1277,18 @@ const Sugoroku = (() => {
       /** the child (or adult) rolls these two now */
       rollPair(a, b){ nowPair = [a, b]; humanRoll(); nowPair = null; },
       choose: dieTapped, go: humanGo, stepwise: humanStepwise,
+      /** cards: tap one, or the 10 made of two */
+      card: cardTapped, ten: tenTapped,
+      /** set the hand of whoever's turn it is (its Pokémon stay), and the cards to be drawn next */
+      hand(values){ if (!game) return; const p = game.players[game.turn];
+        values.forEach((n, i) => { p.hand[i] = { n, poke: (p.hand[i] || game.deck[0] || { poke: { key: '', name: '', emoji: '⭐' } }).poke }; });
+        paintDice(); showButtons(); },
+      deck(values){ if (!game) return; const friend = (game.deck[0] || game.players[0].hand[0]).poke;
+        game.deck = values.map(n => ({ n, poke: friend })).concat(game.deck); },
+      /** the hundred board: five rows at a time (true), whole (false), or by the room there is (null) */
+      paged(v){ pagedBy = v === undefined ? null : v; if (game && game.size === 100){ measurePaged(); applyWindow(); placePieces(); } },
+      /** move a piece to a square at the start of a turn, for a test that needs it somewhere */
+      at(i, pos){ if (!game) return; game.players[i].pos = pos; applyWindow(); placePieces(); },
       /** put a friend on a square, for a test that needs one in a known place */
       putPoke(n, key){ if (!game) return; game.pokes[n] = key ? pokeInfo(key) : { key: '', name: '', emoji: '🐣' }; redrawSquare(n); },
       clearPokes(){ if (!game) return; Object.keys(game.pokes).forEach(n => { game.pokes[n] = null; redrawSquare(Number(n)); }); },
