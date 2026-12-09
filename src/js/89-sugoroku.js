@@ -40,6 +40,13 @@
    asks, is the version of this game with the clearest evidence (Ribner et al.
    2022; Eason et al. 2021).
 
+   At お正月 (12/26–1/15, the calendar of きせつの ぼうけん) the board is a New
+   Year one, as Japanese families have long played すごろく at New Year: red and
+   white squares, a kite that flies two ahead, a spinning top that goes round and
+   one back, and the first sunrise at the goal. Only the pictures and words
+   change — every square does what it always does — and the child can turn it
+   back to the usual board.
+
    Nothing here is a record: no stars, no stickers, no facts, and today's question
    count is untouched. A finished game gives a berry (within the island's daily
    limit); a game played with the companion as the child's piece counts a little
@@ -65,18 +72,29 @@ const Sugoroku = (() => {
   const PLACE_ICON = { sky: '☁️', mountain: '⛰️', forest: '🌳', water: '💧', grass: '🌼' };
   /* friends for a child who has no Pokémon yet; they follow, but have no hearts */
   const STAND_INS = ['🐣', '🐰', '🐿️', '🦔', '🐢'];
+  /* the New Year board's pictures; what each square does is unchanged */
+  const NY = { jump: '🪁', back: '🌀', goal: '🌅', start: '🎍' };
   const JUMP = 2, BACK = 1, TEN = 10;
   const BUDDY_BOND = 2;                    // a game together, a little less than a berry
   const FOLLOW_BOND = 1;                   // a Pokémon that came along: one question's worth
   const AUTO_STEP_MS = 620, AUTO_ROLL_MS = 900, AUTO_THINK_MS = 1100;
 
   let node, statusEl, tipEl, boardEl, dieEl, die2El, rollBtn, goBtn, stepBtn, playersEl, setupEl, playEl, endEl;
-  let opts = { size: 20, rival: 'kazu', dice: 'one', family: '' };
+  let opts = { size: 20, rival: 'kazu', dice: 'one', family: '', look: '' };
   let game = null, token = 0, timers = [];
 
   /** the adding board opens with addition, like「もんだいを だそう」 */
   const sumReady = () => !!(Games.byId.add && (Store.introduced('add', 0) || Store.stars('add', 0) > 0));
   const modeOf = () => opts.size === 50 ? 'sum' : opts.dice === 'pick' ? 'pick' : 'one';
+  /** お正月 now, on the seasons' calendar */
+  const nyNow = () => { const s = typeof Seasons !== 'undefined' && Seasons.current(); return !!s && s.id === 'newyear'; };
+  /** the New Year board: on by itself at お正月, unless the child chose the usual one */
+  const nyOn = () => nyNow() && opts.look !== 'plain';
+  const nyGreeting = () => {
+    const d = typeof Seasons !== 'undefined' && Seasons.date ? Seasons.date() : new Date();
+    return d.getMonth() === 0 ? { text: 'あけまして おめでとう！', say: 'あけまして、おめでとう！' }
+      : { text: 'よい おとしを！', say: 'よいお年を！' };
+  };
 
   /* ---------------- pieces ---------------- */
   function childPiece(){
@@ -114,7 +132,8 @@ const Sugoroku = (() => {
       onclick(){ Sound.sfx.tap(); open(); } },
       el('span.icon', { text: '🎲', 'aria-hidden': 'true' }),
       el('span.copy', null, el('b', { text: 'かずの すごろく' }),
-        el('small', { text: 'サイコロで すすもう　かずぴょんや おうちのひとと' })),
+        el('small', { text: nyNow() ? '🎍 おしょうがつの すごろく　かずぴょんや おうちのひとと'
+          : 'サイコロで すすもう　かずぴょんや おうちのひとと' })),
       el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
   }
 
@@ -173,7 +192,7 @@ const Sugoroku = (() => {
     if (opts.size === 50 && !sumReady()) opts.size = 20;
     renderSetup();
     UI.show('sugoroku');
-    Sound.say('すごろくだよ。サイコロを振って、出た数だけ進もう。だれと遊ぶ？', { delay: 160 });
+    Sound.say((nyOn() ? 'お正月の、' : '') + 'すごろくだよ。サイコロを振って、出た数だけ進もう。だれと遊ぶ？', { delay: 160 });
   }
 
   function renderSetup(){
@@ -191,8 +210,9 @@ const Sugoroku = (() => {
     if (sumReady()) sizes.push(choice('size', 50, 'たしざん サイコロ', el('b.sg-size', { text: '1→50' }),
       '50までの、たしざんすごろく。サイコロ二つを、合わせた数だけ進むよ。'));
     setupEl.append(...[
-      el('div.sg-me', null, el('span.sg-piece', null, me.make()),
-        el('span', { text: me.buddy ? me.label + 'で すすむよ' : 'きみの コマ' })),
+      el('div.sg-me', null, ...[el('span.sg-piece', null, me.make()),
+        el('span', { text: me.buddy ? me.label + 'で すすむよ' : 'きみの コマ' }),
+        nyNow() ? lookToggle() : null].filter(Boolean)),
       el('div.sg-question', { text: 'だれと あそぶ？' }),
       el('div.sg-options', null,
         choice('rival', 'kazu', 'かずぴょん', el('span.sg-piece', null, RIVALS.kazu.make()), 'かずぴょんと、遊ぼう。'),
@@ -208,6 +228,19 @@ const Sugoroku = (() => {
       el('button.btn.btn-accent.sg-start-btn', { type: 'button',
         onclick(){ Sound.sfx.tap(); start(); } }, 'はじめる ▶')
     ].filter(Boolean));
+  }
+
+  /** at お正月: the New Year board, or the usual one */
+  function lookToggle(){
+    const on = nyOn();
+    return el('button.btn.sg-look' + (on ? '.selected' : ''), {
+      type: 'button', 'aria-pressed': String(on), 'aria-label': 'おしょうがつの すごろく',
+      onclick(){
+        Sound.sfx.tap(); opts.look = on ? 'plain' : 'newyear'; renderSetup();
+        Sound.say(on ? 'いつもの、すごろく。' : 'お正月の、すごろく！凧が飛んで、ゴールは初日の出だよ。', { delay: 60 });
+      }
+    }, el('span', { text: NY.start, 'aria-hidden': 'true' }), el('span', { text: 'おしょうがつ' }),
+      el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' }));
   }
 
   /** the child hands the adult a piece: 🧑, or one of their own Pokémon */
@@ -241,7 +274,7 @@ const Sugoroku = (() => {
     const me = childPiece(), r = RIVALS[opts.rival] || RIVALS.kazu;
     const mode = modeOf();
     game = {
-      size: opts.size, mode, marks: BOARDS[opts.size] || BOARDS[20],
+      size: opts.size, mode, marks: BOARDS[opts.size] || BOARDS[20], ny: nyOn(),
       players: [
         { id: 'child', label: me.label === 'きみ' ? 'きみ' : me.label, auto: false, pos: 0, make: me.make, buddy: me.buddy || '', parade: [] },
         { id: opts.rival, label: r.label, auto: r.auto, pos: 0, make: r.make, parade: [] }
@@ -253,6 +286,7 @@ const Sugoroku = (() => {
     setupEl.hidden = true; playEl.hidden = false; endEl.hidden = true;
     die2El.hidden = mode === 'one';
     playEl.classList.toggle('two-dice', mode !== 'one');
+    playEl.classList.toggle('ny', game.ny);
     drawBoard(); drawPlayers(); paintDice();
     beginTurn(true);
   }
@@ -318,7 +352,11 @@ const Sugoroku = (() => {
 
   function squareMark(n){
     const mark = markOf(n), goal = n === game.size, poke = game.pokes[n];
-    if (goal) return el('span.sg-mark', { text: '🏁', 'aria-hidden': 'true' });
+    if (goal) return el('span.sg-mark', { text: game.ny ? NY.goal : '🏁', 'aria-hidden': 'true' });
+    /* on the New Year board the picture comes first and the arrow, which says what
+       the square does, stays underneath it */
+    if (game.ny && (mark === 'jump' || mark === 'back'))
+      return el('span.sg-mark.ten.ny', { 'aria-hidden': 'true' }, NY[mark], el('small', { text: mark === 'jump' ? '⏩' : '⏪' }));
     if (mark === 'jump') return el('span.sg-mark', { text: '⏩', 'aria-hidden': 'true' });
     if (mark === 'back') return el('span.sg-mark', { text: '⏪', 'aria-hidden': 'true' });
     if (mark === 'slide') return el('span.sg-mark.ten', { 'aria-hidden': 'true' }, '⬇️', el('small', { text: '+10' }));
@@ -328,7 +366,9 @@ const Sugoroku = (() => {
   }
   function squareLabel(n){
     const mark = markOf(n), poke = game.pokes[n];
-    return n + (n === game.size ? '　ゴール' : mark === 'jump' ? '　2つ すすむ マス' : mark === 'back' ? '　1つ もどる マス'
+    return n + (n === game.size ? '　ゴール' + (game.ny ? '　はつひので' : '')
+      : mark === 'jump' ? (game.ny ? '　たこあげ' : '') + '　2つ すすむ マス'
+      : mark === 'back' ? (game.ny ? '　こま' : '') + '　1つ もどる マス'
       : mark === 'slide' ? '　すべりだい　10 すすむ' : mark === 'ladder' ? '　はしご　10 もどる'
       : poke && poke.name ? '　' + poke.name + 'が いる' : '');
   }
@@ -337,7 +377,9 @@ const Sugoroku = (() => {
     clear(boardEl);
     boardEl.style.setProperty('--sg-rows', String(game.size / 10));
     boardEl.classList.toggle('sum', game.mode === 'sum');
-    boardEl.append(el('div.sg-startpad', { dataset: { n: '0' } }, el('span.sg-label', { text: 'スタート' }), el('span.sg-here')));
+    boardEl.classList.toggle('ny', !!game.ny);
+    boardEl.append(el('div.sg-startpad', { dataset: { n: '0' } }, ...[el('span.sg-label', { text: 'スタート' }),
+      game.ny ? el('span.sg-ny-deco', { text: NY.start, 'aria-hidden': 'true' }) : null, el('span.sg-here')].filter(Boolean)));
     const grid = el('div.sg-grid');
     for (let n = 1; n <= game.size; n++){
       const mark = markOf(n), goal = n === game.size;
@@ -569,10 +611,11 @@ const Sugoroku = (() => {
     paintDice(); showButtons();
     const poke = g.pokes[land], mark = markOf(land);
     const what = land === g.size ? 'ゴール！' : poke ? (poke.name ? poke.name + 'の ところ！' : 'なかまの ところ！')
-      : mark === 'jump' ? 'ジャンプの マス' : mark === 'back' ? 'もどる マス' : '';
+      : mark === 'jump' ? (g.ny ? 'たこあげの マス' : 'ジャンプの マス') : mark === 'back' ? (g.ny ? 'こまの マス' : 'もどる マス') : '';
     if (!p.auto) setStatus(land + 'に とまるよ' + (what ? '　' + what : '') + '　これで いい？');
     if (!quiet) Sound.say(numKana(land) + '。' + (poke && poke.name ? poke.name + 'のところだよ。' : land === g.size ? 'ゴールだよ。'
-      : mark === 'back' ? '戻るマスだよ。' : mark === 'jump' ? 'ジャンプのマスだよ。' : ''), { delay: 40, rate: 1.05 });
+      : mark === 'back' ? (g.ny ? 'こまのマス。一つ戻るよ。' : '戻るマスだよ。')
+      : mark === 'jump' ? (g.ny ? '凧揚げのマス。二つ進むよ。' : 'ジャンプのマスだよ。') : ''), { delay: 40, rate: 1.05 });
   }
   function humanGo(){
     const g = game;
@@ -713,7 +756,7 @@ const Sugoroku = (() => {
     die2El.className = 'sg-die second blank';
     clear(die2El);
     const x = game.extra;
-    dieEl.append(el('span.sg-extra', null, el('b', { text: x.dir > 0 ? '⏩' : '⏪' }),
+    dieEl.append(el('span.sg-extra', null, el('b', { text: game.ny ? NY[x.dir > 0 ? 'jump' : 'back'] : x.dir > 0 ? '⏩' : '⏪' }),
       ...Array.from({ length: x.n }, (_, i) => el('span.fdot.on' + (i < game.used ? '.spent' : '')))));
   }
 
@@ -727,8 +770,10 @@ const Sugoroku = (() => {
       g.extra = { dir: fwd ? 1 : -1, n: fwd ? JUMP : BACK };
       g.dir = g.extra.dir; g.left = g.extra.n; g.used = 0;
       drawExtra();
-      const say = fwd ? 'ジャンプのマス！あと二つ、進もう。' : 'おっと、一つ戻るよ。';
-      setStatus(fwd ? '⏩ あと 2つ すすもう' : '⏪ 1つ もどろう');
+      const say = g.ny ? (fwd ? '凧揚げ！凧が飛んだよ。あと二つ、進もう。' : 'こまが、くるっと回ったよ。一つ戻ろう。')
+        : fwd ? 'ジャンプのマス！あと二つ、進もう。' : 'おっと、一つ戻るよ。';
+      setStatus(g.ny ? (fwd ? NY.jump + ' たこあげ！ あと 2つ すすもう' : NY.back + ' こまが くるっ！ 1つ もどろう')
+        : fwd ? '⏩ あと 2つ すすもう' : '⏪ 1つ もどろう');
       Sound.say(say, { delay: 60 });
       if (p.auto) later(autoStep, 1500); else showNext();
       return;
@@ -847,9 +892,11 @@ const Sugoroku = (() => {
     game.rewarded = { berry, bond: !!bond, followers: game.follow.length };
     clear(endEl); endEl.hidden = false;
     const first = game.players[game.finish[0]];
+    const hello = game.ny ? nyGreeting() : null;
     // a plain DOM append writes a skipped null out as the word "null"
     endEl.append(...[
       el('div.sg-end-title', { text: 'ゴール！' }),
+      hello ? el('div.sg-end-ny', { text: NY.goal + ' ' + hello.text + ' ' + NY.start }) : null,
       el('div.sg-end-first', null, el('span.sg-piece', null, first.make()),
         el('span', { text: first.label + 'が いちばん' })),
       paradeSummary(),
@@ -862,14 +909,14 @@ const Sugoroku = (() => {
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
     ].filter(Boolean));
     const brought = joins() && child.parade.length ? hikiKana(child.parade.length) + '、連れてきたね。' : '';
-    Sound.say('ゴール！楽しかったね。' + brought + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+    Sound.say('ゴール！' + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + brought + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
     UI.confetti(36);
   }
   const grewText = (name, hearts) => Buddy.grewLine(name, hearts)[0];
 
   return {
     homeCard, open, build,
-    get state(){ return game ? JSON.parse(JSON.stringify({ size: game.size, mode: game.mode, turn: game.turn, phase: game.phase,
+    get state(){ return game ? JSON.parse(JSON.stringify({ size: game.size, mode: game.mode, ny: !!game.ny, turn: game.turn, phase: game.phase,
       die: game.die, dice: game.dice, chosen: game.chosen, left: game.left, done: game.done, finish: game.finish, rewarded: game.rewarded,
       pokes: Object.keys(game.pokes).filter(n => game.pokes[n]).map(Number),
       players: game.players.map(p => ({ id: p.id, pos: p.pos, auto: p.auto, label: p.label, parade: p.parade.map(x => x.key || x.emoji) })) })) : null; },
@@ -888,6 +935,8 @@ const Sugoroku = (() => {
       putPoke(n, key){ if (!game) return; game.pokes[n] = key ? pokeInfo(key) : { key: '', name: '', emoji: '🐣' }; redrawSquare(n); },
       clearPokes(){ if (!game) return; Object.keys(game.pokes).forEach(n => { game.pokes[n] = null; redrawSquare(Number(n)); }); },
       instant(on){ instant = !!on; },
+      /** '' (New Year board at お正月), 'plain' or 'newyear' */
+      look(v){ opts.look = v || ''; },
       stop(){ stop(); clearQueued(); }
     }
   };

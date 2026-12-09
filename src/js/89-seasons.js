@@ -437,6 +437,8 @@ const Seasons = (() => {
 
   return {
     LIST, current, open, homeCard, decorations, openList, start, build,
+    /** today, on the same clock as the seasons (a test can fix it) */
+    date: () => now(),
     get state(){ return run && run.s ? { id: run.s.id, i: run.i, wrong: run.wrong, ans: run.q ? run.q.ans : null,
       done: !endEl.hidden } : null; },
     _test: {

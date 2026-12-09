@@ -4130,6 +4130,70 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* お正月の すごろく: at New Year the board has New Year pictures, the squares still
+     do what they always do, and the child can turn it back to the usual board. */
+  function sugorokuNewYear(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const { G, T, walk } = sugorokuKit(), d = {}, S = K.Seasons._test;
+    const sq = n => q('#sugoroku .sg-sq[data-n="' + n + '"]');
+    try{
+      K.Store.recordDiagnostic([], null);
+      S.at('2026-12-09T10:00:00');
+      K.Home.render();
+      d.usualCardText = !/おしょうがつ/.test(q('#home .sugoroku-card').textContent);
+      G.open();
+      d.noToggleBefore = !q('#sugoroku .sg-look');
+      T.instant(true);
+      T.start(20, 'kazu', 'one');
+      d.usualBoard = !G.state.ny && /🏁/.test(sq(20).textContent) && /⏩/.test(sq(3).textContent);
+
+      S.at('2026-12-30T10:00:00');
+      K.Home.render();
+      d.cardSaysNewYear = /おしょうがつ/.test(q('#home .sugoroku-card').textContent);
+      G.open();
+      const toggle = q('#sugoroku .sg-look');
+      d.toggleOn = !!toggle && toggle.getAttribute('aria-pressed') === 'true';
+      T.start(20, 'kazu', 'one');
+      d.newYearBoard = G.state.ny && q('#sugoroku .sg-board').classList.contains('ny')
+        && /🌅/.test(sq(20).textContent) && /🪁/.test(sq(3).textContent) && /⏩/.test(sq(3).textContent)
+        && /🌀/.test(sq(9).textContent) && !!q('#sugoroku .sg-startpad .sg-ny-deco')
+        && /はつひので/.test(sq(20).getAttribute('aria-label'));
+      // the kite square still means two more, counted on
+      T.roll(3); walk();
+      d.kiteJumps = G.state.players[0].pos === 5 && heard.some(t => /凧揚げ/.test(t));
+      let turns = 0;
+      while (G.state && !G.state.done && turns++ < 80){ T.roll(6); walk(); }
+      const endText = q('#sugoroku .sg-end').textContent;
+      d.yearEndGreeting = G.state.done && /よい おとしを/.test(endText) && !/null|undefined/.test(endText);
+
+      S.at('2027-01-03T10:00:00');
+      T.start(30, 'kazu', 'pick');
+      turns = 0;
+      while (G.state && !G.state.done && turns++ < 80){ T.rollPair(6, 6); T.choose(0); T.go(); walk(); }
+      d.newYearGreeting = G.state.done && G.state.ny && /あけまして おめでとう/.test(q('#sugoroku .sg-end').textContent);
+
+      G.open();
+      q('#sugoroku .sg-look').click();
+      d.turnedOff = G.options.look === 'plain' && q('#sugoroku .sg-look').getAttribute('aria-pressed') === 'false';
+      T.start(20, 'kazu', 'one');
+      d.usualAgain = !G.state.ny && /🏁/.test(sq(20).textContent);
+
+      S.at('2027-01-20T10:00:00');
+      T.look('');
+      T.start(20, 'kazu', 'one');
+      d.goneAfter = !G.state.ny;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0 && K.Store.data.stickers.length === 0;
+    } finally {
+      S.at(null); T.look('');
+      T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('お正月の すごろく: at New Year the board has kites, tops and the first sunrise, squares work as before, and it can be turned back',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
   /* こどもが せんせい: the child builds the story, sets it, and judges the answer. */
   function childSetsTheQuestion(){
     K.Store.reset();
@@ -4261,6 +4325,7 @@
     sugorokuPickAndFollow();
     sugorokuAddingBoard();
     sugorokuWithFamily();
+    sugorokuNewYear();
     childSetsTheQuestion();
     seasonalAdventure();
     instantAnswerKeepsItsSpeed();
