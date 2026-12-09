@@ -11,6 +11,23 @@ const PokemonStickers = (() => {
     return typeof Store !== 'undefined' && typeof Store.round === 'function' && Store.round() === 2;
   }
   const baseKey = key => typeof key === 'string' && key.startsWith('lap2:') ? key.slice(5) : key;
+  /* The 32 participation Pokémon were all ones the book already had, so after a
+     few weeks every day brought back a familiar face. From newDailyFrom on, each
+     day's stickers are new Pokémon found nowhere else, dealt in order — the day's
+     practice, focus and adventure take the next three — so a round of the pool
+     passes before any comes back. Days before that keep the Pokémon they gave:
+     a sticker a child already has never turns into another. */
+  const DAILY_KINDS = { daily: 0, focus: 1, adventure: 2 };
+  function newDailyId(base, secondRound){
+    const from = POKEMON_MANIFEST.newDailyFrom;
+    const pool = secondRound ? POKEMON_MANIFEST.roundTwoNewDailyPool : POKEMON_MANIFEST.newDailyPool;
+    const m = /^(daily|focus|adventure):(\d{4})-(\d{2})-(\d{2})$/.exec(String(base));
+    if (!from || !pool || !pool.length || !m) return null;
+    const day = Date.UTC(+m[2], +m[3] - 1, +m[4]), start = Date.parse(from + 'T00:00:00Z');
+    if (!(day >= start)) return null;
+    const n = Math.round((day - start) / 864e5);
+    return pool[(n * 3 + DAILY_KINDS[m[1]]) % pool.length];
+  }
   function reward(key, round){
     const secondRound = isSecondRound(key, round), base = baseKey(key);
     const slots = secondRound ? POKEMON_MANIFEST.roundTwoSlots : POKEMON_MANIFEST.slots;
@@ -18,6 +35,8 @@ const PokemonStickers = (() => {
     if (fixed) return Object.assign({}, POKEMON_MANIFEST.pokemon[fixed.id], { key, rarity: fixed.rarity, round: secondRound ? 2 : 1 });
     // Daily practice and short supported adventures are participation rewards;
     // they cannot bypass a chest or the post-clear mastery adventures.
+    const fresh = newDailyId(base, secondRound);
+    if (fresh != null) return Object.assign({}, POKEMON_MANIFEST.pokemon[fresh], { key, rarity: 1, round: secondRound ? 2 : 1 });
     let h = 0;
     for (const c of String(base)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const pool = secondRound ? POKEMON_MANIFEST.roundTwoDailyPool : POKEMON_MANIFEST.dailyPool;

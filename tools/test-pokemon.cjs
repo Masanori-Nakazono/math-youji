@@ -79,7 +79,7 @@ const server = http.createServer((req, res) => {
         && secondKeys.every(k => Object.hasOwn(P.manifest.slots, k))
         && new Set(secondKeys.map(k => P.reward(k, 2).id)).size === 156
         && secondKeys.every(k => !firstIds.has(P.reward(k, 2).id))
-        && Object.keys(P.manifest.pokemon).length === 312);
+        && Object.keys(P.manifest.pokemon).length === 312 + P.manifest.newDailyPool.length + P.manifest.roundTwoNewDailyPool.length);
       check('every second-lap reward retains its rarity and legendary or mythical category', fixed.every(k => {
         const first = P.reward(k, 1), second = P.reward(k, 2);
         return first.rarity === second.rarity && first.legendary === second.legendary && first.mythical === second.mythical;
@@ -127,6 +127,23 @@ const server = http.createServer((req, res) => {
         && P.reward('treasure:' + w.id).rarity === 4)
         && Array.from({length: 6}, (_, i) => P.reward('transfer:' + i)).every(r => r.rarity === 5 && (r.legendary || r.mythical))
         && P.reward('transfer:4').name === 'ミュウ' && P.reward('transfer:5').name === 'アルセウス');
+      const slotIds = new Set([...fixed.map(k => P.reward(k, 1).id), ...secondKeys.map(k => P.reward(k, 2).id)]);
+      const oldHash = (key, pool) => { let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length]; };
+      const dayKey = (kind, i) => kind + ':' + new Date(Date.UTC(2026, 11, 11 + i)).toISOString().slice(0, 10);
+      check('participation stickers before 2026-12-11 keep the Pokémon they already gave', P.manifest.newDailyFrom === '2026-12-11'
+        && ['2026-10-04', '2026-11-30', '2026-12-10'].every(d => ['daily', 'focus', 'adventure'].every(kind => {
+          const k = kind + ':' + d;
+          return P.reward(k, 1).id === oldHash(k, P.manifest.dailyPool) && P.reward(k, 2).id === oldHash(k, P.manifest.roundTwoDailyPool);
+        })));
+      check('from 2026-12-11 each round deals its own new ordinary Pokémon with no repeat until the pool is used up', [1, 2].every(round => {
+        const pool = round === 1 ? P.manifest.newDailyPool : P.manifest.roundTwoNewDailyPool;
+        const ids = [];
+        for (let i = 0; i < pool.length / 3; i++) for (const kind of ['daily', 'focus', 'adventure']) ids.push(P.reward(dayKey(kind, i), round).id);
+        return pool.length === 60 && new Set(ids).size === pool.length
+          && ids.every(id => !slotIds.has(id) && !P.manifest.pokemon[id].legendary && !P.manifest.pokemon[id].mythical)
+          && P.reward(dayKey('daily', pool.length / 3), round).id === P.reward(dayKey('daily', 0), round).id
+          && P.reward(dayKey('daily', 3), round).rarity === 1 && P.reward(dayKey('daily', 3), round).round === round;
+      }) && P.manifest.newDailyPool.every(id => !P.manifest.roundTwoNewDailyPool.includes(id)));
       check('daily and supported adventures cannot supply legendary rewards', ['daily:2026-10-04', 'focus:2026-10-04', 'adventure:2026-10-04'].every(k => P.reward(k).rarity === 1 && !P.reward(k).legendary && !P.reward(k).mythical));
       // Decode every actual embedded image, including those not yet earned.
       for (const r of Object.values(P.manifest.pokemon)){

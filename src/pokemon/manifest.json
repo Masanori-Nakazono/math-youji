@@ -3436,6 +3436,1086 @@
       "file": "603.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/603.png",
       "sha256": "4b5032ba3c8a7c35ec5d3dfb6b9d0e14550c7f9e8d6d6535f64d94f0428aec2d"
+    },
+    "650": {
+      "id": 650,
+      "name": "ハリマロン",
+      "legendary": false,
+      "mythical": false,
+      "file": "650.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/650.png",
+      "sha256": "ef5b6795f0a69ec6a041fa1a7f5b25795bf6ff0cb86578419417ecb1685202f3"
+    },
+    "653": {
+      "id": 653,
+      "name": "フォッコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "653.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/653.png",
+      "sha256": "5821fa4e556bbbf5a7d4bc4c364f4c7b270902fc6d48bd7fa150838a9f2f0639"
+    },
+    "656": {
+      "id": 656,
+      "name": "ケロマツ",
+      "legendary": false,
+      "mythical": false,
+      "file": "656.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/656.png",
+      "sha256": "1f45550e8d4cf2116f261bdbc5a84581487f621132af663f22f7b8473d9d2ff1"
+    },
+    "722": {
+      "id": 722,
+      "name": "モクロー",
+      "legendary": false,
+      "mythical": false,
+      "file": "722.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/722.png",
+      "sha256": "d55b400f316b0804a7e7f5bd4f506fcd089a54216dcc2f3b96dbd9e95a6aaac7"
+    },
+    "725": {
+      "id": 725,
+      "name": "ニャビー",
+      "legendary": false,
+      "mythical": false,
+      "file": "725.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/725.png",
+      "sha256": "178fadf896bd814c2c547c82b6a8cfbc04cbd29802423ea93324cca4b579e6ec"
+    },
+    "728": {
+      "id": 728,
+      "name": "アシマリ",
+      "legendary": false,
+      "mythical": false,
+      "file": "728.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/728.png",
+      "sha256": "adf7af8d243401946e02074b38e7e39390d76111d78c0224ae795c5add0dd35e"
+    },
+    "810": {
+      "id": 810,
+      "name": "サルノリ",
+      "legendary": false,
+      "mythical": false,
+      "file": "810.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/810.png",
+      "sha256": "06cd897eb25ba0184908bef8c387703c18a1e0c6963b0273411baf0d0a3f6d7a"
+    },
+    "813": {
+      "id": 813,
+      "name": "ヒバニー",
+      "legendary": false,
+      "mythical": false,
+      "file": "813.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/813.png",
+      "sha256": "43304c59d7edea2c99e65e037b200fd473d8055e08a03936331650e864b2db9f"
+    },
+    "816": {
+      "id": 816,
+      "name": "メッソン",
+      "legendary": false,
+      "mythical": false,
+      "file": "816.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/816.png",
+      "sha256": "40fd622fa84fb40075995bbebc7140679dce57977228693857e05367154c1e59"
+    },
+    "906": {
+      "id": 906,
+      "name": "ニャオハ",
+      "legendary": false,
+      "mythical": false,
+      "file": "906.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/906.png",
+      "sha256": "3b4a39dfdd124107f173f53b19bfa41d793027e0612f00018ae8a960fe3c2e34"
+    },
+    "909": {
+      "id": 909,
+      "name": "ホゲータ",
+      "legendary": false,
+      "mythical": false,
+      "file": "909.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/909.png",
+      "sha256": "90339115e552cf12095d7ecc5874b6dc7db048ade27c39989d129a6f79f907b7"
+    },
+    "912": {
+      "id": 912,
+      "name": "クワッス",
+      "legendary": false,
+      "mythical": false,
+      "file": "912.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/912.png",
+      "sha256": "3cd1b350149f69b1255cc43cfe3ae5fbd1d1a78f93f49e977749cd1439b45df6"
+    },
+    "700": {
+      "id": 700,
+      "name": "ニンフィア",
+      "legendary": false,
+      "mythical": false,
+      "file": "700.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/700.png",
+      "sha256": "1ecbf3fd3cc56f87ae4f71ecac236650aae2bf253f2fddc1704cd4f9870f395f"
+    },
+    "778": {
+      "id": 778,
+      "name": "ミミッキュ",
+      "legendary": false,
+      "mythical": false,
+      "file": "778.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/778.png",
+      "sha256": "4bd3472ee4de181fbe10348aaae96b837ae48a37b50bfaed46f69508f026173a"
+    },
+    "470": {
+      "id": 470,
+      "name": "リーフィア",
+      "legendary": false,
+      "mythical": false,
+      "file": "470.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/470.png",
+      "sha256": "fc8f423a5ff0aa297361b77c51b70d6d0ac2bd0a8682c48f1b52669d11a42394"
+    },
+    "471": {
+      "id": 471,
+      "name": "グレイシア",
+      "legendary": false,
+      "mythical": false,
+      "file": "471.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/471.png",
+      "sha256": "668435174d564bd2079ec837884e0720fbc1033779a8931875e8c45ec2811d01"
+    },
+    "129": {
+      "id": 129,
+      "name": "コイキング",
+      "legendary": false,
+      "mythical": false,
+      "file": "129.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/129.png",
+      "sha256": "3cc4ccaee2f4aef3b90c2c640d64a9bf31f825041bb640029ad81fa9f191e801"
+    },
+    "123": {
+      "id": 123,
+      "name": "ストライク",
+      "legendary": false,
+      "mythical": false,
+      "file": "123.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/123.png",
+      "sha256": "1ef93f01dc05f319d593d486fc937000d0e051687a1b5643e2bffe5670c82c8e"
+    },
+    "137": {
+      "id": 137,
+      "name": "ポリゴン",
+      "legendary": false,
+      "mythical": false,
+      "file": "137.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png",
+      "sha256": "95dac0e9b24e79cb72c74c4c7e11f28e15dffdfbf550408837003b0574c51690"
+    },
+    "702": {
+      "id": 702,
+      "name": "デデンネ",
+      "legendary": false,
+      "mythical": false,
+      "file": "702.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/702.png",
+      "sha256": "41a902c9dbf28834201b3d136773b627927c83de11e64727460cc09fec20534f"
+    },
+    "777": {
+      "id": 777,
+      "name": "トゲデマル",
+      "legendary": false,
+      "mythical": false,
+      "file": "777.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/777.png",
+      "sha256": "2a9f1779db5417b54ac0bf944c505de5db78c30ef22cd43da26feef258bd1d8a"
+    },
+    "877": {
+      "id": 877,
+      "name": "モルペコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "877.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/877.png",
+      "sha256": "297cfab5471d62374ec368802dec2ce4f7975beeaa26715ea926379120aa0256"
+    },
+    "417": {
+      "id": 417,
+      "name": "パチリス",
+      "legendary": false,
+      "mythical": false,
+      "file": "417.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/417.png",
+      "sha256": "f6a045501602216fbc7d3e90218c85f2b152dd15c6ec84bc5072ab6b319ad57f"
+    },
+    "587": {
+      "id": 587,
+      "name": "エモンガ",
+      "legendary": false,
+      "mythical": false,
+      "file": "587.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/587.png",
+      "sha256": "8a72091c62d65b581b850cd419cdc8197e5bfab858570f6a7227b75946aa3b71"
+    },
+    "311": {
+      "id": 311,
+      "name": "プラスル",
+      "legendary": false,
+      "mythical": false,
+      "file": "311.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/311.png",
+      "sha256": "01b3c05f84eac3c63db348c1fb46c204274029a7f4039c54075126b032f14530"
+    },
+    "312": {
+      "id": 312,
+      "name": "マイナン",
+      "legendary": false,
+      "mythical": false,
+      "file": "312.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/312.png",
+      "sha256": "0a871a6197c41bc694efff4a8e38d88d510f003604c1d1094d5dc1ea38c75636"
+    },
+    "921": {
+      "id": 921,
+      "name": "パモ",
+      "legendary": false,
+      "mythical": false,
+      "file": "921.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/921.png",
+      "sha256": "39db944a7b792c4320204b2103193d2509dad3e2c27e901a6c90e79b3a693153"
+    },
+    "924": {
+      "id": 924,
+      "name": "ワッカネズミ",
+      "legendary": false,
+      "mythical": false,
+      "file": "924.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/924.png",
+      "sha256": "51962ebf52039836d58d020b1c7e471011622333fef422f8ae0960b3e57af59a"
+    },
+    "926": {
+      "id": 926,
+      "name": "パピモッチ",
+      "legendary": false,
+      "mythical": false,
+      "file": "926.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/926.png",
+      "sha256": "05b7cfcdcc3506611bb3456026855cb855a437187ae401e16b02cad623edc42d"
+    },
+    "447": {
+      "id": 447,
+      "name": "リオル",
+      "legendary": false,
+      "mythical": false,
+      "file": "447.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/447.png",
+      "sha256": "519345cdb248011d7d597ec76849a7af60539f79b5aadea5374dc491c89ca63e"
+    },
+    "570": {
+      "id": 570,
+      "name": "ゾロア",
+      "legendary": false,
+      "mythical": false,
+      "file": "570.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/570.png",
+      "sha256": "a3a14a51730f92671e90f6a4c5252206949a1395f7f97ae013af8bf31f112934"
+    },
+    "835": {
+      "id": 835,
+      "name": "ワンパチ",
+      "legendary": false,
+      "mythical": false,
+      "file": "835.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/835.png",
+      "sha256": "ef6f1d990e992a263519dce4f1529ed8ee3792bdea3f1ecac3026f45ac6f9069"
+    },
+    "831": {
+      "id": 831,
+      "name": "ウールー",
+      "legendary": false,
+      "mythical": false,
+      "file": "831.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/831.png",
+      "sha256": "8dbbb8c370182a6775de34fe060f045c86e732613c225498448e0fca06758c3c"
+    },
+    "704": {
+      "id": 704,
+      "name": "ヌメラ",
+      "legendary": false,
+      "mythical": false,
+      "file": "704.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/704.png",
+      "sha256": "f576994d079ff17c248b8a2d1d032d35325a123fc0e49a10f6808fcb93818087"
+    },
+    "868": {
+      "id": 868,
+      "name": "マホミル",
+      "legendary": false,
+      "mythical": false,
+      "file": "868.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/868.png",
+      "sha256": "def6bc158e6ca3d8a9c6903acb6144b1828f7f263f75c7a21e61379b5f6b26de"
+    },
+    "872": {
+      "id": 872,
+      "name": "ユキハミ",
+      "legendary": false,
+      "mythical": false,
+      "file": "872.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/872.png",
+      "sha256": "7659adbc39235ffc3a43e7ed027a327fe09d3b3cc67e8b90da9d5269752de015"
+    },
+    "744": {
+      "id": 744,
+      "name": "イワンコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "744.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/744.png",
+      "sha256": "5c02f4d7e199cc89383bb542e94c19002eb859745d185bfdd99fa8be5bb72b81"
+    },
+    "759": {
+      "id": 759,
+      "name": "ヌイコグマ",
+      "legendary": false,
+      "mythical": false,
+      "file": "759.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/759.png",
+      "sha256": "70766ed03dff3db5088067452e05a6ab405c268a56c0dd3faf00afa842d4e8e4"
+    },
+    "775": {
+      "id": 775,
+      "name": "ネッコアラ",
+      "legendary": false,
+      "mythical": false,
+      "file": "775.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/775.png",
+      "sha256": "ada3cc7c81bcb067c519167d4c796a68de48b9c6478b0cc7965f6eda53c9c3c0"
+    },
+    "173": {
+      "id": 173,
+      "name": "ピィ",
+      "legendary": false,
+      "mythical": false,
+      "file": "173.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/173.png",
+      "sha256": "de09f36cd6070260a09a206e8d6c44b1d60e20c29bc3b0bccb52fa4ec7353d16"
+    },
+    "174": {
+      "id": 174,
+      "name": "ププリン",
+      "legendary": false,
+      "mythical": false,
+      "file": "174.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/174.png",
+      "sha256": "c549d89d95b0f8ab0382365866f03cbe5bf7adcfdda1c7167b7255f0c7104895"
+    },
+    "440": {
+      "id": 440,
+      "name": "ピンプク",
+      "legendary": false,
+      "mythical": false,
+      "file": "440.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/440.png",
+      "sha256": "5b90fea2c34f8e4ab07106f1ca3f98868ede4ba0bce8a62b4616e6d871688a55"
+    },
+    "439": {
+      "id": 439,
+      "name": "マネネ",
+      "legendary": false,
+      "mythical": false,
+      "file": "439.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/439.png",
+      "sha256": "667272e95afaf256292af35b00b47833d012c335ca5bc273b1760a044a3c9518"
+    },
+    "238": {
+      "id": 238,
+      "name": "ムチュール",
+      "legendary": false,
+      "mythical": false,
+      "file": "238.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/238.png",
+      "sha256": "fe3e732d67bf56abb14f9f477f5f63141bda6676ac488fc030d04e34e523e7f6"
+    },
+    "239": {
+      "id": 239,
+      "name": "エレキッド",
+      "legendary": false,
+      "mythical": false,
+      "file": "239.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/239.png",
+      "sha256": "737ccfdfef5683b37c86c7285ef229f9e6a91d2ebea5c843a5b5062a5c0715ab"
+    },
+    "240": {
+      "id": 240,
+      "name": "ブビィ",
+      "legendary": false,
+      "mythical": false,
+      "file": "240.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/240.png",
+      "sha256": "68b270734306f39a8abbac700f888def0065b808535fa8f797d863a7f911d0b3"
+    },
+    "216": {
+      "id": 216,
+      "name": "ヒメグマ",
+      "legendary": false,
+      "mythical": false,
+      "file": "216.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/216.png",
+      "sha256": "59ec9e0ee6b4178605385b201d89d7095e3315d2193d0d70bf7f9ab5153f5d92"
+    },
+    "231": {
+      "id": 231,
+      "name": "ゴマゾウ",
+      "legendary": false,
+      "mythical": false,
+      "file": "231.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/231.png",
+      "sha256": "e8de6cb53fdf37ec804fcadd1eda5daf871b728f6e2e8c5bd3891044e52d2957"
+    },
+    "363": {
+      "id": 363,
+      "name": "タマザラシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "363.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/363.png",
+      "sha256": "c4448eb97bb51c7ed0611eecbb1a11f8e22875796fc87bff7243c73ee5784088"
+    },
+    "361": {
+      "id": 361,
+      "name": "ユキワラシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "361.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/361.png",
+      "sha256": "87dbb7a716a68998a6f96cdd8392f006c150d54ec246361633fc95d0328ddd17"
+    },
+    "300": {
+      "id": 300,
+      "name": "エネコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "300.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/300.png",
+      "sha256": "a5a2d664c20b2849710c900c5431179c2fce4ca40e30926b839fd1a6692b67de"
+    },
+    "403": {
+      "id": 403,
+      "name": "コリンク",
+      "legendary": false,
+      "mythical": false,
+      "file": "403.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/403.png",
+      "sha256": "9a6acb6473cfc8a04dd82963ef9d12eb136de7341d6849f48c6985abba2a765c"
+    },
+    "418": {
+      "id": 418,
+      "name": "ブイゼル",
+      "legendary": false,
+      "mythical": false,
+      "file": "418.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/418.png",
+      "sha256": "13a283abc5617fdb7173cbd7c77876112eb19ba438d04b6290b80182067d835b"
+    },
+    "425": {
+      "id": 425,
+      "name": "フワンテ",
+      "legendary": false,
+      "mythical": false,
+      "file": "425.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/425.png",
+      "sha256": "83762848690171cf8b2b37d5fd289f5b159e7a430414d5381903a59b10d1a9dd"
+    },
+    "420": {
+      "id": 420,
+      "name": "チェリンボ",
+      "legendary": false,
+      "mythical": false,
+      "file": "420.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/420.png",
+      "sha256": "c915776dea42f3646361a17707f8f9271e92b0fb0077226855c04363a99ee787"
+    },
+    "422": {
+      "id": 422,
+      "name": "カラナクシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "422.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/422.png",
+      "sha256": "1efa1ce7c3a906e5ac9a6265525eaa164226caa2d3fea0218710d7380e5b0f99"
+    },
+    "415": {
+      "id": 415,
+      "name": "ミツハニー",
+      "legendary": false,
+      "mythical": false,
+      "file": "415.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/415.png",
+      "sha256": "58f2ec151c30c778b4b0d78565efb34fbf6ea78f423fe5828594316c2078a5a6"
+    },
+    "396": {
+      "id": 396,
+      "name": "ムックル",
+      "legendary": false,
+      "mythical": false,
+      "file": "396.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/396.png",
+      "sha256": "fba3dab0b4c51ac1f001963b24db89e83628dc7da5a872cbfbf9f857e7fdbd0e"
+    },
+    "399": {
+      "id": 399,
+      "name": "ビッパ",
+      "legendary": false,
+      "mythical": false,
+      "file": "399.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/399.png",
+      "sha256": "0f6223c7cfe75f2a90be2e8e64a2b9dc0a18f2e71efef493f95b40279dc614d6"
+    },
+    "443": {
+      "id": 443,
+      "name": "フカマル",
+      "legendary": false,
+      "mythical": false,
+      "file": "443.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/443.png",
+      "sha256": "eecb1d4724d4c9cd9bc8891b8246f6569f7435d2bb8f36ba5fd172f7652a9a52"
+    },
+    "446": {
+      "id": 446,
+      "name": "ゴンベ",
+      "legendary": false,
+      "mythical": false,
+      "file": "446.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/446.png",
+      "sha256": "f594fdeac1e21dbe43b8ef8a80621f0633b6f0e188e7f446cb5db49f6fe8df0b"
+    },
+    "479": {
+      "id": 479,
+      "name": "ロトム",
+      "legendary": false,
+      "mythical": false,
+      "file": "479.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png",
+      "sha256": "c75f45110d87f413d8ef429628e67f79d89bb814659b70b30608093fd6dfa4c5"
+    },
+    "531": {
+      "id": 531,
+      "name": "タブンネ",
+      "legendary": false,
+      "mythical": false,
+      "file": "531.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/531.png",
+      "sha256": "d1f0c1a4b9f65d118d2ba9c188cba6ea2aa5dbb333cf72ad89b292c525a11d45"
+    },
+    "572": {
+      "id": 572,
+      "name": "チラーミィ",
+      "legendary": false,
+      "mythical": false,
+      "file": "572.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/572.png",
+      "sha256": "460f7cd981fc99d72e1b384545727debfe259fccfeec5193e4bc6ab14035acc0"
+    },
+    "595": {
+      "id": 595,
+      "name": "バチュル",
+      "legendary": false,
+      "mythical": false,
+      "file": "595.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/595.png",
+      "sha256": "cf1458a330e89bd8f9c7c91660754e9e607fa80299d249eb54716e99e2061c82"
+    },
+    "607": {
+      "id": 607,
+      "name": "ヒトモシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "607.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/607.png",
+      "sha256": "4fc971fde176c3b7b6c25ee63c30595f7d2a6f91978fa3bbda9acacbe7606124"
+    },
+    "610": {
+      "id": 610,
+      "name": "キバゴ",
+      "legendary": false,
+      "mythical": false,
+      "file": "610.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/610.png",
+      "sha256": "0069828ab832b5a98565dfea277ad5bbd7843d1f59e1d6f99e19500cb32b1231"
+    },
+    "613": {
+      "id": 613,
+      "name": "クマシュン",
+      "legendary": false,
+      "mythical": false,
+      "file": "613.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/613.png",
+      "sha256": "68e15000a2a572c5261993294186018a42ca2d4fab243a987c3fa0c7f2def027"
+    },
+    "554": {
+      "id": 554,
+      "name": "ダルマッカ",
+      "legendary": false,
+      "mythical": false,
+      "file": "554.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/554.png",
+      "sha256": "1fce702e8a8977b763353f6bc343260a754a1fa9d4e8c686ff7269dbcf9a57e9"
+    },
+    "548": {
+      "id": 548,
+      "name": "チュリネ",
+      "legendary": false,
+      "mythical": false,
+      "file": "548.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/548.png",
+      "sha256": "2e5efa3cc6401c022ee2e976ff882682278f1f878f2655244fab48e8e47f2104"
+    },
+    "546": {
+      "id": 546,
+      "name": "モンメン",
+      "legendary": false,
+      "mythical": false,
+      "file": "546.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/546.png",
+      "sha256": "96842a105e04c6846b024c93723763ef0a8f46ef826f487524c915f4d219bacb"
+    },
+    "677": {
+      "id": 677,
+      "name": "ニャスパー",
+      "legendary": false,
+      "mythical": false,
+      "file": "677.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/677.png",
+      "sha256": "d3088e9bca4708af3120863419183c3ece903fea0bd8db313e28f43775d637bf"
+    },
+    "669": {
+      "id": 669,
+      "name": "フラベベ",
+      "legendary": false,
+      "mythical": false,
+      "file": "669.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/669.png",
+      "sha256": "f38c52f93a6b675936c9b32fe3aac499dc484d8fe692a9647ec126c58a04ecbd"
+    },
+    "674": {
+      "id": 674,
+      "name": "ヤンチャム",
+      "legendary": false,
+      "mythical": false,
+      "file": "674.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/674.png",
+      "sha256": "3d9fd5ac2f4162aa17ca738b28487ac40bfacce4c9c5fdb27579b24119d75efa"
+    },
+    "661": {
+      "id": 661,
+      "name": "ヤヤコマ",
+      "legendary": false,
+      "mythical": false,
+      "file": "661.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/661.png",
+      "sha256": "5331a857fbd47e11b955b8edd30e57197e52d29844df3e60477e8cd6142886b9"
+    },
+    "682": {
+      "id": 682,
+      "name": "シュシュプ",
+      "legendary": false,
+      "mythical": false,
+      "file": "682.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/682.png",
+      "sha256": "bc2630e581f135cc8a13daa31da239ff5fe903ab0598c94a65e649de8b496335"
+    },
+    "684": {
+      "id": 684,
+      "name": "ペロッパフ",
+      "legendary": false,
+      "mythical": false,
+      "file": "684.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/684.png",
+      "sha256": "0db1936e3ff7bbe21eec47877ffd20abeb7c328f5ea28dbb1094744574b8729f"
+    },
+    "696": {
+      "id": 696,
+      "name": "チゴラス",
+      "legendary": false,
+      "mythical": false,
+      "file": "696.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/696.png",
+      "sha256": "af82bf2ee69b09a669d68011cc1671831e455f9d2164a8320ebc936325463a28"
+    },
+    "698": {
+      "id": 698,
+      "name": "アマルス",
+      "legendary": false,
+      "mythical": false,
+      "file": "698.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/698.png",
+      "sha256": "d32c42ee481b6af1afa55dde0a9ea3f23769b1d786cee2ef792ef30cb9961b11"
+    },
+    "731": {
+      "id": 731,
+      "name": "ツツケラ",
+      "legendary": false,
+      "mythical": false,
+      "file": "731.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/731.png",
+      "sha256": "db0095acd741a6668935a7fd02dfa5331f2a7c999d2d915bef7ca070a22a9f26"
+    },
+    "742": {
+      "id": 742,
+      "name": "アブリー",
+      "legendary": false,
+      "mythical": false,
+      "file": "742.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/742.png",
+      "sha256": "03eddcd51962b3bca8b5d9accf24eb146c35116b0cd658faa8b40603eb2e6ae3"
+    },
+    "755": {
+      "id": 755,
+      "name": "ネマシュ",
+      "legendary": false,
+      "mythical": false,
+      "file": "755.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/755.png",
+      "sha256": "991abbddb8d35802371bd35b8b769e10f1957b3e004a01c68e0228c8b1e35876"
+    },
+    "761": {
+      "id": 761,
+      "name": "アマカジ",
+      "legendary": false,
+      "mythical": false,
+      "file": "761.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/761.png",
+      "sha256": "0781ce2e848e078b795c49d4c04d1537560a0183d26f78f0eef1109b2a61b88f"
+    },
+    "764": {
+      "id": 764,
+      "name": "キュワワー",
+      "legendary": false,
+      "mythical": false,
+      "file": "764.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/764.png",
+      "sha256": "fd8fee2bb3384807e9b5d679d6d4d9a0a3a8e19b68a2cd95970ff7dc30552ae0"
+    },
+    "819": {
+      "id": 819,
+      "name": "ホシガリス",
+      "legendary": false,
+      "mythical": false,
+      "file": "819.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/819.png",
+      "sha256": "7d46d1db3c785a713d0e631c86998477ce6f16511259723aa8515580a1667f19"
+    },
+    "821": {
+      "id": 821,
+      "name": "ココガラ",
+      "legendary": false,
+      "mythical": false,
+      "file": "821.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/821.png",
+      "sha256": "d907b24aeaeea52a0cef86fc426f23ea1b445b5dfd07106a631757d5ba0e7f47"
+    },
+    "840": {
+      "id": 840,
+      "name": "カジッチュ",
+      "legendary": false,
+      "mythical": false,
+      "file": "840.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/840.png",
+      "sha256": "54936a9a9d264dbf4c55c32c7ffdd94c227fac2f2bb2088ed7892f831312f7a3"
+    },
+    "848": {
+      "id": 848,
+      "name": "エレズン",
+      "legendary": false,
+      "mythical": false,
+      "file": "848.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/848.png",
+      "sha256": "00d891bb4b078759cba443a6fcafc0c0f1518d55cc28b823fd76e927a4867d73"
+    },
+    "856": {
+      "id": 856,
+      "name": "ミブリム",
+      "legendary": false,
+      "mythical": false,
+      "file": "856.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/856.png",
+      "sha256": "2889c3678cec8b34281aff3e32fa27cc339d0d7a5ba21e58aea6ee365d95ca43"
+    },
+    "885": {
+      "id": 885,
+      "name": "ドラメシヤ",
+      "legendary": false,
+      "mythical": false,
+      "file": "885.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/885.png",
+      "sha256": "3d4e620d8b6d00bfb14b01dce0c5659bf61b142f1f28b7592dec56ebc2b2e8f0"
+    },
+    "928": {
+      "id": 928,
+      "name": "ミニーブ",
+      "legendary": false,
+      "mythical": false,
+      "file": "928.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/928.png",
+      "sha256": "974aa122131f9625cf1cca6d4954eb93efc6dd5aa3f995cba3d5662584e47813"
+    },
+    "935": {
+      "id": 935,
+      "name": "カルボウ",
+      "legendary": false,
+      "mythical": false,
+      "file": "935.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/935.png",
+      "sha256": "062881428080e0b83f6b3bea85b9013b691a7cdf1c5d6ffb51d4bfbd55319b35"
+    },
+    "954": {
+      "id": 954,
+      "name": "ベラカス",
+      "legendary": false,
+      "mythical": false,
+      "file": "954.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/954.png",
+      "sha256": "224af447abeb0938455cb67fb3043465bdbc9168fd57fe956c07ef5d19c1c75f"
+    },
+    "957": {
+      "id": 957,
+      "name": "カヌチャン",
+      "legendary": false,
+      "mythical": false,
+      "file": "957.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/957.png",
+      "sha256": "e16ccc9a28579cbfa2aeaa71afaf3a78842c6255db3b5181db85dc9c6204d298"
+    },
+    "960": {
+      "id": 960,
+      "name": "ウミディグダ",
+      "legendary": false,
+      "mythical": false,
+      "file": "960.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/960.png",
+      "sha256": "54a424d9f9becc5f9f3e2d57392aebf21720825a867fefab162a89dfd7bf7fe5"
+    },
+    "963": {
+      "id": 963,
+      "name": "ナミイルカ",
+      "legendary": false,
+      "mythical": false,
+      "file": "963.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/963.png",
+      "sha256": "44d08d61947b2dfdca3c9383a88a0a11696eda55e91159a9df919aada6213bae"
+    },
+    "270": {
+      "id": 270,
+      "name": "ハスボー",
+      "legendary": false,
+      "mythical": false,
+      "file": "270.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/270.png",
+      "sha256": "01a44b262892e2810ebd2b0869ae6bfc2a4b38a487e87c609659c098dbdcc82b"
+    },
+    "285": {
+      "id": 285,
+      "name": "キノココ",
+      "legendary": false,
+      "mythical": false,
+      "file": "285.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/285.png",
+      "sha256": "99fa8bb1aceaaf00166513d0f35fdbc97bda04b97c7a5c9a785c4cf63d91ced8"
+    },
+    "287": {
+      "id": 287,
+      "name": "ナマケロ",
+      "legendary": false,
+      "mythical": false,
+      "file": "287.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/287.png",
+      "sha256": "c95e2f3da5d2668ff7029a95013165ad46e4cbf5549b52629a0acff4a1c3501e"
+    },
+    "293": {
+      "id": 293,
+      "name": "ゴニョニョ",
+      "legendary": false,
+      "mythical": false,
+      "file": "293.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/293.png",
+      "sha256": "cbfd95a47b28d37ac038ed6c2af2e780d01132f66d4f5f2d96b918d0bf73b878"
+    },
+    "309": {
+      "id": 309,
+      "name": "ラクライ",
+      "legendary": false,
+      "mythical": false,
+      "file": "309.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/309.png",
+      "sha256": "abac0f03f71a43c2e241d2214bd14d8fac4a452a34b8804f0d8af8b764116a92"
+    },
+    "327": {
+      "id": 327,
+      "name": "パッチール",
+      "legendary": false,
+      "mythical": false,
+      "file": "327.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/327.png",
+      "sha256": "988c55a7ac5f80d75ed056eba07367d1a9be967d2158a6a26cfd848f27cf408e"
+    },
+    "333": {
+      "id": 333,
+      "name": "チルット",
+      "legendary": false,
+      "mythical": false,
+      "file": "333.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/333.png",
+      "sha256": "7448c39c2cb732b43e8476a26849f7a3248d825e17e570149f7cb5659dd21649"
+    },
+    "335": {
+      "id": 335,
+      "name": "ザングース",
+      "legendary": false,
+      "mythical": false,
+      "file": "335.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/335.png",
+      "sha256": "1e6b0fe3499854ed7a32065a8defba7f30ac3cb738f2155c602682ec66cfee2c"
+    },
+    "351": {
+      "id": 351,
+      "name": "ポワルン",
+      "legendary": false,
+      "mythical": false,
+      "file": "351.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/351.png",
+      "sha256": "3b097e56305f0ef81d73df11f5864bd4db7b1c29ab5f3ad775e8aebeb1fcecbe"
+    },
+    "352": {
+      "id": 352,
+      "name": "カクレオン",
+      "legendary": false,
+      "mythical": false,
+      "file": "352.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/352.png",
+      "sha256": "8f8135b89427532e27f4ca5aac9e0790ab098f746721bf2a9f6100b39cf33dde"
+    },
+    "360": {
+      "id": 360,
+      "name": "ソーナノ",
+      "legendary": false,
+      "mythical": false,
+      "file": "360.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/360.png",
+      "sha256": "dc622d518665f4d5efd3b1fd5bf1b0b224e3d625591629d856d1e220b609a109"
+    },
+    "370": {
+      "id": 370,
+      "name": "ラブカス",
+      "legendary": false,
+      "mythical": false,
+      "file": "370.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/370.png",
+      "sha256": "405cf183803137af8ab8926abe61987e8bf9fe273290478f8424a39151e5399a"
+    },
+    "263": {
+      "id": 263,
+      "name": "ジグザグマ",
+      "legendary": false,
+      "mythical": false,
+      "file": "263.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/263.png",
+      "sha256": "c296c3915de5d51bbabdad54df999c8644950e60bd9adabdb4b8e0b884ef901f"
+    },
+    "276": {
+      "id": 276,
+      "name": "スバメ",
+      "legendary": false,
+      "mythical": false,
+      "file": "276.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/276.png",
+      "sha256": "28d6034db3219213a652b5c373ca5130613ed76e6711dd121e44ba3845b53a0b"
+    },
+    "278": {
+      "id": 278,
+      "name": "キャモメ",
+      "legendary": false,
+      "mythical": false,
+      "file": "278.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/278.png",
+      "sha256": "798bbb860f7e10b8f688f2a30ee0833ac6671748ea902dcf48bbc8ddb2fe8680"
+    },
+    "161": {
+      "id": 161,
+      "name": "オタチ",
+      "legendary": false,
+      "mythical": false,
+      "file": "161.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/161.png",
+      "sha256": "74c5ab0631d160ef1a8cd9ddde8676fa9094f38dc12465302420663495135d38"
+    },
+    "165": {
+      "id": 165,
+      "name": "レディバ",
+      "legendary": false,
+      "mythical": false,
+      "file": "165.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/165.png",
+      "sha256": "b80ea0137804bd53387d4a9877ed126934f630e0940e3b3b5bea86b980712fa3"
+    },
+    "187": {
+      "id": 187,
+      "name": "ハネッコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "187.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/187.png",
+      "sha256": "8072a7fbf884d11de9dae9d5f14f55a605483dccc5d74ce5ebc7b5030db60ded"
+    },
+    "190": {
+      "id": 190,
+      "name": "エイパム",
+      "legendary": false,
+      "mythical": false,
+      "file": "190.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/190.png",
+      "sha256": "2e4efbe4ef1d829f2a5539e6d2a76c8aac1dd85b4663649e5081e0d9f9cf0a94"
+    },
+    "209": {
+      "id": 209,
+      "name": "ブルー",
+      "legendary": false,
+      "mythical": false,
+      "file": "209.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/209.png",
+      "sha256": "7e6ccf6deecd3347aec1fb094d325a4b0bfffc8df6c23f7c872609127adf34a7"
+    },
+    "222": {
+      "id": 222,
+      "name": "サニーゴ",
+      "legendary": false,
+      "mythical": false,
+      "file": "222.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/222.png",
+      "sha256": "3f0f41a7c28f0e79a8ddaa224627f87805d3a0894d61bb82a5f4e051f7cb89c5"
+    },
+    "223": {
+      "id": 223,
+      "name": "テッポウオ",
+      "legendary": false,
+      "mythical": false,
+      "file": "223.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/223.png",
+      "sha256": "18bd3a93a4ad3af4acff2e00f4255cca8f271625d18c7a108f711981ec673c5a"
+    },
+    "241": {
+      "id": 241,
+      "name": "ミルタンク",
+      "legendary": false,
+      "mythical": false,
+      "file": "241.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/241.png",
+      "sha256": "91b856d35f486f1332a8c3f2b6fde8db2a318d3a09460c533ef0dc8cd1c04662"
+    },
+    "138": {
+      "id": 138,
+      "name": "オムナイト",
+      "legendary": false,
+      "mythical": false,
+      "file": "138.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/138.png",
+      "sha256": "9d6f755a6da2a9645271154ec774e8dc22a9e4175bf986d09b2e297757870041"
     }
   },
   "dailyPool": [
@@ -4131,5 +5211,130 @@
     114,
     118,
     120
+  ],
+  "newDailyFrom": "2026-12-11",
+  "newDailyPool": [
+    650,
+    656,
+    725,
+    810,
+    816,
+    909,
+    700,
+    470,
+    129,
+    137,
+    777,
+    417,
+    311,
+    921,
+    926,
+    570,
+    831,
+    868,
+    744,
+    775,
+    174,
+    439,
+    239,
+    216,
+    363,
+    300,
+    418,
+    420,
+    415,
+    399,
+    446,
+    531,
+    595,
+    610,
+    554,
+    546,
+    669,
+    661,
+    684,
+    698,
+    742,
+    761,
+    819,
+    840,
+    856,
+    928,
+    954,
+    960,
+    270,
+    287,
+    309,
+    333,
+    351,
+    360,
+    263,
+    278,
+    165,
+    190,
+    222,
+    241
+  ],
+  "roundTwoNewDailyPool": [
+    653,
+    722,
+    728,
+    813,
+    906,
+    912,
+    778,
+    471,
+    123,
+    702,
+    877,
+    587,
+    312,
+    924,
+    447,
+    835,
+    704,
+    872,
+    759,
+    173,
+    440,
+    238,
+    240,
+    231,
+    361,
+    403,
+    425,
+    422,
+    396,
+    443,
+    479,
+    572,
+    607,
+    613,
+    548,
+    677,
+    674,
+    682,
+    696,
+    731,
+    755,
+    764,
+    821,
+    848,
+    885,
+    935,
+    957,
+    963,
+    285,
+    293,
+    327,
+    335,
+    352,
+    370,
+    276,
+    161,
+    187,
+    209,
+    223,
+    138
   ]
 }

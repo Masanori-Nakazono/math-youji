@@ -42,7 +42,21 @@ for (const [round, pool] of [[1, manifest.dailyPool], [2, manifest.roundTwoDaily
   if (!Array.isArray(pool) || !pool.length || pool.some(id => !allowed.has(id) || !manifest.pokemon[id]
       || manifest.pokemon[id].legendary || manifest.pokemon[id].mythical)) throw new Error('Invalid daily pool for round ' + round);
 }
-const marker = '/*__POKEMON_MANIFEST__*/ { pokemon: {}, slots: {}, dailyPool: [] }';
+// Participation stickers from newDailyFrom on: Pokémon found in no fixed slot and
+// in only one round's pool, so each is new to the book and never legendary.
+const slotIds = new Set([...Object.values(manifest.slots), ...Object.values(manifest.roundTwoSlots)].map(slot => slot.id));
+const freshSeen = new Set();
+if (!/^\d{4}-\d{2}-\d{2}$/.test(manifest.newDailyFrom || '')) throw new Error('Missing newDailyFrom date');
+for (const [round, pool] of [[1, manifest.newDailyPool], [2, manifest.roundTwoNewDailyPool]]){
+  if (!Array.isArray(pool) || pool.length < 3) throw new Error('Invalid new daily pool for round ' + round);
+  for (const id of pool){
+    const p = manifest.pokemon[id];
+    if (!p || p.legendary || p.mythical || slotIds.has(id) || freshSeen.has(id)) throw new Error('Invalid new daily Pokémon: ' + id);
+    freshSeen.add(id);
+  }
+}
+if (slotIds.size + freshSeen.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
+const marker ='/*__POKEMON_MANIFEST__*/ { pokemon: {}, slots: {}, dailyPool: [] }';
 const script = fs.readFileSync(input, 'utf8');
 if (!script.includes(marker)) throw new Error('Missing Pokémon manifest marker');
 fs.writeFileSync(output, script.replace(marker, JSON.stringify(manifest).replace(/</g, '\\u003c')));
