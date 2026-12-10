@@ -17834,8 +17834,9 @@ const Sugoroku = (() => {
       ? 'どのカードで進むか、選んでね。カードを触ると、止まるマスが光るよ。'
       : 'どっちのサイコロで進むか、選んでね。サイコロを触ると、止まるマスが光るよ。');
     if (game.phase === 'guess') return p.label + 'の番。' + (p.auto ? '' : '二つのサイコロを合わせた数だけ進むよ。止まるマスを、先にタップしてね。');
-    if (game.phase === 'move') return p.label + 'の番。' + (p.auto ? '' : game.home
-      ? '光っているマスを、一つずつタップして、おうちへ帰ろう。' : '光っているマスを、一つずつタップして進もう。');
+    if (game.phase === 'move') return p.label + 'の番。' + (p.auto ? '' : (game.home
+      ? '光っているマスを、一つずつタップして、おうちへ帰ろう。' : '光っているマスを、一つずつタップして進もう。')
+      + '止まるマスが分かったら、そのマスをタップしても、進めるよ。');
     return p.label + 'の番だよ。' + (p.auto ? '' : 'サイコロを振ってね。');
   }
 
@@ -18627,6 +18628,10 @@ const Sugoroku = (() => {
     if (game.phase === 'guess') return guessTapped(n);
     if (game.phase !== 'move' || game.walking) return;
     if (n !== nextSquare()){
+      /* a square further along this move: the piece walks there by itself, still
+         one square and one number at a time */
+      const ahead = pathLeft().indexOf(n);
+      if (ahead > 0) return walkAhead(n, ahead + 1);
       Sound.sfx.wrong();
       const want = nextSquare();
       const sq = cellOf(want);
@@ -18637,6 +18642,37 @@ const Sugoroku = (() => {
       }
       return;
     }
+    step();
+  }
+
+  /** the squares still to walk in this move, in order, from where the piece is now
+     (bouncing off home as step() does) */
+  function pathLeft(){
+    const g = game, p = g.players[g.turn], out = [];
+    let pos = p.pos, d = g.dir, b = p.bounces || 0;
+    for (let k = g.left; k > 0; k--){
+      pos = Math.max(0, Math.min(g.size, pos + d));
+      out.push(pos);
+      if (!g.home && pos >= g.size) break;
+      if (g.home && pos === 0){
+        if (k === 1 || b >= HOME_BOUNCES) break;
+        b++; d = 1;
+      }
+    }
+    return out;
+  }
+  /* The child tapped where they will stop (or a square on the way): the piece walks
+     there square by square, each one saying its number, and the dots go out one at
+     a time — the same counting on, only shown to them instead of tapped. Short of
+     the end of the move, they go on from there by tapping as before. */
+  function walkAhead(n, k){
+    const g = game;
+    Sound.sfx.tap();
+    g.walking = true; g.walkTo = g.used + k;
+    clearNext(); clearPath();
+    const sq = cellOf(n);
+    if (sq) sq.classList.add('land');
+    setStatus(n + 'まで すすむよ');
     step();
   }
 
@@ -18659,21 +18695,25 @@ const Sugoroku = (() => {
     if (piece) Buddy.hop(piece);
     if (tens && p.pos < 100){ const t = $('.sg-tens[data-row="' + (p.pos / 10) + '"]', boardEl); if (t) Buddy.hop(t); }
     paintDice();
-    if (!g.home && p.pos >= g.size){ g.left = 0; g.walking = false; return later(() => arrived(), 450); }
+    if (!g.home && p.pos >= g.size){ g.left = 0; g.walking = false; g.walkTo = 0; clearPath(); return later(() => arrived(), 450); }
     if (g.home && p.pos === 0){
-      if (g.left <= 0 || p.bounces >= HOME_BOUNCES){ g.left = 0; g.walking = false; clearNext(); return later(() => arrived(), 450); }
+      if (g.left <= 0 || p.bounces >= HOME_BOUNCES){ g.left = 0; g.walking = false; g.walkTo = 0; clearNext(); clearPath(); return later(() => arrived(), 450); }
       /* too many: home is reached exactly, so the piece bounces back off it */
       p.bounces++;
       g.dir = 1;
       setStatus('おうちを とおりすぎちゃう！ はねかえって あと ' + g.left);
       Sound.say('おっと、ぴったりじゃないね。はね返って、あと' + numKana(g.left) + '。', { delay: 300 });
+      /* a walk to home itself stops there; the bounce is tapped on as before */
+      if (g.walking && g.walkTo && g.used >= g.walkTo){ g.walking = false; g.walkTo = 0; clearPath(); showNext(); return; }
       if (p.auto || g.walking) later(autoStep, AUTO_STEP_MS + 900); else showNext();
       return;
     }
     if (g.left > 0){
-      /* the walked-for-you part of an adding turn ends at the bigger die */
+      /* the walked-for-you part of an adding turn ends at the bigger die, and a walk
+         to a tapped square ends there */
       if (g.walking && g.walkTo && g.used >= g.walkTo){
         g.walking = false; g.walkTo = 0;
+        clearPath();
         setStatus('ここから 1つずつ タップ');
         showNext();
         return;
@@ -18682,7 +18722,7 @@ const Sugoroku = (() => {
       return;
     }
     g.walking = false; g.walkTo = 0;
-    clearNext();
+    clearNext(); clearPath();
     later(() => landed(), 420);
   }
 

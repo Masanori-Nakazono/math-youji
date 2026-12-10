@@ -3878,7 +3878,7 @@
       d.board = qa('#sugoroku .sg-sq').length === 20 && !!q('#sugoroku .sg-startpad .sg-piece');
       T.roll(3);
       d.firstLit = (q('#sugoroku .sg-sq.next') || {}).dataset && q('#sugoroku .sg-sq.next').dataset.n === '1';
-      T.tap(3);                              // not the next square: nothing moves
+      T.tap(5);                              // beyond this move: nothing moves
       d.wrongTapStays = G.state.players[0].pos === 0 && G.state.left === 3;
       T.tap(1); T.tap(2);
       d.countsOn = G.state.players[0].pos === 2 && heard.includes('に');
@@ -3907,6 +3907,19 @@
       d.backLit = G.state.phase === 'move' && q('#sugoroku .sg-sq.next').dataset.n === '8';
       T.tap(8);
       d.backCounted = G.state.players[0].pos === 8 && heard.includes('はち');
+
+      // tapping the square the move ends on: the piece walks there by itself, one
+      // square and one number at a time
+      T.start(20, 'kazu');
+      T.roll(5); heard.length = 0; T.tap(5);
+      d.walksToTapped = G.state.players[0].pos === 5 && G.state.turn === 0 && G.state.phase === 'roll'
+        && ['いち', 'に', 'ご'].every(w => heard.includes(w)) && !q('#sugoroku .sg-sq.land');
+      // a square on the way: it stops there, and the rest is tapped as before
+      T.roll(3); T.tap(7);
+      d.walksPart = G.state.players[0].pos === 7 && G.state.phase === 'move' && G.state.left === 1
+        && q('#sugoroku .sg-sq.next').dataset.n === '8' && !q('#sugoroku .sg-sq.land');
+      T.tap(8);
+      d.thenTapsOn = G.state.players[0].pos === 8 && G.state.turn === 0 && G.state.phase === 'roll';
 
       // two people at one iPad: both play to the goal, and neither is called a loser
       T.start(20, 'family');
@@ -4275,12 +4288,15 @@
         && mark(3) === '⏪' && mark(9) === '⏩' && mark(20) === '🚩';
       T.roll(3);
       d.countsBack = lit() === 19;
-      T.tap(18);
+      T.tap(16);                             // beyond this move: nothing moves
       d.wrongTapStays = G.state.players[0].pos === 20;
       T.tap(19); T.tap(18); heard.length = 0; T.tap(17);
       d.forgotGoesUp = lit() === 18 && heard.some(t => /わすれもの/.test(t));
       walk();
       d.backOnTrack = G.state.players[0].pos === 18 && G.state.turn === 0;
+      // tapping where it stops walks there on the way home too, counting back
+      T.at(0, 8); T.roll(2); heard.length = 0; T.tap(6);
+      d.walksHome = G.state.players[0].pos === 6 && G.state.turn === 0 && heard.includes('なな');
 
       T.at(0, 2); heard.length = 0;
       T.roll(4);
