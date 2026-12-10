@@ -477,6 +477,11 @@ const Session = (() => {
      (plates, おなじ／かわった, an open split) are re-rolled past */
   const SPOT_ITEMS = /^(?:count[LS]|q2n|teen|numcmp|dec|com|ten|sum|rest|diff):/;
   let spot = null, spotFound = 0, spotSlips = 0;
+  /* One question asked for another screen's sake — the first day's problem again
+     (せいくらべ), or one to explain to a grown-up (おしえて). Like かずぴょん's
+     questions it is a visit: nothing is written to the records the child is graded
+     on, and the screen that asked gets told how it went. */
+  let oneTask = null, oneClean = false;
   function spotPool(){
     const out = [];
     Object.keys(SPOT_LEVELS).forEach(id => {
@@ -764,6 +769,12 @@ const Session = (() => {
     killTimers();
     Sound.hush();
     Sound.sfx.tap();
+    if (mode === 'one' && oneTask){
+      const t = oneTask;
+      oneTask = null;
+      dropNotes();
+      if (t.onQuit){ t.onQuit(); return; }
+    }
     if (mode === 'first' && firstTarget){
       const prior = FirstSteps.active;
       FirstSteps.open(firstTarget.game, firstTarget.levelIndex,
@@ -870,6 +881,23 @@ const Session = (() => {
     titleEl.textContent = 'まちがい さがし';
     begin();
   }
+
+  /** One question for another screen: `step` is {game, level, levelIndex, want?};
+      `task` is { title, tool (put the level's tool on the board at once), onShow(node),
+      onDone({clean}), onQuit() }. */
+  function startOne(step, task){
+    if (!step || !step.game || !step.level){ Home.render(); UI.show('home', { replace: true }); return; }
+    build();
+    killTimers();
+    mode = 'one'; curGame = null; rewardTarget = null; adventureTarget = null;
+    firstTarget = null; firstPhase = null;
+    oneTask = task || {}; oneClean = false;
+    plan = [Object.assign({}, step)];
+    titleEl.textContent = oneTask.title || step.game.name;
+    begin();
+  }
+  /** what a visit put beside the question goes when the question does */
+  function dropNotes(){ if (node) $$('.one-note', node).forEach(n => n.parentNode.removeChild(n)); }
 
   /** A short first-run sampler. It chooses a starting point; it never locks content
       or labels a child. Every game remains available from Home. */
@@ -1342,6 +1370,7 @@ const Session = (() => {
     const step = plan[idx];
     if (mode === 'check') titleEl.textContent = 'ボールを あけよう　' + step.game.name;
     else if (step.check) titleEl.textContent = 'たしかめ　' + step.game.name + '　' + step.level.t;
+    else if (mode === 'one') titleEl.textContent = (oneTask && oneTask.title) || step.game.name;
     else if (mode !== 'level'){
       const modeName = mode === 'spot' ? 'まちがい さがし'
                      : mode === 'daily' ? 'きょうの れんしゅう'
@@ -1357,7 +1386,21 @@ const Session = (() => {
     node.style.setProperty('--wc', world ? world.color : 'var(--card-edge)');
     worldEl.textContent = WORLD_MARK[step.game.world] || '';
     showBall(step.check || null);
+    dropNotes();
     drawQuestion(step);
+    if (mode === 'one' && oneTask){
+      const t = oneTask;
+      if (t.onShow) t.onShow(node);
+      /* Once the question has been read: the tool goes on the board (what is to be
+         explained is how, so the thing to show it with is out already), and then
+         the visit's own line. In that order, because each new line cuts off the
+         one before it. */
+      Sound.afterSpeech(() => later(() => {
+        if (locked) return;
+        if (t.tool && coach && coach.tool && !hintShown) askForHelp();
+        if (t.line) Sound.afterSpeech(() => later(() => { if (!locked) Sound.say(t.line, { delay: 120 }); }, 60));
+      }, 150));
+    }
     // hand-built answer surfaces (plates, a queue of animals, the clock hand) never
     // call buildChoices, so start their clock here
     if (!askedAt) askedAt = performance.now();
@@ -1667,7 +1710,8 @@ const Session = (() => {
       Store.markIntroduced(g.id, plan[idx].levelIndex);
     /* かずぴょん's questions are a visit: what the child judged is not written into
        the record their own answers are graded on */
-    const visit = mode === 'spot';
+    const visit = mode === 'spot' || mode === 'one';
+    if (mode === 'one') oneClean = clean;
     if (visit && spot && spot.stage !== 'off' && !spot.right){
       spotSlips++;
       if (spot.caught) spotFound++;
@@ -1771,6 +1815,14 @@ const Session = (() => {
 
   function finish(){
     killTimers();
+    if (mode === 'one'){
+      const t = oneTask || {};
+      oneTask = null;
+      dropNotes();
+      if (t.onDone) t.onDone({ clean: oneClean });
+      else { Home.render(); UI.show('home', { replace: true }); }
+      return;
+    }
     if (mode === 'first'){
       Store.countToday(plan.length);
       FirstSteps.finish(firstTarget.game, firstTarget.levelIndex, firstPhase, visitMilestone);
@@ -1890,7 +1942,7 @@ const Session = (() => {
 
   return {
     startLevel, startDaily, startFocus, startAdventure, startFirst, startDiagnostic, startCheck, dueChecks,
-    startSpot, canSpot, build,
+    startSpot, canSpot, startOne, build,
     _test: {
       /** what かずぴょん said on this question, and where the judging has got to */
       get spot(){ return spot && spot.stage !== 'off'

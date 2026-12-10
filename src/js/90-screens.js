@@ -148,7 +148,7 @@ const G1Preparation = (() => {
 /* ---------------------------------------------------------- HOME */
 const Home = (() => {
   let node, worldsEl, starEl, dailyEl, focusEl, recommendEl, reviewEl, voiceWarnEl, shelfEl, dailiesEl, questsEl, roundsEl;
-  let parentBtn, logoEl, islandBtn, kazuBtn, kazuLine, bookBtn;
+  let parentBtn, logoEl, islandBtn, kazuBtn, kazuLine, bookBtn, albumBtn;
   /* ---------- かずぴょん at the door ----------
      The home screen is a wall of written cards to a child who does not read yet,
      and it never spoke unless 🔊 was pressed. かずぴょん stands in the heading now:
@@ -178,6 +178,11 @@ const Home = (() => {
         text: name + 'の ボールが まってるよ。あけに いこう！',
         say: name + 'のボールが、待ってるよ。開けにいこう！' };
     }
+    /* a grown-up gave a はなまる yesterday: said the next morning, once */
+    const hana = Explain.yesterday();
+    if (hana) return { key: 'hanamaru:' + hana.d, target: albumBtn,
+      text: 'きのう おうちのひとに おしえて あげたね。はなまる！',
+      say: '昨日、おうちの人に、教えてあげたね。はなまる！' + Explain.markOf(hana.k).say + '、だって。' };
     if (Store.todayCount() >= ENOUGH_TODAY) return { key: 'enough', target: islandBtn,
       text: 'きょうは たくさん がんばったね。しまで あそぼう',
       say: '今日は、たくさん頑張ったね。おうちのボタンで、島に行って遊ぼう。' };
@@ -208,6 +213,15 @@ const Home = (() => {
     const teach = $('.teacher-card', questsEl);
     if (teach && Store.todayCount() >= 8) picks.push({ key: 'teacher', target: teach,
       text: 'こんどは きみが せんせい！ もんだいを だして みて', say: '今度は、きみが先生！問題を、出してみて。' });
+    /* a mark went on the growth post today or yesterday */
+    const mark = Store.growthMarks().filter(m => m.d >= Store.dayNumber() - 1).pop();
+    if (mark) picks.push({ key: 'growth:' + mark.id, target: albumBtn,
+      text: 'せいくらべに しるしが ついたよ。アルバムで みてね',
+      say: '背比べの柱に、しるしがついたよ。アルバムで、見てね。' });
+    /* after some sitting still: the one card where the whole body counts */
+    const mv = $('.move-card', questsEl);
+    if (mv && Store.todayCount() >= 8) picks.push({ key: 'move', target: mv,
+      text: 'たいこに あわせて からだで かぞえよう！', say: '太鼓に合わせて、体で数えよう！' });
     if (Store.berries() > 0) picks.push({ key: 'berry', target: islandBtn,
       text: 'きのみが あるよ。しまで ポケモンに あげよう', say: '木の実があるよ。おうちのボタンで島に行って、ポケモンにあげよう。' });
     /* a Pokémon is out of its ball and none has been brought along yet: the
@@ -305,7 +319,7 @@ const Home = (() => {
         speakBtn(homeSpeech),
         bookBtn = el('button.btn.btn-round', { 'aria-label': 'シールブック', title: 'シールブック',
           onclick(){ Sound.sfx.tap(); Book.open(); } }, '📖'),
-        el('button.btn.btn-round', { 'aria-label': 'できたアルバム', title: 'できたアルバム',
+        albumBtn = el('button.btn.btn-round', { 'aria-label': 'できたアルバム', title: 'できたアルバム',
           onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒'),
         islandBtn = el('button.btn.btn-round', { 'aria-label': 'じぶんの しま', title: 'じぶんの しま',
           onclick(){ Sound.sfx.tap(); StickerWorld.open(); } }, '🏡'),
@@ -540,6 +554,8 @@ const Home = (() => {
     if (sugoroku) questsEl.append(sugoroku);
     const teacher = Teacher.homeCard();
     if (teacher) questsEl.append(teacher);
+    const move = Move.homeCard();
+    if (move) questsEl.append(move);
     questsEl.hidden = !questsEl.childElementCount;
 
     const got = Store.data.stickers;
@@ -797,6 +813,14 @@ const Result = (() => {
       inner.append(el('div.swift', null,
         el('span.mk', { text: '⚡️' }), 'かぞえないで こたえられたね！'));
     }
+    /* the post in the album, when a mark has just gone on it (once a week at most) */
+    if (r.mode !== 'diagnostic'){
+      const grew = Growth.resultNews();
+      if (grew) inner.append(grew);
+    }
+    /* a question missed and then answered this sitting: show a grown-up how */
+    const explain = Explain.offer(r);
+    if (explain) inner.append(explain);
     if (r.milestone){
       inner.append(el('button.result-milestone', { type: 'button',
         onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } },

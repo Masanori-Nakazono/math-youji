@@ -4026,3 +4026,122 @@ button.sticker:active{ transform: scale(.96); }
 .ss-end-actions{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
 .world-season{ position: absolute; z-index: 0; transform: translate(-50%, -50%); font-size: calc(var(--u)*5.2); line-height: 1; pointer-events: none; }
 @media (prefers-reduced-motion: reduce){ .ss-unit, .ss-choice.ss-point, .ss-end-deco{ animation: none; } }
+
+/* ===========================================================
+   からだで かぞえよう — move once on every beat, then say how many
+   =========================================================== */
+#move{ gap: calc(var(--u)*.6); }
+.move-card{ background: color-mix(in srgb, var(--c-green) 12%, var(--card)); border-color: var(--c-green); }
+.mv-setup{
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.7); text-align: center;
+}
+.mv-setup[hidden], .mv-play[hidden], .mv-end[hidden]{ display: none !important; }
+.mv-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.7); }
+.mv-prompt{ font-size: calc(var(--u)*1.8); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.mv-stage{ flex: 1 1 auto; min-height: 0; width: min(96%, calc(var(--u)*70)); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.mv-band{ display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--u)*2); }
+/* on a tall screen the band grows into the height that is there; on a landscape iPad it stays as it is */
+.mv-kazu{ display: inline-flex; width: max(calc(var(--u)*8), min(17vw, 12vh)); height: max(calc(var(--u)*8), min(17vw, 12vh)); }
+.mv-kazu svg{ width: 100%; height: 100%; }
+.mv-drum{ font-size: max(calc(var(--u)*6.5), min(14vw, 10vh)); line-height: 1; display: inline-block; }
+.mv-buddy-img{ width: max(calc(var(--u)*7.5), min(16vw, 11vh)); height: max(calc(var(--u)*7.5), min(16vw, 11vh)); object-fit: contain; }
+.mv-hit{ animation: mvHit .28s ease-out; }
+@keyframes mvHit{ 0%{ transform: translateY(0) scale(1); } 40%{ transform: translateY(calc(var(--u)*-1.2)) scale(1.08); } 100%{ transform: none; } }
+.mv-dots{ min-height: calc(var(--u)*6); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.8); }
+.mv-row{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6); max-width: calc(var(--u)*50); }
+.mv-dot{ position: relative; display: inline-block; width: max(calc(var(--u)*3.6), min(7.5vw, 5vh)); height: max(calc(var(--u)*3.6), min(7.5vw, 5vh)); border-radius: 50%;
+  background: var(--c-blue); box-shadow: inset 0 calc(var(--u)*-.3) 0 rgba(0,0,0,.18); }
+.mv-dot.two{ background: var(--c-red); }
+.ss-cell .mv-dot{ width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
+.mv-dot.ss-counted{ box-shadow: 0 0 0 calc(var(--u)*.3) var(--good); }
+.mv-strip{ display: flex; gap: calc(var(--u)*.3); flex-wrap: nowrap; }
+.mv-num{ min-width: calc(var(--u)*4.2); min-height: calc(var(--u)*4.2); font: inherit; font-family: var(--fs-num); font-weight: 800;
+  font-size: calc(var(--u)*1.9); color: var(--ink); background: var(--card); border: calc(var(--u)*.18) solid var(--card-edge);
+  border-radius: calc(var(--u)*.6); cursor: pointer; }
+.mv-num.here{ border-color: var(--c-blue); background: color-mix(in srgb, var(--c-blue) 18%, var(--card)); }
+.mv-num.marked{ border-color: var(--c-orange); background: color-mix(in srgb, var(--c-orange) 22%, var(--card)); }
+.mv-num.landed{ border-color: var(--good); background: color-mix(in srgb, var(--good) 30%, var(--card)); }
+.mv-eq{ font-size: calc(var(--u)*3); }
+.mv-controls{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*.8); justify-content: center; min-height: var(--tap); }
+.mv-start{ font-size: calc(var(--u)*2); padding: calc(var(--u)*.7) calc(var(--u)*3); }
+.mv-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); }
+.mv-key.wrong{ animation: shake .42s; }
+.mv-key.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
+.mv-key.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce){ .mv-hit, .mv-key.ss-point{ animation: none; } }
+
+/* ===========================================================
+   せいくらべ — marks on a growth post, at the top of the album
+   =========================================================== */
+.growth{ display: grid; gap: calc(var(--u)*.6); padding: calc(var(--u)*.8) calc(var(--u)*1);
+  border: calc(var(--u)*.2) solid #b9864a; border-radius: var(--wob-a);
+  background: color-mix(in srgb, #b9864a 10%, var(--card)); }
+.growth-head{ display: flex; align-items: baseline; gap: calc(var(--u)*.5); }
+.growth-head b{ font-size: calc(var(--u)*1.6); }
+.growth-head small{ font-size: calc(var(--u)*1.05); color: var(--ink-soft); font-weight: 800; }
+/* the post itself is the thick wooden line down the left; each mark is a notch cut into it */
+.growth-post{ position: relative; display: grid; gap: calc(var(--u)*.35); padding-left: calc(var(--u)*2.4); }
+.growth-post::before{ content: ''; position: absolute; left: calc(var(--u)*.6); top: calc(var(--u)*-.2); bottom: calc(var(--u)*-.2);
+  width: calc(var(--u)*1.1); border-radius: calc(var(--u)*.4); background: linear-gradient(90deg, #c8955a, #9b6a36); }
+.growth-mark{ position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center;
+  gap: calc(var(--u)*.6); padding: calc(var(--u)*.35) calc(var(--u)*.6); text-align: left;
+  font: inherit; color: var(--ink); background: var(--card); border: calc(var(--u)*.15) solid var(--card-edge);
+  border-radius: calc(var(--u)*.7); cursor: pointer; }
+.growth-notch{ position: absolute; left: calc(var(--u)*-2.1); top: 50%; width: calc(var(--u)*1.9); height: calc(var(--u)*.35);
+  margin-top: calc(var(--u)*-.17); border-radius: calc(var(--u)*.2); background: var(--c-red); }
+.growth-mark.k-start .growth-notch{ background: var(--c-green); }
+.growth-date{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.2); color: var(--ink-soft); min-width: calc(var(--u)*3.6); }
+.growth-icon{ font-size: calc(var(--u)*1.6); line-height: 1; }
+.growth-text{ display: grid; gap: calc(var(--u)*.1); min-width: 0; }
+.growth-text b{ font-size: calc(var(--u)*1.3); }
+.growth-text small{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+.growth-mark.fresh{ border-color: var(--accent); animation: pop .5s cubic-bezier(.2,.9,.3,1.6);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.growth-more{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+.growth-empty{ font-size: calc(var(--u)*1.1); color: var(--ink-soft); font-weight: 800; }
+.growth-then{ justify-self: start; display: inline-flex; gap: calc(var(--u)*.5); align-items: center; font-size: calc(var(--u)*1.3); }
+.growth-note, .explain-note{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.3) calc(var(--u)*.8); align-items: center; justify-content: center;
+  margin: 0 auto; padding: calc(var(--u)*.3) calc(var(--u)*.9); border-radius: calc(var(--u)*.8);
+  font-weight: 800; font-size: calc(var(--u)*1.15); background: color-mix(in srgb, #b9864a 14%, var(--card)); }
+.explain-note{ background: color-mix(in srgb, var(--c-pink, #e86fa0) 12%, var(--card)); }
+.explain-child{ display: flex; gap: calc(var(--u)*.4); align-items: center; font-size: calc(var(--u)*1.3); }
+.explain-adult{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 700; max-width: calc(var(--u)*52); text-align: center; }
+#growth{ gap: calc(var(--u)*.6); }
+.growth-done{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.9); text-align: center; }
+.growth-done > svg{ width: calc(var(--u)*7); height: calc(var(--u)*7); }
+.growth-done-msg{ font-size: calc(var(--u)*2); font-weight: 900; max-width: calc(var(--u)*56); }
+.growth-post.big{ width: min(92%, calc(var(--u)*46)); }
+.growth-news{ display: flex; gap: calc(var(--u)*.6); align-items: center; border: calc(var(--u)*.15) solid #b9864a;
+  border-radius: var(--wob-b); padding: calc(var(--u)*.5) calc(var(--u)*.9);
+  background: color-mix(in srgb, #b9864a 12%, var(--card)); color: var(--ink);
+  font: inherit; font-size: calc(var(--u)*1.3); font-weight: 800; cursor: pointer; }
+.growth-news small{ color: var(--ink-soft); }
+
+/* ===========================================================
+   おうちのひとに おしえて — explain, and a grown-up's はなまる
+   =========================================================== */
+.explain-offer{ display: flex; gap: calc(var(--u)*.7); align-items: center; text-align: left; cursor: pointer;
+  border: calc(var(--u)*.18) solid #e86fa0; border-radius: var(--wob-b); padding: calc(var(--u)*.5) calc(var(--u)*.9);
+  background: color-mix(in srgb, #e86fa0 12%, var(--card)); color: var(--ink); font: inherit; }
+.explain-flower{ font-size: calc(var(--u)*2.2); line-height: 1; }
+.explain-copy{ display: grid; gap: calc(var(--u)*.1); }
+.explain-copy b{ font-size: calc(var(--u)*1.4); }
+.explain-copy small{ font-size: calc(var(--u)*1.05); color: var(--ink-soft); font-weight: 800; }
+.explain-offer .arrow{ font-size: calc(var(--u)*1.2); }
+#explain{ gap: calc(var(--u)*.6); }
+.explain-body{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.9); text-align: center; }
+.explain-body > svg{ width: calc(var(--u)*7); height: calc(var(--u)*7); }
+.explain-title{ font-size: calc(var(--u)*2.1); font-weight: 900; }
+.explain-what{ font-size: calc(var(--u)*1.5); font-weight: 800; color: var(--ink-soft); }
+.explain-picks{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
+.explain-pick{ min-width: calc(var(--u)*15); min-height: calc(var(--u)*8); display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: calc(var(--u)*.3); font-size: calc(var(--u)*1.25); }
+.explain-later{ font-size: calc(var(--u)*1.2); }
+.explain-stamp{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
+.hanamaru-card{ border-color: #e86fa0; }
+@media (prefers-reduced-motion: reduce){ .growth-mark.fresh, .explain-stamp{ animation: none; } }

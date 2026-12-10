@@ -88,7 +88,23 @@ const Sound = (() => {
     star(i)    { seq([1046.5 + i * 180, 1568 + i * 200, 2093 + i * 240], 'triangle', .07, .3); noiseBurst(.25, .12); },
     finish()   { seq([523.25, 659.25, 783.99, 1046.5, 1318.5, 1046.5, 1318.5], 'triangle', .1, .42); },
     unlockSfx(){ seq([523.25, 783.99], 'triangle', .1, .35); },
-    swoosh()   { noiseBurst(.18, .1); }
+    swoosh()   { noiseBurst(.18, .1); },
+    /* からだで かぞえよう: a low drum (ドン) and a wood block (カン), the two groups
+       of a sum told apart by ear */
+    drum(){
+      const c = ensure(); if (!c || !sfxOn) return;
+      if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {});
+      const t = c.currentTime + .01;
+      tone(150, t, .26, 'sine', .9, 48);
+      tone(82, t, .3, 'triangle', .35, 44);
+    },
+    block(){
+      const c = ensure(); if (!c || !sfxOn) return;
+      if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {});
+      const t = c.currentTime + .01;
+      tone(1150, t, .09, 'square', .16, 820);
+      tone(1720, t, .06, 'sine', .22);
+    }
   };
 
   /* ---------- speech ----------

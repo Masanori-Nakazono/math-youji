@@ -4045,6 +4045,125 @@ button.sticker:active{ transform: scale(.96); }
 .ss-end-actions{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
 .world-season{ position: absolute; z-index: 0; transform: translate(-50%, -50%); font-size: calc(var(--u)*5.2); line-height: 1; pointer-events: none; }
 @media (prefers-reduced-motion: reduce){ .ss-unit, .ss-choice.ss-point, .ss-end-deco{ animation: none; } }
+
+/* ===========================================================
+   からだで かぞえよう — move once on every beat, then say how many
+   =========================================================== */
+#move{ gap: calc(var(--u)*.6); }
+.move-card{ background: color-mix(in srgb, var(--c-green) 12%, var(--card)); border-color: var(--c-green); }
+.mv-setup{
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.7); text-align: center;
+}
+.mv-setup[hidden], .mv-play[hidden], .mv-end[hidden]{ display: none !important; }
+.mv-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.7); }
+.mv-prompt{ font-size: calc(var(--u)*1.8); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.mv-stage{ flex: 1 1 auto; min-height: 0; width: min(96%, calc(var(--u)*70)); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.mv-band{ display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--u)*2); }
+/* on a tall screen the band grows into the height that is there; on a landscape iPad it stays as it is */
+.mv-kazu{ display: inline-flex; width: max(calc(var(--u)*8), min(17vw, 12vh)); height: max(calc(var(--u)*8), min(17vw, 12vh)); }
+.mv-kazu svg{ width: 100%; height: 100%; }
+.mv-drum{ font-size: max(calc(var(--u)*6.5), min(14vw, 10vh)); line-height: 1; display: inline-block; }
+.mv-buddy-img{ width: max(calc(var(--u)*7.5), min(16vw, 11vh)); height: max(calc(var(--u)*7.5), min(16vw, 11vh)); object-fit: contain; }
+.mv-hit{ animation: mvHit .28s ease-out; }
+@keyframes mvHit{ 0%{ transform: translateY(0) scale(1); } 40%{ transform: translateY(calc(var(--u)*-1.2)) scale(1.08); } 100%{ transform: none; } }
+.mv-dots{ min-height: calc(var(--u)*6); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.8); }
+.mv-row{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6); max-width: calc(var(--u)*50); }
+.mv-dot{ position: relative; display: inline-block; width: max(calc(var(--u)*3.6), min(7.5vw, 5vh)); height: max(calc(var(--u)*3.6), min(7.5vw, 5vh)); border-radius: 50%;
+  background: var(--c-blue); box-shadow: inset 0 calc(var(--u)*-.3) 0 rgba(0,0,0,.18); }
+.mv-dot.two{ background: var(--c-red); }
+.ss-cell .mv-dot{ width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
+.mv-dot.ss-counted{ box-shadow: 0 0 0 calc(var(--u)*.3) var(--good); }
+.mv-strip{ display: flex; gap: calc(var(--u)*.3); flex-wrap: nowrap; }
+.mv-num{ min-width: calc(var(--u)*4.2); min-height: calc(var(--u)*4.2); font: inherit; font-family: var(--fs-num); font-weight: 800;
+  font-size: calc(var(--u)*1.9); color: var(--ink); background: var(--card); border: calc(var(--u)*.18) solid var(--card-edge);
+  border-radius: calc(var(--u)*.6); cursor: pointer; }
+.mv-num.here{ border-color: var(--c-blue); background: color-mix(in srgb, var(--c-blue) 18%, var(--card)); }
+.mv-num.marked{ border-color: var(--c-orange); background: color-mix(in srgb, var(--c-orange) 22%, var(--card)); }
+.mv-num.landed{ border-color: var(--good); background: color-mix(in srgb, var(--good) 30%, var(--card)); }
+.mv-eq{ font-size: calc(var(--u)*3); }
+.mv-controls{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*.8); justify-content: center; min-height: var(--tap); }
+.mv-start{ font-size: calc(var(--u)*2); padding: calc(var(--u)*.7) calc(var(--u)*3); }
+.mv-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); }
+.mv-key.wrong{ animation: shake .42s; }
+.mv-key.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
+.mv-key.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce){ .mv-hit, .mv-key.ss-point{ animation: none; } }
+
+/* ===========================================================
+   せいくらべ — marks on a growth post, at the top of the album
+   =========================================================== */
+.growth{ display: grid; gap: calc(var(--u)*.6); padding: calc(var(--u)*.8) calc(var(--u)*1);
+  border: calc(var(--u)*.2) solid #b9864a; border-radius: var(--wob-a);
+  background: color-mix(in srgb, #b9864a 10%, var(--card)); }
+.growth-head{ display: flex; align-items: baseline; gap: calc(var(--u)*.5); }
+.growth-head b{ font-size: calc(var(--u)*1.6); }
+.growth-head small{ font-size: calc(var(--u)*1.05); color: var(--ink-soft); font-weight: 800; }
+/* the post itself is the thick wooden line down the left; each mark is a notch cut into it */
+.growth-post{ position: relative; display: grid; gap: calc(var(--u)*.35); padding-left: calc(var(--u)*2.4); }
+.growth-post::before{ content: ''; position: absolute; left: calc(var(--u)*.6); top: calc(var(--u)*-.2); bottom: calc(var(--u)*-.2);
+  width: calc(var(--u)*1.1); border-radius: calc(var(--u)*.4); background: linear-gradient(90deg, #c8955a, #9b6a36); }
+.growth-mark{ position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center;
+  gap: calc(var(--u)*.6); padding: calc(var(--u)*.35) calc(var(--u)*.6); text-align: left;
+  font: inherit; color: var(--ink); background: var(--card); border: calc(var(--u)*.15) solid var(--card-edge);
+  border-radius: calc(var(--u)*.7); cursor: pointer; }
+.growth-notch{ position: absolute; left: calc(var(--u)*-2.1); top: 50%; width: calc(var(--u)*1.9); height: calc(var(--u)*.35);
+  margin-top: calc(var(--u)*-.17); border-radius: calc(var(--u)*.2); background: var(--c-red); }
+.growth-mark.k-start .growth-notch{ background: var(--c-green); }
+.growth-date{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.2); color: var(--ink-soft); min-width: calc(var(--u)*3.6); }
+.growth-icon{ font-size: calc(var(--u)*1.6); line-height: 1; }
+.growth-text{ display: grid; gap: calc(var(--u)*.1); min-width: 0; }
+.growth-text b{ font-size: calc(var(--u)*1.3); }
+.growth-text small{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+.growth-mark.fresh{ border-color: var(--accent); animation: pop .5s cubic-bezier(.2,.9,.3,1.6);
+  background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.growth-more{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+.growth-empty{ font-size: calc(var(--u)*1.1); color: var(--ink-soft); font-weight: 800; }
+.growth-then{ justify-self: start; display: inline-flex; gap: calc(var(--u)*.5); align-items: center; font-size: calc(var(--u)*1.3); }
+.growth-note, .explain-note{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.3) calc(var(--u)*.8); align-items: center; justify-content: center;
+  margin: 0 auto; padding: calc(var(--u)*.3) calc(var(--u)*.9); border-radius: calc(var(--u)*.8);
+  font-weight: 800; font-size: calc(var(--u)*1.15); background: color-mix(in srgb, #b9864a 14%, var(--card)); }
+.explain-note{ background: color-mix(in srgb, var(--c-pink, #e86fa0) 12%, var(--card)); }
+.explain-child{ display: flex; gap: calc(var(--u)*.4); align-items: center; font-size: calc(var(--u)*1.3); }
+.explain-adult{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 700; max-width: calc(var(--u)*52); text-align: center; }
+#growth{ gap: calc(var(--u)*.6); }
+.growth-done{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.9); text-align: center; }
+.growth-done > svg{ width: calc(var(--u)*7); height: calc(var(--u)*7); }
+.growth-done-msg{ font-size: calc(var(--u)*2); font-weight: 900; max-width: calc(var(--u)*56); }
+.growth-post.big{ width: min(92%, calc(var(--u)*46)); }
+.growth-news{ display: flex; gap: calc(var(--u)*.6); align-items: center; border: calc(var(--u)*.15) solid #b9864a;
+  border-radius: var(--wob-b); padding: calc(var(--u)*.5) calc(var(--u)*.9);
+  background: color-mix(in srgb, #b9864a 12%, var(--card)); color: var(--ink);
+  font: inherit; font-size: calc(var(--u)*1.3); font-weight: 800; cursor: pointer; }
+.growth-news small{ color: var(--ink-soft); }
+
+/* ===========================================================
+   おうちのひとに おしえて — explain, and a grown-up's はなまる
+   =========================================================== */
+.explain-offer{ display: flex; gap: calc(var(--u)*.7); align-items: center; text-align: left; cursor: pointer;
+  border: calc(var(--u)*.18) solid #e86fa0; border-radius: var(--wob-b); padding: calc(var(--u)*.5) calc(var(--u)*.9);
+  background: color-mix(in srgb, #e86fa0 12%, var(--card)); color: var(--ink); font: inherit; }
+.explain-flower{ font-size: calc(var(--u)*2.2); line-height: 1; }
+.explain-copy{ display: grid; gap: calc(var(--u)*.1); }
+.explain-copy b{ font-size: calc(var(--u)*1.4); }
+.explain-copy small{ font-size: calc(var(--u)*1.05); color: var(--ink-soft); font-weight: 800; }
+.explain-offer .arrow{ font-size: calc(var(--u)*1.2); }
+#explain{ gap: calc(var(--u)*.6); }
+.explain-body{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.9); text-align: center; }
+.explain-body > svg{ width: calc(var(--u)*7); height: calc(var(--u)*7); }
+.explain-title{ font-size: calc(var(--u)*2.1); font-weight: 900; }
+.explain-what{ font-size: calc(var(--u)*1.5); font-weight: 800; color: var(--ink-soft); }
+.explain-picks{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
+.explain-pick{ min-width: calc(var(--u)*15); min-height: calc(var(--u)*8); display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: calc(var(--u)*.3); font-size: calc(var(--u)*1.25); }
+.explain-later{ font-size: calc(var(--u)*1.2); }
+.explain-stamp{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
+.hanamaru-card{ border-color: #e86fa0; }
+@media (prefers-reduced-motion: reduce){ .growth-mark.fresh, .explain-stamp{ animation: none; } }
 </style>
 </head>
 <body>
@@ -4524,7 +4643,23 @@ const Sound = (() => {
     star(i)    { seq([1046.5 + i * 180, 1568 + i * 200, 2093 + i * 240], 'triangle', .07, .3); noiseBurst(.25, .12); },
     finish()   { seq([523.25, 659.25, 783.99, 1046.5, 1318.5, 1046.5, 1318.5], 'triangle', .1, .42); },
     unlockSfx(){ seq([523.25, 783.99], 'triangle', .1, .35); },
-    swoosh()   { noiseBurst(.18, .1); }
+    swoosh()   { noiseBurst(.18, .1); },
+    /* からだで かぞえよう: a low drum (ドン) and a wood block (カン), the two groups
+       of a sum told apart by ear */
+    drum(){
+      const c = ensure(); if (!c || !sfxOn) return;
+      if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {});
+      const t = c.currentTime + .01;
+      tone(150, t, .26, 'sine', .9, 48);
+      tone(82, t, .3, 'triangle', .35, 44);
+    },
+    block(){
+      const c = ensure(); if (!c || !sfxOn) return;
+      if (c.state === 'suspended' || c.state === 'interrupted') c.resume().catch(() => {});
+      const t = c.currentTime + .01;
+      tone(1150, t, .09, 'square', .16, 820);
+      tone(1720, t, .06, 'sine', .22);
+    }
   };
 
   /* ---------- speech ----------
@@ -4899,6 +5034,16 @@ const Store = (() => {
        the island reads it (the season's decoration stays there); like the island,
        no learning record does. It belongs to the child across both laps. */
     seasons: {},
+    /* せいくらべ: the marks on the child's growth post. `marks` are things the
+       child can now do that they could not before ({id, d: day number, k: kind,
+       t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
+       confirmed level stickers]) so a later month can be set beside it; `news` is
+       the day the result screen last said a mark went on. Only ever grows; nothing
+       graded reads it. It belongs to the child across both laps. */
+    growth: { marks: [], months: {}, news: 0 },
+    /* はなまる from a grown-up who listened to the child explain how they did a
+       question: [{d: day number, k: which of the three, t: the question}]. */
+    hanamaru: [],
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -5076,6 +5221,8 @@ const Store = (() => {
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
+  const GROWTH_MAX = 120, HANAMARU_MAX = 120;
+  const GROWTH_KINDS = ['then', 'fact', 'month'];
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
   /** {missKind: count} — a small tally, and every key has to be one we know */
   const isMissMap = (v, startup) => isRecord(v) && Object.keys(v).every(
@@ -5227,6 +5374,37 @@ const Store = (() => {
       for (const k of Object.keys(data.seasons).slice(0, 40)){
         if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
         out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
+      }
+    }
+    if (data.growth !== undefined){
+      const g = data.growth;
+      if (!isRecord(g)) return null;
+      const marks = [], months = {};
+      if (g.marks !== undefined){
+        if (!Array.isArray(g.marks)) return null;
+        for (const m of g.marks.slice(-GROWTH_MAX)){
+          if (!isRecord(m) || typeof m.id !== 'string' || !m.id || m.id.length > 80 || !isCount(m.d)
+            || !GROWTH_KINDS.includes(m.k) || typeof m.t !== 'string') return null;
+          marks.push({ id: m.id, d: Math.floor(m.d), k: m.k, t: m.t.slice(0, 60) });
+        }
+      }
+      if (g.months !== undefined){
+        if (!isRecord(g.months)) return null;
+        for (const k of Object.keys(g.months).slice(0, 48)){
+          const v = g.months[k];
+          if (!/^\d{4}-\d{2}$/.test(k) || !Array.isArray(v) || v.length !== 2 || !v.every(isCount)) return null;
+          months[k] = v.map(Math.floor);
+        }
+      }
+      if (g.news !== undefined && !isCount(g.news)) return null;
+      out.growth = { marks, months, news: Math.floor(g.news || 0) };
+    }
+    if (data.hanamaru !== undefined){
+      if (!Array.isArray(data.hanamaru)) return null;
+      out.hanamaru = [];
+      for (const h of data.hanamaru.slice(-HANAMARU_MAX)){
+        if (!isRecord(h) || !isCount(h.d) || ![0, 1, 2].includes(h.k) || typeof h.t !== 'string') return null;
+        out.hanamaru.push({ d: Math.floor(h.d), k: h.k, t: h.t.slice(0, 60) });
       }
     }
     if (data.buddy !== undefined){
@@ -5475,6 +5653,24 @@ const Store = (() => {
     out.seasons = {};
     for (const src of [add.seasons || {}, base.seasons || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
+    /* a mark is the same mark from either copy: kept once, on the earlier day */
+    const gb = isRecord(base.growth) ? base.growth : {}, ga = isRecord(add.growth) ? add.growth : {};
+    const marks = new Map();
+    for (const m of [].concat(ga.marks || [], gb.marks || [])){
+      if (!m || typeof m.id !== 'string') continue;
+      const was = marks.get(m.id);
+      if (!was || m.d < was.d) marks.set(m.id, Object.assign({}, m));
+    }
+    out.growth = { marks: Array.from(marks.values()).sort((a, b) => a.d - b.d).slice(-GROWTH_MAX),
+      months: Object.assign({}, ga.months || {}, gb.months || {}), news: maxNum(gb.news, ga.news) };
+    const heard = new Set();
+    out.hanamaru = [];
+    for (const h of [].concat(add.hanamaru || [], base.hanamaru || [])){
+      const k = h.d + ':' + h.k + ':' + h.t;
+      if (heard.has(k)) continue;
+      heard.add(k); out.hanamaru.push(Object.assign({}, h));
+    }
+    out.hanamaru = out.hanamaru.sort((a, b) => a.d - b.d).slice(-HANAMARU_MAX);
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -5599,6 +5795,12 @@ const Store = (() => {
     return item.source.stickers.includes(item.base)
       && !(item.source.pending && item.source.pending[item.base]);
   }
+  function growthRec(){
+    const g = record.growth;
+    if (!isRecord(g) || !Array.isArray(g.marks) || !isRecord(g.months))
+      record.growth = { marks: Array.isArray(g && g.marks) ? g.marks : [], months: isRecord(g && g.months) ? g.months : {}, news: (g && g.news) || 0 };
+    return record.growth;
+  }
   function ownedStickerKeys(){
     const keys = data => data.stickers.filter(k => typeof k === 'string' && !k.startsWith('lap2:'))
       .concat(data.treasures.map(id => 'treasure:' + id));
@@ -5647,6 +5849,42 @@ const Store = (() => {
       save();
       return record.seasons[id];
     },
+    /* ---- せいくらべ ---- */
+    growthMarks(){ return growthRec().marks.slice(); },
+    hasGrowthMark: id => growthRec().marks.some(m => m.id === id),
+    /** a new mark on the post, today; false if this one is already there */
+    addGrowthMark(id, k, t){
+      const g = growthRec();
+      if (typeof id !== 'string' || !id || !GROWTH_KINDS.includes(k) || g.marks.some(m => m.id === id)) return false;
+      g.marks.push({ id: id.slice(0, 80), d: dayNo(), k, t: String(t || '').slice(0, 60) });
+      if (g.marks.length > GROWTH_MAX) g.marks.splice(0, g.marks.length - GROWTH_MAX);
+      save();
+      return true;
+    },
+    growthMonth: key => growthRec().months[key] || null,
+    growthMonths: () => Object.assign({}, growthRec().months),
+    setGrowthMonth(key, v){
+      const g = growthRec();
+      if (!/^\d{4}-\d{2}$/.test(key) || g.months[key] || !Array.isArray(v) || v.length !== 2) return false;
+      g.months[key] = v.map(x => Math.max(0, Math.floor(x || 0)));
+      save();
+      return true;
+    },
+    growthNews: () => growthRec().news || 0,
+    setGrowthNews(){ growthRec().news = dayNo(); save(); },
+    /* ---- はなまる ---- */
+    hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
+    addHanamaru(k, t){
+      if (![0, 1, 2].includes(k)) return null;
+      if (!Array.isArray(record.hanamaru)) record.hanamaru = [];
+      const h = { d: dayNo(), k, t: String(t || '').slice(0, 60) };
+      record.hanamaru.push(h);
+      if (record.hanamaru.length > HANAMARU_MAX) record.hanamaru.splice(0, record.hanamaru.length - HANAMARU_MAX);
+      save();
+      return Object.assign({}, h);
+    },
+    /** the calendar date of a day number, for showing a mark's day */
+    dateOfDay: d => new Date(d * DAY + new Date().getTimezoneOffset() * 60000 + 12 * 3600000),
     berriesToday(){ const b = record.berryDay || [0, 0]; return b[0] === dayNo() ? b[1] : 0; },
     /** one for a finished sitting; false once today's few are given or the basket is full */
     earnBerry(){
@@ -7222,6 +7460,11 @@ const Session = (() => {
      (plates, おなじ／かわった, an open split) are re-rolled past */
   const SPOT_ITEMS = /^(?:count[LS]|q2n|teen|numcmp|dec|com|ten|sum|rest|diff):/;
   let spot = null, spotFound = 0, spotSlips = 0;
+  /* One question asked for another screen's sake — the first day's problem again
+     (せいくらべ), or one to explain to a grown-up (おしえて). Like かずぴょん's
+     questions it is a visit: nothing is written to the records the child is graded
+     on, and the screen that asked gets told how it went. */
+  let oneTask = null, oneClean = false;
   function spotPool(){
     const out = [];
     Object.keys(SPOT_LEVELS).forEach(id => {
@@ -7509,6 +7752,12 @@ const Session = (() => {
     killTimers();
     Sound.hush();
     Sound.sfx.tap();
+    if (mode === 'one' && oneTask){
+      const t = oneTask;
+      oneTask = null;
+      dropNotes();
+      if (t.onQuit){ t.onQuit(); return; }
+    }
     if (mode === 'first' && firstTarget){
       const prior = FirstSteps.active;
       FirstSteps.open(firstTarget.game, firstTarget.levelIndex,
@@ -7615,6 +7864,23 @@ const Session = (() => {
     titleEl.textContent = 'まちがい さがし';
     begin();
   }
+
+  /** One question for another screen: `step` is {game, level, levelIndex, want?};
+      `task` is { title, tool (put the level's tool on the board at once), onShow(node),
+      onDone({clean}), onQuit() }. */
+  function startOne(step, task){
+    if (!step || !step.game || !step.level){ Home.render(); UI.show('home', { replace: true }); return; }
+    build();
+    killTimers();
+    mode = 'one'; curGame = null; rewardTarget = null; adventureTarget = null;
+    firstTarget = null; firstPhase = null;
+    oneTask = task || {}; oneClean = false;
+    plan = [Object.assign({}, step)];
+    titleEl.textContent = oneTask.title || step.game.name;
+    begin();
+  }
+  /** what a visit put beside the question goes when the question does */
+  function dropNotes(){ if (node) $$('.one-note', node).forEach(n => n.parentNode.removeChild(n)); }
 
   /** A short first-run sampler. It chooses a starting point; it never locks content
       or labels a child. Every game remains available from Home. */
@@ -8087,6 +8353,7 @@ const Session = (() => {
     const step = plan[idx];
     if (mode === 'check') titleEl.textContent = 'ボールを あけよう　' + step.game.name;
     else if (step.check) titleEl.textContent = 'たしかめ　' + step.game.name + '　' + step.level.t;
+    else if (mode === 'one') titleEl.textContent = (oneTask && oneTask.title) || step.game.name;
     else if (mode !== 'level'){
       const modeName = mode === 'spot' ? 'まちがい さがし'
                      : mode === 'daily' ? 'きょうの れんしゅう'
@@ -8102,7 +8369,21 @@ const Session = (() => {
     node.style.setProperty('--wc', world ? world.color : 'var(--card-edge)');
     worldEl.textContent = WORLD_MARK[step.game.world] || '';
     showBall(step.check || null);
+    dropNotes();
     drawQuestion(step);
+    if (mode === 'one' && oneTask){
+      const t = oneTask;
+      if (t.onShow) t.onShow(node);
+      /* Once the question has been read: the tool goes on the board (what is to be
+         explained is how, so the thing to show it with is out already), and then
+         the visit's own line. In that order, because each new line cuts off the
+         one before it. */
+      Sound.afterSpeech(() => later(() => {
+        if (locked) return;
+        if (t.tool && coach && coach.tool && !hintShown) askForHelp();
+        if (t.line) Sound.afterSpeech(() => later(() => { if (!locked) Sound.say(t.line, { delay: 120 }); }, 60));
+      }, 150));
+    }
     // hand-built answer surfaces (plates, a queue of animals, the clock hand) never
     // call buildChoices, so start their clock here
     if (!askedAt) askedAt = performance.now();
@@ -8412,7 +8693,8 @@ const Session = (() => {
       Store.markIntroduced(g.id, plan[idx].levelIndex);
     /* かずぴょん's questions are a visit: what the child judged is not written into
        the record their own answers are graded on */
-    const visit = mode === 'spot';
+    const visit = mode === 'spot' || mode === 'one';
+    if (mode === 'one') oneClean = clean;
     if (visit && spot && spot.stage !== 'off' && !spot.right){
       spotSlips++;
       if (spot.caught) spotFound++;
@@ -8516,6 +8798,14 @@ const Session = (() => {
 
   function finish(){
     killTimers();
+    if (mode === 'one'){
+      const t = oneTask || {};
+      oneTask = null;
+      dropNotes();
+      if (t.onDone) t.onDone({ clean: oneClean });
+      else { Home.render(); UI.show('home', { replace: true }); }
+      return;
+    }
     if (mode === 'first'){
       Store.countToday(plan.length);
       FirstSteps.finish(firstTarget.game, firstTarget.levelIndex, firstPhase, visitMilestone);
@@ -8635,7 +8925,7 @@ const Session = (() => {
 
   return {
     startLevel, startDaily, startFocus, startAdventure, startFirst, startDiagnostic, startCheck, dueChecks,
-    startSpot, canSpot, build,
+    startSpot, canSpot, startOne, build,
     _test: {
       /** what かずぴょん said on this question, and where the judging has got to */
       get spot(){ return spot && spot.stage !== 'off'
@@ -13180,7 +13470,11 @@ const ProgressAlbum = (() => {
   function open(){
     build(); clear(cards);
     const entries = Store.milestones();
-    if (!entries.length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
+    cards.append(Growth.section());
+    const flowers = Explain.albumCards();
+    Explain.noteSeen();
+    flowers.forEach(c => cards.append(c));
+    if (!entries.length && !flowers.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
     entries.forEach(m => {
       const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
       if (!lv) return;
@@ -13192,8 +13486,8 @@ const ProgressAlbum = (() => {
           el('span', { text: Store.milestoneText(m.kind) }))));
     });
     UI.show('progress-album');
-    Sound.say(entries.length ? 'できたことを、いっしょに見てみよう。'
-      : 'まだ空っぽだよ。まずは見るだけでもいいよ。', { delay: 150 });
+    Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'
+      : 'まだ空っぽだよ。まずは見るだけでもいいよ。'), { delay: 150 });
   }
   return { build, open };
 })();
@@ -13866,6 +14160,800 @@ const Missions = (() => {
   return { forGame, yesterdayReview, open, openReview, resultCard,
            /** test seam: end a press that has started, without waiting two seconds */
            _test: { finishHold(){ if (holdDone) holdDone(); } } };
+})();
+
+/* ---- 89-explain.js ---- */
+/* ===========================================================
+   89 — おうちのひとに おしえて (explaining to a grown-up who listens)
+   =========================================================== */
+'use strict';
+
+/* A child who went wrong on a question and then got there has just learned
+   something. Here they show it to someone: the same kind of question comes back
+   with its tool already on the board, and the child shows a grown-up how — counting
+   with a finger, filling the frame — while the grown-up only listens. Then the
+   grown-up gives one of three はなまる, held for two seconds so it is theirs, each
+   saying what the child did. The album keeps it, and かずぴょん mentions it the next
+   morning.
+
+   Four-and-five-year-olds who explained the right answer to their mothers carried
+   it to new problems furthest — further than explaining to themselves or repeating
+   it — and the mothers had only listened (Rittle-Johnson, Saylor & Swygert, 2008).
+   Young children look up for a grown-up's face when something works out (Stipek
+   et al., 1992). Elsewhere in the app the grown-up is someone to play against
+   (すごろく) or someone who answers (もんだいを だそう); this is the one place they
+   hear how the child did it.
+
+   Offered on the result screen at most once a day, only after a sitting with a
+   question the child missed and then answered. Nothing graded is written: not
+   stars, stickers, facts, or today's count. Without a grown-up there, 「あとで」
+   closes it, and nothing is carried to another day. */
+const Explain = (() => {
+  const HOLD_MS = 2000;
+  const MARKS = [
+    { t: 'かぞえかたを みせて くれた', say: '数え方を、見せてくれた' },
+    { t: 'まとまりを つかって いた', say: 'まとまりを、使っていた' },
+    { t: 'さいごまで せつめい できた', say: '最後まで、説明できた' }
+  ];
+  let declined = -1;            // the day「あとで」was pressed: not offered again that day
+  let fact = null;
+
+  const today = () => Store.dayNumber();
+  const doneToday = () => Store.hanamaru().some(h => h.d === today());
+  /** the question to explain: one this sitting missed and then answered, that can be asked again */
+  function pickFact(r){
+    if (!r || !['level', 'daily', 'focus', 'adventure'].includes(r.mode)) return null;
+    for (const x of r.shaky || []){
+      const from = Store.factOrigin(x.key);
+      const m = from && /^([^:]+):(\d+)$/.exec(from);
+      const g = m && Games.byId[m[1]], li = m ? Number(m[2]) : -1;
+      if (g && g.levels[li]) return { key: x.key, label: x.label || g.name, game: g, levelIndex: li };
+    }
+    return null;
+  }
+  /** for the result screen: the invitation, or null */
+  function offer(r){
+    if (doneToday() || declined === today()) return null;
+    const f = pickFact(r);
+    if (!f) return null;
+    return el('button.explain-offer', { type: 'button', dataset: { fact: f.key },
+      onclick(){ Sound.sfx.tap(); start(f); } },
+      el('span.explain-flower', { text: '🌸', 'aria-hidden': 'true' }),
+      el('span.explain-copy', null, el('b', { text: 'おうちのひとに おしえて あげよう' }),
+        el('small', { text: 'さっき わかった もんだい：' + f.label })),
+      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
+  }
+
+  function start(f){
+    fact = f;
+    Session.startOne({ game: f.game, level: f.game.levels[f.levelIndex], levelIndex: f.levelIndex, want: f.key }, {
+      title: 'おうちのひとに おしえて',
+      tool: true,
+      onShow(playNode){
+        const prompt = $('.prompt', playNode);
+        const note = el('div.one-note.explain-note', null,
+          el('div.explain-child', null, el('span', { text: '🌸', 'aria-hidden': 'true' }),
+            el('span', { text: 'どうやって わかったか、ゆびで みせながら おしえてね' })),
+          el('div.explain-adult', { text: 'おうちのかたへ：ききやく です。おしえたり なおしたり しないで、「どうして そう おもったの？」と きいて ください。' }));
+        if (prompt) prompt.after(note);
+      },
+      line: 'どうやって分かったか、指で見せながら、おうちの人に教えてね。',
+      onDone(){ stamp(); },
+      onQuit(){ Home.render(); UI.show('home', { replace: true }); }
+    });
+  }
+
+  /* ---------------- the はなまる ---------------- */
+  let node, bodyEl, lastSay = '', holdTimer = null;
+  function build(){
+    if (node) return node;
+    bodyEl = el('div.explain-body');
+    node = el('div#explain', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); stopHold(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        el('h2', { text: 'はなまる' }), speakBtn(() => lastSay)),
+      bodyEl);
+    return UI.register('explain', node);
+  }
+  function stopHold(){ clearTimeout(holdTimer); holdTimer = null; $$('.holding', bodyEl || document.createElement('div')).forEach(b => b.classList.remove('holding')); }
+  function stamp(){
+    build(); clear(bodyEl); stopHold();
+    lastSay = '教えてくれて、ありがとう！おうちの人、はなまるを、2秒長押ししてね。';
+    const picks = el('div.explain-picks');
+    MARKS.forEach((m, k) => {
+      let held = false;
+      const b = el('button.btn.holdbtn.explain-pick', { type: 'button', dataset: { k: String(k) },
+        style: { '--hold': HOLD_MS + 'ms' } },
+        el('span.explain-flower', { text: '🌸', 'aria-hidden': 'true' }), el('span', { text: m.t }));
+      b.onpointerdown = e => {
+        e.preventDefault();
+        stopHold();
+        b.classList.add('holding');
+        holdTimer = setTimeout(() => { stopHold(); held = true; give(k); }, HOLD_MS);
+      };
+      b.onpointerup = b.onpointerleave = b.onpointercancel = stopHold;
+      b.onclick = () => {
+        if (held){ held = false; return; }
+        Sound.say('おうちの人が、2秒長押ししてね。', { delay: 60 });
+      };
+      picks.append(b);
+    });
+    bodyEl.append(
+      mascotSVG('cheer', 'cheer'),
+      el('div.explain-title', { text: 'おしえて くれて ありがとう！' }),
+      el('div.explain-adult', { text: 'おうちのかたへ：きいて みて いちばん ちかい はなまるを 2びょう ながおし して ください' }),
+      picks,
+      el('button.btn.explain-later', { type: 'button', onclick(){ Sound.sfx.tap(); later(); } }, 'あとで'));
+    UI.show('explain', { replace: true });
+    Sound.say(lastSay, { delay: 300 });
+  }
+  function later(){
+    stopHold();
+    declined = today();
+    Home.render(); UI.show('home', { replace: true });
+  }
+  function give(k){
+    const h = Store.addHanamaru(k, fact ? fact.label : '');
+    if (!h) return;
+    clear(bodyEl);
+    const m = MARKS[k];
+    lastSay = 'はなまる！' + m.say + '。';
+    bodyEl.append(
+      el('div.explain-stamp', { text: '💮', 'aria-hidden': 'true' }),
+      el('div.explain-title', { text: 'はなまる！ ' + m.t }),
+      fact ? el('div.explain-what', { text: fact.label }) : null,
+      el('div.ss-end-actions', null,
+        el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒 アルバムを みる'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム')));
+    Sound.sfx.finish(); UI.confetti(50);
+    Sound.say(lastSay, { delay: 200 });
+  }
+
+  /* ---------------- elsewhere ---------------- */
+  /** the album's cards, newest first */
+  function albumCards(){
+    return Store.hanamaru().slice().reverse().map(h => {
+      const m = MARKS[h.k], d = Store.dateOfDay(h.d);
+      return el('button.album-card.hanamaru-card', { type: 'button',
+        onclick(){ Sound.sfx.tap(); Sound.say('おうちの人からの、はなまる。' + m.say + '。', { delay: 80 }); } },
+        el('span.album-icon', { text: '💮', 'aria-hidden': 'true' }),
+        el('div', null, el('b', { text: 'おうちのひとから はなまる　' + (d.getMonth() + 1) + '/' + d.getDate() }),
+          el('span', { text: m.t + (h.t ? '（' + h.t + '）' : '') })));
+    });
+  }
+  /** yesterday's はなまる, for かずぴょん to bring up the next day */
+  let seen = '';                 // the newest はなまる the album has shown: its news is out
+  const idOf = h => h.d + ':' + h.k + ':' + h.t;
+  function yesterday(){
+    const hs = Store.hanamaru().filter(h => h.d === today() - 1);
+    const h = hs.length ? hs[hs.length - 1] : null;
+    return h && idOf(h) !== seen ? h : null;
+  }
+  const markOf = k => MARKS[k];
+
+  const noteSeen = () => { const hs = Store.hanamaru(); if (hs.length) seen = idOf(hs[hs.length - 1]); };
+
+  return { offer, start, stamp, albumCards, yesterday, noteSeen, markOf, pickFact, build,
+    _test: { give, later, get fact(){ return fact; } } };
+})();
+
+/* ---- 89-growth.js ---- */
+/* ===========================================================
+   89 — まえの じぶんと せいくらべ (marks on a growth post)
+   =========================================================== */
+'use strict';
+
+/* Everything the child is shown about progress piles up — stars, stickers, hearts,
+   berries — and none of it says「前より できる」. A child three months in, on to
+   adding and taking away where a right answer comes slower, sees the same as on any
+   other day. In three preregistered experiments with 319 four-to-six-year-olds,
+   children shown that they were getting better stuck with a hard task longer than
+   children shown the same final score reached flat, and the difference came from
+   flat performance taking the will away (Leonard et al., 2023). Young children judge
+   themselves against their own past rather than against other children.
+
+   So the album gets a post like the one in a hallway that a child's height is marked
+   on, and the marks are things the child can do now that they could not before:
+
+   - the first day: the「はじめの ぼうけん」games the child missed then and has a
+     coloured sticker for now can be tried again, one question, from the album. Only
+     those — a miss here would be the flat line all over again. Right first time and
+     on their own, it goes on the post;
+   - a fact the child used to get wrong and now gets right four times running;
+   - once a month, set beside last month: more facts sure, more stickers.
+
+   Only what really went up is shown, never what went down, and never another child.
+   Nothing graded reads any of it; it is the child's across both laps. */
+const Growth = (() => {
+  const FACT_PER_DAY = 2;       // a backlog of recovered facts goes on a few at a time
+
+  const lap1 = () => Store.roundData(1) || Store.data;
+  const pad2 = n => String(n).padStart(2, '0');
+  const monthKey = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  const monthName = key => Number(key.slice(5)) + 'がつ';
+  const dateText = day => { const d = Store.dateOfDay(day); return (d.getMonth() + 1) + '/' + d.getDate(); };
+  const dateKana = day => { const d = Store.dateOfDay(day); return (d.getMonth() + 1) + 'がつ' + d.getDate() + 'にち'; };
+
+  /** the day the child began: the first-day check, or the first day the app was used */
+  function startDay(){
+    const dg = lap1().diagnostic;
+    if (dg && Number.isFinite(dg.completedDay)) return dg.completedDay;
+    const made = Store.data.createdAt || Date.now();
+    return Store.dayNumber() - Math.max(0, Math.floor((Date.now() - made) / 86400000));
+  }
+
+  /* ---------------- what can go on the post ---------------- */
+  /** first-day games missed then and coloured in now, not yet tried again here */
+  function thenGames(){
+    const r = lap1(), dg = r.diagnostic;
+    if (!dg || !Array.isArray(dg.outcomes)) return [];
+    const out = [];
+    dg.outcomes.forEach(o => {
+      const g = Games.byId[o.gameId];
+      if (!g || o.clean || out.some(x => x.game === g)) return;
+      const li = Math.max(0, Math.min(g.levels.length - 1, o.levelIndex || 0));
+      const k = g.id + ':' + li;
+      if (!(r.stickers || []).includes(k) || (r.pending && r.pending[k])) return;
+      if (Store.hasGrowthMark('then:' + g.id)) return;
+      out.push({ game: g, levelIndex: li });
+    });
+    return out;
+  }
+  /** facts that were missed once and are right the last four times or more */
+  function recovered(){
+    const facts = Store.data.facts || {}, recent = Store.data.factRecent || {};
+    const out = [];
+    for (const k of Object.keys(recent)){
+      const s = String(recent[k] || '');
+      const run = /1{4,}$/.exec(s);
+      if (s.length < 5 || !run) continue;
+      const before = s.slice(0, s.length - run[0].length);
+      const misses = (before.match(/0/g) || []).length;
+      const label = facts[k] && facts[k][3];
+      if (!misses || !label || Store.hasGrowthMark('fact:' + k)) continue;
+      out.push({ key: k, label, misses });
+    }
+    return out.sort((a, b) => b.misses - a.misses);
+  }
+  /** [facts sure (the last two right), coloured level stickers] */
+  function snapshot(){
+    const recent = Store.data.factRecent || {};
+    const sure = Object.keys(recent).filter(k => /11$/.test(String(recent[k] || ''))).length;
+    const stickers = (Store.data.stickers || []).filter(k => /^[A-Za-z0-9]+:\d+$/.test(k)
+      && Games.byId[k.split(':')[0]] && !Store.isPending(k)).length;
+    return [sure, stickers];
+  }
+
+  /** put on the post whatever has newly become true; returns the marks added */
+  function scan(){
+    const added = [];
+    const key = monthKey(new Date());
+    if (!Store.growthMonth(key)){
+      const now = snapshot();
+      const prev = Object.keys(Store.growthMonths()).filter(k => k < key).sort().pop();
+      Store.setGrowthMonth(key, now);
+      if (prev){
+        const p = Store.growthMonth(prev);
+        const facts = now[0] - p[0], stickers = now[1] - p[1];
+        const bits = [];
+        if (facts > 0) bits.push('できる もんだいが ' + facts + 'こ');
+        if (stickers > 0) bits.push('いろの シールが ' + stickers + 'まい');
+        if (bits.length && Store.addGrowthMark('month:' + key, 'month', monthName(prev) + 'より ' + bits.join('、') + ' ふえた'))
+          added.push(Store.growthMarks().pop());
+      }
+    }
+    const today = Store.dayNumber();
+    let n = Store.growthMarks().filter(m => m.k === 'fact' && m.d === today).length;
+    for (const c of recovered()){
+      if (n >= FACT_PER_DAY) break;
+      if (Store.addGrowthMark('fact:' + c.key, 'fact', c.label)){ n++; added.push(Store.growthMarks().pop()); }
+    }
+    return added;
+  }
+
+  /* ---------------- how a mark reads ---------------- */
+  function markText(m){
+    if (m.k === 'then') return { b: m.t, s: 'はじめた ひは むずかしかった → いまは できた！' };
+    if (m.k === 'fact') return { b: m.t, s: 'まえは まちがえた → いまは つづけて せいかい' };
+    return { b: m.t, s: 'ひとつきで のびたよ' };
+  }
+  function markSay(m){
+    if (m.k === 'then') return m.t + '。初めた日は、難しかったけど、今は、できたね。';
+    if (m.k === 'fact') return m.t + '。前は、間違えたけど、今は、続けて正解しているよ。';
+    return m.t + '。';
+  }
+  const ICON = { then: '⏪', fact: '💡', month: '📅' };
+
+  /** the post: the first day at the bottom, the newest mark at the top */
+  function post(opts){
+    const o = opts || {};
+    const marks = Store.growthMarks();
+    const shown = marks.slice(-(o.max || 6));
+    const wrap = el('div.growth-post' + (o.big ? '.big' : ''), { role: 'list', 'aria-label': 'せいくらべ' });
+    shown.slice().reverse().forEach(m => {
+      const t = markText(m);
+      wrap.append(el('button.growth-mark.k-' + m.k + (o.fresh === m.id ? '.fresh' : ''), { type: 'button', role: 'listitem',
+        onclick(){ Sound.sfx.tap(); Sound.say(markSay(m), { delay: 40 }); } },
+        el('span.growth-notch', { 'aria-hidden': 'true' }),
+        el('span.growth-date', { text: dateText(m.d) }),
+        el('span.growth-icon', { text: ICON[m.k] || '⭐', 'aria-hidden': 'true' }),
+        el('span.growth-text', null, el('b', { text: t.b }), el('small', { text: t.s }))));
+    });
+    if (marks.length > shown.length)
+      wrap.append(el('div.growth-more', { text: '…ほかに ' + (marks.length - shown.length) + 'こ' }));
+    const sd = startDay();
+    wrap.append(el('button.growth-mark.k-start', { type: 'button', role: 'listitem',
+      onclick(){ Sound.sfx.tap(); Sound.say(dateKana(sd) + '。ここから、始まったよ。', { delay: 40 }); } },
+      el('span.growth-notch', { 'aria-hidden': 'true' }),
+      el('span.growth-date', { text: dateText(sd) }),
+      el('span.growth-icon', { text: '🌱', 'aria-hidden': 'true' }),
+      el('span.growth-text', null, el('b', { text: 'はじめた ひ' }), el('small', { text: 'ここから スタート' }))));
+    return wrap;
+  }
+
+  /** the album's top: the post, and the first day's problem to try again */
+  function section(){
+    scan();
+    const box = el('section.growth');
+    box.append(el('div.growth-head', null, el('span', { text: '📏', 'aria-hidden': 'true' }),
+      el('b', { text: 'せいくらべ' }), el('small', { text: 'まえの じぶんと くらべよう' })));
+    box.append(post());
+    const t = thenGames()[0];
+    if (t) box.append(el('button.btn.btn-accent.growth-then', { type: 'button', dataset: { game: t.game.id },
+      onclick(){ Sound.sfx.tap(); startThen(t); } },
+      el('span', { text: '⏪', 'aria-hidden': 'true' }),
+      el('span', { text: 'はじめた ひの もんだいに もういちど（' + t.game.name + '）' })));
+    if (!Store.growthMarks().length && !t)
+      box.append(el('div.growth-empty', { text: 'できるように なったら ここに しるしが つくよ' }));
+    return box;
+  }
+  const sectionSay = () => {
+    const n = Store.growthMarks().length;
+    return n ? 'せいくらべの柱に、しるしが' + numKana(n) + 'つ、ついているよ。' : '';
+  };
+
+  /* ---------------- the first day's problem, again ---------------- */
+  function startThen(t){
+    Session.startOne({ game: t.game, level: t.game.levels[t.levelIndex], levelIndex: t.levelIndex }, {
+      title: 'はじめた ひの もんだい　' + t.game.name,
+      onShow(playNode){
+        const note = el('div.one-note.growth-note', null,
+          el('span', { text: '⏪', 'aria-hidden': 'true' }), el('span', { text: 'はじめた ひ（' + dateText(startDay()) + '）に むずかしかった もんだい' }));
+        const prompt = $('.prompt', playNode);
+        if (prompt) prompt.after(note);
+      },
+      line: dateKana(startDay()) + 'に、難しかった問題だよ。今なら、どうかな？',
+      onDone(r){ thenDone(t, r.clean); },
+      onQuit(){ ProgressAlbum.open(); }
+    });
+  }
+
+  let node, bodyEl, lastSay = '';
+  function build(){
+    if (node) return node;
+    bodyEl = el('div.growth-done');
+    node = el('div#growth', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '←'),
+        el('h2', { text: 'せいくらべ' }), speakBtn(() => lastSay)),
+      bodyEl);
+    return UI.register('growth', node);
+  }
+  function thenDone(t, clean){
+    build(); clear(bodyEl);
+    const sd = dateKana(startDay());
+    let fresh = null;
+    if (clean && Store.addGrowthMark('then:' + t.game.id, 'then', t.game.name)) fresh = 'then:' + t.game.id;
+    const msg = clean ? ['はじめた ひは むずかしかった ' + t.game.name + '、いまは できたね！',
+                         sd + 'は、難しかった' + t.game.name + '、今は、できたね！柱に、しるしがついたよ。']
+                      : ['さいごまで やったね。また こんど ためして みよう',
+                         '最後まで、やったね。また今度、試してみよう。'];
+    lastSay = msg[1];
+    bodyEl.append(...[
+      mascotSVG(clean ? 'cheer' : 'happy', clean ? 'cheer' : 'talk'),
+      el('div.growth-done-msg', { text: msg[0] }),
+      clean ? post({ fresh, max: 4, big: true }) : null,
+      el('div.ss-end-actions', null,
+        el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒 アルバムを みる'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
+    ].filter(Boolean));
+    UI.show('growth', { replace: true });
+    if (clean){ Sound.sfx.finish(); UI.confetti(60); }
+    Sound.say(msg[1], { delay: 300 });
+  }
+
+  /** for the result screen, at most once a week: a mark that just went on */
+  function resultNews(){
+    const fresh = scan();
+    if (!fresh.length || Store.dayNumber() - Store.growthNews() < 7) return null;
+    Store.setGrowthNews();
+    const m = fresh[fresh.length - 1];
+    return el('button.growth-news', { type: 'button',
+      onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } },
+      el('span', { text: '📏', 'aria-hidden': 'true' }),
+      el('span', { text: 'せいくらべに しるしが ついたよ：' + m.t }),
+      el('small', { text: 'アルバムで みる ▶' }));
+  }
+
+  return { scan, section, sectionSay, post, thenGames, recovered, startThen, resultNews, startDay, snapshot, build };
+})();
+
+/* ---- 89-move.js ---- */
+/* ===========================================================
+   89 — からだで かぞえよう (counting with the whole body)
+   =========================================================== */
+'use strict';
+
+/* Everything else in the app is done sitting down, with a finger. Here かずぴょん
+   plays a drum and the child moves once on every beat — a jump, a step on the
+   spot, or a clap — counting out loud, and then says on the keypad how many there
+   were. The movement is the number: 3 beats of ドン and then 2 of カン is three
+   jumps and two more; ten, and back one step a beat, is counting down.
+
+   In a four-week trial with 120 four-to-five-year-olds, numeracy built on
+   movements that were part of the task beat the same lessons with unrelated
+   exercise, with watching, or sitting; the children who moved also enjoyed the
+   lessons more (Mavilidi et al., 2018). Movement added to a story without being
+   the mathematics did not help (Mavilidi et al., 2023) — so here the count of the
+   movements is always the answer.
+
+   The app cannot see the child move and does not pretend to: what it checks is
+   the number. When it is wrong the beats are played again with a dot for each one,
+   and the dots can be counted with a finger; after three tries the right key is
+   pointed at (pressing it is the child's). No stars, stickers, facts or today's
+   count: a berry at the end (within the daily limit), and a little friendship for
+   each question when the companion came along. */
+const Move = (() => {
+  const N = 5;
+  const WAYS = {
+    jump: { icon: '🦘', name: 'ジャンプ', verb: 'とぼう', sayVerb: '跳ぼう', did: 'とんだ', sayDid: '跳んだ', ms: 950 },
+    step: { icon: '🦶', name: 'あしぶみ', verb: 'あしぶみ しよう', sayVerb: '足踏みしよう', did: 'ふんだ', sayDid: '踏んだ', ms: 780 },
+    clap: { icon: '👏', name: 'てびょうし', verb: 'てを たたこう', sayVerb: '手を叩こう', did: 'たたいた', sayDid: '叩いた', ms: 680 }
+  };
+  const ORDER = ['jump', 'step', 'clap'];
+  let way = 'jump';
+
+  const r = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const met = id => Games.byId[id] && [0, 1, 2].some(l => Store.introduced(id, l) || Store.stars(id, l) > 0);
+  /** the kinds this child has met the mathematics of; counting is always there */
+  function kinds(){
+    const out = ['count'];
+    if (met('add')) out.push('join');
+    if (met('seq') || met('sub')) out.push('back');
+    if (met('ten')) out.push('ten');
+    return out;
+  }
+  /** shown once the child has counted in the app */
+  function ready(){ return met('count') || Store.totalStars() > 0; }
+
+  /* ---------------- questions ----------------
+     Each one says what to do, the beats to play (1 = ドン, 2 = カン), and the
+     answer. `big` lets the first question of a sitting stay small. */
+  const MAKE = {
+    count(big){
+      const n = big ? r(3, 7) : r(2, 5);
+      return { kind: 'count', beats: Array(n).fill(1), ans: n,
+        before: ['ドンの かずだけ ' + WAYS[way].verb, 'ドンの数だけ、' + WAYS[way].sayVerb + '。かぞえながらね。'],
+        ask: ['なんかい ' + WAYS[way].did + '？', '何回、' + WAYS[way].sayDid + '？'] };
+    },
+    join(){
+      let a = r(1, 4), b = r(1, 3);
+      while (a + b > 7) b--;
+      return { kind: 'join', beats: Array(a).fill(1).concat(Array(b).fill(2)), ans: a + b, a, b,
+        before: ['ドンと カン、ぜんぶで いくつかな', 'ドンのあとに、カンも鳴るよ。全部で、いくつかな。'],
+        ask: ['ぜんぶで なんかい ' + WAYS[way].did + '？', '全部で、何回、' + WAYS[way].sayDid + '？'] };
+    },
+    back(){
+      const k = r(1, 4);
+      return { kind: 'back', beats: Array(k).fill(1), ans: 10 - k, k,
+        before: ['いまは 10。ドンの たびに ひとつ もどるよ', '今は、十。ドンのたびに、九、八、と、一つずつ戻って数えよう。'],
+        ask: ['いま いくつ？', '今、いくつ？'] };
+    },
+    ten(){
+      const a = r(5, 8);
+      return { kind: 'ten', beats: Array(a).fill(1), ans: 10 - a, a,
+        before: ['ドンの かずを おぼえてね', 'ドンの数を、覚えてね。' + WAYS[way].sayVerb + '。'],
+        ask: ['10に するには あと なんかい？', '十にするには、あと、何回？'] };
+    }
+  };
+  function plan(){
+    const ks = kinds();
+    const out = ['count'];
+    // the other kinds this child has met, in turn, so a sitting is not five of one
+    const rest = ks.filter(k => k !== 'count');
+    for (let i = 1; i < N; i++) out.push(rest.length ? rest[(i - 1) % rest.length] : 'count');
+    return out.map((k, i) => (k === 'count' ? MAKE.count(i > 0) : MAKE[k]()));
+  }
+
+  /* ---------------- screen ---------------- */
+  let node, setupEl, playEl, endEl, pipsEl, promptEl, stageEl, dotsEl, controlsEl, padEl, kazuEl, drumEl, buddyEl;
+  let run = null, timers = [], instant = false;
+  /* each playing of the beats has a number: a wait left over from a sitting that
+     was left (or a replay pressed again) cannot start a second drum over this one */
+  let playToken = 0;
+  function later(fn, ms){
+    if (instant){ if (UI.currentName() === 'move') fn(); return; }
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'move') fn(); }, ms);
+    timers.push(id);
+  }
+  function stop(){ timers.forEach(clearTimeout); timers = []; playToken++; }
+
+  function homeCard(){
+    if (!ready()) return null;
+    return el('button.home-quest.adventure-card.move-card', { type: 'button',
+      'aria-label': 'からだで かぞえよう',
+      onclick(){ Sound.sfx.tap(); open(); } },
+      el('span.icon', { text: '🦘', 'aria-hidden': 'true' }),
+      el('span.copy', null, el('b', { text: 'からだで かぞえよう' }),
+        el('small', { text: 'たいこに あわせて ジャンプ・あしぶみ・てびょうし' })),
+      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
+  }
+
+  function build(){
+    if (node) return node;
+    setupEl = el('div.mv-setup');
+    pipsEl = el('div.pips.ss-pips');
+    promptEl = el('div.mv-prompt', { role: 'status', 'aria-live': 'polite' });
+    kazuEl = el('span.mv-kazu', null, mascotSVG('happy'));
+    drumEl = el('span.mv-drum', { 'aria-hidden': 'true' }, '🥁');
+    buddyEl = el('span.mv-buddy');
+    dotsEl = el('div.mv-dots');
+    stageEl = el('div.mv-stage', null, el('div.mv-band', null, kazuEl, drumEl, buddyEl), dotsEl);
+    padEl = el('div.tc-pad.mv-pad');
+    controlsEl = el('div.mv-controls');
+    playEl = el('div.mv-play', { hidden: true }, promptEl, stageEl, controlsEl, padEl);
+    endEl = el('div.ss-end.mv-end', { hidden: true });
+    node = el('div#move', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); leave(); } }, '←'),
+        el('h2', { text: 'からだで かぞえよう' }), pipsEl,
+        speakBtn(() => run && run.q ? (run.phase === 'answer' ? run.q.ask[1] : run.q.before[1])
+          : 'たいこに合わせて、体を動かして数えよう。どうやって動く？')),
+      setupEl, playEl, endEl);
+    return UI.register('move', node);
+  }
+  function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
+
+  function open(){
+    build(); stop(); run = null;
+    renderSetup();
+    UI.show('move');
+    Sound.say('たいこに合わせて、体を動かして数えよう。どうやって動く？', { delay: 160 });
+  }
+  function renderSetup(){
+    clear(setupEl); clear(pipsEl);
+    setupEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
+    setupEl.append(
+      el('div.tc-question', { text: 'どうやって うごく？' }),
+      el('div.tc-options', null, ...ORDER.map(id => {
+        const w = WAYS[id], sel = id === way;
+        return el('button.btn.tc-option.mv-way' + (sel ? '.selected' : ''), { type: 'button',
+          'aria-pressed': String(sel), dataset: { way: id },
+          onclick(){ Sound.sfx.tap(); way = id; renderSetup(); Sound.say(w.name + '！', { delay: 40 }); } },
+          el('span.tc-emoji', { text: w.icon }), el('span', { text: w.name }));
+      })),
+      el('div.tc-adult', { text: 'おうちのかたへ：まわりに ものが ない ところで。よるや マンションでは あしぶみ・てびょうしが おすすめです。' }),
+      el('button.btn.btn-accent.tc-go.mv-go', { type: 'button', onclick(){ Sound.sfx.tap(); start(); } }, 'はじめる ▶'));
+  }
+
+  function start(){
+    stop();
+    run = { qs: plan(), i: 0, q: null, wrong: 0, phase: 'ready', played: 0, bond: Store.buddy() || '' };
+    setupEl.hidden = true; endEl.hidden = true; playEl.hidden = false;
+    clear(pipsEl);
+    for (let i = 0; i < N; i++) pipsEl.append(el('div.pip'));
+    clear(buddyEl);
+    const b = Buddy.node('mv-buddy-img');
+    if (b) buddyEl.append(b);
+    UI.show('move');
+    ask();
+  }
+
+  function ask(){
+    run.q = run.qs[run.i];
+    run.wrong = 0; run.phase = 'ready'; run.played = 0;
+    $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
+    clear(dotsEl); clear(padEl); clear(controlsEl);
+    drawStart();
+    promptEl.textContent = run.q.before[0];
+    controlsEl.append(el('button.btn.btn-accent.mv-start', { type: 'button',
+      onclick(){ Sound.sfx.tap(); play(false); } }, '🥁 よーい スタート'));
+    Sound.say(run.q.before[1] + 'よーい、スタートを押してね。', { delay: 160 });
+  }
+  /** what is on the board before a beat: the 10 that counting down starts from */
+  function drawStart(){
+    clear(dotsEl);
+    if (run.q.kind === 'back') dotsEl.append(stripOf());
+  }
+  function stripOf(){
+    const s = el('div.mv-strip');
+    for (let v = 10; v >= 0; v--) s.append(el('button.mv-num' + (v === 10 ? '.here' : ''), { type: 'button',
+      dataset: { v: String(v) }, text: String(v),
+      onclick(e){ const n = e.currentTarget; if (run && run.phase === 'answer' && v < 10){ n.classList.toggle('marked'); Sound.sfx.count(10 - v); } } }));
+    return s;
+  }
+
+  /* ---------------- the beats ---------------- */
+  /** play this question's beats; `dots` puts a dot down for each, to count afterwards */
+  function play(dots){
+    if (!run || run.phase === 'beating') return;
+    run.phase = 'beating';
+    run.played++;
+    const token = ++playToken, mine = run;
+    clear(padEl); clear(controlsEl);
+    if (dots){ clear(dotsEl); if (run.q.kind === 'back') dotsEl.append(stripOf()); }
+    const row = el('div.mv-row');
+    if (dots) dotsEl.append(run.q.kind === 'ten' ? frameOf(0) : row);
+    promptEl.textContent = dots ? 'てんを みながら もういちど' : 'せーの！';
+    const beats = run.q.beats;
+    const go = i => {
+      if (token !== playToken || run !== mine || run.phase !== 'beating') return;
+      if (i >= beats.length){ later(answerTurn, 500); return; }
+      const two = beats[i] === 2;
+      if (two) Sound.sfx.block(); else Sound.sfx.drum();
+      bounce(two);
+      if (dots){
+        if (run.q.kind === 'ten') fillFrame(i + 1);
+        else row.append(dotOf(two));
+      }
+      // a breath between ドン and カン, so the two groups are heard as two
+      const gap = WAYS[way].ms + (two !== (beats[i + 1] === 2) && i + 1 < beats.length ? 650 : 0);
+      later(() => go(i + 1), gap);
+    };
+    Sound.say(dots ? 'もう一度。点を見ながら、数えよう。せーの。' : 'せーの。', { delay: 60 });
+    if (instant) go(0);
+    else Sound.afterSpeech(() => later(() => go(0), 350));
+  }
+  function bounce(two){
+    [kazuEl, drumEl].forEach(n => { n.classList.remove('mv-hit'); void n.offsetWidth; n.classList.add('mv-hit'); });
+    drumEl.textContent = two ? '🪘' : '🥁';
+    const img = $('img', buddyEl);
+    if (img) Buddy.hop(img);
+  }
+  const dotOf = two => el('span.mv-dot' + (two ? '.two' : ''));
+  function frameOf(filled){
+    const f = el('div.ss-frame.mv-frame');
+    for (let i = 0; i < 10; i++) f.append(el('span.ss-cell' + (i < filled ? '.full' : '.empty'), null,
+      i < filled ? el('span.mv-dot') : null));
+    return f;
+  }
+  function fillFrame(n){
+    const cells = $$('.ss-cell', dotsEl);
+    const c = cells[n - 1];
+    if (c && !c.firstChild){ c.classList.remove('empty'); c.classList.add('full'); c.append(el('span.mv-dot')); }
+  }
+
+  /* ---------------- answering ---------------- */
+  function answerTurn(){
+    if (!run) return;
+    run.phase = 'answer';
+    promptEl.textContent = run.q.ask[0];
+    clear(controlsEl);
+    controlsEl.append(el('button.btn.mv-again', { type: 'button',
+      onclick(){ Sound.sfx.tap(); play(run.wrong > 0); } }, '🔁 もういちど きく'));
+    clear(padEl);
+    for (let v = 0; v <= 10; v++) padEl.append(el('button.btn.tc-key.mv-key', { type: 'button',
+      dataset: { v: String(v) }, text: String(v),
+      onclick(e){ pick(v, e.currentTarget); } }));
+    if (run.wrong >= 1) makeCountable();
+    if (run.wrong >= 3) pointAt();
+    Sound.say(run.q.ask[1], { delay: 80 });
+  }
+  function pick(v, btn){
+    if (!run || run.phase !== 'answer') return;
+    if (v === run.q.ans) return right(btn);
+    miss(btn);
+  }
+  function right(btn){
+    const q = run.q;
+    run.phase = 'done';
+    Sound.sfx.correct();
+    if (btn) btn.classList.add('correct');
+    $$('.mv-key', padEl).forEach(b => { b.disabled = true; });
+    UI.bigMark('◯');
+    if (run.bond){ const after = Buddy.addBond(run.bond, 1); if (after.grew) Buddy.floatHeart($('img', buddyEl)); }
+    if (q.kind === 'join'){
+      dotsEl.append(el('div.eq.mv-eq', null, String(q.a), el('span.op', { text: '＋' }), String(q.b),
+        el('span.op', { text: '＝' }), el('span.box.filled', { text: String(q.ans) })));
+    } else if (q.kind === 'back'){
+      const here = $$('.mv-num', dotsEl).find(n => n.dataset.v === String(q.ans));
+      if (here) here.classList.add('landed');
+    } else if (q.kind === 'ten'){
+      // the rest of the ten, played out: the frame fills up
+      if (!$('.mv-frame', dotsEl)){ clear(dotsEl); dotsEl.append(frameOf(q.a)); }
+      $$('.ss-cell', dotsEl).forEach((c, i) => { if (i >= q.a && !c.firstChild){ c.classList.remove('empty'); c.classList.add('full'); c.append(el('span.mv-dot.two')); } });
+      dotsEl.append(el('div.eq.mv-eq', null, String(q.a), el('span.op', { text: 'と' }), String(q.ans),
+        el('span.op', { text: 'で' }), el('span.box.filled', { text: '10' })));
+    }
+    const say = q.kind === 'ten' ? 'そう！' + numKana(q.a) + 'と、' + numKana(q.ans) + 'で、十！' : 'そう！' + numKana(q.ans) + '！';
+    Sound.say(say, { delay: 60 });
+    later(() => { run.i++; if (run.i < N) ask(); else finish(); }, 1600);
+  }
+  function miss(btn){
+    run.wrong++;
+    Sound.sfx.wrong();
+    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (run.wrong === 1){
+      /* the first time: the beats again, and this time a dot is left for each */
+      promptEl.textContent = 'おしい！ てんを だして もういちど ならすよ';
+      Sound.say('惜しい！点を出して、もう一度、鳴らすよ。', { delay: 60 });
+      run.phase = 'wait';
+      const mine = run, token = playToken;
+      const again = () => { if (run === mine && token === playToken && run.phase === 'wait') play(true); };
+      if (instant) again();
+      else Sound.afterSpeech(() => later(again, 300));
+      return;
+    }
+    const line = run.q.kind === 'back' ? ['10から ゆびで もどって かぞえよう', '十から、指で戻って、数えよう。']
+      : run.q.kind === 'ten' ? ['あいている ところを かぞえよう', '空いているところを、数えよう。']
+      : ['てんを ひとつずつ タップして かぞえよう', '点を、一つずつタップして、数えよう。'];
+    promptEl.textContent = run.q.ask[0] + '　' + line[0];
+    if (run.wrong >= 3) pointAt();
+    Sound.say(line[1], { delay: 60 });
+  }
+  /** the dots (or the empty cells of the ten) can be counted with a finger */
+  function makeCountable(){
+    const nodes = run.q.kind === 'ten' ? $$('.ss-cell.empty', dotsEl) : $$('.mv-dot', dotsEl);
+    let n = 0;
+    nodes.forEach(x => {
+      if (x.classList.contains('ss-countable')) return;
+      x.classList.add('ss-countable');
+      x.addEventListener('click', () => {
+        if (x.classList.contains('ss-counted')) return;
+        n++;
+        x.classList.add('ss-counted');
+        x.append(el('span.ctag', { text: String(n) }));
+        Sound.sfx.count(n - 1);
+        Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+      });
+    });
+  }
+  /** after three tries the right key is pointed at — never pressed for the child */
+  function pointAt(){
+    const b = $$('.mv-key', padEl).find(x => x.dataset.v === String(run.q.ans));
+    if (b){ b.classList.remove('ss-point'); void b.offsetWidth; b.classList.add('ss-point'); }
+  }
+
+  function finish(){
+    const berry = Store.earnBerry();
+    run.q = null; run.phase = 'end';
+    playEl.hidden = true; endEl.hidden = false;
+    $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
+    clear(endEl);
+    const w = WAYS[way];
+    endEl.append(...[
+      el('div.ss-end-deco', { text: w.icon }),
+      el('div.ss-end-title', { text: 'からだで 5もん かぞえたね！' }),
+      berry ? el('div.ss-end-news', { text: '🍓 きのみを 1こ もらったよ' }) : null,
+      el('div.ss-end-actions', null,
+        el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); start(); } }, '🔄 もういちど'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); run = null; renderSetup(); } }, '⚙️ うごきかたを かえる'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, '🏠 ホーム'))
+    ].filter(Boolean));
+    UI.confetti(40);
+    Sound.sfx.finish();
+    Sound.say('体で、五問、数えたね！' + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+  }
+
+  return {
+    homeCard, open, build, ready, kinds,
+    get state(){ return run ? { i: run.i, phase: run.phase, wrong: run.wrong, played: run.played,
+      kind: run.q ? run.q.kind : null, ans: run.q ? run.q.ans : null,
+      beats: run.q ? run.q.beats.slice() : null, way } : { phase: 'setup', way }; },
+    _test: {
+      instant(on){ instant = !!on; },
+      way(id){ if (WAYS[id]) way = id; },
+      start, play,
+      /** fix this sitting's questions: [{kind, …}] read through MAKE, or given whole */
+      plan(list){ if (run){ run.qs = list.map(x => x.beats ? x : MAKE[x.kind](true)); run.i = 0; ask(); } },
+      answer(v){ const b = $$('.mv-key', padEl).find(x => x.dataset.v === String(v)); if (b) b.click(); return !!b; },
+      countDots(){ $$('.ss-countable:not(.ss-counted)', dotsEl).forEach(n => n.click()); },
+      stop
+    }
+  };
 })();
 
 /* ---- 89-review.js ---- */
@@ -16919,7 +18007,7 @@ const G1Preparation = (() => {
 /* ---------------------------------------------------------- HOME */
 const Home = (() => {
   let node, worldsEl, starEl, dailyEl, focusEl, recommendEl, reviewEl, voiceWarnEl, shelfEl, dailiesEl, questsEl, roundsEl;
-  let parentBtn, logoEl, islandBtn, kazuBtn, kazuLine, bookBtn;
+  let parentBtn, logoEl, islandBtn, kazuBtn, kazuLine, bookBtn, albumBtn;
   /* ---------- かずぴょん at the door ----------
      The home screen is a wall of written cards to a child who does not read yet,
      and it never spoke unless 🔊 was pressed. かずぴょん stands in the heading now:
@@ -16949,6 +18037,11 @@ const Home = (() => {
         text: name + 'の ボールが まってるよ。あけに いこう！',
         say: name + 'のボールが、待ってるよ。開けにいこう！' };
     }
+    /* a grown-up gave a はなまる yesterday: said the next morning, once */
+    const hana = Explain.yesterday();
+    if (hana) return { key: 'hanamaru:' + hana.d, target: albumBtn,
+      text: 'きのう おうちのひとに おしえて あげたね。はなまる！',
+      say: '昨日、おうちの人に、教えてあげたね。はなまる！' + Explain.markOf(hana.k).say + '、だって。' };
     if (Store.todayCount() >= ENOUGH_TODAY) return { key: 'enough', target: islandBtn,
       text: 'きょうは たくさん がんばったね。しまで あそぼう',
       say: '今日は、たくさん頑張ったね。おうちのボタンで、島に行って遊ぼう。' };
@@ -16979,6 +18072,15 @@ const Home = (() => {
     const teach = $('.teacher-card', questsEl);
     if (teach && Store.todayCount() >= 8) picks.push({ key: 'teacher', target: teach,
       text: 'こんどは きみが せんせい！ もんだいを だして みて', say: '今度は、きみが先生！問題を、出してみて。' });
+    /* a mark went on the growth post today or yesterday */
+    const mark = Store.growthMarks().filter(m => m.d >= Store.dayNumber() - 1).pop();
+    if (mark) picks.push({ key: 'growth:' + mark.id, target: albumBtn,
+      text: 'せいくらべに しるしが ついたよ。アルバムで みてね',
+      say: '背比べの柱に、しるしがついたよ。アルバムで、見てね。' });
+    /* after some sitting still: the one card where the whole body counts */
+    const mv = $('.move-card', questsEl);
+    if (mv && Store.todayCount() >= 8) picks.push({ key: 'move', target: mv,
+      text: 'たいこに あわせて からだで かぞえよう！', say: '太鼓に合わせて、体で数えよう！' });
     if (Store.berries() > 0) picks.push({ key: 'berry', target: islandBtn,
       text: 'きのみが あるよ。しまで ポケモンに あげよう', say: '木の実があるよ。おうちのボタンで島に行って、ポケモンにあげよう。' });
     /* a Pokémon is out of its ball and none has been brought along yet: the
@@ -17076,7 +18178,7 @@ const Home = (() => {
         speakBtn(homeSpeech),
         bookBtn = el('button.btn.btn-round', { 'aria-label': 'シールブック', title: 'シールブック',
           onclick(){ Sound.sfx.tap(); Book.open(); } }, '📖'),
-        el('button.btn.btn-round', { 'aria-label': 'できたアルバム', title: 'できたアルバム',
+        albumBtn = el('button.btn.btn-round', { 'aria-label': 'できたアルバム', title: 'できたアルバム',
           onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒'),
         islandBtn = el('button.btn.btn-round', { 'aria-label': 'じぶんの しま', title: 'じぶんの しま',
           onclick(){ Sound.sfx.tap(); StickerWorld.open(); } }, '🏡'),
@@ -17311,6 +18413,8 @@ const Home = (() => {
     if (sugoroku) questsEl.append(sugoroku);
     const teacher = Teacher.homeCard();
     if (teacher) questsEl.append(teacher);
+    const move = Move.homeCard();
+    if (move) questsEl.append(move);
     questsEl.hidden = !questsEl.childElementCount;
 
     const got = Store.data.stickers;
@@ -17568,6 +18672,14 @@ const Result = (() => {
       inner.append(el('div.swift', null,
         el('span.mk', { text: '⚡️' }), 'かぞえないで こたえられたね！'));
     }
+    /* the post in the album, when a mark has just gone on it (once a week at most) */
+    if (r.mode !== 'diagnostic'){
+      const grew = Growth.resultNews();
+      if (grew) inner.append(grew);
+    }
+    /* a question missed and then answered this sitting: show a grown-up how */
+    const explain = Explain.offer(r);
+    if (explain) inner.append(explain);
     if (r.milestone){
       inner.append(el('button.result-milestone', { type: 'button',
         onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } },
@@ -19037,7 +20149,7 @@ const Parent = (() => {
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Sugoroku, Teacher, Seasons, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Move, Growth, Explain, Seasons, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,

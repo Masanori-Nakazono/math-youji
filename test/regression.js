@@ -4506,6 +4506,197 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* からだで かぞえよう: the beats are the number, a miss brings dots to count,
+     three bring the key pointed at, and nothing graded is written. */
+  function bodyCounting(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const sfx = K.Sound.sfx, drum = sfx.drum, block = sfx.block;
+    let drums = 0, blocks = 0;
+    sfx.drum = () => { drums++; }; sfx.block = () => { blocks++; };
+    const M = K.Move, T = M._test, d = {};
+    try{
+      K.Home.render();
+      d.hiddenBeforeCounting = !q('#home .move-card');
+      K.Store.markIntroduced('count', 0);
+      K.Home.render();
+      d.card = !!q('#home .move-card');
+      T.instant(true);
+      q('#home .move-card').click();
+      d.setup = K.UI.currentName() === 'move' && qa('#move .mv-way').length === 3 && !!q('#move .tc-adult');
+      qa('#move .mv-way').find(b => b.dataset.way === 'clap').click();
+      d.chosen = M.state.way === 'clap' && q('#move .mv-way.selected').dataset.way === 'clap';
+      q('#move .mv-go').click();
+      T.plan([{ kind: 'count' }, { kind: 'join' }, { kind: 'back' }, { kind: 'ten' }, { kind: 'count' }]);
+      d.waitsForReady = M.state.phase === 'ready' && !!q('#move .mv-start') && qa('#move .mv-key').length === 0;
+      // 1: count — as many drums as the answer, then a keypad of 0〜10
+      const n = M.state.ans;
+      q('#move .mv-start').click();
+      d.counted = drums === n && M.state.phase === 'answer' && qa('#move .mv-key').length === 11
+        && qa('#move .mv-dot').length === 0;
+      T.answer(n);
+      // 2: join — ドン then カン; a miss plays it again with a dot for each beat
+      const j = M.state;
+      d.joinBeats = j.kind === 'join' && j.beats.includes(1) && j.beats.includes(2);
+      drums = 0; blocks = 0;
+      T.play(false);
+      d.joinSounds = drums + blocks === j.ans && blocks > 0 && drums > 0;
+      T.answer((j.ans + 1) % 11);
+      d.dotsAfterMiss = M.state.wrong === 1 && qa('#move .mv-dot').length === j.ans
+        && qa('#move .mv-dot.two').length === j.beats.filter(x => x === 2).length && M.state.played === 2;
+      T.countDots();
+      d.dotsCount = qa('#move .mv-dot.ss-counted').length === j.ans;
+      T.answer((j.ans + 1) % 11); T.answer((j.ans + 1) % 11);
+      const pointed = q('#move .mv-key.ss-point');
+      d.pointedNotPressed = !!pointed && pointed.dataset.v === String(j.ans) && M.state.phase === 'answer';
+      T.answer(j.ans);
+      d.joinEq = M.state.i === 2 || /＝/.test(q('#move .mv-dots').textContent);
+      // 3: back from ten
+      const b = M.state;
+      d.backStarts = b.kind === 'back' && !!q('#move .mv-num.here') && q('#move .mv-num.here').dataset.v === '10';
+      T.play(false); T.answer(b.ans);
+      // 4: how many more to ten
+      const t = M.state;
+      d.tenAsks = t.kind === 'ten' && t.ans === 10 - t.beats.length;
+      T.play(false); T.answer(t.ans === 0 ? 1 : 0);
+      d.tenFrame = qa('#move .mv-frame .ss-cell.full').length === t.beats.length
+        && qa('#move .mv-frame .ss-cell.empty').length === t.ans;
+      T.answer(t.ans);
+      T.play(false); T.answer(M.state.ans);
+      d.ended = M.state.phase === 'end' && /5もん/.test(q('#move .mv-end').textContent);
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.berries() === 1;
+      d.noNull = !/null|undefined/.test(q('#move').textContent);
+    } finally {
+      T.instant(false); T.stop(); sfx.drum = drum; sfx.block = block;
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('からだで かぞえよう: the beats are the number, a miss brings dots to count, and nothing graded is written',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
+  /* せいくらべ: the first day's missed games come back once they are coloured in,
+     recovered facts go on the post a few a day, and nothing graded is written. */
+  function growthPost(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = finishSpeech;
+    const G = K.Growth, d = {};
+    try{
+      const St = K.Store;
+      St.recordDiagnostic([{ gameId: 'count', levelIndex: 0, clean: true }, { gameId: 'bond', levelIndex: 0, clean: false },
+        { gameId: 'compare', levelIndex: 0, clean: false }, { gameId: 'clock', levelIndex: 0, clean: false }], null);
+      d.nothingYet = G.thenGames().length === 0;
+      St.addSticker('bond:0');                 // coloured in
+      St.addPending('compare:0');              // still in its ball: not offered
+      d.onlyColoured = G.thenGames().map(x => x.game.id).join() === 'bond';
+      const facts = St.data.facts, recent = St.data.factRecent;
+      facts['ten:ten:3'] = [6, 4, St.dayNumber(), '3 と 7 で 10', 'ten:1']; recent['ten:ten:3'] = '0011111';
+      facts['add:sum:4+3'] = [5, 4, St.dayNumber(), '4 ＋ 3', 'add:0']; recent['add:sum:4+3'] = '1011111';
+      facts['seq:next:5'] = [5, 4, St.dayNumber(), 'つぎの かず', 'seq:0']; recent['seq:next:5'] = '0101111';
+      facts['bond:dec:5-2'] = [3, 2, St.dayNumber(), '5 は 2 と 3', 'bond:0']; recent['bond:dec:5-2'] = '0111';
+      facts['ten:ten:4'] = [5, 5, St.dayNumber(), '4 と 6 で 10', 'ten:1']; recent['ten:ten:4'] = '11111';
+      d.recovered = G.recovered().length === 3;
+      const before = JSON.stringify([St.data.facts, St.data.factRecent, St.data.stars, St.data.milestones]);
+      K.ProgressAlbum.open();
+      const marks = St.growthMarks();
+      d.twoADay = marks.filter(m => m.k === 'fact').length === 2 && marks.some(m => m.id === 'fact:ten:ten:3');
+      d.post = !!q('#progress-album .growth-post') && qa('#progress-album .growth-mark').length === 3
+        && !!q('#progress-album .growth-mark.k-start') && !q('#progress-album .album-empty');
+      d.monthTaken = !!St.growthMonth(new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0'));
+      // the first day's problem, again
+      q('#progress-album .growth-then').click();
+      d.oneQuestion = S.mode === 'one' && S.planLength === 1 && !!q('#play .growth-note');
+      S.forceCorrect(); S.flushTimers(30);
+      d.marked = K.UI.currentName() === 'growth' && St.hasGrowthMark('then:bond')
+        && /いくつと いくつ/.test(q('#growth .growth-done-msg').textContent)
+        && !!q('#growth .growth-mark.fresh');
+      d.offeredOnce = G.thenGames().length === 0;
+      d.noRecord = before === JSON.stringify([St.data.facts, St.data.factRecent, St.data.stars, St.data.milestones])
+        && St.todayCount() === 0 && St.totalStars() === 0;
+      // a month set beside the last one goes on the post
+      St.data.growth.months = { '2000-01': [0, 0] };
+      G.scan();
+      d.month = St.growthMarks().some(m => m.k === 'month' && /いろの シールが 1まい/.test(m.t));
+      // the result screen says it at most once a week
+      St.setGrowthNews();
+      St.data.growth.marks = St.data.growth.marks.filter(m => m.id !== 'fact:seq:next:5');
+      d.weekly = G.resultNews() === null;
+      const backup = St.exportText(), n = St.growthMarks().length;
+      St.reset();
+      d.resetClears = St.growthMarks().length === 0;
+      St.importText(backup, 'replace');
+      d.backupKeeps = St.growthMarks().length === n && St.hasGrowthMark('then:bond');
+      St.importText(backup);
+      d.mergeDoesNotDouble = St.growthMarks().length === n;
+      d.noNull = !/null|undefined/.test(q('#growth').textContent);
+    } finally { K.Sound.say = say; K.UI.show('home'); K.Store.reset(); }
+    check('せいくらべ: the first day\'s missed games come back once coloured in, recovered facts go on the post, and nothing graded is written',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
+  /* おうちのひとに おしえて: offered after a question missed and then answered, the
+     tool is out, only a two-second press gives a はなまる, and nothing graded is written. */
+  function explainToAdult(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = finishSpeech;
+    const E = K.Explain, d = {};
+    try{
+      const St = K.Store, g = K.Games.byId.ten;
+      St.data.facts['ten:ten:3'] = [2, 1, St.dayNumber(), '3 と 7 で 10', 'ten:1'];
+      St.data.factRecent['ten:ten:3'] = '01';
+      const r = { mode: 'level', stars: 2, right: 6, total: 8, game: g, levelIndex: 1, stickers: [], confirmed: [],
+        shaky: [{ key: 'ten:ten:3', label: '3 と 7 で 10' }], focusKeys: [] };
+      K.Result.show(Object.assign({}, r, { shaky: [] }));
+      d.notWithoutAMiss = !q('#result .explain-offer');
+      K.Result.show(Object.assign({}, r, { mode: 'diagnostic' }));
+      d.notOnTheFirstDay = !q('#result .explain-offer');
+      K.Result.show(r);
+      d.offered = !!q('#result .explain-offer') && /3 と 7 で 10/.test(q('#result .explain-offer').textContent);
+      const before = JSON.stringify([St.data.facts, St.data.factRecent, St.data.stars, St.data.milestones, St.todayCount()]);
+      q('#result .explain-offer').click();
+      S.flushTimers(10);
+      d.sameFact = S.mode === 'one' && S.planLength === 1 && /3 と/.test(q('#play .prompt').textContent);
+      d.notes = !!q('#play .explain-note .explain-child') && !!q('#play .explain-note .explain-adult');
+      // the level's own tool, as the hint puts it out (ten: the empty cells to fill)
+      d.toolOut = qa('#play .playfield [class*="coach"]').length > 0 && !q('#play .feedback').hidden;
+      S.forceCorrect(); S.flushTimers(30);
+      d.stampScreen = K.UI.currentName() === 'explain' && qa('#explain .explain-pick').length === 3 && !q('#play .one-note');
+      const pick = q('#explain .explain-pick[data-k="0"]');
+      pick.click();
+      d.tapIsNotAPress = St.hanamaru().length === 0;
+      d.noRecord = before === JSON.stringify([St.data.facts, St.data.factRecent, St.data.stars, St.data.milestones, St.todayCount()]);
+      // 「あとで」: nothing kept, not offered again today
+      q('#explain .explain-later').click();
+      d.later = K.UI.currentName() === 'home' && St.hanamaru().length === 0;
+      K.Result.show(r);
+      d.notAgainToday = !q('#result .explain-offer');
+      // a grown-up's press
+      E.start(E.pickFact(r)); S.forceCorrect(); S.flushTimers(30);
+      E._test.give(1);
+      const h = St.hanamaru();
+      d.given = h.length === 1 && h[0].k === 1 && h[0].t === '3 と 7 で 10' && /はなまる/.test(q('#explain').textContent);
+      // the next day: かずぴょん brings it up, until the album has been seen
+      St.data.hanamaru[0].d = St.dayNumber() - 1;
+      K.Home.render();
+      d.greeting = /はなまる/.test(K.Home.greeting.text);
+      K.ProgressAlbum.open();
+      d.album = qa('#progress-album .hanamaru-card').length === 1;
+      K.Home.render();
+      d.saidOnce = !/はなまる/.test(K.Home.greeting.text);
+      const backup = St.exportText();
+      St.reset();
+      St.importText(backup, 'replace');
+      d.backupKeeps = St.hanamaru().length === 1;
+      St.importText(backup);
+      d.mergeDoesNotDouble = St.hanamaru().length === 1;
+    } finally { K.Sound.say = say; K.UI.show('home'); K.Store.reset(); }
+    check('おうちのひとに おしえて: offered after a miss put right, tool out, only a grown-up\'s press gives a はなまる, nothing graded written',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
   function finish(){
     storyPictureStaysCountable();
     sugorokuGame();
@@ -4518,6 +4709,9 @@
     sugorokuCards();
     childSetsTheQuestion();
     seasonalAdventure();
+    bodyCounting();
+    growthPost();
+    explainToAdult();
     instantAnswerKeepsItsSpeed();
     localDays();
     mergeKeepsPracticeOnly();

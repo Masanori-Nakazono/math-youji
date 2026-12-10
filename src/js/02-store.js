@@ -82,6 +82,16 @@ const Store = (() => {
        the island reads it (the season's decoration stays there); like the island,
        no learning record does. It belongs to the child across both laps. */
     seasons: {},
+    /* せいくらべ: the marks on the child's growth post. `marks` are things the
+       child can now do that they could not before ({id, d: day number, k: kind,
+       t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
+       confirmed level stickers]) so a later month can be set beside it; `news` is
+       the day the result screen last said a mark went on. Only ever grows; nothing
+       graded reads it. It belongs to the child across both laps. */
+    growth: { marks: [], months: {}, news: 0 },
+    /* はなまる from a grown-up who listened to the child explain how they did a
+       question: [{d: day number, k: which of the three, t: the question}]. */
+    hanamaru: [],
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -259,6 +269,8 @@ const Store = (() => {
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
+  const GROWTH_MAX = 120, HANAMARU_MAX = 120;
+  const GROWTH_KINDS = ['then', 'fact', 'month'];
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
   /** {missKind: count} — a small tally, and every key has to be one we know */
   const isMissMap = (v, startup) => isRecord(v) && Object.keys(v).every(
@@ -410,6 +422,37 @@ const Store = (() => {
       for (const k of Object.keys(data.seasons).slice(0, 40)){
         if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
         out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
+      }
+    }
+    if (data.growth !== undefined){
+      const g = data.growth;
+      if (!isRecord(g)) return null;
+      const marks = [], months = {};
+      if (g.marks !== undefined){
+        if (!Array.isArray(g.marks)) return null;
+        for (const m of g.marks.slice(-GROWTH_MAX)){
+          if (!isRecord(m) || typeof m.id !== 'string' || !m.id || m.id.length > 80 || !isCount(m.d)
+            || !GROWTH_KINDS.includes(m.k) || typeof m.t !== 'string') return null;
+          marks.push({ id: m.id, d: Math.floor(m.d), k: m.k, t: m.t.slice(0, 60) });
+        }
+      }
+      if (g.months !== undefined){
+        if (!isRecord(g.months)) return null;
+        for (const k of Object.keys(g.months).slice(0, 48)){
+          const v = g.months[k];
+          if (!/^\d{4}-\d{2}$/.test(k) || !Array.isArray(v) || v.length !== 2 || !v.every(isCount)) return null;
+          months[k] = v.map(Math.floor);
+        }
+      }
+      if (g.news !== undefined && !isCount(g.news)) return null;
+      out.growth = { marks, months, news: Math.floor(g.news || 0) };
+    }
+    if (data.hanamaru !== undefined){
+      if (!Array.isArray(data.hanamaru)) return null;
+      out.hanamaru = [];
+      for (const h of data.hanamaru.slice(-HANAMARU_MAX)){
+        if (!isRecord(h) || !isCount(h.d) || ![0, 1, 2].includes(h.k) || typeof h.t !== 'string') return null;
+        out.hanamaru.push({ d: Math.floor(h.d), k: h.k, t: h.t.slice(0, 60) });
       }
     }
     if (data.buddy !== undefined){
@@ -658,6 +701,24 @@ const Store = (() => {
     out.seasons = {};
     for (const src of [add.seasons || {}, base.seasons || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
+    /* a mark is the same mark from either copy: kept once, on the earlier day */
+    const gb = isRecord(base.growth) ? base.growth : {}, ga = isRecord(add.growth) ? add.growth : {};
+    const marks = new Map();
+    for (const m of [].concat(ga.marks || [], gb.marks || [])){
+      if (!m || typeof m.id !== 'string') continue;
+      const was = marks.get(m.id);
+      if (!was || m.d < was.d) marks.set(m.id, Object.assign({}, m));
+    }
+    out.growth = { marks: Array.from(marks.values()).sort((a, b) => a.d - b.d).slice(-GROWTH_MAX),
+      months: Object.assign({}, ga.months || {}, gb.months || {}), news: maxNum(gb.news, ga.news) };
+    const heard = new Set();
+    out.hanamaru = [];
+    for (const h of [].concat(add.hanamaru || [], base.hanamaru || [])){
+      const k = h.d + ':' + h.k + ':' + h.t;
+      if (heard.has(k)) continue;
+      heard.add(k); out.hanamaru.push(Object.assign({}, h));
+    }
+    out.hanamaru = out.hanamaru.sort((a, b) => a.d - b.d).slice(-HANAMARU_MAX);
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -782,6 +843,12 @@ const Store = (() => {
     return item.source.stickers.includes(item.base)
       && !(item.source.pending && item.source.pending[item.base]);
   }
+  function growthRec(){
+    const g = record.growth;
+    if (!isRecord(g) || !Array.isArray(g.marks) || !isRecord(g.months))
+      record.growth = { marks: Array.isArray(g && g.marks) ? g.marks : [], months: isRecord(g && g.months) ? g.months : {}, news: (g && g.news) || 0 };
+    return record.growth;
+  }
   function ownedStickerKeys(){
     const keys = data => data.stickers.filter(k => typeof k === 'string' && !k.startsWith('lap2:'))
       .concat(data.treasures.map(id => 'treasure:' + id));
@@ -830,6 +897,42 @@ const Store = (() => {
       save();
       return record.seasons[id];
     },
+    /* ---- せいくらべ ---- */
+    growthMarks(){ return growthRec().marks.slice(); },
+    hasGrowthMark: id => growthRec().marks.some(m => m.id === id),
+    /** a new mark on the post, today; false if this one is already there */
+    addGrowthMark(id, k, t){
+      const g = growthRec();
+      if (typeof id !== 'string' || !id || !GROWTH_KINDS.includes(k) || g.marks.some(m => m.id === id)) return false;
+      g.marks.push({ id: id.slice(0, 80), d: dayNo(), k, t: String(t || '').slice(0, 60) });
+      if (g.marks.length > GROWTH_MAX) g.marks.splice(0, g.marks.length - GROWTH_MAX);
+      save();
+      return true;
+    },
+    growthMonth: key => growthRec().months[key] || null,
+    growthMonths: () => Object.assign({}, growthRec().months),
+    setGrowthMonth(key, v){
+      const g = growthRec();
+      if (!/^\d{4}-\d{2}$/.test(key) || g.months[key] || !Array.isArray(v) || v.length !== 2) return false;
+      g.months[key] = v.map(x => Math.max(0, Math.floor(x || 0)));
+      save();
+      return true;
+    },
+    growthNews: () => growthRec().news || 0,
+    setGrowthNews(){ growthRec().news = dayNo(); save(); },
+    /* ---- はなまる ---- */
+    hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
+    addHanamaru(k, t){
+      if (![0, 1, 2].includes(k)) return null;
+      if (!Array.isArray(record.hanamaru)) record.hanamaru = [];
+      const h = { d: dayNo(), k, t: String(t || '').slice(0, 60) };
+      record.hanamaru.push(h);
+      if (record.hanamaru.length > HANAMARU_MAX) record.hanamaru.splice(0, record.hanamaru.length - HANAMARU_MAX);
+      save();
+      return Object.assign({}, h);
+    },
+    /** the calendar date of a day number, for showing a mark's day */
+    dateOfDay: d => new Date(d * DAY + new Date().getTimezoneOffset() * 60000 + 12 * 3600000),
     berriesToday(){ const b = record.berryDay || [0, 0]; return b[0] === dayNo() ? b[1] : 0; },
     /** one for a finished sitting; false once today's few are given or the basket is full */
     earnBerry(){
