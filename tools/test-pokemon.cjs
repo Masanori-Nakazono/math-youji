@@ -130,11 +130,17 @@ const server = http.createServer((req, res) => {
       const slotIds = new Set([...fixed.map(k => P.reward(k, 1).id), ...secondKeys.map(k => P.reward(k, 2).id)]);
       const oldHash = (key, pool) => { let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length]; };
       const dayKey = (kind, i) => kind + ':' + new Date(Date.UTC(2026, 11, 11 + i)).toISOString().slice(0, 10);
-      check('participation stickers before 2026-12-11 keep the Pokémon they already gave', P.manifest.newDailyFrom === '2026-12-11'
+      check('participation stickers before 2026-12-11 never repeat a Pokémon that has a level, and run straight into the new deal', P.manifest.newDailyFrom === '2026-12-11'
         && ['2026-10-04', '2026-11-30', '2026-12-10'].every(d => ['daily', 'focus', 'adventure'].every(kind => {
           const k = kind + ':' + d;
-          return P.reward(k, 1).id === oldHash(k, P.manifest.dailyPool) && P.reward(k, 2).id === oldHash(k, P.manifest.roundTwoDailyPool);
-        })));
+          return [1, 2].every(round => !slotIds.has(P.reward(k, round).id))
+            && P.reward(k, 1).id !== oldHash(k, P.manifest.dailyPool);
+        }))
+        && [1, 2].every(round => {
+          const ids = [];
+          for (let i = -10; i < 10; i++) for (const kind of ['daily', 'focus', 'adventure']) ids.push(P.reward(dayKey(kind, i), round).id);
+          return new Set(ids).size === ids.length;
+        }));
       check('from 2026-12-11 each round deals its own new ordinary Pokémon with no repeat until the pool is used up', [1, 2].every(round => {
         const pool = round === 1 ? P.manifest.newDailyPool : P.manifest.roundTwoNewDailyPool;
         const ids = [];
