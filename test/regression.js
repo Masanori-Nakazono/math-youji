@@ -4697,6 +4697,102 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* はかる・いろいた・わける: a card at the end of three worlds (not a game of the
+     map), three だんかい of five, the second and third open after the one before,
+     a miss shows the way to check (a gap in red, an uneven row, a piece in red)
+     and only the third points at the key; nothing graded is written, and the
+     record survives a backup without doubling on a merge. */
+  function newLabs(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = (text, opts) => finishSpeech(text, opts);
+    const L = K.Labs, T = L._test, d = {};
+    try{
+      K.Home.render(); K.UI.show('home');
+      const cards = qa('#home .labcard');
+      d.threeCards = cards.length === 3 && ['hakaru', 'iroita', 'wakeru'].every(id => cards.some(c => c.dataset.lab === id));
+      d.inTheirWorlds = cards.every(c => !c.classList.contains('gamecard'))
+        && q('#home .labcard[data-lab="hakaru"]').closest('.world').textContent.includes('くらべる うみ')
+        && q('#home .labcard[data-lab="iroita"]').closest('.world').textContent.includes('かたちの もり')
+        && q('#home .labcard[data-lab="wakeru"]').closest('.world').textContent.includes('けいさんの やま');
+      d.mapUnchanged = K.Games.list.length === 20 && qa('#home .gamecard').length === 20;
+      q('#home .labcard[data-lab="hakaru"]').click();
+      d.menu = K.UI.currentName() === 'lab' && qa('#lab .lab-stepcard').length === 3
+        && qa('#lab .lab-stepcard.shut').length === 2;
+      qa('#lab .lab-stepcard')[1].click();
+      d.shutStaysShut = L.state.phase === 'menu';
+      T.instant(true);
+
+      // はかる だんかい2: a gap is red, a wrong count shows lines, the third points at the key
+      T.start('hakaru', 1);
+      const u = T.q, X0 = 10;
+      u.lay([X0, X0 + 15]);
+      d.gapRed = qa('#lab .hk-gap').length === 1;
+      u.lay([X0, X0 + 10]);
+      d.flushNoRed = qa('#lab .hk-gap').length === 0;
+      u.drop(X0 + 22);                                    // within the magnet of the second's end
+      d.magnet = Math.abs(u.blocks[2] - (X0 + 20)) < 1e-6;
+      const wrong = u.len === 10 ? 9 : u.len + 1;
+      T.key(wrong); T.key(wrong);
+      d.ticks = qa('#lab .hk-units line[stroke-dasharray]').length === u.len + 1;
+      T.key(wrong);
+      const pointed = q('#lab .lab-key.ss-point');
+      d.pointedNotPressed = !!pointed && pointed.dataset.v === String(u.len) && L.state.i === 0;
+      T.key(u.len);
+      d.next = L.state.i === 1 && L.state.clean === 0;
+
+      // わける: an uneven share is a miss, and the rows show it
+      T.start('wakeru', 0);
+      const w = T.q;
+      for (let g = 0; g < 40 && w.pile; g++) w.give(g % 3 === 2 ? 1 : 0);
+      w.check();
+      d.unevenShown = L.state.misses === 1 && qa('#lab .wk-slot.over').length > 0 && qa('#lab .wk-slot.lack').length > 0;
+      [0, 1, 2].forEach(i => { while (w.plates[i]) w.takeBack(i); });
+      T.solve();
+      d.dealtOn = L.state.i === 1;
+
+      // いろいた: a piece that would stick out is not taken
+      T.instant(false);                                   // the red mark lasts a moment, not zero
+      T.start('iroita', 1);
+      const ir = T.q;
+      let rejected = 0;
+      for (let x = -1; x <= 4 && rejected < 3; x++) if (!ir.put(x, -1)) rejected++;
+      d.outsideRejected = rejected === 3 && ir.placed.length === 0 && L.state.misses === 2;
+      d.outsideRed = qa('#lab .ir-reject').length >= 1;
+      T.instant(true);
+
+      // every だんかい of every one, done the right way
+      const before = { stars: K.Store.totalStars(), stickers: K.Store.data.stickers.length, today: K.Store.todayCount() };
+      ['hakaru', 'iroita', 'wakeru'].forEach(id => [0, 1, 2].forEach(s => {
+        T.start(id, s);
+        for (let i = 0; i < 5 && L.state.phase !== 'end'; i++) T.solve();
+        d[id + s] = L.state.phase === 'end' && L.state.clean === 5;
+      }));
+      d.recorded = K.Store.lab('hakaru0') === 1 && K.Store.lab('iroita2c') === 5 && K.Store.lab('wakeru2') === 1;
+      d.nothingGraded = K.Store.totalStars() === before.stars && K.Store.data.stickers.length === before.stickers
+        && K.Store.todayCount() === before.today && Object.keys(K.Store.data.facts).length === 0;
+      d.berry = K.Store.berries() === 3;                    // the daily three, and no more
+      d.nextOpen = L.stepOpen('hakaru', 1) && L.stepOpen('hakaru', 2);
+      K.ProgressAlbum.open();
+      d.album = qa('#progress-album .lab-album').length === 9;
+      d.parent = /あたらしい遊び/.test(K.Labs.parentSummary().textContent)
+        && K.Labs.parentSummary().querySelectorAll('p').length >= 9;
+      const backup = K.Store.exportText();
+      K.Store.reset();
+      K.Store.importText(backup, 'replace');
+      d.backupKeeps = K.Store.lab('wakeru1c') === 5 && K.Store.lab('hakaru2') === 1;
+      K.Store.importText(backup);
+      d.mergeDoesNotDouble = K.Store.lab('hakaru2') === 1;
+      d.badKeyRefused = K.Store.labRun('nope', 0, 5) === 0;
+      d.noNull = !/null|undefined|NaN/.test(q('#lab').textContent);
+    } finally {
+      T.instant(false); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('はかる・いろいた・わける: cards at the end of three worlds, a miss shows how to check, nothing graded is written',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
   function finish(){
     storyPictureStaysCountable();
     sugorokuGame();
@@ -4712,6 +4808,7 @@
     bodyCounting();
     growthPost();
     explainToAdult();
+    newLabs();
     instantAnswerKeepsItsSpeed();
     localDays();
     mergeKeepsPracticeOnly();

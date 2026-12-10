@@ -82,6 +82,11 @@ const Store = (() => {
        the island reads it (the season's decoration stays there); like the island,
        no learning record does. It belongs to the child across both laps. */
     seasons: {},
+    /* あたらしい あそび (はかる・いろいた・わける): 'hakaru0' -> times its first だんかい
+       was finished, 'hakaru0c' -> the most of its five done alone on the first go.
+       Only the album and the parent page read it; nothing graded does. It belongs to
+       the child across both laps. */
+    labs: {},
     /* せいくらべ: the marks on the child's growth post. `marks` are things the
        child can now do that they could not before ({id, d: day number, k: kind,
        t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
@@ -269,6 +274,7 @@ const Store = (() => {
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
+  const LAB_KEY = /^(hakaru|iroita|wakeru)[0-2]c?$/;
   const GROWTH_MAX = 120, HANAMARU_MAX = 120;
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
@@ -422,6 +428,14 @@ const Store = (() => {
       for (const k of Object.keys(data.seasons).slice(0, 40)){
         if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
         out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
+      }
+    }
+    if (data.labs !== undefined){
+      if (!isRecord(data.labs)) return null;
+      out.labs = {};
+      for (const k of Object.keys(data.labs).slice(0, 40)){
+        if (!safeKey(k) || !LAB_KEY.test(k) || !isCount(data.labs[k])) return null;
+        out.labs[k] = Math.min(k.endsWith('c') ? 5 : SEASON_MAX, Math.floor(data.labs[k]));
       }
     }
     if (data.growth !== undefined){
@@ -701,6 +715,10 @@ const Store = (() => {
     out.seasons = {};
     for (const src of [add.seasons || {}, base.seasons || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
+    // max, never sum, like the seasons
+    out.labs = {};
+    for (const src of [add.labs || {}, base.labs || {}])
+      for (const k of Object.keys(src)) if (safeKey(k)) out.labs[k] = maxNum(out.labs[k], src[k]);
     /* a mark is the same mark from either copy: kept once, on the earlier day */
     const gb = isRecord(base.growth) ? base.growth : {}, ga = isRecord(add.growth) ? add.growth : {};
     const marks = new Map();
@@ -896,6 +914,19 @@ const Store = (() => {
       record.seasons[id] = Math.min(SEASON_MAX, (Object.hasOwn(record.seasons, id) ? record.seasons[id] || 0 : 0) + 1);
       save();
       return record.seasons[id];
+    },
+    /* ---- あたらしい あそび ---- */
+    lab(k){ const s = record.labs; return s && Object.hasOwn(s, k) && s[k] > 0 ? s[k] : 0; },
+    /** one finished だんかい: counted, and its best number done alone kept */
+    labRun(id, step, clean){
+      const k = id + step;
+      if (!LAB_KEY.test(k)) return 0;
+      if (!record.labs || typeof record.labs !== 'object' || Array.isArray(record.labs)) record.labs = {};
+      const L = record.labs;
+      L[k] = Math.min(SEASON_MAX, (Object.hasOwn(L, k) ? L[k] || 0 : 0) + 1);
+      L[k + 'c'] = Math.max(Object.hasOwn(L, k + 'c') ? L[k + 'c'] || 0 : 0, clamp(Math.floor(clean || 0), 0, 5));
+      save();
+      return L[k];
     },
     /* ---- せいくらべ ---- */
     growthMarks(){ return growthRec().marks.slice(); },

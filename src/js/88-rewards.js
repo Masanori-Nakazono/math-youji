@@ -257,7 +257,9 @@ const ProgressAlbum = (() => {
     const flowers = Explain.albumCards();
     Explain.noteSeen();
     flowers.forEach(c => cards.append(c));
-    if (!entries.length && !flowers.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
+    const labs = Labs.albumCards();
+    labs.forEach(c => cards.append(c));
+    if (!entries.length && !flowers.length && !labs.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
     entries.forEach(m => {
       const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
       if (!lv) return;

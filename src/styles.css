@@ -4145,3 +4145,147 @@ button.sticker:active{ transform: scale(.96); }
 .explain-stamp{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
 .hanamaru-card{ border-color: #e86fa0; }
 @media (prefers-reduced-motion: reduce){ .growth-mark.fresh, .explain-stamp{ animation: none; } }
+
+/* ===================== あたらしい あそび: はかる・いろいた・わける ===================== */
+/* the card at the end of a world on the map: the same size as a game card, with a
+   dashed edge and no stars, because it gives none */
+.labcard{
+  position: relative;
+  aspect-ratio: 1 / .92;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.25);
+  padding: calc(var(--u)*.7) calc(var(--u)*.3) calc(var(--u)*.5);
+  background: color-mix(in srgb, var(--paper) 88%, var(--wc, var(--accent)) 12%);
+  border: calc(var(--u)*.22) dashed color-mix(in srgb, var(--wc, var(--accent)) 60%, var(--card-edge));
+  border-radius: var(--wob-b);
+  cursor: pointer; font: inherit; color: var(--ink);
+  transition: transform .14s cubic-bezier(.2,.9,.3,1.4);
+}
+.labcard:active{ transform: translateY(.18em) scale(.98); }
+.labcard:focus-visible{ outline: calc(var(--u)*.28) solid var(--ring); outline-offset: calc(var(--u)*.2); }
+.labcard .ico{ font-size: calc(var(--u)*3); line-height: 1; }
+.labcard .nm{ font-size: calc(var(--u)*1.12); font-weight: 800; text-align: center; line-height: 1.2; word-break: keep-all; }
+.lab-new{
+  position: absolute; top: calc(var(--u)*-.7); left: 50%; transform: translateX(-50%);
+  padding: 0 calc(var(--u)*.6); border-radius: 999px; white-space: nowrap;
+  background: var(--wc, var(--accent)); color: var(--on-crayon);
+  font-size: calc(var(--u)*.9); font-weight: 800; line-height: 1.6;
+}
+.lab-steps{ display: flex; gap: calc(var(--u)*.3); }
+.lab-dot{ width: calc(var(--u)*.8); height: calc(var(--u)*.8); border-radius: 50%; border: calc(var(--u)*.16) solid var(--card-edge); }
+.lab-dot.done{ background: color-mix(in srgb, var(--good) 45%, var(--card)); border-color: var(--good); }
+.lab-dot.alone{ background: var(--star); border-color: var(--star-edge); }
+
+#lab{ gap: calc(var(--u)*.6); }
+.lab-menu{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.lab-menu[hidden], .lab-play[hidden], .lab-end[hidden]{ display: none !important; }
+.lab-lead{ font-size: calc(var(--u)*1.5); font-weight: 800; text-align: center; margin: 0; }
+.lab-stepcards{ display: flex; gap: calc(var(--u)*1); flex-wrap: wrap; justify-content: center; }
+.lab-stepcard{
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3);
+  width: calc(var(--u)*17); min-height: calc(var(--u)*15); padding: calc(var(--u)*1);
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: var(--wob-b);
+  box-shadow: var(--shadow-sm); font: inherit; color: var(--ink); cursor: pointer; text-align: center;
+}
+.lab-stepcard b{ font-size: calc(var(--u)*1.4); }
+.lab-stepcard small{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 700; }
+.lab-stepno{ font-size: calc(var(--u)*1); font-weight: 800; color: var(--ink-soft); }
+.lab-stepicon{ font-size: calc(var(--u)*3.4); line-height: 1; }
+.lab-stepstate{ margin-top: auto; font-size: calc(var(--u)*1); font-weight: 800; }
+.lab-stepcard.shut{ opacity: .55; cursor: default; }
+.lab-stepcard.alone{ border-color: var(--star-edge); background: color-mix(in srgb, var(--card) 86%, var(--star) 14%); }
+
+.lab-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); }
+.lab-head{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.8); width: 100%; }
+.lab-prompt{ font-size: calc(var(--u)*1.7); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.lab-buddy-img{ width: calc(var(--u)*4.4); height: calc(var(--u)*4.4); object-fit: contain; }
+.lab-stage{ flex: 1 1 auto; min-height: 0; width: min(98%, calc(var(--u)*76)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.6); }
+.lab-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: calc(var(--u)*.7); justify-content: center; }
+.lab-controls:empty{ display: none; }
+.lab-controls > .btn{ font-size: calc(var(--u)*1.4); min-height: var(--tap); padding: calc(var(--u)*.4) calc(var(--u)*1.2); }
+.lab-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); align-items: center; }
+.lab-key.wrong, .lab-choice.wrong{ animation: shake .42s; }
+.lab-key.correct, .lab-choice.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
+.lab-key.ss-point, .lab-choice.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+.lab-choices{ display: flex; gap: calc(var(--u)*1); justify-content: center; flex-wrap: wrap; }
+.lab-choice{ min-width: calc(var(--u)*9); min-height: calc(var(--u)*5); display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u)*.5); font-size: calc(var(--u)*1.5); }
+.lab-album .album-icon{ filter: saturate(1.2); }
+
+/* ---- はかる ---- */
+.hk-svg{ width: 100%; max-height: 100%; flex: 1 1 auto; min-height: 0; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hk-obj{ cursor: pointer; }
+.hk-note{ flex: 0 0 auto; font-size: calc(var(--u)*1.2); font-weight: 800; color: var(--ink-soft); text-align: center; min-height: 1.4em; }
+.hk-row{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.hk-mon{ width: calc(var(--u)*6); height: calc(var(--u)*6); object-fit: contain; flex: 0 0 auto; }
+.hk-pile, .hk-unit, .hk-sheet{ cursor: grab; }
+.hk-ghost{ opacity: .75; pointer-events: none; }
+.hk-pickicon{ width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); }
+.hk-sq{ cursor: pointer; }
+.hk-flash{ animation: coachPulse .9s ease-in-out 2; }
+.hk-jinwrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); }
+.hk-jin{ width: auto; height: 100%; max-width: 70%; }
+.hk-jcell{ cursor: pointer; }
+.hk-die{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); min-width: calc(var(--u)*10); font-weight: 800; font-size: calc(var(--u)*1.3); }
+.hk-dieface{ display: grid; grid-template-columns: repeat(3, calc(var(--u)*1.3)); gap: calc(var(--u)*.4); padding: calc(var(--u)*.7);
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: calc(var(--u)*1); }
+.hk-pip{ width: calc(var(--u)*1.3); height: calc(var(--u)*1.3); border-radius: 50%; background: var(--ink); }
+
+/* ---- いろいた ---- */
+.ir-wrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); }
+.ir-board{ height: 100%; max-height: calc(var(--u)*30); width: auto; max-width: 70%; overflow: visible; user-select: none; -webkit-user-select: none; }
+.ir-bg, .ir-piece{ cursor: pointer; }
+.ir-goal{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); font-weight: 800; font-size: calc(var(--u)*1.1); color: var(--ink-soft); }
+.ir-goalpic{ width: calc(var(--u)*9); height: calc(var(--u)*9); }
+.ir-tray{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.6); min-height: calc(var(--u)*6); }
+.ir-trayp{ width: calc(var(--u)*5.6); height: calc(var(--u)*5.6); padding: calc(var(--u)*.5); }
+.ir-trayp.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); transform: scale(1.08); }
+.ir-icon{ width: 100%; height: 100%; }
+.ir-trayhint{ width: 100%; text-align: center; font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+
+/* ---- わける ---- */
+.wk-wrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); flex-wrap: wrap; overflow-y: auto; }
+.wk-pile{ display: grid; grid-template-columns: repeat(4, auto); align-content: center; gap: calc(var(--u)*.2); min-width: calc(var(--u)*9); padding: calc(var(--u)*.6);
+  background: color-mix(in srgb, var(--c-orange) 10%, var(--card)); border: calc(var(--u)*.2) dashed var(--card-edge); border-radius: calc(var(--u)*1); font: inherit; color: var(--ink); }
+.wk-pilebtn{ cursor: pointer; }
+.wk-pilelabel{ grid-column: 1 / -1; text-align: center; font-weight: 800; font-size: calc(var(--u)*1); color: var(--ink-soft); }
+.wk-berry{ font-size: calc(var(--u)*2.2); line-height: 1.1; }
+.wk-board{ display: grid; gap: calc(var(--u)*.6); }
+.wk-row{ display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.wk-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
+.wk-emoji{ font-size: calc(var(--u)*3.6); line-height: 1; width: calc(var(--u)*4.6); text-align: center; }
+.wk-plate{ display: grid; grid-template-columns: repeat(var(--wn), calc(var(--u)*3.4)); gap: calc(var(--u)*.2); padding: calc(var(--u)*.4);
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: 999px; font: inherit; cursor: pointer; }
+.wk-plate.static{ cursor: default; }
+.wk-slot{ position: relative; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); display: grid; place-items: center; font-size: calc(var(--u)*2.3); line-height: 1;
+  border-radius: 50%; border: calc(var(--u)*.12) dotted var(--card-edge); }
+.wk-slot.has{ border-color: transparent; }
+.wk-slot.over{ background: color-mix(in srgb, var(--c-orange) 35%, transparent); }
+.wk-slot.lack{ border: calc(var(--u)*.18) dashed var(--c-red); }
+.wk-next{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+.wk-extra{ display: flex; align-items: center; gap: calc(var(--u)*.3); min-height: calc(var(--u)*3); }
+.wk-extra:empty{ display: none; }
+.wk-extralabel{ font-weight: 800; font-size: calc(var(--u)*1.2); margin-right: calc(var(--u)*.4); }
+.wk-bags{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.8); justify-content: center; max-width: calc(var(--u)*48); }
+.wk-bag{ position: relative; display: grid; grid-template-columns: repeat(var(--wn), calc(var(--u)*3)); gap: calc(var(--u)*.15); padding: calc(var(--u)*.6) calc(var(--u)*.5);
+  background: color-mix(in srgb, var(--c-purple) 10%, var(--card)); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: calc(var(--u)*.8) calc(var(--u)*.8) calc(var(--u)*1.6) calc(var(--u)*1.6); }
+.wk-bag .wk-slot{ width: calc(var(--u)*3); height: calc(var(--u)*3); font-size: calc(var(--u)*2); }
+.wk-bag.full{ border-color: var(--good); }
+.wk-inverse{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); overflow-y: auto; min-height: 0; }
+.wk-inverse .wk-plate .wk-slot{ width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); font-size: calc(var(--u)*1.8); }
+.wk-inverse .wk-plate{ grid-template-columns: repeat(var(--wn), calc(var(--u)*2.6)); }
+.wk-inverse .wk-mon{ width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
+.wk-inverse .wk-emoji{ font-size: calc(var(--u)*2.6); width: calc(var(--u)*3.4); }
+.wk-caption{ font-weight: 800; font-size: calc(var(--u)*1.3); }
+.wk-caption.q{ color: var(--accent); }
+.wk-then{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.4); }
+.hk-left{ font-size: calc(var(--u)*1.3); color: var(--accent); min-height: 1.4em; }
+.wk-faces{ display: flex; gap: calc(var(--u)*.5); }
+.wk-faces .wk-mon{ width: calc(var(--u)*3.2); height: calc(var(--u)*3.2); }
+.wk-faces .wk-emoji{ font-size: calc(var(--u)*2.4); width: auto; }
+.wk-back{ min-width: calc(var(--u)*3.6); min-height: calc(var(--u)*3.6); padding: 0; font-size: calc(var(--u)*1.6); }
+.wk-back:disabled{ opacity: .3; }
+/* the bags question has the whole stage to itself: bigger berries, easier to count */
+#lab .wk-bags{ max-width: calc(var(--u)*56); gap: calc(var(--u)*1.1); }
+#lab .wk-bag{ grid-template-columns: repeat(var(--wn), calc(var(--u)*4)); }
+#lab .wk-bag .wk-slot{ width: calc(var(--u)*4); height: calc(var(--u)*4); font-size: calc(var(--u)*2.8); }
+#lab .wk-pilebtn .wk-berry{ font-size: calc(var(--u)*2.8); }

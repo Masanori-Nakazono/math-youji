@@ -591,6 +591,9 @@ const Home = (() => {
       const grid = el('div.gamegrid');
       const shut = games.every(g => !stageOpen(g));
       games.forEach(g => grid.append(stageOpen(g) ? gameCard(g) : lockedCard(g)));
+      // はかる・いろいた・わける: a card at the end of the world, not one of its games
+      const labCard = shut ? null : Labs.mapCard(w.id);
+      if (labCard) grid.append(labCard);
       // the world's own name already says 1ねんせい; a second badge saying it again
       // only takes the room the name needs to stay on one line
       worldsEl.append(el('div.world' + ((w.stage || 'pre') !== 'pre' ? '.newstage' : '')

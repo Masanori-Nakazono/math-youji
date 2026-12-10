@@ -4150,6 +4150,150 @@ button.sticker:active{ transform: scale(.96); }
 .explain-stamp{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
 .hanamaru-card{ border-color: #e86fa0; }
 @media (prefers-reduced-motion: reduce){ .growth-mark.fresh, .explain-stamp{ animation: none; } }
+
+/* ===================== あたらしい あそび: はかる・いろいた・わける ===================== */
+/* the card at the end of a world on the map: the same size as a game card, with a
+   dashed edge and no stars, because it gives none */
+.labcard{
+  position: relative;
+  aspect-ratio: 1 / .92;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u)*.25);
+  padding: calc(var(--u)*.7) calc(var(--u)*.3) calc(var(--u)*.5);
+  background: color-mix(in srgb, var(--paper) 88%, var(--wc, var(--accent)) 12%);
+  border: calc(var(--u)*.22) dashed color-mix(in srgb, var(--wc, var(--accent)) 60%, var(--card-edge));
+  border-radius: var(--wob-b);
+  cursor: pointer; font: inherit; color: var(--ink);
+  transition: transform .14s cubic-bezier(.2,.9,.3,1.4);
+}
+.labcard:active{ transform: translateY(.18em) scale(.98); }
+.labcard:focus-visible{ outline: calc(var(--u)*.28) solid var(--ring); outline-offset: calc(var(--u)*.2); }
+.labcard .ico{ font-size: calc(var(--u)*3); line-height: 1; }
+.labcard .nm{ font-size: calc(var(--u)*1.12); font-weight: 800; text-align: center; line-height: 1.2; word-break: keep-all; }
+.lab-new{
+  position: absolute; top: calc(var(--u)*-.7); left: 50%; transform: translateX(-50%);
+  padding: 0 calc(var(--u)*.6); border-radius: 999px; white-space: nowrap;
+  background: var(--wc, var(--accent)); color: var(--on-crayon);
+  font-size: calc(var(--u)*.9); font-weight: 800; line-height: 1.6;
+}
+.lab-steps{ display: flex; gap: calc(var(--u)*.3); }
+.lab-dot{ width: calc(var(--u)*.8); height: calc(var(--u)*.8); border-radius: 50%; border: calc(var(--u)*.16) solid var(--card-edge); }
+.lab-dot.done{ background: color-mix(in srgb, var(--good) 45%, var(--card)); border-color: var(--good); }
+.lab-dot.alone{ background: var(--star); border-color: var(--star-edge); }
+
+#lab{ gap: calc(var(--u)*.6); }
+.lab-menu{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.lab-menu[hidden], .lab-play[hidden], .lab-end[hidden]{ display: none !important; }
+.lab-lead{ font-size: calc(var(--u)*1.5); font-weight: 800; text-align: center; margin: 0; }
+.lab-stepcards{ display: flex; gap: calc(var(--u)*1); flex-wrap: wrap; justify-content: center; }
+.lab-stepcard{
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3);
+  width: calc(var(--u)*17); min-height: calc(var(--u)*15); padding: calc(var(--u)*1);
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: var(--wob-b);
+  box-shadow: var(--shadow-sm); font: inherit; color: var(--ink); cursor: pointer; text-align: center;
+}
+.lab-stepcard b{ font-size: calc(var(--u)*1.4); }
+.lab-stepcard small{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 700; }
+.lab-stepno{ font-size: calc(var(--u)*1); font-weight: 800; color: var(--ink-soft); }
+.lab-stepicon{ font-size: calc(var(--u)*3.4); line-height: 1; }
+.lab-stepstate{ margin-top: auto; font-size: calc(var(--u)*1); font-weight: 800; }
+.lab-stepcard.shut{ opacity: .55; cursor: default; }
+.lab-stepcard.alone{ border-color: var(--star-edge); background: color-mix(in srgb, var(--card) 86%, var(--star) 14%); }
+
+.lab-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); }
+.lab-head{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.8); width: 100%; }
+.lab-prompt{ font-size: calc(var(--u)*1.7); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.lab-buddy-img{ width: calc(var(--u)*4.4); height: calc(var(--u)*4.4); object-fit: contain; }
+.lab-stage{ flex: 1 1 auto; min-height: 0; width: min(98%, calc(var(--u)*76)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.6); }
+.lab-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: calc(var(--u)*.7); justify-content: center; }
+.lab-controls:empty{ display: none; }
+.lab-controls > .btn{ font-size: calc(var(--u)*1.4); min-height: var(--tap); padding: calc(var(--u)*.4) calc(var(--u)*1.2); }
+.lab-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); align-items: center; }
+.lab-key.wrong, .lab-choice.wrong{ animation: shake .42s; }
+.lab-key.correct, .lab-choice.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
+.lab-key.ss-point, .lab-choice.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+.lab-choices{ display: flex; gap: calc(var(--u)*1); justify-content: center; flex-wrap: wrap; }
+.lab-choice{ min-width: calc(var(--u)*9); min-height: calc(var(--u)*5); display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u)*.5); font-size: calc(var(--u)*1.5); }
+.lab-album .album-icon{ filter: saturate(1.2); }
+
+/* ---- はかる ---- */
+.hk-svg{ width: 100%; max-height: 100%; flex: 1 1 auto; min-height: 0; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hk-obj{ cursor: pointer; }
+.hk-note{ flex: 0 0 auto; font-size: calc(var(--u)*1.2); font-weight: 800; color: var(--ink-soft); text-align: center; min-height: 1.4em; }
+.hk-row{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.hk-mon{ width: calc(var(--u)*6); height: calc(var(--u)*6); object-fit: contain; flex: 0 0 auto; }
+.hk-pile, .hk-unit, .hk-sheet{ cursor: grab; }
+.hk-ghost{ opacity: .75; pointer-events: none; }
+.hk-pickicon{ width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); }
+.hk-sq{ cursor: pointer; }
+.hk-flash{ animation: coachPulse .9s ease-in-out 2; }
+.hk-jinwrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); }
+.hk-jin{ width: auto; height: 100%; max-width: 70%; }
+.hk-jcell{ cursor: pointer; }
+.hk-die{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); min-width: calc(var(--u)*10); font-weight: 800; font-size: calc(var(--u)*1.3); }
+.hk-dieface{ display: grid; grid-template-columns: repeat(3, calc(var(--u)*1.3)); gap: calc(var(--u)*.4); padding: calc(var(--u)*.7);
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: calc(var(--u)*1); }
+.hk-pip{ width: calc(var(--u)*1.3); height: calc(var(--u)*1.3); border-radius: 50%; background: var(--ink); }
+
+/* ---- いろいた ---- */
+.ir-wrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); }
+.ir-board{ height: 100%; max-height: calc(var(--u)*30); width: auto; max-width: 70%; overflow: visible; user-select: none; -webkit-user-select: none; }
+.ir-bg, .ir-piece{ cursor: pointer; }
+.ir-goal{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); font-weight: 800; font-size: calc(var(--u)*1.1); color: var(--ink-soft); }
+.ir-goalpic{ width: calc(var(--u)*9); height: calc(var(--u)*9); }
+.ir-tray{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.6); min-height: calc(var(--u)*6); }
+.ir-trayp{ width: calc(var(--u)*5.6); height: calc(var(--u)*5.6); padding: calc(var(--u)*.5); }
+.ir-trayp.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); transform: scale(1.08); }
+.ir-icon{ width: 100%; height: 100%; }
+.ir-trayhint{ width: 100%; text-align: center; font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+
+/* ---- わける ---- */
+.wk-wrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); flex-wrap: wrap; overflow-y: auto; }
+.wk-pile{ display: grid; grid-template-columns: repeat(4, auto); align-content: center; gap: calc(var(--u)*.2); min-width: calc(var(--u)*9); padding: calc(var(--u)*.6);
+  background: color-mix(in srgb, var(--c-orange) 10%, var(--card)); border: calc(var(--u)*.2) dashed var(--card-edge); border-radius: calc(var(--u)*1); font: inherit; color: var(--ink); }
+.wk-pilebtn{ cursor: pointer; }
+.wk-pilelabel{ grid-column: 1 / -1; text-align: center; font-weight: 800; font-size: calc(var(--u)*1); color: var(--ink-soft); }
+.wk-berry{ font-size: calc(var(--u)*2.2); line-height: 1.1; }
+.wk-board{ display: grid; gap: calc(var(--u)*.6); }
+.wk-row{ display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.wk-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
+.wk-emoji{ font-size: calc(var(--u)*3.6); line-height: 1; width: calc(var(--u)*4.6); text-align: center; }
+.wk-plate{ display: grid; grid-template-columns: repeat(var(--wn), calc(var(--u)*3.4)); gap: calc(var(--u)*.2); padding: calc(var(--u)*.4);
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: 999px; font: inherit; cursor: pointer; }
+.wk-plate.static{ cursor: default; }
+.wk-slot{ position: relative; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); display: grid; place-items: center; font-size: calc(var(--u)*2.3); line-height: 1;
+  border-radius: 50%; border: calc(var(--u)*.12) dotted var(--card-edge); }
+.wk-slot.has{ border-color: transparent; }
+.wk-slot.over{ background: color-mix(in srgb, var(--c-orange) 35%, transparent); }
+.wk-slot.lack{ border: calc(var(--u)*.18) dashed var(--c-red); }
+.wk-next{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+.wk-extra{ display: flex; align-items: center; gap: calc(var(--u)*.3); min-height: calc(var(--u)*3); }
+.wk-extra:empty{ display: none; }
+.wk-extralabel{ font-weight: 800; font-size: calc(var(--u)*1.2); margin-right: calc(var(--u)*.4); }
+.wk-bags{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.8); justify-content: center; max-width: calc(var(--u)*48); }
+.wk-bag{ position: relative; display: grid; grid-template-columns: repeat(var(--wn), calc(var(--u)*3)); gap: calc(var(--u)*.15); padding: calc(var(--u)*.6) calc(var(--u)*.5);
+  background: color-mix(in srgb, var(--c-purple) 10%, var(--card)); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: calc(var(--u)*.8) calc(var(--u)*.8) calc(var(--u)*1.6) calc(var(--u)*1.6); }
+.wk-bag .wk-slot{ width: calc(var(--u)*3); height: calc(var(--u)*3); font-size: calc(var(--u)*2); }
+.wk-bag.full{ border-color: var(--good); }
+.wk-inverse{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); overflow-y: auto; min-height: 0; }
+.wk-inverse .wk-plate .wk-slot{ width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); font-size: calc(var(--u)*1.8); }
+.wk-inverse .wk-plate{ grid-template-columns: repeat(var(--wn), calc(var(--u)*2.6)); }
+.wk-inverse .wk-mon{ width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
+.wk-inverse .wk-emoji{ font-size: calc(var(--u)*2.6); width: calc(var(--u)*3.4); }
+.wk-caption{ font-weight: 800; font-size: calc(var(--u)*1.3); }
+.wk-caption.q{ color: var(--accent); }
+.wk-then{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.4); }
+.hk-left{ font-size: calc(var(--u)*1.3); color: var(--accent); min-height: 1.4em; }
+.wk-faces{ display: flex; gap: calc(var(--u)*.5); }
+.wk-faces .wk-mon{ width: calc(var(--u)*3.2); height: calc(var(--u)*3.2); }
+.wk-faces .wk-emoji{ font-size: calc(var(--u)*2.4); width: auto; }
+.wk-back{ min-width: calc(var(--u)*3.6); min-height: calc(var(--u)*3.6); padding: 0; font-size: calc(var(--u)*1.6); }
+.wk-back:disabled{ opacity: .3; }
+/* the bags question has the whole stage to itself: bigger berries, easier to count */
+#lab .wk-bags{ max-width: calc(var(--u)*56); gap: calc(var(--u)*1.1); }
+#lab .wk-bag{ grid-template-columns: repeat(var(--wn), calc(var(--u)*4)); }
+#lab .wk-bag .wk-slot{ width: calc(var(--u)*4); height: calc(var(--u)*4); font-size: calc(var(--u)*2.8); }
+#lab .wk-pilebtn .wk-berry{ font-size: calc(var(--u)*2.8); }
 </style>
 <div id="stage"></div>
 <div id="fx" aria-hidden="true"></div>
@@ -5018,6 +5162,11 @@ const Store = (() => {
        the island reads it (the season's decoration stays there); like the island,
        no learning record does. It belongs to the child across both laps. */
     seasons: {},
+    /* あたらしい あそび (はかる・いろいた・わける): 'hakaru0' -> times its first だんかい
+       was finished, 'hakaru0c' -> the most of its five done alone on the first go.
+       Only the album and the parent page read it; nothing graded does. It belongs to
+       the child across both laps. */
+    labs: {},
     /* せいくらべ: the marks on the child's growth post. `marks` are things the
        child can now do that they could not before ({id, d: day number, k: kind,
        t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
@@ -5205,6 +5354,7 @@ const Store = (() => {
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
+  const LAB_KEY = /^(hakaru|iroita|wakeru)[0-2]c?$/;
   const GROWTH_MAX = 120, HANAMARU_MAX = 120;
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
@@ -5358,6 +5508,14 @@ const Store = (() => {
       for (const k of Object.keys(data.seasons).slice(0, 40)){
         if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
         out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
+      }
+    }
+    if (data.labs !== undefined){
+      if (!isRecord(data.labs)) return null;
+      out.labs = {};
+      for (const k of Object.keys(data.labs).slice(0, 40)){
+        if (!safeKey(k) || !LAB_KEY.test(k) || !isCount(data.labs[k])) return null;
+        out.labs[k] = Math.min(k.endsWith('c') ? 5 : SEASON_MAX, Math.floor(data.labs[k]));
       }
     }
     if (data.growth !== undefined){
@@ -5637,6 +5795,10 @@ const Store = (() => {
     out.seasons = {};
     for (const src of [add.seasons || {}, base.seasons || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
+    // max, never sum, like the seasons
+    out.labs = {};
+    for (const src of [add.labs || {}, base.labs || {}])
+      for (const k of Object.keys(src)) if (safeKey(k)) out.labs[k] = maxNum(out.labs[k], src[k]);
     /* a mark is the same mark from either copy: kept once, on the earlier day */
     const gb = isRecord(base.growth) ? base.growth : {}, ga = isRecord(add.growth) ? add.growth : {};
     const marks = new Map();
@@ -5832,6 +5994,19 @@ const Store = (() => {
       record.seasons[id] = Math.min(SEASON_MAX, (Object.hasOwn(record.seasons, id) ? record.seasons[id] || 0 : 0) + 1);
       save();
       return record.seasons[id];
+    },
+    /* ---- あたらしい あそび ---- */
+    lab(k){ const s = record.labs; return s && Object.hasOwn(s, k) && s[k] > 0 ? s[k] : 0; },
+    /** one finished だんかい: counted, and its best number done alone kept */
+    labRun(id, step, clean){
+      const k = id + step;
+      if (!LAB_KEY.test(k)) return 0;
+      if (!record.labs || typeof record.labs !== 'object' || Array.isArray(record.labs)) record.labs = {};
+      const L = record.labs;
+      L[k] = Math.min(SEASON_MAX, (Object.hasOwn(L, k) ? L[k] || 0 : 0) + 1);
+      L[k + 'c'] = Math.max(Object.hasOwn(L, k + 'c') ? L[k + 'c'] || 0 : 0, clamp(Math.floor(clean || 0), 0, 5));
+      save();
+      return L[k];
     },
     /* ---- せいくらべ ---- */
     growthMarks(){ return growthRec().marks.slice(); },
@@ -13460,7 +13635,9 @@ const ProgressAlbum = (() => {
     const flowers = Explain.albumCards();
     Explain.noteSeen();
     flowers.forEach(c => cards.append(c));
-    if (!entries.length && !flowers.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
+    const labs = Labs.albumCards();
+    labs.forEach(c => cards.append(c));
+    if (!entries.length && !flowers.length && !labs.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
     entries.forEach(m => {
       const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
       if (!lv) return;
@@ -13992,16 +14169,21 @@ const Missions = (() => {
     ['ordinal', 'かぞくで ならんで みぎから 2ばんめを いおう', 'どちらから かぞえたかも はなそう'],
     ['measure', 'えんぴつを 3ぼん はしを そろえて ならべよう', 'ながい じゅんに できるかな？'],
     ['measure', 'おうちのひとと、ちがう かたちの コップの みずを くらべよう', 'せが たかいだけで きめないでね'],
+    ['measure', 'てのひら いくつぶんで テーブルの ながさを はかろう', 'すきまを あけないで ならべてね'],
+    ['measure', 'おなじ コップ なんばいぶんか、2つの いれものの みずを くらべよう', 'おふろや だいどころで、こぼさないように そっとね'],
     ['bond', '7この おかしを 2つの おさらに わけよう', 'ちがう わけかたも できるかな？'],
     ['bond', '5この ものを みぎてと ひだりてに かくそう', 'なんこと なんこに わかれた？'],
+    ['bond', 'おやつを かぞくに 1こずつ じゅんばんに くばろう', 'みんな おなじ かずに なったかな？ あまりは あった？'],
     ['ten', '10この おかしを 2にんで わけよう', '5と5 いがいの わけかたも ためそう'],
     ['ten', '10になる すうじの ペアを 3つ いおう', 'ゆびや おはじきを つかっても いいよ'],
+    ['ten', 'おかしを 10こ、2こずつ おさらに わけよう', 'おさらは いくつ できた？'],
     ['add', 'おさらに 2こと 3この ものを おいて あわせよう', 'ぜんぶで いくつに なった？'],
     ['add', 'おもちゃを 1つ ふやして なんこに なったか いおう', 'ふえる まえの かずも おぼえておこう'],
     ['sub', '6この ものから 2こ かたづけよう', 'のこりを かぞえる まえに よそうしよう'],
     ['sub', 'ふたつの おさらに ものを おいて ちがいを くらべよう', '1つずつ ペアに すると いくつ あまる？'],
     ['shape', 'まるい ものを おうちで 4つ さがそう', 'おおきさや いろが ちがっても まるかな？'],
     ['shape', 'しかくと さんかくを つかって えを つくろう', 'なんの かたちを いくつ つかった？'],
+    ['shape', 'おりがみを ななめに きって さんかくを 4まい つくり、ならべて かたちを つくろう', 'まわすと ちがう かたちに なるかな？'],
     ['sort', 'おもちゃを じぶんで 2つの なかまに わけよう', 'どうして その なかまに したか おしえてね'],
     ['sort', 'おなじ ものを こんどは ちがう きまりで わけよう', 'いろ・かたち・つかいかた どれにする？'],
     ['pattern', 'スプーンと フォークで きまりの ならびを つくろう', 'つぎに くるものを おうちのひとに あててもらおう'],
@@ -14564,6 +14746,1549 @@ const Growth = (() => {
   }
 
   return { scan, section, sectionSay, post, thenGames, recovered, startThen, resultNews, startDay, snapshot, build };
+})();
+
+/* ---- 89-lab-hakaru.js ---- */
+/* ===========================================================
+   89 — はかって くらべよう (measuring with a unit)
+   =========================================================== */
+'use strict';
+
+/* おおきさ くらべ asks which is longer or holds more by looking. 1年生 then asks
+   for the other half of measuring: carrying a length over on a tape when the two
+   cannot be put side by side (間接比較), and saying a length as so many of one unit
+   (任意単位 — 「つみき 5こぶん」), for 長さ, 広さ and かさ.
+
+   Laying units end to end without gaps or overlaps is what young children find
+   hard (Van den Heuvel-Panhuizen et al. 2011, 308 kindergartners; Kamii & Clark
+   1997), so here the child lays the blocks, a gap or an overlap turns red, and
+   nothing snaps the row together for them beyond a small magnet for a finger.
+   For 広さ the first move is to put one sheet on the other (4〜6歳 judge areas
+   better when they can superimpose, Yuzawa et al. 2000); when that does not
+   decide it, the squares are counted. かさ is poured into the same small cup. */
+const LabHakaru = (() => {
+  const U = 10;                                  // one unit, in SVG units
+  const COLORS = ['var(--c-red)', 'var(--c-blue)', 'var(--c-green)', 'var(--c-purple)', 'var(--c-orange)'];
+
+  function svgPoint(s, e){
+    const pt = s.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const m = s.getScreenCTM();
+    return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 };
+  }
+  /** one of the child's Pokémon for the picture, or null */
+  function mon(){
+    const t = typeof ownPokemonThing === 'function' ? ownPokemonThing() : null;
+    return t && t.img ? t : null;
+  }
+  const flash = n => { if (!n) return; n.classList.remove('hk-flash'); void n.getBoundingClientRect(); n.classList.add('hk-flash'); };
+
+  /* ================= だんかい1: うつして くらべよう =================
+     A post standing up and a ribbon lying down, about the same length. They
+     cannot be moved. Tapping one lays a tape along it and cuts it there; tapping
+     the other carries the tape over, and the end that sticks out (or the part of
+     the ribbon left uncovered) shows which is longer. */
+  function tapeQ(){
+    let a, b;
+    do { a = ri(32, 54); b = a + (chance(.5) ? 1 : -1) * ri(4, 7); } while (b < 30 || b > 60);
+    const V = { id: 'v', len: a, x: 16, y0: 66, color: COLORS[1], name: 'たての ぼう', say: '縦の棒' };
+    const H = { id: 'h', len: b, x0: 36, y: 60, color: COLORS[0], name: 'よこの ぼう', say: '横の棒' };
+    const right = a > b ? 0 : 1;
+    let tape = null, s, tapeG;
+
+    function render(api){
+      s = svg('svg', { viewBox: '0 0 110 72', class: 'hk-svg hk-tape' });
+      tapeG = svg('g');
+      const post = svg('g', { class: 'hk-obj', 'data-obj': 'v' },
+        svg('rect', { x: V.x - 9, y: V.y0 - V.len - 4, width: 20, height: V.len + 8, fill: 'transparent' }),
+        svg('rect', { x: V.x, y: V.y0 - V.len, width: 5, height: V.len, rx: 1.2, fill: V.color }));
+      const lie = svg('g', { class: 'hk-obj', 'data-obj': 'h' },
+        svg('rect', { x: H.x0 - 4, y: H.y - 9, width: H.len + 8, height: 20, fill: 'transparent' }),
+        svg('rect', { x: H.x0, y: H.y, width: H.len, height: 5, rx: 1.2, fill: H.color }));
+      s.append(svg('rect', { x: 0, y: 66, width: 110, height: 6, fill: 'var(--card-edge)', opacity: .5 }), post, lie, tapeG);
+      post.addEventListener('click', () => lay(V, api));
+      lie.addEventListener('click', () => lay(H, api));
+      api.stage.append(s, el('div.hk-note', { text: 'ぼうを タップすると テープを あてるよ' }));
+      api.prompt('たての ぼうと よこの ぼう、どっちが ながい？',
+        '縦の棒と、横の棒、どっちが長い？動かせないから、棒をタップして、テープで比べよう。');
+      api.pick([
+        { node: svg('svg', { viewBox: '0 0 20 40', class: 'hk-pickicon' }, svg('rect', { x: 8, y: 2, width: 5, height: 36, rx: 1.2, fill: V.color })), label: 'たて' },
+        { node: svg('svg', { viewBox: '0 0 40 20', class: 'hk-pickicon' }, svg('rect', { x: 2, y: 8, width: 36, height: 5, rx: 1.2, fill: H.color })), label: 'よこ' }
+      ], right, {
+        right: (right === 0 ? '縦の棒' : '横の棒') + 'のほうが、長いね！',
+        hint(n){
+          if (n === 1){ api.say('テープで比べよう。棒をタップしてね。'); $$('.hk-obj', s).forEach(flash); }
+          if (n === 2){ api.helped(); lay(V, api, true); api.later(() => lay(H, api, true), 900); }
+        }
+      });
+    }
+    /* the tape is cut to the first one it touched; laid on the other it shows
+       what sticks out or what is left over */
+    function lay(o, api, quiet){
+      if (!tape) tape = { len: o.len, from: o.id };
+      clear(tapeG);
+      const over = tape.len - o.len;
+      if (o.id === 'v'){
+        const top = V.y0 - tape.len;
+        tapeG.append(svg('rect', { x: V.x + 7, y: top, width: 4, height: Math.min(tape.len, o.len), fill: 'var(--star)', opacity: .9 }));
+        if (over > 0) tapeG.append(svg('rect', { x: V.x + 7, y: top, width: 4, height: over, fill: 'var(--c-red)', class: 'hk-over' }));
+        if (over < 0) tapeG.append(svg('rect', { x: V.x - 1, y: V.y0 - o.len, width: 7, height: -over, fill: 'none', stroke: 'var(--c-orange)', 'stroke-width': 1.2, 'stroke-dasharray': '2 1.4', class: 'hk-short' }));
+      } else {
+        tapeG.append(svg('rect', { x: H.x0, y: H.y - 6, width: Math.min(tape.len, o.len), height: 4, fill: 'var(--star)', opacity: .9 }));
+        if (over > 0) tapeG.append(svg('rect', { x: H.x0 + o.len, y: H.y - 6, width: over, height: 4, fill: 'var(--c-red)', class: 'hk-over' }));
+        if (over < 0) tapeG.append(svg('rect', { x: H.x0 + tape.len, y: H.y - 1, width: -over, height: 7, fill: 'none', stroke: 'var(--c-orange)', 'stroke-width': 1.2, 'stroke-dasharray': '2 1.4', class: 'hk-short' }));
+      }
+      Sound.sfx.place();
+      const note = $('.hk-note', api.stage);
+      if (o.id === tape.from){
+        note.textContent = '✂️ ' + o.name + 'の ながさに テープを きったよ。もう ひとつに あてよう';
+        if (!quiet) api.say('テープを、' + o.say + 'の長さに切ったよ。もう一つの棒に、当ててみよう。');
+      } else if (over > 0){
+        note.textContent = 'テープが はみだした！ ' + o.name + 'の ほうが みじかい';
+        if (!quiet) api.say('テープがはみ出したね。' + o.say + 'のほうが短いよ。');
+      } else {
+        note.textContent = 'テープが たりない！ ' + o.name + 'の ほうが ながい';
+        if (!quiet) api.say('テープが足りないね。' + o.say + 'のほうが長いよ。');
+      }
+    }
+    return { kind: 'tape', render, right,
+      solve(api){ lay(V, api, true); lay(H, api, true); Labs._test.choose(right); } };
+  }
+
+  /* ================= だんかい2: いくつぶん？ =================
+     A ribbon L units long. Blocks come off the pile at the bottom: drag one to the
+     ribbon, or tap the pile to put the next one at the end of the row. Gaps and
+     overlaps turn red; the count is the answer. */
+  function unitsQ(len, ball){
+    const L = len, X0 = 10, ROW = 18, W = (L + 3) * U;
+    const thing = mon();
+    const blocks = [];                           // x positions, in SVG units
+    let s, blockG, markG, ticksG, numbered = false;
+
+    function render(api){
+      s = svg('svg', { viewBox: `0 0 ${W} 64`, class: 'hk-svg hk-units' });
+      blockG = svg('g'); markG = svg('g'); ticksG = svg('g');
+      const pile = svg('g', { class: 'hk-pile' });
+      for (let i = 2; i >= 0; i--) pile.append(unitShape(X0 + i * 2.2, 46 - i * 1.4, true));
+      pile.append(svg('text', { x: X0 + 16, y: 53, 'font-size': 3.6, 'font-weight': 800, fill: 'var(--ink-soft)' }, ball ? '← ボール' : '← つみき'));
+      s.append(
+        svg('rect', { x: X0, y: ROW + U, width: L * U, height: 4, rx: 1, fill: COLORS[(L + (ball ? 1 : 0)) % COLORS.length] }),
+        svg('line', { x1: X0, y1: ROW - 3, x2: X0, y2: ROW + U + 7, stroke: 'var(--ink)', 'stroke-width': .6 }),
+        svg('line', { x1: X0 + L * U, y1: ROW - 3, x2: X0 + L * U, y2: ROW + U + 7, stroke: 'var(--ink)', 'stroke-width': .6 }),
+        ticksG, markG, blockG, pile);
+      s.style.touchAction = 'none';
+      pile.addEventListener('pointerdown', e => grab(e, null));
+      pile.addEventListener('click', e => { if (!dragged) append(); dragged = false; e.preventDefault(); });
+      const who = thing ? el('img.hk-mon', { src: thing.img, alt: '', draggable: 'false' }) : null;
+      api.stage.append(el('div.hk-row', null, who, s), el('div.hk-note', { text: ball
+        ? 'ボールを ひっぱって リボンの うえに ならべよう（やまを タップしても でるよ）'
+        : 'つみきを ひっぱって リボンの うえに ならべよう（やまを タップしても でるよ）' }));
+      const unit = ball ? 'ボール' : 'つみき', name = thing ? 'ポケモンの リボン' : 'この リボン';
+      api.prompt(name + 'は ' + unit + ' いくつぶん？',
+        (thing ? 'ポケモンのリボンは、' : 'このリボンは、') + unit + '、いくつ分の長さかな。端から、すきまなく並べてみよう。');
+      api.ask(L, {
+        label: unit + ' いくつぶん？',
+        right: unit + '、' + numKana(L) + 'こ分！',
+        hint(n){
+          if (n === 1){
+            if (!laidRight()){ draw(true); api.say('すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            else { number(); api.say('並べた' + unit + 'を、一つずつ数えよう。'); }
+          }
+          if (n === 2){ api.helped(); showTicks(); api.say('リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }
+        }
+      });
+    }
+    function unitShape(x, y, inPile){
+      return ball
+        ? svg('circle', { cx: x + U / 2, cy: y + U / 2, r: U / 2 - .3, fill: inPile ? 'var(--card)' : 'color-mix(in srgb, var(--c-red) 40%, var(--card))', stroke: 'var(--ink)', 'stroke-width': .6 })
+        : svg('rect', { x: x + .2, y: y + .2, width: U - .4, height: U - .4, rx: 1, fill: inPile ? 'var(--card)' : 'color-mix(in srgb, var(--c-orange) 55%, var(--card))', stroke: 'var(--ink)', 'stroke-width': .6 });
+    }
+    /* ---- dragging ---- */
+    let dragged = false;
+    function grab(e, index){
+      e.preventDefault();
+      dragged = false;
+      const p0 = svgPoint(s, e);
+      const startX = index == null ? p0.x - U / 2 : blocks[index];
+      const off = p0.x - startX;
+      const ghost = svg('g', { class: 'hk-ghost' }, unitShape(0, 0, false));
+      ghost.setAttribute('transform', `translate(${startX} ${index == null ? p0.y - U / 2 : ROW})`);
+      if (index != null){ blocks.splice(index, 1); draw(); }
+      s.append(ghost);
+      const move = ev => {
+        const p = svgPoint(s, ev);
+        if (Math.abs(p.x - p0.x) + Math.abs(p.y - p0.y) > 2) dragged = true;
+        ghost.setAttribute('transform', `translate(${p.x - off} ${p.y - U / 2})`);
+      };
+      const up = ev => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        ghost.remove();
+        const p = svgPoint(s, ev);
+        if (!dragged && index != null){ blocks.push(startX); draw(); return; }
+        if (!dragged) return;                          // a tap on the pile: the click puts one at the end
+        if (p.y > ROW - 12 && p.y < ROW + U + 12){ drop(p.x - off); Sound.sfx.place(); }
+        else draw();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }
+    /* a small magnet, for a finger: within a quarter of a block it touches the
+       ribbon's start or the next block. Anything wider stays a gap. */
+    function drop(x){
+      const M = U * .28;
+      let snapped = null;
+      [X0].concat(blocks.map(b => b + U), blocks.map(b => b - U)).forEach(t => {
+        if (Math.abs(x - t) < M && (snapped == null || Math.abs(x - t) < Math.abs(x - snapped))) snapped = t;
+      });
+      blocks.push(clamp(snapped == null ? x : snapped, 0, (L + 2) * U));
+      numbered = false;
+      draw();
+    }
+    function append(){
+      const end = blocks.length ? Math.max.apply(null, blocks) + U : X0;
+      if (end > (L + 2) * U) return;
+      blocks.push(end);
+      numbered = false;
+      Sound.sfx.place();
+      draw();
+    }
+    function sorted(){ return blocks.slice().sort((p, q) => p - q); }
+    function laidRight(){
+      const b = sorted();
+      if (b.length !== L) return false;
+      return b.every((x, i) => Math.abs(x - (X0 + i * U)) < .5);
+    }
+    /** the row, with every gap and overlap (and what hangs past the end) in red */
+    function draw(loud){
+      clear(blockG); clear(markG);
+      const b = sorted();
+      b.forEach((x, i) => {
+        const g = svg('g', { class: 'hk-unit', 'data-i': String(i) }, unitShape(x, ROW, false));
+        if (numbered) g.append(svg('text', { x: x + U / 2, y: ROW + U / 2 + 2, 'text-anchor': 'middle', 'font-size': 5, 'font-weight': 800 }, String(i + 1)));
+        g.addEventListener('pointerdown', e => grab(e, blocks.indexOf(x)));
+        blockG.append(g);
+      });
+      const red = (x, w) => markG.append(svg('rect', { x, y: ROW - 1.5, width: Math.max(w, .8), height: U + 3, fill: 'var(--c-red)', opacity: loud ? .55 : .35, class: 'hk-gap' }));
+      let at = X0;
+      b.forEach(x => {
+        if (x > at + .5) red(at, x - at);                    // a gap before this one
+        else if (x < at - .5) red(x, at - x);                // an overlap with the last
+        at = Math.max(at, x + U);
+      });
+      if (b.length && b[0] < X0 - .5) red(b[0], X0 - b[0]);  // started before the ribbon
+      if (at > X0 + L * U + .5) markG.append(svg('rect', { x: X0 + L * U, y: ROW - 1.5, width: at - X0 - L * U, height: U + 3, fill: 'none', stroke: 'var(--c-red)', 'stroke-width': .8, 'stroke-dasharray': '1.6 1.2', class: 'hk-past' }));
+    }
+    function number(){ numbered = true; draw(); }
+    function showTicks(){
+      clear(ticksG);
+      for (let i = 0; i <= L; i++) ticksG.append(svg('line', { x1: X0 + i * U, y1: ROW - 2, x2: X0 + i * U, y2: ROW + U + 4, stroke: 'var(--ink-faint)', 'stroke-width': .5, 'stroke-dasharray': '1.2 1' }));
+    }
+    return { kind: ball ? 'balls' : 'blocks', render, len: L,
+      get blocks(){ return sorted(); },
+      lay(xs){ blocks.length = 0; xs.forEach(x => blocks.push(x)); draw(); },
+      tapPile(){ append(); },
+      drop(x){ drop(x); },
+      solve(api){ blocks.length = 0; for (let i = 0; i < L; i++) blocks.push(X0 + i * U); draw(); Labs._test.key(L); void api; } };
+  }
+
+  /* ================= だんかい3: ひろさ と かさ ================= */
+  /* -- 広さ: put one sheet on the other. A sheet can be turned. -- */
+  function overlapQ(){
+    const w = ri(3, 5), h = ri(2, 4);
+    let p, q;
+    do { p = ri(2, w); q = ri(2, h); } while (p === w && q === h);
+    const turned = chance(.5) && p !== q && q <= 5 && p <= 4;
+    const big = { w, h }, small = turned ? { w: q, h: p } : { w: p, h: q };
+    const movingBig = chance(.4);
+    const fixed = movingBig ? small : big, moving = movingBig ? big : small;
+    fixed.color = COLORS[1]; moving.color = COLORS[4];
+    const right = movingBig ? 1 : 0;                      // 0 = あお (fixed), 1 = オレンジ (moving)
+    const C = 9, FX = 8, FY = 8;
+    let s, mv, pos = { x: 62, y: 10 }, rot = false;
+    function render(api){
+      s = svg('svg', { viewBox: '0 0 110 60', class: 'hk-svg hk-sheets' });
+      s.style.touchAction = 'none';
+      s.append(svg('rect', { x: FX, y: FY, width: fixed.w * C, height: fixed.h * C, rx: 1, fill: fixed.color, opacity: .8, class: 'hk-sheet-fixed' }));
+      mv = svg('g', { class: 'hk-sheet' });
+      paint();
+      s.append(mv);
+      mv.addEventListener('pointerdown', e => drag(e, api));
+      api.stage.append(s, el('div.hk-note', { text: 'オレンジの シートを ひっぱって、あおに かさねよう' }));
+      api.controls.append(el('button.btn.hk-turn', { type: 'button', onclick(){ Sound.sfx.tap(); rot = !rot; paint(); } }, '🔄 まわす'));
+      api.prompt('あおと オレンジ、どっちが ひろい？', '青のシートと、オレンジのシート、どっちが広い？重ねてみよう。まわしてもいいよ。');
+      api.pick([{ node: chip(fixed.color), label: 'あお' }, { node: chip(moving.color), label: 'オレンジ' }], right, {
+        right: (right ? 'オレンジ' : '青') + 'のほうが、広いね！',
+        hint(n){
+          if (n === 1){ api.say('はしをそろえて、重ねてみよう。はみ出したほうが、広いよ。'); flash(mv); }
+          if (n === 2){ api.helped(); fit(); }
+        }
+      });
+    }
+    const dims = () => rot ? { w: moving.h, h: moving.w } : { w: moving.w, h: moving.h };
+    function paint(){
+      clear(mv);
+      const d = dims();
+      mv.append(svg('rect', { x: 0, y: 0, width: d.w * C, height: d.h * C, rx: 1, fill: moving.color, opacity: .65, stroke: 'var(--ink)', 'stroke-width': .5 }));
+      mv.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
+    }
+    function drag(e){
+      e.preventDefault();
+      const p0 = svgPoint(s, e), o = { x: p0.x - pos.x, y: p0.y - pos.y };
+      const move = ev => { const p = svgPoint(s, ev); pos = { x: p.x - o.x, y: p.y - o.y }; paint(); };
+      const up = () => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        // corner to corner, when it is close: putting the ends together is the method
+        if (Math.abs(pos.x - FX) < 5 && Math.abs(pos.y - FY) < 5){ pos = { x: FX, y: FY }; paint(); Sound.sfx.place(); }
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    }
+    /** the hint: turned so it fits if it can, corner on corner */
+    function fit(){
+      const a = { w: moving.w, h: moving.h }, b = { w: moving.h, h: moving.w };
+      const inside = d => (d.w <= fixed.w && d.h <= fixed.h) || (d.w >= fixed.w && d.h >= fixed.h);
+      rot = !inside(a) && inside(b);
+      pos = { x: FX, y: FY }; paint();
+    }
+    return { kind: 'overlap', render, right, solve(){ fit(); Labs._test.choose(right); } };
+  }
+  const chip = c => svg('svg', { viewBox: '0 0 20 20', class: 'hk-pickicon' }, svg('rect', { x: 2, y: 2, width: 16, height: 16, rx: 2, fill: c }));
+
+  /* -- 広さ: when putting one on the other does not decide it, count the squares -- */
+  const GRID_PAIRS = [[[2, 6], [3, 3]], [[2, 5], [3, 3]], [[1, 7], [2, 3]], [[4, 2], [3, 3]], [[2, 4], [3, 3]], [[1, 6], [2, 2]], [[5, 2], [3, 3]], [[2, 6], [4, 2]]];
+  function gridQ(){
+    const [a, b] = shuffle(pick(GRID_PAIRS));
+    const A = { w: a[0], h: a[1], color: COLORS[2] }, B = { w: b[0], h: b[1], color: COLORS[3] };
+    const right = A.w * A.h > B.w * B.h ? 0 : 1;
+    const C = 7, XS = [4, 57];
+    let s, n = 0;
+    function render(api){
+      s = svg('svg', { viewBox: '0 0 110 62', class: 'hk-svg hk-grid' });
+      [[A, XS[0]], [B, XS[1]]].forEach(([S, x0]) => {
+        const g = svg('g', { 'data-sheet': S === A ? 'a' : 'b' });
+        for (let r = 0; r < S.h; r++) for (let c = 0; c < S.w; c++){
+          const cell = svg('rect', { x: x0 + c * C, y: 6 + r * C, width: C, height: C, fill: S.color, opacity: .75, stroke: 'var(--card)', 'stroke-width': .7, class: 'hk-sq' });
+          g.append(cell);
+          cell.addEventListener('click', () => count(cell, x0 + c * C, 6 + r * C));
+        }
+        s.append(g);
+      });
+      api.stage.append(s, el('div.hk-note', { text: 'かさねても きめられない ときは、ますを タップして かぞえよう' }));
+      api.prompt('みどりと むらさき、どっちが ひろい？', '緑と、紫、どっちが広い？重ねても決められないときは、ますを数えよう。');
+      api.pick([{ node: chip(A.color), label: 'みどり' }, { node: chip(B.color), label: 'むらさき' }], right, {
+        right: '緑は、ます' + numKana(A.w * A.h) + 'こ。紫は、' + numKana(B.w * B.h) + 'こ。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
+        hint(k){
+          if (k === 1) api.say('ますを、一つずつタップして、数えよう。');
+          if (k === 2){ api.helped(); labels(); }
+        }
+      });
+    }
+    function count(cell, x, y){
+      if (cell.classList.contains('hk-counted')) return;
+      n++;
+      cell.classList.add('hk-counted');
+      s.append(svg('text', { x: x + C / 2, y: y + C / 2 + 1.8, 'text-anchor': 'middle', 'font-size': 4.5, 'font-weight': 800, fill: 'var(--card)', 'pointer-events': 'none' }, String(n)));
+      Sound.sfx.count(Math.min(10, n - 1));
+      Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+    }
+    function labels(){
+      [[A, XS[0]], [B, XS[1]]].forEach(([S, x0]) => s.append(svg('text', { x: x0 + S.w * C / 2, y: 6 + S.h * C + 7, 'text-anchor': 'middle', 'font-size': 6, 'font-weight': 800, class: 'hk-total' }, S.w * S.h + 'ます')));
+    }
+    return { kind: 'grid', render, right, solve(){ Labs._test.choose(right); } };
+  }
+
+  /* -- かさ: pour both into the same cup. The tall bottle is not the one with more. -- */
+  function pourQ(){
+    let a = ri(3, 7), b;
+    do { b = ri(3, 7); } while (Math.abs(a - b) < 1 || Math.abs(a - b) > 3);
+    // the bottle with less water is the taller one, so the eye says the wrong thing
+    const lessIs = a < b ? 0 : 1;
+    const bottles = [0, 1].map(i => {
+      const cups = i === 0 ? a : b, tall = i === lessIs;
+      return { cups, w: tall ? 13 : 24, h: tall ? 40 : 26, color: i === 0 ? COLORS[1] : COLORS[2], poured: 0, name: i === 0 ? 'あお' : 'みどり', say: i === 0 ? '青' : '緑' };
+    });
+    const right = a > b ? 0 : 1;
+    let s, cupRows = [], waters = [];
+    function render(api){
+      s = svg('svg', { viewBox: '0 0 110 70', class: 'hk-svg hk-pour' });
+      bottles.forEach((B, i) => {
+        const cx = i === 0 ? 27 : 83, x = cx - B.w / 2, y = 46 - B.h;
+        s.append(svg('rect', { x, y, width: B.w, height: B.h, rx: 3, fill: 'var(--card)', stroke: 'var(--ink)', 'stroke-width': .8 }));
+        const water = svg('rect', { x: x + 1, y: y + 1, width: B.w - 2, height: B.h - 2, rx: 2, fill: B.color, opacity: .75 });
+        waters.push({ node: water, x, y, h: B.h });
+        s.append(water);
+        const row = svg('g', { class: 'hk-cups', 'data-b': String(i) });
+        cupRows.push(row);
+        s.append(row);
+      });
+      api.stage.append(s);
+      bottles.forEach((B, i) => api.controls.append(el('button.btn.hk-pourbtn', { type: 'button', dataset: { b: String(i) },
+        onclick(e){ Sound.sfx.tap(); e.currentTarget.disabled = true; pour(i, api); } }, '💧 ' + B.name + 'を そそぐ')));
+      api.prompt('あおと みどり、みずが おおいのは どっち？', '青と緑、水が多いのは、どっち？同じコップに注いで、比べよう。');
+      api.pick([{ node: chip(bottles[0].color), label: 'あお' }, { node: chip(bottles[1].color), label: 'みどり' }], right, {
+        right: '青は、コップ' + numKana(a) + 'はい。緑は、' + numKana(b) + 'はい。' + (right ? '緑' : '青') + 'のほうが、多いね！',
+        hint(n){
+          if (n === 1){ api.say('背が高いほうが、多いとは限らないよ。同じコップに注いでみよう。'); $$('.hk-pourbtn', api.controls).forEach(flash); }
+          if (n === 2){ api.helped(); [0, 1].forEach(i => { const b = $(`.hk-pourbtn[data-b="${i}"]`, api.controls); if (b && !b.disabled){ b.disabled = true; pour(i, api); } }); }
+        }
+      });
+    }
+    /** one cup at a time, the bottle going down as the row of cups grows */
+    function pour(i, api){
+      const B = bottles[i], W = waters[i], row = cupRows[i];
+      const cx = i === 0 ? 27 : 83;
+      const step = () => {
+        if (B.poured >= B.cups){ api.say(B.say + 'は、コップ' + numKana(B.cups) + 'はい分。', 0); return; }
+        B.poured++;
+        const k = B.poured - 1, col = k % 4, line = Math.floor(k / 4);
+        const x = cx - 16 + col * 8.4, y = 52 + line * 9;
+        row.append(svg('g', { class: 'hk-cup' },
+          svg('path', { d: `M${x} ${y} L${x + 6} ${y} L${x + 5.2} ${y + 7} L${x + .8} ${y + 7} Z`, fill: B.color, opacity: .8, stroke: 'var(--ink)', 'stroke-width': .4 })));
+        const left = 1 - B.poured / B.cups, hh = (W.h - 2) * left;
+        W.node.setAttribute('y', String(W.y + 1 + (W.h - 2) - hh));
+        W.node.setAttribute('height', String(Math.max(0, hh)));
+        Sound.sfx.count(Math.min(10, k));
+        api.later(step, 380);
+      };
+      step();
+    }
+    return { kind: 'pour', render, right,
+      solve(api){ [0, 1].forEach(i => { if (!bottles[i].poured) pour(i, api); }); Labs._test.choose(right); } };
+  }
+
+  /* -- the trap: counted in different units, the bigger number is not the longer -- */
+  function trapQ(){
+    let a, b;
+    do { a = ri(2, 4); b = ri(3, 7); } while (2 * a === b || 2 * a > 9 || Math.abs(2 * a - b) > 2);
+    const A = { units: a, unit: 2, len: 2 * a, color: COLORS[0], name: 'あか', say: '赤' };
+    const B = { units: b, unit: 1, len: b, color: COLORS[1], name: 'あお', say: '青' };
+    const right = A.len > B.len ? 0 : 1;
+    const UU = 9;
+    let s, redoneG;
+    function render(api){
+      s = svg('svg', { viewBox: '0 0 110 56', class: 'hk-svg hk-trap' });
+      redoneG = svg('g');
+      const row = (R, y, x0) => {
+        s.append(svg('rect', { x: x0, y: y + UU, width: R.len * UU, height: 3, fill: R.color }));
+        for (let i = 0; i < R.units; i++){
+          s.append(svg('rect', { x: x0 + i * R.unit * UU + .3, y, width: R.unit * UU - .6, height: UU - .6, rx: 1,
+            fill: R.unit === 2 ? 'color-mix(in srgb, var(--c-purple) 45%, var(--card))' : 'color-mix(in srgb, var(--c-orange) 55%, var(--card))', stroke: 'var(--ink)', 'stroke-width': .5, class: 'hk-u' + R.unit }));
+          s.append(svg('text', { x: x0 + i * R.unit * UU + R.unit * UU / 2, y: y + UU / 2 + 1.6, 'text-anchor': 'middle', 'font-size': 4.6, 'font-weight': 800 }, String(i + 1)));
+        }
+        s.append(svg('text', { x: x0 + R.len * UU + 3, y: y + UU, 'font-size': 5.5, 'font-weight': 800, fill: R.color }, R.units + 'こぶん'));
+      };
+      row(A, 4, 8); row(B, 30, 20);
+      s.append(redoneG);
+      api.stage.append(s, el('div.hk-note', { text: 'あかは おおきい つみき、あおは ちいさい つみきで はかったよ' }));
+      api.prompt('あかは ' + a + 'こぶん、あおは ' + b + 'こぶん。ながいのは どっち？',
+        '赤のリボンは、積み木' + numKana(a) + 'こ分。青のリボンは、' + numKana(b) + 'こ分。長いのは、どっち？');
+      api.pick([{ node: chip(A.color), label: 'あか' }, { node: chip(B.color), label: 'あお' }], right, {
+        right: '赤は、小さい積み木なら、' + numKana(A.len) + 'こ分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
+        hint(n){
+          if (n === 1){ api.say('積み木の大きさが、違うよ。数だけでは、比べられないね。'); $$('.hk-u2', s).forEach(flash); }
+          if (n === 2){ api.helped(); redo(); }
+        }
+      });
+    }
+    /** the red one measured again in the small blocks */
+    function redo(){
+      clear(redoneG);
+      for (let i = 0; i < A.len; i++) redoneG.append(svg('rect', { x: 8 + i * UU + .3, y: 4 + UU + 3.5, width: UU - .6, height: 4, rx: .8, fill: 'color-mix(in srgb, var(--c-orange) 55%, var(--card))', stroke: 'var(--ink)', 'stroke-width': .4 }));
+      redoneG.append(svg('text', { x: 8, y: 4 + UU + 13, 'font-size': 5, 'font-weight': 800 }, 'ちいさい つみきなら ' + A.len + 'こぶん'));
+    }
+    return { kind: 'trap', render, right, solve(){ Labs._test.choose(right); } };
+  }
+
+  /* -- じんとり: take turns colouring squares; then whose is wider? -- */
+  function jintoriQ(){
+    const COLS = 5, ROWS = 4, C = 10;
+    const owner = Array(COLS * ROWS).fill(0);   // 0 empty, 1 the child, 2 かずぴょん
+    let turn = 1, left = 0, s, die, api0, over = false;
+    function render(api){
+      api0 = api;
+      s = svg('svg', { viewBox: `0 0 ${COLS * C + 4} ${ROWS * C + 4}`, class: 'hk-svg hk-jin' });
+      for (let i = 0; i < owner.length; i++){
+        const r = svg('rect', { x: 2 + (i % COLS) * C, y: 2 + Math.floor(i / COLS) * C, width: C - .8, height: C - .8, rx: 1.4,
+          fill: 'var(--card)', stroke: 'var(--card-edge)', 'stroke-width': .6, 'data-i': String(i), class: 'hk-jcell' });
+        r.addEventListener('click', () => take(i));
+        s.append(r);
+      }
+      die = el('div.hk-die');
+      api.stage.append(el('div.hk-jinwrap', null, s, die));
+      api.prompt('じんとり！ サイコロの かずだけ ますを ぬろう', 'じんとりだよ。サイコロの数だけ、ますを塗ろう。最後に、どっちが広いか比べるよ。');
+      roll();
+    }
+    const empty = () => owner.map((o, i) => o ? -1 : i).filter(i => i >= 0);
+    function roll(){
+      if (!empty().length){ end(); return; }
+      left = Math.min(ri(1, 3), empty().length);
+      clear(die);
+      die.append(el('span.hk-who', { text: turn === 1 ? 'きみの ばん' : 'かずぴょんの ばん' }), dieFace(left),
+        el('span.hk-left', { text: turn === 1 ? 'あと ' + left + 'ます' : '' }));
+      if (turn === 2) api0.later(kazu, 700);
+    }
+    function dieFace(n){
+      const f = el('span.hk-dieface');
+      for (let i = 0; i < n; i++) f.append(el('span.hk-pip'));
+      f.setAttribute('aria-label', 'サイコロ ' + n);
+      return f;
+    }
+    function paint(i){
+      const r = $(`.hk-jcell[data-i="${i}"]`, s);
+      if (r){ r.setAttribute('fill', owner[i] === 1 ? 'var(--c-orange)' : 'var(--c-blue)'); r.classList.add('taken', 'by' + owner[i]); }
+    }
+    function take(i){
+      if (over || turn !== 1 || owner[i] || left <= 0) return;
+      owner[i] = 1; paint(i); left--;
+      Sound.sfx.place();
+      const l = $('.hk-left', die);
+      if (l) l.textContent = left ? 'あと ' + left + 'ます' : '';
+      if (left <= 0){ turn = 2; api0.later(roll, 400); }
+    }
+    /* かずぴょん grows its own patch: a square beside one it has, if there is one */
+    function kazu(){
+      if (over) return;
+      for (let k = 0; k < left; k++){
+        const free = empty();
+        if (!free.length) break;
+        const beside = free.filter(i => owner.some((o, j) => o === 2 && (Math.abs(j - i) === COLS || (Math.abs(j - i) === 1 && Math.floor(j / COLS) === Math.floor(i / COLS)))));
+        const i = beside.length ? pick(beside) : pick(free);
+        owner[i] = 2; paint(i);
+      }
+      Sound.sfx.place();
+      left = 0; turn = 1;
+      api0.later(roll, 500);
+    }
+    function end(){
+      over = true;
+      clear(die);
+      const mine = owner.filter(o => o === 1).length, his = owner.length - mine;
+      const right = mine > his ? 0 : mine < his ? 1 : 2;
+      $$('.hk-jcell', s).forEach(r => r.addEventListener('click', () => countCell(r)));
+      api0.prompt('ぜんぶ ぬれた！ ひろいのは どっち？', '全部塗れたね。広いのは、どっち？ますを数えて比べよう。');
+      api0.pick([{ node: chip('var(--c-orange)'), label: 'きみ' }, { node: chip('var(--c-blue)'), label: 'かずぴょん' }, { label: 'おなじ' }], right, {
+        right: 'きみは、' + numKana(mine) + 'ます。かずぴょんは、' + numKana(his) + 'ます。' + (right === 2 ? '同じ広さだね！' : (right ? 'かずぴょん' : 'きみ') + 'のほうが、広いね！'),
+        hint(n){
+          if (n === 1) api0.say('ますを、一つずつタップして、数えよう。');
+          if (n === 2){ api0.helped(); clear(die); die.append(el('span.hk-who', { text: 'きみ ' + mine + 'ます　かずぴょん ' + his + 'ます' })); }
+        }
+      });
+      jin.right = right;
+    }
+    const counted = { 1: 0, 2: 0 };
+    function countCell(r){
+      if (r.classList.contains('hk-counted')) return;
+      const who = r.classList.contains('by1') ? 1 : 2;
+      counted[who]++;
+      r.classList.add('hk-counted');
+      const x = +r.getAttribute('x'), y = +r.getAttribute('y');
+      s.append(svg('text', { x: x + C / 2 - .4, y: y + C / 2 + 1.6, 'text-anchor': 'middle', 'font-size': 4.6, 'font-weight': 800, fill: 'var(--card)', 'pointer-events': 'none' }, String(counted[who])));
+      Sound.say(numKana(counted[who]), { delay: 0, rate: 1.08 });
+    }
+    const jin = { kind: 'jintori', render, right: null,
+      get owner(){ return owner.slice(); }, get turn(){ return turn; }, get left(){ return left; }, get over(){ return over; },
+      take,
+      solve(){
+        let guard = 0;
+        while (!over && guard++ < 200){
+          if (turn === 1 && left > 0) take(empty()[0]);
+          else break;
+        }
+        if (over) Labs._test.choose(jin.right);
+      } };
+    return jin;
+  }
+
+  /* ================= the three だんかい ================= */
+  const steps = [
+    { t: 'うつして くらべよう', d: 'テープに ながさを うつす', ico: '✂️', say: 'うつして比べよう',
+      make: () => [tapeQ(), tapeQ(), tapeQ(), tapeQ(), tapeQ()] },
+    { t: 'いくつぶん？', d: 'つみきを すきまなく ならべる', ico: '🧱', say: 'いくつ分',
+      make(){
+        const lens = shuffle([3, 4, 5, 6, 7, 8]).slice(0, 5);
+        return lens.map((L, i) => unitsQ(L, i >= 3));
+      } },
+    { t: 'ひろさ と かさ', d: 'かさねる・ますを かぞえる・そそぐ', ico: '💧', say: '広さとかさ',
+      make: () => [overlapQ(), gridQ(), pourQ(), trapQ(), jintoriQ()] }
+  ];
+
+  return {
+    id: 'hakaru', world: 'umi', ico: '📐', name: 'はかって くらべよう',
+    say: 'はかって比べよう。テープや、積み木や、コップで、長さや広さを比べるよ。段階を選んでね。',
+    lead: 'テープ・つみき・コップを つかって、ながさや ひろさを くらべるよ',
+    adult: 'おうちのかたへ：1年生の「長さ・広さ・かさ」で使う、テープで写して比べる（間接比較）と「◯こ分」（任意単位）の練習です。星やシールには入りません。',
+    steps,
+    _q: { tapeQ, unitsQ, overlapQ, gridQ, pourQ, trapQ, jintoriQ }
+  };
+})();
+
+/* ---- 89-lab-iroita.js ---- */
+/* ===========================================================
+   89 — いろいたで かたちづくり (turning and fitting 色板)
+   =========================================================== */
+'use strict';
+
+/* かたち L3「かたちづくり」 hands the child pieces already the right way round and
+   draws each piece's outline in the hole: it is matching. The 1年生「かたちづくり」
+   is the step after: the same right-angled 色板 again and again, turned until it
+   fits, into a shape with no lines drawn in — the child finds where the lines go.
+   Composing shapes develops from trial and error toward placing by sides and
+   corners and then by units of several pieces (Clements, Wilson & Sarama 2004),
+   and teaching along that path worked in a randomised trial (Clements et al. 2019).
+
+   Every square of the board is four quarter-triangles (N, E, S, W, meeting at its
+   centre). A 色板 covers two neighbouring quarters of one square; the shape is a
+   set of quarters. So any way of tiling the shape is right — not just the one it
+   was drawn from — and a piece that would stick out or lie on another is simply
+   not taken: it shows red where it would have gone, and goes back.
+
+   だんかい1 keeps the lines and only asks for turning; だんかい2 takes the lines
+   away; だんかい3 moves one piece to turn one shape into another, then counts the
+   pieces (the same 広さ said as a number, as in はかる). */
+const LabIroita = (() => {
+  const C = 12;
+  const ORDER = ['tl', 'tr', 'br', 'bl'];           // a quarter turn clockwise each
+  const QUARTERS = { tl: ['N', 'W'], tr: ['N', 'E'], br: ['E', 'S'], bl: ['S', 'W'] };
+  const PIECE_COLORS = ['var(--c-red)', 'var(--c-blue)', 'var(--c-orange)', 'var(--c-green)'];
+
+  /* the shapes, as one way of tiling them: [x, y, which corner is the right angle] */
+  const SHAPES = {
+    shikaku: { name: 'しかく', say: '四角', p: [[0, 0, 'tl'], [0, 0, 'br']] },
+    yama: { name: 'やま', say: '山', p: [[0, 0, 'br'], [1, 0, 'bl']] },
+    heikou: { name: 'ななめの しかく', say: '斜めの四角', p: [[0, 0, 'br'], [1, 0, 'tl']] },
+    naga: { name: 'ながしかく', say: '長四角', p: [[0, 0, 'tl'], [0, 0, 'br'], [1, 0, 'tl'], [1, 0, 'br']] },
+    oosan: { name: 'おおきな さんかく', say: '大きな三角', p: [[0, 0, 'bl'], [0, 1, 'tl'], [0, 1, 'br'], [1, 1, 'bl']] },
+    hishi: { name: 'ひしがた', say: 'ひし形', p: [[0, 0, 'br'], [1, 0, 'bl'], [0, 1, 'tr'], [1, 1, 'tl']] },
+    ouchi: { name: 'おうち', say: 'おうち', p: [[0, 0, 'br'], [1, 0, 'bl'], [0, 1, 'tl'], [0, 1, 'br'], [1, 1, 'tl'], [1, 1, 'br']] },
+    yotto: { name: 'ヨット', say: 'ヨット', p: [[1, 0, 'bl'], [0, 1, 'tr'], [1, 1, 'tl'], [1, 1, 'br'], [2, 1, 'tl']] },
+    sakana: { name: 'さかな', say: '魚', p: [[0, 0, 'br'], [1, 0, 'bl'], [0, 1, 'tr'], [1, 1, 'tl'], [2, 0, 'br'], [2, 1, 'tr']] },
+    kaidan: { name: 'かいだん', say: '階段', p: [[0, 0, 'bl'], [0, 1, 'tl'], [0, 1, 'br'], [1, 1, 'bl'], [1, 1, 'tr']] }
+  };
+
+  const qkey = (x, y, q) => x + ',' + y + ',' + q;
+  const quartersOf = ([x, y, o]) => QUARTERS[o].map(q => qkey(x, y, q));
+  const covers = pieces => { const s = new Set(); pieces.forEach(p => quartersOf(p).forEach(k => s.add(k))); return s; };
+  /** the same shape wherever it sits on the board */
+  function norm(set){
+    const xs = [], ys = [];
+    set.forEach(k => { const [x, y] = k.split(','); xs.push(+x); ys.push(+y); });
+    const mx = Math.min.apply(null, xs), my = Math.min.apply(null, ys);
+    return Array.from(set).map(k => { const [x, y, q] = k.split(','); return (x - mx) + ',' + (y - my) + ',' + q; }).sort().join(' ');
+  }
+  function corners(x, y){
+    const X = x * C, Y = y * C;
+    return { tl: [X, Y], tr: [X + C, Y], br: [X + C, Y + C], bl: [X, Y + C], c: [X + C / 2, Y + C / 2] };
+  }
+  function piecePoints([x, y, o]){
+    const k = corners(x, y);
+    const tri = { tl: [k.tl, k.tr, k.bl], tr: [k.tl, k.tr, k.br], br: [k.tr, k.br, k.bl], bl: [k.tl, k.br, k.bl] }[o];
+    return tri.map(p => p.join(',')).join(' ');
+  }
+  function quarterPoints(key){
+    const [x, y, q] = key.split(','), k = corners(+x, +y);
+    const tri = { N: [k.tl, k.tr, k.c], E: [k.tr, k.br, k.c], S: [k.br, k.bl, k.c], W: [k.bl, k.tl, k.c] }[q];
+    return tri.map(p => p.join(',')).join(' ');
+  }
+  const turn = o => ORDER[(ORDER.indexOf(o) + 1) % 4];
+  /** the three sides of a 色板, each as the pair of grid points it joins */
+  function edgesOf([x, y, o]){
+    const k = { tl: [x, y], tr: [x + 1, y], br: [x + 1, y + 1], bl: [x, y + 1] };
+    const tri = { tl: ['tl', 'tr', 'bl'], tr: ['tl', 'tr', 'br'], br: ['tr', 'br', 'bl'], bl: ['tl', 'br', 'bl'] }[o].map(n => k[n].join(','));
+    return [[tri[0], tri[1]], [tri[1], tri[2]], [tri[0], tri[2]]].map(e => e.slice().sort().join('-'));
+  }
+  const bounds = pieces => {
+    const xs = pieces.map(p => p[0]), ys = pieces.map(p => p[1]);
+    return { x0: Math.min.apply(null, xs), y0: Math.min.apply(null, ys), x1: Math.max.apply(null, xs), y1: Math.max.apply(null, ys) };
+  };
+
+  /** a small picture of one 色板, for the tray */
+  function pieceIcon(o, color){
+    return svg('svg', { viewBox: `-1 -1 ${C + 2} ${C + 2}`, class: 'ir-icon' },
+      svg('polygon', { points: piecePoints([0, 0, o]), fill: color, stroke: 'var(--ink)', 'stroke-width': .7, 'stroke-linejoin': 'round' }));
+  }
+
+  /* =============== one puzzle ===============
+     mode 'lines'  — the shape with each piece's outline drawn in
+     mode 'shadow' — the shape alone
+     mode 'move'   — the pieces already down as another shape; move one to make
+                     the おてほん, then say how many pieces */
+  function puzzle(shapeId, mode){
+    const shape = SHAPES[shapeId];
+    const solution = shape.p.map(p => p.slice());
+    const target = covers(solution);
+    let placed = [], tray = [], sel = 0, rejects = 0, s, boardG, ghostG, redG, lineG, trayEl, api0, finished = false;
+    let start = null, goalNorm = norm(target), view;
+
+    if (mode === 'move'){
+      start = moveOne(solution);
+      placed = start.map((p, i) => ({ p: p.slice(), color: PIECE_COLORS[i % 2] }));
+      const b = bounds(start.concat(solution));
+      view = { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 };
+    } else {
+      tray = shuffle(solution).map((p, i) => {
+        let o = pick(ORDER);
+        if (mode === 'lines' && o === p[2]) o = turn(o);   // never handed over the right way round
+        return { o, color: PIECE_COLORS[i % 2] };
+      });
+      const b = bounds(solution);
+      view = { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 };
+    }
+
+    function render(api){
+      api0 = api;
+      const vw = (view.x1 - view.x0 + 1) * C, vh = (view.y1 - view.y0 + 1) * C;
+      s = svg('svg', { viewBox: `${view.x0 * C - 2} ${view.y0 * C - 2} ${vw + 4} ${vh + 4}`, class: 'ir-board' + (mode === 'move' ? ' ir-free' : '') });
+      const bg = svg('rect', { x: view.x0 * C - 2, y: view.y0 * C - 2, width: vw + 4, height: vh + 4, fill: 'transparent', class: 'ir-bg' });
+      s.append(bg);
+      if (mode === 'move'){
+        for (let x = view.x0; x <= view.x1; x++) for (let y = view.y0; y <= view.y1; y++)
+          s.append(svg('rect', { x: x * C + .4, y: y * C + .4, width: C - .8, height: C - .8, rx: 1, fill: 'none', stroke: 'var(--card-edge)', 'stroke-width': .35, 'pointer-events': 'none' }));
+      } else {
+        s.append(silhouette('var(--ink-faint)', .55, 'ir-shadow'));
+      }
+      lineG = svg('g', { 'pointer-events': 'none' });
+      boardG = svg('g'); ghostG = svg('g', { 'pointer-events': 'none' }); redG = svg('g', { 'pointer-events': 'none' });
+      s.append(lineG, boardG, ghostG, redG);
+      if (mode === 'lines') drawLines(solution);
+      bg.addEventListener('click', e => tapBoard(e));
+      trayEl = el('div.ir-tray');
+      const parts = [s];
+      if (mode === 'move') parts.unshift(el('div.ir-goal', null, el('span', { text: 'おてほん' }), goalPicture()));
+      api.stage.append(el('div.ir-wrap', null, ...parts), trayEl);
+      if (mode === 'move') api.controls.append(el('button.btn.ir-reset', { type: 'button',
+        onclick(){ Sound.sfx.tap(); placed = start.map((p, i) => ({ p: p.slice(), color: PIECE_COLORS[i % 2] })); tray = []; draw(); } }, '↩️ もとに もどす'));
+      draw();
+      if (mode === 'lines') api.prompt('いろいたを まわして ' + shape.name + 'に はめよう',
+        'したの色板をタップすると、くるっと回るよ。向きを合わせて、' + shape.say + 'の形に、はめよう。');
+      else if (mode === 'shadow') api.prompt('いろいたで ' + shape.name + 'を つくろう（' + solution.length + 'まい）',
+        '色板' + numKana(solution.length) + '枚で、' + shape.say + 'を作ろう。線はないよ。どこに置けるかな。');
+      else api.prompt('1まい うごかして おてほんの ' + shape.name + 'に しよう',
+        '色板を一枚だけ動かして、お手本の' + shape.say + 'にしよう。置いてある色板をタップすると、取れるよ。');
+    }
+    /* one flat shape: the quarters are solid and the group is see-through, so the
+       joins between them do not show — a line drawn in would give the answer away */
+    function silhouette(color, opacity, cls){
+      const g = svg('g', { opacity, class: cls, 'pointer-events': 'none' });
+      target.forEach(k => g.append(svg('polygon', { points: quarterPoints(k), fill: color, stroke: color, 'stroke-width': .5, 'stroke-linejoin': 'round' })));
+      return g;
+    }
+    function goalPicture(){
+      const b = bounds(solution);
+      const g = svg('svg', { viewBox: `${b.x0 * C - 1} ${b.y0 * C - 1} ${(b.x1 - b.x0 + 1) * C + 2} ${(b.y1 - b.y0 + 1) * C + 2}`, class: 'ir-goalpic' });
+      g.append(silhouette('var(--c-purple)', .75, 'ir-goalshape'));
+      return g;
+    }
+    function drawLines(pieces){
+      clear(lineG);
+      pieces.forEach(p => lineG.append(svg('polygon', { points: piecePoints(p), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .6, 'stroke-dasharray': '1.6 1.1', class: 'ir-line' })));
+    }
+    function draw(){
+      clear(boardG);
+      placed.forEach((pc, i) => {
+        const poly = svg('polygon', { points: piecePoints(pc.p), fill: pc.color, stroke: 'var(--ink)', 'stroke-width': .6, 'stroke-linejoin': 'round', class: 'ir-piece', 'data-i': String(i) });
+        poly.addEventListener('click', e => { e.stopPropagation(); lift(i); });
+        boardG.append(poly);
+      });
+      clear(trayEl);
+      if (sel >= tray.length) sel = Math.max(0, tray.length - 1);
+      tray.forEach((t, i) => trayEl.append(el('button.btn.ir-trayp' + (i === sel ? '.selected' : ''), {
+        type: 'button', dataset: { i: String(i), o: t.o }, 'aria-label': 'いろいた' + (i === sel ? '　もういちど タップで まわる' : ''),
+        onclick(){
+          if (i === sel){ t.o = turn(t.o); Sound.sfx.tap(); }
+          else { sel = i; Sound.sfx.tap(); }
+          draw();
+        } }, pieceIcon(t.o, t.color))));
+      if (tray.length) trayEl.append(el('span.ir-trayhint', { text: 'えらんだ いろいたを もういちど タップすると まわるよ' }));
+    }
+    function cellAt(e){
+      const pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const m = s.getScreenCTM();
+      const p = m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 };
+      return [Math.floor(p.x / C), Math.floor(p.y / C)];
+    }
+    function tapBoard(e){
+      if (finished) return;
+      const [x, y] = cellAt(e);
+      put(x, y);
+    }
+    /** the chosen 色板 into square (x, y), as it is turned now */
+    function put(x, y){
+      if (finished) return false;
+      const t = tray[sel];
+      if (!t){ api0.say(mode === 'move' ? '置いてある色板をタップすると、取れるよ。' : '下の色板を選んでね。'); return false; }
+      const p = [x, y, t.o];
+      const mine = quartersOf(p), taken = covers(placed.map(z => z.p));
+      const inView = x >= view.x0 && x <= view.x1 && y >= view.y0 && y <= view.y1;
+      const fits = inView && mine.every(k => !taken.has(k) && (mode === 'move' || target.has(k)));
+      if (!fits){ reject(p); return false; }
+      placed.push({ p, color: t.color });
+      tray.splice(sel, 1);
+      Sound.sfx.place();
+      clear(ghostG);
+      draw();
+      check();
+      return true;
+    }
+    function lift(i){
+      if (finished) return;
+      const pc = placed.splice(i, 1)[0];
+      tray.push({ o: pc.p[2], color: pc.color });
+      sel = tray.length - 1;
+      Sound.sfx.tap();
+      draw();
+    }
+    /* where it would have gone, in red, for a moment; the hints come from the second */
+    function reject(p){
+      rejects++;
+      redG.append(svg('polygon', { points: piecePoints(p), fill: 'var(--c-red)', opacity: .45, stroke: 'var(--c-red)', 'stroke-width': .6, class: 'ir-reject' }));
+      api0.later(() => clear(redG), 800);
+      if (rejects < 2){ Sound.sfx.wrong(); api0.say('はみ出しちゃうね。回してみよう。'); return; }
+      const n = api0.miss();
+      hint(n);
+    }
+    /* a 色板 that still fits: one from the drawing if it is free, otherwise any
+       that fits the part still empty (the child may have tiled it another way) */
+    function nextPiece(){
+      const taken = covers(placed.map(z => z.p));
+      const free = q => target.has(q) && !taken.has(q);
+      const drawn = solution.find(p => quartersOf(p).every(free));
+      if (drawn) return drawn;
+      for (const k of target){
+        if (taken.has(k)) continue;
+        const [x, y] = k.split(',').map(Number);
+        const o = ORDER.find(o => quartersOf([x, y, o]).every(free));
+        if (o) return [x, y, o];
+      }
+      return null;
+    }
+    function hint(n){
+      if (n === 1){ api0.say('とがったところの向きを、よく見てね。'); return; }
+      if (mode === 'move') return;
+      const one = nextPiece();
+      if (!one){ if (n === 2) api0.say('置いた色板を、一つ取ってみよう。'); return; }
+      if (n === 2){
+        api0.helped();
+        if (mode === 'shadow'){ lineG.append(svg('polygon', { points: piecePoints(one), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .7, 'stroke-dasharray': '1.6 1.1', class: 'ir-line' })); api0.say('線を一本、描いたよ。ここに、はまる向きを探そう。'); }
+        else { ghostG.append(svg('polygon', { points: piecePoints(one), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' })); api0.say('この向きで、ここに置いてみよう。'); }
+      } else if (n === 4){
+        clear(ghostG);
+        ghostG.append(svg('polygon', { points: piecePoints(one), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
+        api0.say('この向きで、ここに置いてみよう。');
+      } else if (n === 6 && mode === 'shadow'){
+        drawLines(solution);
+        api0.say('線を、全部描いたよ。');
+      }
+    }
+    function check(){
+      const have = covers(placed.map(z => z.p));
+      const good = mode === 'move' ? !tray.length && norm(have) === goalNorm
+        : have.size === target.size && Array.from(target).every(k => have.has(k));
+      if (good){ finish(); return; }
+      if (mode === 'move' && !tray.length){
+        const n = api0.miss();
+        api0.say('お手本と、比べてみよう。違うところは、どこかな。');
+        if (n >= 2){
+          api0.helped();
+          // which one: the piece that is not where the おてほん has one
+          const want = solution.find(p => !quartersOf(p).every(k => have.has(k)));
+          if (want) ghostG.append(svg('polygon', { points: piecePoints(want), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
+        }
+      }
+    }
+    function finish(){
+      finished = true;
+      clear(ghostG);
+      if (mode !== 'move'){ api0.done(shape.say + 'が、できた！'); return; }
+      Sound.sfx.correct();
+      api0.prompt(shape.name + 'が できた！ いろいたは なんまい？', shape.say + 'が、できたね。色板は、何枚、使ったかな。');
+      api0.ask(solution.length, {
+        label: 'いろいた なんまい？', max: 10,
+        right: '色板、' + numKana(solution.length) + 'まい！',
+        hint(n){ if (n === 1){ api0.say('色板を、一つずつ数えよう。'); number(); } }
+      });
+    }
+    function number(){
+      placed.forEach((pc, i) => {
+        const [x, y, o] = pc.p, k = corners(x, y);
+        const at = { tl: [k.tl[0] + C * .3, k.tl[1] + C * .38], tr: [k.tr[0] - C * .3, k.tr[1] + C * .38], br: [k.br[0] - C * .3, k.br[1] - C * .18], bl: [k.bl[0] + C * .3, k.bl[1] - C * .18] }[o];
+        boardG.append(svg('text', { x: at[0], y: at[1], 'text-anchor': 'middle', 'font-size': 4.2, 'font-weight': 800, fill: 'var(--card)', 'pointer-events': 'none' }, String(i + 1)));
+      });
+    }
+
+    return { kind: mode, render, shape: shapeId,
+      get placed(){ return placed.map(z => z.p.slice()); },
+      get tray(){ return tray.map(t => t.o); },
+      select(i){ sel = i; draw(); }, rotate(){ if (tray[sel]){ tray[sel].o = turn(tray[sel].o); draw(); } },
+      put, lift,
+      /** the way a child would: pick up what is not in the おてほん, put the pieces where it has them */
+      solve(api){
+        if (mode === 'move'){
+          const have = () => covers(placed.map(z => z.p));
+          // take up every piece that is not part of the solution, then lay the missing ones
+          for (let i = placed.length - 1; i >= 0; i--){
+            const p = placed[i].p;
+            if (!solution.some(q => q[0] === p[0] && q[1] === p[1] && QUARTERS[q[2]].every(x => QUARTERS[p[2]].includes(x)))) lift(i);
+          }
+          solution.filter(p => !quartersOf(p).every(k => have().has(k))).forEach(p => {
+            sel = 0; tray[0].o = p[2]; put(p[0], p[1]);
+          });
+          if (finished) Labs._test.key(solution.length);
+          return;
+        }
+        solution.forEach(p => {
+          if (finished || quartersOf(p).every(k => covers(placed.map(z => z.p)).has(k))) return;
+          sel = 0; tray[0].o = p[2]; put(p[0], p[1]);
+        });
+        void api;
+      } };
+  }
+
+  /* だんかい3's start: the おてほん with one piece moved to somewhere next to the rest */
+  function moveOne(solution){
+    for (let guard = 0; guard < 200; guard++){
+      const i = ri(0, solution.length - 1);
+      const rest = solution.filter((_, j) => j !== i);
+      const taken = covers(rest);
+      const sides = new Set();
+      rest.forEach(p => edgesOf(p).forEach(e => sides.add(e)));
+      const opts = [];
+      const b = bounds(solution);
+      for (let x = b.x0 - 1; x <= b.x1 + 1; x++) for (let y = b.y0 - 1; y <= b.y1 + 1; y++) ORDER.forEach(o => {
+        const p = [x, y, o], q = quartersOf(p);
+        if (q.some(k => taken.has(k))) return;
+        // a whole side against the rest, not just a corner
+        if (!edgesOf(p).some(e => sides.has(e))) return;
+        const out = covers(rest.concat([p]));
+        if (norm(out) === norm(covers(solution))) return;   // that would already be the おてほん
+        opts.push(p);
+      });
+      if (opts.length) return rest.concat([pick(opts)]);
+    }
+    return solution.slice(1).concat([[solution[0][0] + 3, solution[0][1], solution[0][2]]]);
+  }
+
+  const steps = [
+    { t: 'まわして はめよう', d: 'せんの ある かたちに はめる', ico: '🔄', say: '回してはめよう',
+      make: () => ['shikaku', 'yama', 'heikou', 'naga', 'oosan'].map(id => puzzle(id, 'lines')) },
+    { t: 'かげ だけ', d: 'せんの ない かたちを つくる', ico: '🌓', say: '影だけ',
+      make: () => [pick(['shikaku', 'yama', 'heikou']), 'oosan', pick(['hishi', 'naga']), pick(['ouchi', 'yotto']), pick(['sakana', 'kaidan'])].map(id => puzzle(id, 'shadow')) },
+    { t: '1まい うごかすと？', d: 'かたちを かえて、なんまいか かぞえる', ico: '✨', say: '一枚動かすと',
+      make: () => shuffle(['oosan', 'hishi', 'naga', 'ouchi', 'yotto', 'sakana', 'kaidan']).slice(0, 5).map(id => puzzle(id, 'move')) }
+  ];
+
+  return {
+    id: 'iroita', world: 'mori', ico: '🔶', name: 'いろいたで かたちづくり',
+    say: '色板で、形づくり。三角の色板を、回して、いろいろな形を作るよ。段階を選んでね。',
+    lead: 'さんかくの いろいたを まわして、いろいろな かたちを つくるよ',
+    adult: 'おうちのかたへ：1年生の「かたちづくり」で使う直角二等辺三角形の色板です。向きを変える・線のない形の中の線を見つける・1枚動かして形を変える、を練習します。星やシールには入りません。',
+    steps, SHAPES,
+    _q: { puzzle, moveOne, covers, norm }
+  };
+})();
+
+/* ---- 89-lab-wakeru.js ---- */
+/* ===========================================================
+   89 — おなじ かずずつ わけよう (sharing out equally)
+   =========================================================== */
+'use strict';
+
+/* The only sharing in the app was the adventure「おやつを わけよう」: two ways to
+   split, not the same number each, and only after everything is cleared. Sharing
+   out equally — dealing one each, round and round — is what five-year-olds come
+   to do: in a Japanese study of 118 children aged 3〜6, the five-year-olds mostly
+   gave the same number at a time, and only from five could they share all the
+   blocks equally (松元 2022). It is the ground for multiplication, division and
+   fractions (Confrey's equipartitioning). Dealing does not by itself teach that
+   more people means a smaller share (Correa, Nunes & Bryant 1998), so the last
+   だんかい asks for that prediction and then deals again to check it.
+
+   The plates are one row each on a fixed grid, the same columns for everyone (as
+   in 1たい1で くらべる), so a share that is not even shows as one row longer than
+   another — the child sees it without being told the answer. The berries are only
+   a picture: the child's real berries for the island are not touched. */
+const LabWakeru = (() => {
+  const BERRY = '🍓';
+  const FALLBACK = ['🐶', '🐱', '🐰', '🐻'];
+
+  /** up to n different friends to share with: the child's own Pokémon if there are enough */
+  function friends(n){
+    const out = [], seen = new Set();
+    const add = r => { if (r && r.image && !seen.has(r.name) && out.length < n){ seen.add(r.name); out.push({ img: r.image, name: r.name }); } };
+    if (typeof Store !== 'undefined'){
+      const b = Buddy.info();
+      if (b) add({ image: b.image, name: b.name });
+      shuffle(Store.data.stickers.filter(k => typeof k === 'string' && !k.startsWith('treasure:') && !Store.isPending(k)))
+        .slice(0, 40).forEach(k => add(PokemonStickers.reward(k)));
+    }
+    if (out.length < n) return FALLBACK.slice(0, n).map(e => ({ e, name: '' }));
+    return out;
+  }
+  const face = f => f.img ? el('img.wk-mon', { src: f.img, alt: '', draggable: 'false' }) : el('span.wk-emoji', { text: f.e });
+
+  /* =============== dealing (だんかい1・2) =============== */
+  function dealQ(k, each, rest){
+    const total = k * each + rest;
+    const who = friends(k);
+    const plates = Array(k).fill(0);
+    let pile = total, phase = 'deal', board, pileEl, api0, extraEl, guided = false;
+    const cols = each + Math.max(2, rest + 1);        // room on every plate for a share that is too big
+
+    function render(api){
+      api0 = api;
+      board = el('div.wk-board');
+      pileEl = el('div.wk-pile');
+      extraEl = el('div.wk-extra');
+      api.stage.append(el('div.wk-wrap', null, pileEl, board, extraEl));
+      api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
+      draw();
+      api.prompt(total + 'この ' + 'きのみを ' + k + 'ひきに おなじ かずずつ わけよう',
+        '木の実が' + numKana(total) + 'こ。' + numKana(k) + 'ひきに、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
+        + (rest ? '同じにできないぶんは、残しておいてね。' : ''));
+    }
+    function draw(note){
+      clear(board); clear(pileEl);
+      const most = Math.max.apply(null, plates), least = Math.min.apply(null, plates);
+      plates.forEach((n, i) => {
+        const plate = el('button.wk-plate', { type: 'button', dataset: { i: String(i) }, style: { '--wn': String(cols) },
+          'aria-label': (i + 1) + 'ばんめの おさら ' + n + 'こ',
+          onclick(){ give(i); } });
+        for (let j = 0; j < cols; j++){
+          const has = j < n;
+          const over = note && has && j >= least, lack = note && !has && j < most;
+          plate.append(el('span.wk-slot' + (has ? '.has' : '') + (over ? '.over' : '') + (lack ? '.lack' : ''), null, has ? BERRY : ''));
+        }
+        /* taking one back is its own button: a berry that took it back when touched
+           turned a second tap on the same plate into an undo */
+        const undo = el('button.btn.wk-back', { type: 'button', 'aria-label': 'ひとつ もどす', disabled: phase !== 'deal' || !n ? true : null,
+          onclick(){ takeBack(i); } }, '↩️');
+        board.append(el('div.wk-row', null, face(who[i]), plate, undo));
+      });
+      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ' }));
+      for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
+      if (guided) pulseNext();
+    }
+    function give(i){
+      if (phase !== 'deal') return;
+      if (!pile){ api0.say('もう、木の実がないよ。'); return; }
+      if (plates[i] >= cols) return;
+      plates[i]++; pile--;
+      Sound.sfx.count(Math.min(10, plates[i] - 1));
+      draw();
+    }
+    function takeBack(i){
+      if (phase !== 'deal' || !plates[i]) return;
+      plates[i]--; pile++;
+      Sound.sfx.tap();
+      draw();
+    }
+    /** the next one to give to, dealing round and round */
+    function pulseNext(){
+      const least = Math.min.apply(null, plates);
+      const i = plates.indexOf(least);
+      const p = $$('.wk-plate', board)[i];
+      if (p){ p.classList.remove('wk-next'); void p.offsetWidth; p.classList.add('wk-next'); }
+    }
+    function check(){
+      if (phase !== 'deal') return;
+      const even = plates.every(n => n === plates[0]);
+      if (!even){
+        const n = api0.miss();
+        draw(true);
+        api0.say('同じに、なってないね。はみ出しているお皿が、あるよ。');
+        if (n >= 2){ api0.helped(); guided = true; pulseNext(); api0.say('一つずつ、順番に配ろう。光っているお皿に、あげてね。', 1400); }
+        if (n >= 3) dealForChild();
+        return;
+      }
+      if (pile >= k){
+        const n = api0.miss();
+        api0.say('まだ、みんなに一つずつ、配れるよ。');
+        if (n >= 2){ api0.helped(); guided = true; pulseNext(); }
+        if (n >= 3) dealForChild();
+        return;
+      }
+      phase = 'ask';
+      guided = false;
+      draw();
+      if (rest){
+        clear(extraEl);
+        extraEl.append(el('span.wk-extralabel', { text: 'あまり' }), ...Array(pile).fill(0).map(() => el('span.wk-berry', { text: BERRY })));
+      }
+      Sound.sfx.correct();
+      api0.prompt('おなじに なったね！ 1ぴき なんこ？', '同じになったね。一匹、何こ？');
+      api0.ask(each, {
+        label: '1ぴき なんこ？',
+        right: rest ? null : '一匹、' + numKana(each) + 'こずつ！',
+        then: rest ? askRest : null,
+        hint(n){ if (n === 1){ api0.say('一つのお皿の木の実を、数えよう。'); numberRow(0); } }
+      });
+    }
+    function askRest(){
+      api0.prompt('あまりは いくつ？', '余りは、いくつ？');
+      api0.ask(rest, {
+        label: 'あまりは いくつ？', max: 5,
+        right: numKana(each) + 'こずつ分けて、' + numKana(rest) + 'こ余ったね！',
+        hint(n){ if (n === 1) api0.say('お皿に乗らなかった木の実を、数えよう。'); }
+      });
+    }
+    function numberRow(i){
+      $$('.wk-slot.has', $$('.wk-plate', board)[i]).forEach((sl, j) => sl.append(el('span.ctag', { text: String(j + 1) })));
+    }
+    /* after three tries, it is dealt together, one each, round and round */
+    function dealForChild(){
+      plates.fill(0); pile = total;
+      const step = () => {
+        if (phase !== 'deal') return;
+        if (pile < k && plates.every(n => n === plates[0])){ draw(); return; }
+        const least = Math.min.apply(null, plates);
+        plates[plates.indexOf(least)]++; pile--;
+        Sound.sfx.place();
+        draw();
+        api0.later(step, 260);
+      };
+      step();
+    }
+    return { kind: rest ? 'remainder' : 'deal', render, k, each, rest,
+      get plates(){ return plates.slice(); }, get pile(){ return pile; },
+      give, takeBack, check,
+      solve(){
+        while (pile >= k){ for (let i = 0; i < k; i++) give(i); }
+        check();
+        Labs._test.key(each);
+        if (rest) Labs._test.key(rest);
+      } };
+  }
+
+  /* =============== だんかい3: bags of the same size =============== */
+  function bagQ(per, bags){
+    const total = per * bags;
+    const filled = [0];
+    let pile = total, phase = 'fill', area, pileEl, api0;
+    function render(api){
+      api0 = api;
+      area = el('div.wk-bags');
+      pileEl = el('button.wk-pile.wk-pilebtn', { type: 'button', 'aria-label': 'きのみの やま', onclick(){ put(); } });
+      api.stage.append(el('div.wk-wrap', null, pileEl, area));
+      api.controls.append(el('button.btn.wk-newbag', { type: 'button', onclick(){ Sound.sfx.tap(); newBag(); } }, '👜 あたらしい ふくろ'));
+      draw();
+      api.prompt(total + 'この きのみを ' + per + 'こずつ ふくろに いれよう',
+        '木の実' + numKana(total) + 'こを、' + numKana(per) + 'こずつ、袋に入れよう。木の実の山をタップすると、袋に入るよ。いっぱいになったら、新しい袋を出そう。');
+    }
+    function draw(){
+      clear(area); clear(pileEl);
+      filled.forEach((n, b) => {
+        const bag = el('div.wk-bag' + (n === per ? '.full' : ''), { style: { '--wn': String(per) } });
+        for (let j = 0; j < per; j++) bag.append(el('span.wk-slot' + (j < n ? '.has' : ''), { text: j < n ? BERRY : '' }));
+        area.append(bag);
+      });
+      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ（タップ）' }));
+      for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
+    }
+    function put(){
+      if (phase !== 'fill' || !pile) return;
+      const b = filled.length - 1;
+      if (filled[b] >= per){ api0.say('この袋は、いっぱいだよ。新しい袋を出そう。'); flashBtn(); return; }
+      filled[b]++; pile--;
+      Sound.sfx.count(Math.min(10, filled[b] - 1));
+      draw();
+      if (!pile) ask();
+    }
+    function newBag(){
+      if (phase !== 'fill') return;
+      const b = filled.length - 1;
+      if (filled[b] < per){ api0.say('まだ、この袋に入るよ。' + numKana(per) + 'こずつだよ。'); return; }
+      if (!pile) return;
+      filled.push(0);
+      draw();
+    }
+    function flashBtn(){ const b = $('.wk-newbag', api0.controls); if (b){ b.classList.remove('wk-next'); void b.offsetWidth; b.classList.add('wk-next'); } }
+    function ask(){
+      phase = 'ask';
+      api0.prompt('ふくろは いくつ できた？', '袋は、いくつ、できたかな。');
+      api0.ask(bags, {
+        label: 'ふくろは いくつ？',
+        right: numKana(per) + 'こずつで、袋が' + numKana(bags) + 'つ！',
+        hint(n){ if (n === 1){ api0.say('袋を、一つずつ数えよう。'); $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
+      });
+    }
+    return { kind: 'bags', render, per, bags, get filled(){ return filled.slice(); }, get pile(){ return pile; }, put, newBag,
+      solve(){
+        while (pile){ if (filled[filled.length - 1] >= per) newBag(); put(); }
+        Labs._test.key(bags);
+      } };
+  }
+
+  /* =============== だんかい3: more friends, a smaller share? =============== */
+  const INVERSE = [[6, 2, 3], [6, 3, 2], [12, 3, 4], [12, 4, 3], [8, 2, 4], [8, 4, 2], [12, 2, 3], [12, 3, 2], [4, 2, 4], [4, 4, 2]];
+  function inverseQ(){
+    const [total, k1, k2] = pick(INVERSE);
+    const who = friends(Math.max(k1, k2));
+    const right = k2 > k1 ? 1 : 0;                    // 0 ふえる, 1 へる
+    let row2, api0;
+    const shareRow = k => el('div.wk-board', null, ...Array(k).fill(0).map((_, i) => el('div.wk-row', null, face(who[i]),
+      el('div.wk-plate.static', { style: { '--wn': String(total / Math.min(k1, k2)) } },
+        ...Array(total / k).fill(0).map(() => el('span.wk-slot.has', { text: BERRY }))))));
+    function render(api){
+      api0 = api;
+      row2 = el('div.wk-then');
+      api.stage.append(el('div.wk-inverse', null,
+        el('div.wk-caption', { text: k1 + 'ひきで わけると ' + (total / k1) + 'こずつ' }), shareRow(k1),
+        el('div.wk-caption.q', { text: k2 + 'ひきで わけると、1ぴきぶんは？' }),
+        el('div.wk-faces', null, ...who.slice(0, k2).map(face)), row2));
+      api.prompt(k1 + 'ひきから ' + k2 + 'ひきに なると、1ぴきぶんは？',
+        '同じ木の実を、' + numKana(k1) + 'ひきで分けると、' + numKana(total / k1) + 'こずつ。' + numKana(k2) + 'ひきで分けると、一匹分は、増える？減る？');
+      api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
+        then(){ show(k2, true); },
+        hint(n){ if (n === 1){ api.helped(); api.say('配って、確かめてみよう。'); show(k2, false); } }
+      });
+    }
+    /** deal it out again for the new number, to see */
+    function show(k, finish){
+      clear(row2);
+      row2.append(shareRow(k), el('div.wk-caption', { text: k + 'ひきなら ' + (total / k) + 'こずつ' }));
+      if (finish) api0.done(numKana(k) + 'ひきなら、' + numKana(total / k) + 'こずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
+    }
+    return { kind: 'inverse', render, right, total, k1, k2, solve(){ Labs._test.choose(right); } };
+  }
+
+  const steps = [
+    { t: 'くばろう', d: '1こずつ じゅんばんに くばる', ico: '🍓', say: '配ろう',
+      make(){
+        const out = [], seen = new Set();
+        while (out.length < 5){
+          const k = out.length < 2 ? 2 : pick([2, 3, 3]), each = ri(2, k === 2 ? 5 : 4);
+          if (seen.has(k + '-' + each) && seen.size < 6) continue;
+          seen.add(k + '-' + each); out.push(dealQ(k, each, 0));
+        }
+        return out;
+      } },
+    { t: 'あまりは？', d: 'おなじに できない ぶんは あまり', ico: '🧺', say: '余りは',
+      make: () => [dealQ(2, ri(2, 4), 1), dealQ(3, 2, 1), dealQ(2, ri(3, 4), 1), dealQ(3, ri(2, 3), 2), dealQ(3, 3, pick([1, 2]))] },
+    { t: 'なんこずつ・なんびき', d: 'ふくろに わける・ふえると へる？', ico: '👜', say: '何こずつ',
+      make: () => [bagQ(2, ri(3, 5)), inverseQ(), bagQ(3, ri(2, 4)), inverseQ(), bagQ(pick([4, 5]), ri(2, 3))] }
+  ];
+
+  return {
+    id: 'wakeru', world: 'yama', ico: '🍓', name: 'おなじ かずずつ わけよう',
+    say: '同じ数ずつ、分けよう。木の実を、ポケモンたちに配るよ。段階を選んでね。',
+    lead: 'きのみを ポケモンたちに おなじ かずずつ くばるよ',
+    adult: 'おうちのかたへ：1つずつ配って同じ数にする「等分」、余り、「◯こずつ だと いくつ分」を扱います。2年生のかけ算・3年生のわり算の土台です。ここの木の実は絵だけで、島の木の実は減りません。星やシールには入りません。',
+    steps,
+    _q: { dealQ, bagQ, inverseQ, friends }
+  };
+})();
+
+/* ---- 89-labs.js ---- */
+/* ===========================================================
+   89 — あたらしい あそび: はかる・いろいた・わける
+   =========================================================== */
+'use strict';
+
+/* Three kinds of mathematics the map did not have: measuring with a unit (長さ・
+   ひろさ・かさ — the 1年生「測定」, of which おおきさ くらべ covers only looking and
+   choosing), turning and fitting 色板 into a shape with no lines drawn in (the
+   1年生「かたちづくり」, where the map's puzzle hands over pieces already the
+   right way round), and sharing out the same number each (等分).
+
+   Each one is a card at the end of its world on the map. It is deliberately not
+   in Games.list: a game there counts toward the world's treasure, 全クリア, the
+   second lap (156) and the textbook gate (131), and a child who had them would
+   see them move. So no stars, stickers, facts, おすすめ or today's count — like
+   からだで かぞえよう. Each has three だんかい of five questions; what is kept is
+   how many times a だんかい was finished and the best number done alone on the
+   first go (`labs` in the saved data), which the album and the parent page show.
+   A berry at the end (within the daily limit), and a little friendship for each
+   question when the companion came along.
+
+   The shell here runs the five questions. The content lives in LabHakaru,
+   LabIroita and LabWakeru: each question is an object with render(api), and calls
+   api.ask / api.pick / api.done. Mistakes never show the answer first: the
+   question's own hint is shown (a gap goes red, a line is drawn in, the dealing is
+   done again), and only on the third miss is the right key pointed at — pressing
+   it is the child's. */
+const Labs = (() => {
+  const N = 5;
+  const list = () => [LabHakaru, LabIroita, LabWakeru];
+  const byId = id => list().find(l => l.id === id) || null;
+
+  let node, titleEl, pipsEl, menuEl, playEl, endEl, promptEl, stageEl, controlsEl, padEl, buddyEl;
+  let lab = null, run = null, timers = [], instant = false;
+  /* a question's own wait (an animation, a pour) carries the question it was
+     started in: one left over from a question that was quit or passed must not
+     reach into the next */
+  let token = 0;
+
+  function later(fn, ms){
+    const mine = token;
+    const go = () => { if (mine === token && UI.currentName() === 'lab') fn(); };
+    if (instant){ go(); return; }
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); go(); }, ms);
+    timers.push(id);
+  }
+  function stop(){ timers.forEach(clearTimeout); timers = []; token++; }
+
+  /* ---------------- record ---------------- */
+  const runs = (id, s) => Store.lab(id + s);
+  const best = (id, s) => Store.lab(id + s + 'c');
+  /** a だんかい is open once the one before it has been finished once */
+  const stepOpen = (id, s) => s === 0 || runs(id, s - 1) > 0;
+  const alone = (id, s) => best(id, s) >= 4;
+
+  /* ---------------- the map card ---------------- */
+  function mapCard(worldId){
+    const l = list().find(x => x.world === worldId);
+    if (!l) return null;
+    const done = [0, 1, 2].filter(s => runs(l.id, s) > 0).length;
+    const st = el('div.lab-steps', { 'aria-hidden': 'true' });
+    for (let s = 0; s < 3; s++) st.append(el('span.lab-dot' + (alone(l.id, s) ? '.alone' : runs(l.id, s) ? '.done' : '')));
+    return el('button.labcard', { type: 'button', dataset: { lab: l.id },
+      title: l.name + '　あたらしい あそび　' + done + '/3',
+      onclick(){ Sound.sfx.tap(); open(l.id); } },
+      el('span.lab-new', { text: 'あたらしい', 'aria-hidden': 'true' }),
+      el('div.ico', { text: l.ico }),
+      el('div.nm', { text: l.name }), st);
+  }
+
+  /* ---------------- screen ---------------- */
+  function build(){
+    if (node) return node;
+    titleEl = el('h2');
+    pipsEl = el('div.pips.ss-pips');
+    menuEl = el('div.lab-menu');
+    promptEl = el('div.lab-prompt', { role: 'status', 'aria-live': 'polite' });
+    buddyEl = el('span.lab-buddy');
+    stageEl = el('div.lab-stage');
+    controlsEl = el('div.lab-controls');
+    padEl = el('div.tc-pad.lab-pad');
+    playEl = el('div.lab-play', { hidden: true },
+      el('div.lab-head', null, promptEl, buddyEl), stageEl, controlsEl, padEl);
+    endEl = el('div.ss-end.lab-end', { hidden: true });
+    node = el('div#lab', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+          onclick(){ Sound.sfx.tap(); back(); } }, '←'),
+        titleEl, pipsEl,
+        speakBtn(() => run && run.say ? run.say : lab ? lab.say : '')),
+      menuEl, playEl, endEl);
+    return UI.register('lab', node);
+  }
+  /** from a question: to the だんかい list; from the list: home */
+  function back(){
+    if (run && run.phase !== 'end'){ stop(); run = null; renderMenu(); return; }
+    leave();
+  }
+  function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
+
+  function open(id){
+    const l = byId(id);
+    if (!l) return;
+    build(); stop(); run = null; lab = l;
+    renderMenu();
+    UI.show('lab');
+    Sound.say(l.say, { delay: 160 });
+  }
+  function renderMenu(){
+    clear(menuEl); clear(pipsEl);
+    titleEl.textContent = lab.ico + '　' + lab.name;
+    menuEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
+    menuEl.append(el('p.lab-lead', { text: lab.lead }));
+    const row = el('div.lab-stepcards');
+    lab.steps.forEach((st, s) => {
+      const open = stepOpen(lab.id, s), n = runs(lab.id, s);
+      row.append(el('button.lab-stepcard' + (open ? '' : '.shut') + (alone(lab.id, s) ? '.alone' : ''), {
+        type: 'button', dataset: { step: String(s) }, 'aria-disabled': open ? null : 'true',
+        onclick(){
+          Sound.sfx.tap();
+          if (!open){ Sound.say('前の段階を、一回やると、開くよ。', { delay: 40 }); return; }
+          start(s);
+        } },
+        el('span.lab-stepno', { text: 'だんかい ' + (s + 1) }),
+        el('span.lab-stepicon', { text: st.ico, 'aria-hidden': 'true' }),
+        el('b', { text: st.t }),
+        el('small', { text: st.d }),
+        el('span.lab-stepstate', { text: !open ? '🔒 まえの だんかいを 1かい やると ひらくよ'
+          : alone(lab.id, s) ? '✨ じぶんで できた' : n ? '✔ ' + n + 'かい やった' : 'まだ' })));
+    });
+    menuEl.append(row, el('p.tc-adult', { text: lab.adult }));
+  }
+
+  /* ---------------- five questions ---------------- */
+  function start(s){
+    stop();
+    const st = lab.steps[s];
+    run = { step: s, qs: st.make(), i: 0, q: null, misses: 0, helped: false, clean: 0,
+            phase: 'play', say: '', bond: Store.buddy() || '' };
+    titleEl.textContent = lab.ico + '　' + lab.name;
+    menuEl.hidden = true; endEl.hidden = true; playEl.hidden = false;
+    clear(pipsEl);
+    for (let i = 0; i < N; i++) pipsEl.append(el('div.pip'));
+    clear(buddyEl);
+    const b = Buddy.node('lab-buddy-img');
+    if (b) buddyEl.append(b);
+    UI.show('lab');
+    ask();
+  }
+  function ask(){
+    stop();
+    run.q = run.qs[run.i];
+    run.misses = 0; run.helped = false; run.phase = 'play';
+    $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
+    clear(stageEl); clear(controlsEl); clear(padEl);
+    stageEl.className = 'lab-stage lab-' + lab.id;
+    run.q.render(api);
+  }
+
+  /* what a question gets to work with */
+  const api = {
+    get stage(){ return stageEl; },
+    get controls(){ return controlsEl; },
+    get misses(){ return run ? run.misses : 0; },
+    get instant(){ return instant; },
+    later,
+    /** what the question asks: the text on screen and what is said */
+    prompt(text, say){
+      promptEl.textContent = text;
+      if (run) run.say = say || text;
+      if (say !== null) Sound.say(say || text, { delay: 120 });
+    },
+    say(text, delay){ Sound.say(text, { delay: delay == null ? 60 : delay }); },
+    /** a mistake that is not a key or a choice (a gap left, a share uneven) */
+    miss(){
+      if (!run) return 0;
+      run.misses++;
+      Sound.sfx.wrong();
+      return run.misses;
+    },
+    /** a hint or a demonstration was used: the question is not "alone" */
+    helped(){ if (run) run.helped = true; },
+    /** the 0〜max keys; `ans` right finishes (or runs `then`); a miss runs `hint(n)` */
+    ask(ans, opts){
+      const o = opts || {};
+      clear(padEl);
+      const max = o.max == null ? 10 : o.max, min = o.min || 0;
+      for (let v = min; v <= max; v++) padEl.append(el('button.btn.tc-key.lab-key', { type: 'button',
+        dataset: { v: String(v) }, text: String(v),
+        onclick(e){ answer(v === ans, e.currentTarget, o, () => pointKey(ans)); } }));
+      if (o.label) padEl.prepend(el('div.tc-padlabel', { text: o.label }));
+    },
+    /** pictures or words to choose from: [{label, node, say}], `right` the index */
+    pick(choices, right, opts){
+      const o = opts || {};
+      clear(padEl);
+      const row = el('div.lab-choices');
+      choices.forEach((c, i) => row.append(el('button.btn.lab-choice' + (c.node ? '.pic' : ''), {
+        type: 'button', dataset: { i: String(i) }, 'aria-label': c.aria || c.label || null,
+        onclick(e){ answer(i === right, e.currentTarget, o, () => pointChoice(right)); } },
+        c.node || null, c.label ? el('span', { text: c.label }) : null)));
+      padEl.append(row);
+    },
+    /** the question is over, right: ◯, a little friendship, and on to the next */
+    done(sayText){
+      if (!run || run.phase !== 'play') return;
+      run.phase = 'right';
+      if (!run.misses && !run.helped) run.clean++;
+      Sound.sfx.correct();
+      UI.bigMark('◯');
+      $$('.lab-key, .lab-choice', padEl).forEach(b => { b.disabled = true; });
+      if (run.bond){ const after = Buddy.addBond(run.bond, 1); if (after.grew) Buddy.floatHeart($('img', buddyEl)); }
+      const img = $('img', buddyEl);
+      if (img) Buddy.hop(img);
+      if (sayText) Sound.say(sayText, { delay: 60 });
+      later(() => { run.i++; if (run.i < N) ask(); else finish(); }, sayText ? 2200 : 1500);
+    }
+  };
+  function answer(ok, btn, o, point){
+    if (!run || run.phase !== 'play') return;
+    if (ok){
+      if (btn) btn.classList.add('correct');
+      if (o.then){ Sound.sfx.correct(); $$('.lab-key, .lab-choice', padEl).forEach(b => { b.disabled = true; }); later(o.then, 700); }
+      else api.done(o.right);
+      return;
+    }
+    const n = api.miss();
+    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (o.hint) o.hint(n);
+    if (n >= 3){ run.helped = true; point(); }
+  }
+  function pointKey(v){
+    const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v));
+    if (b){ b.classList.remove('ss-point'); void b.offsetWidth; b.classList.add('ss-point'); }
+  }
+  function pointChoice(i){
+    const b = $$('.lab-choice', padEl)[i];
+    if (b){ b.classList.remove('ss-point'); void b.offsetWidth; b.classList.add('ss-point'); }
+  }
+
+  function finish(){
+    stop();
+    const s = run.step, clean = run.clean;
+    Store.labRun(lab.id, s, clean);
+    const berry = Store.earnBerry();
+    run.phase = 'end'; run.q = null;
+    playEl.hidden = true; endEl.hidden = false;
+    $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
+    clear(endEl);
+    const nextOpen = s < 2 && stepOpen(lab.id, s + 1);
+    endEl.append(...[
+      el('div.ss-end-deco', { text: lab.steps[s].ico }),
+      el('div.ss-end-title', { text: lab.steps[s].t + '　5もん できたね！' }),
+      el('div.ss-end-news', { text: clean >= 4 ? '✨ ' + clean + 'もん じぶんで できたよ' : 'さいごまで やりきったね' }),
+      berry ? el('div.ss-end-news', { text: '🍓 きのみを 1こ もらったよ' }) : null,
+      el('div.ss-end-actions', null,
+        el('button.btn' + (nextOpen ? '' : '.btn-accent'), { type: 'button', onclick(){ Sound.sfx.tap(); start(s); } }, '🔄 もういちど'),
+        nextOpen ? el('button.btn.btn-accent.lab-next', { type: 'button', onclick(){ Sound.sfx.tap(); start(s + 1); } }, '▶ だんかい ' + (s + 2)) : null,
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); run = null; renderMenu(); } }, '📋 だんかいを えらぶ'),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, '🏠 ホーム'))
+    ].filter(Boolean));
+    UI.confetti(40);
+    Sound.sfx.finish();
+    Sound.say(lab.steps[s].say + '、五問、できたね！' + (clean >= 4 ? '自分で、' + numKana(clean) + '問、できたよ。' : '')
+      + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+  }
+
+  /* ---------------- the album and the parent page ---------------- */
+  function albumCards(){
+    const out = [];
+    list().forEach(l => l.steps.forEach((st, s) => {
+      if (!runs(l.id, s)) return;
+      const text = alone(l.id, s) ? 'じぶんで できた（5もん中 ' + best(l.id, s) + 'もん）' : 'やってみた（' + runs(l.id, s) + 'かい）';
+      out.push(el('button.album-card.lab-album', { type: 'button',
+        onclick(){ Sound.sfx.tap(); Sound.say(l.name + '。' + st.say + '。' + (alone(l.id, s) ? '自分で、できたね。' : 'やってみたね。'), { delay: 80 }); } },
+        el('span.album-icon', { text: l.ico, 'aria-hidden': 'true' }),
+        el('div', null, el('b', { text: l.name + '　' + st.t }), el('span', { text: text }))));
+    }));
+    return out;
+  }
+  function parentSummary(){
+    const lines = [];
+    list().forEach(l => l.steps.forEach((st, s) => {
+      if (runs(l.id, s)) lines.push(l.name + '「' + st.t + '」：' + runs(l.id, s) + '回／ヒントなしの最高 ' + best(l.id, s) + '問（5問中）');
+    }));
+    return el('section.section.lab-parent', null,
+      el('h3', { text: 'あたらしい遊び（はかる・いろいた・わける）' }),
+      el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」を扱います。星・シール・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す）が出ます。' }),
+      lines.length ? lines.map(t => el('p', { text: t })) : el('p', { text: 'まだ取り組んでいません。' }),
+      el('p', { text: 'おうちでも、手のひらや同じコップで「いくつ分」を測る、おやつを同じ数ずつ配る、折り紙を三角に切って並べる、が同じ学びになります。' }));
+  }
+
+  return {
+    mapCard, open, build, albumCards, parentSummary, stepOpen,
+    get state(){
+      return run ? { lab: lab.id, step: run.step, i: run.i, phase: run.phase, misses: run.misses, clean: run.clean,
+        kind: run.q ? run.q.kind : null } : { lab: lab ? lab.id : null, phase: 'menu' };
+    },
+    _test: {
+      instant(on){ instant = !!on; },
+      start(id, s){ build(); lab = byId(id); start(s); },
+      /** do the current question the right way, as a child would */
+      solve(){ if (run && run.q && run.q.solve) run.q.solve(api); },
+      key(v){ const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v)); if (b) b.click(); return !!b; },
+      choose(i){ const b = $$('.lab-choice', padEl)[i]; if (b) b.click(); return !!b; },
+      get q(){ return run && run.q; },
+      stop
+    }
+  };
 })();
 
 /* ---- 89-move.js ---- */
@@ -18436,6 +20161,9 @@ const Home = (() => {
       const grid = el('div.gamegrid');
       const shut = games.every(g => !stageOpen(g));
       games.forEach(g => grid.append(stageOpen(g) ? gameCard(g) : lockedCard(g)));
+      // はかる・いろいた・わける: a card at the end of the world, not one of its games
+      const labCard = shut ? null : Labs.mapCard(w.id);
+      if (labCard) grid.append(labCard);
       // the world's own name already says 1ねんせい; a second badge saying it again
       // only takes the room the name needs to stay on one line
       worldsEl.append(el('div.world' + ((w.stage || 'pre') !== 'pre' ? '.newstage' : '')
@@ -20039,6 +21767,7 @@ const Parent = (() => {
       nextUpSection(),
       ...[TransferAdventure.parentSummary()].filter(Boolean),
       ...[TextbookReview.parentSummary()].filter(Boolean),
+      Labs.parentSummary(),
       scheduleSection(),
       statsSection(),
       stageSection(),
@@ -20135,7 +21864,7 @@ const Parent = (() => {
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Sugoroku, Teacher, Move, Growth, Explain, Seasons, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, Growth, Explain, Seasons, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,

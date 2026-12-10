@@ -952,6 +952,7 @@ const Parent = (() => {
       nextUpSection(),
       ...[TransferAdventure.parentSummary()].filter(Boolean),
       ...[TextbookReview.parentSummary()].filter(Boolean),
+      Labs.parentSummary(),
       scheduleSection(),
       statsSection(),
       stageSection(),
