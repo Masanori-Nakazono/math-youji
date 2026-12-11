@@ -1120,7 +1120,7 @@ const Book = (() => {
   /* a new game's Pokémon: in its ball, out, or not met yet — and the way to its だんかい.
      Its key is the same in either lap, so it is not given a lap prefix. */
   function showLabDetail(key, info){
-    const name = stickerFor(key), out = info.state === 'out', ball = info.state === 'ball';
+    const name = stickerFor(key), out = info.state === 'out';
     const where = '「' + info.name + '」の だんかい' + (info.step + 1);
     const whereSay = info.name + 'の、段階' + numKana(info.step + 1);
     let text, say, buddyBtn = null;
@@ -1136,9 +1136,6 @@ const Book = (() => {
         } },
         el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
         el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
-    } else if (ball){
-      text = name + 'は ボールの なか。' + where + 'を 5もんの うち 4もん じぶんで できると でてくるよ';
-      say = name + 'は、ボールの中だよ。' + whereSay + 'を、五問のうち四問、自分でできると、出てくるよ。';
     } else {
       text = name + 'は ' + where + 'で あえるよ';
       say = name + 'は、' + whereSay + 'で、会えるよ。';
@@ -1146,7 +1143,7 @@ const Book = (() => {
     detailSpeech = say;
     clear(detailEl);
     detailEl.append(el('div.book-detail-card', { role: 'dialog', 'aria-label': name },
-      el('div.book-detail-art' + (ball ? '.pending' : ''), null, PokemonStickers.artwork(key, { silhouette: !out })),
+      el('div.book-detail-art', null, PokemonStickers.artwork(key, { silhouette: !out })),
       el('div.book-detail-text', { text }),
       out && (Store.bond(key) > 0 || Store.buddy() === key)
         ? el('div.book-detail-bond', null, el('span', { text: 'なかよし' }), Buddy.meter(key)) : null,

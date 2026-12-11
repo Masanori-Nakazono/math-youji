@@ -4884,19 +4884,20 @@
         d[id + s] = L.state.phase === 'end' && L.state.clean === 5;
       }));
 
-      // the Pokémon: in a ball after a finish that was not alone
+      // the Pokémon: out the first time a だんかい is finished, hints or no hints
       K.Store.reset();
       T.start('tonneru', 2);
       T.choose((T.q.cards.indexOf(T.q.rule) + 1) % T.q.cards.length); T.solve();   // the rule card, wrong first
       T.key(T.q.next + 1); T.solve();                                                // the staircase, wrong first
       for (let i = 0; i < 8 && L.state.phase !== 'end'; i++) T.solve();
-      d.ballFirst = L.state.clean < 4 && L.stickerState('tonneru', 2) === 'ball'
-        && !!q('#lab .lab-reward.ball') && !K.Store.hasLabSticker('lab:tonneru:2');
+      d.outOnFinish = L.state.clean < 4 && L.stickerState('tonneru', 2) === 'out'
+        && !!q('#lab .lab-reward.came') && K.Store.hasLabSticker('lab:tonneru:2') && !q('#lab .lab-reward.ball');
       T.start('tonneru', 2);
       for (let i = 0; i < 8 && L.state.phase !== 'end'; i++) T.solve();
-      d.outAtFour = L.stickerState('tonneru', 2) === 'out' && !!q('#lab .lab-reward.came');
-      // a だんかい done alone before the stickers: its Pokémon is out once the map is drawn
-      K.Store.labRun('hakaru', 1, 5);
+      d.onlyOnce = !q('#lab .lab-reward.came') && K.Store.data.stickers.filter(k => k === 'lab:tonneru:2').length === 1;
+      d.notMetYet = L.stickerState('tonneru', 0) === 'none' && !K.Store.hasLabSticker('lab:tonneru:0');
+      // a だんかい finished before (under the ball rule, or before the stickers): out once the map is drawn
+      K.Store.labRun('hakaru', 1, 0);
       K.Home.render();
       d.fromRecord = K.Store.hasLabSticker('lab:hakaru:1') && !K.Store.hasLabSticker('lab:hakaru:0');
       d.evolution = K.PokemonStickers.reward('lab:wakeru:0').name === 'コフキムシ'
