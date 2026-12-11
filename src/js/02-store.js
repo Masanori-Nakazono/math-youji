@@ -274,7 +274,10 @@ const Store = (() => {
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
-  const LAB_KEY = /^(hakaru|iroita|wakeru)[0-2]c?$/;
+  const LAB_KEY = /^(hakaru|iroita|wakeru|hako|michi|tonneru)[0-2]c?$/;
+  /* a new game's Pokémon: kept on the first lap's shelf whichever lap is showing,
+     like the games' own record */
+  const LAB_STICKER = /^lab:(hakaru|iroita|wakeru|hako|michi|tonneru):[0-2]$/;
   const GROWTH_MAX = 120, HANAMARU_MAX = 120;
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
@@ -928,6 +931,14 @@ const Store = (() => {
       save();
       return L[k];
     },
+    /** a new game's Pokémon, out of its ball; true when it was not on the shelf before */
+    addLabSticker(k){
+      if (!LAB_STICKER.test(k) || record.stickers.indexOf(k) >= 0) return false;
+      record.stickers.push(k);
+      save();
+      return true;
+    },
+    hasLabSticker: k => LAB_STICKER.test(k) && record.stickers.indexOf(k) >= 0,
     /* ---- せいくらべ ---- */
     growthMarks(){ return growthRec().marks.slice(); },
     hasGrowthMark: id => growthRec().marks.some(m => m.id === id),

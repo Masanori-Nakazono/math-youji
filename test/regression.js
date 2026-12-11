@@ -4726,11 +4726,14 @@
     try{
       K.Home.render(); K.UI.show('home');
       const cards = qa('#home .labcard');
-      d.threeCards = cards.length === 3 && ['hakaru', 'iroita', 'wakeru'].every(id => cards.some(c => c.dataset.lab === id));
+      d.sixCards = cards.length === 6 && ['hakaru', 'iroita', 'wakeru', 'hako', 'michi', 'tonneru'].every(id => cards.some(c => c.dataset.lab === id));
       d.inTheirWorlds = cards.every(c => !c.classList.contains('gamecard'))
         && q('#home .labcard[data-lab="hakaru"]').closest('.world').textContent.includes('くらべる うみ')
         && q('#home .labcard[data-lab="iroita"]').closest('.world').textContent.includes('かたちの もり')
-        && q('#home .labcard[data-lab="wakeru"]').closest('.world').textContent.includes('けいさんの やま');
+        && q('#home .labcard[data-lab="wakeru"]').closest('.world').textContent.includes('けいさんの やま')
+        && q('#home .labcard[data-lab="hako"]').closest('.world').textContent.includes('かたちの もり')
+        && q('#home .labcard[data-lab="michi"]').closest('.world').textContent.includes('くらべる うみ')
+        && q('#home .labcard[data-lab="tonneru"]').closest('.world').textContent.includes('けいさんの やま');
       d.mapUnchanged = K.Games.list.length === 20 && qa('#home .gamecard').length === 20;
       q('#home .labcard[data-lab="hakaru"]').click();
       d.menu = K.UI.currentName() === 'lab' && qa('#lab .lab-stepcard').length === 3
@@ -4785,7 +4788,9 @@
         d[id + s] = L.state.phase === 'end' && L.state.clean === 5;
       }));
       d.recorded = K.Store.lab('hakaru0') === 1 && K.Store.lab('iroita2c') === 5 && K.Store.lab('wakeru2') === 1;
-      d.nothingGraded = K.Store.totalStars() === before.stars && K.Store.data.stickers.length === before.stickers
+      /* the only stickers added are the nine new games' own Pokémon */
+      const added = K.Store.data.stickers.slice(before.stickers);
+      d.nothingGraded = K.Store.totalStars() === before.stars && added.length === 9 && added.every(k => /^lab:/.test(k))
         && K.Store.todayCount() === before.today && Object.keys(K.Store.data.facts).length === 0;
       d.berry = K.Store.berries() === 3;                    // the daily three, and no more
       d.nextOpen = L.stepOpen('hakaru', 1) && L.stepOpen('hakaru', 2);
@@ -4799,13 +4804,131 @@
       d.backupKeeps = K.Store.lab('wakeru1c') === 5 && K.Store.lab('hakaru2') === 1;
       K.Store.importText(backup);
       d.mergeDoesNotDouble = K.Store.lab('hakaru2') === 1;
-      d.badKeyRefused = K.Store.labRun('nope', 0, 5) === 0;
+      d.badKeyRefused = K.Store.labRun('nope', 0, 5) === 0 && !K.Store.addLabSticker('lab:nope:0');
       d.noNull = !/null|undefined|NaN/.test(q('#lab').textContent);
     } finally {
       T.instant(false); T.stop();
       K.Sound.say = say; K.UI.show('home'); K.Store.reset();
     }
     check('はかる・いろいた・わける: cards at the end of three worlds, a miss shows how to check, nothing graded is written',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
+  /* はこ・つつ・ボール・すすめ！ ポケモン・ふしぎな トンネル, and the new games' Pokémon:
+     every way to answer is a way to check (roll it, walk it, put it through), a
+     wrong guess gets the try, not the answer; a だんかい finished puts its Pokémon in
+     a ball and four alone brings it out — from the record too, for a だんかい done
+     alone before there were stickers. The Pokémon are their own 18, outside the 156
+     that open the second lap, the same in either lap, and can go on the island or
+     come along as the companion. */
+  function newLabsTwo(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = (text, opts) => finishSpeech(text, opts);
+    const L = K.Labs, T = L._test, d = {};
+    try{
+      T.instant(true);
+      // はこ: a guess that it stops, for a ball, is tried on the slope, and it rolls
+      T.start('hako', 0);
+      while (T.q.kind !== 'roll' || !T.q.rolls){ T.solve(); if (L.state.phase === 'end') T.start('hako', 0); }
+      T.choose(1);
+      d.rollTried = L.state.misses === 1 && /ころがる/.test(q('#lab .hk3-note').textContent);
+      T.choose(0);
+      // the tower: anything on the ball slides off and comes back
+      while (T.q && T.q.kind !== 'stack' && L.state.phase !== 'end') T.solve();
+      const st = T.q;
+      st.add('ball'); st.add('dice');
+      d.offTheBall = st.tower.length === 2 && st.tray.includes('dice') && L.state.misses >= 1;
+      st.takeBack(); st.add('dice'); st.add('juice'); st.add('ball');
+      d.towerDone = L.state.i > 2 || L.state.phase === 'end' || st.tray.length === 0;
+      // a build that is not the おてほん is laid over with it
+      T.start('hako', 2);
+      T.solve();
+      const b = T.q;
+      const tapSvg = n => n.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      b.select('cube'); tapSvg(q('#lab .hk3-col[data-c="3"]')); b.judge();
+      d.ghostShown = qa('#lab .hk3-ghost').length === b.plan.p.length && L.state.misses === 1;
+      const lefts = b.placed.length;
+      b.select(b.plan.extra === 'roof' ? 'roof' : 'cube');
+      d.buildSolves = (() => { b.solve(); return L.state.i === 2; })() && lefts === 1;
+      // すすめ: a wrong place is said back, not marked right
+      T.start('michi', 0);
+      const p = T.q;
+      tapSvg(q('#lab .mc-spot[data-i="' + p.wrongIndex() + '"]'));
+      d.placeSaid = L.state.misses === 1 && L.state.i === 0;
+      tapSvg(q('#lab .mc-spot[data-i="' + p.rightIndex() + '"]'));
+      d.placeRight = L.state.i === 1;
+      // where will it stop: the square tapped on the grid itself
+      T.start('michi', 2);
+      tapSvg(q('#lab .mc-cell[data-x="' + T.q.end[0] + '"][data-y="' + T.q.end[1] + '"]'));
+      d.cellTapped = L.state.i === 1 && L.state.clean === 1;
+      // arrows that bump stop the walk, and the second miss marks the first wrong card
+      T.start('michi', 1);
+      const a = T.q, way = K.LabMichi._q.shortest(a.f.n, a.f.start, a.f.goal, a.f.rocks);
+      const away = { r: 'l', l: 'r', u: 'd', d: 'u' }[way[0]];
+      a.add(away); a.go(); a.go();
+      d.badCard = qa('#lab .mc-card.bad').length === 1 && L.state.misses === 2;
+      a.del(); way.forEach(x => a.add(x)); a.go();
+      d.arrowsSolve = L.state.i === 1;
+      // トンネル: a wrong number for what went in is put through, and the record shows it
+      T.start('tonneru', 1);
+      const t = T.q;
+      T.key(t.input + 1);
+      d.wrongTried = qa('#lab .tn-row').length === 1 && L.state.misses === 1;
+      T.key(t.input);
+      d.backRight = L.state.i === 1;
+      // every だんかい of the three, the right way
+      ['hako', 'michi', 'tonneru'].forEach(id => [0, 1, 2].forEach(s => {
+        T.start(id, s);
+        for (let i = 0; i < 8 && L.state.phase !== 'end'; i++) T.solve();
+        d[id + s] = L.state.phase === 'end' && L.state.clean === 5;
+      }));
+
+      // the Pokémon: in a ball after a finish that was not alone
+      K.Store.reset();
+      T.start('tonneru', 2);
+      T.choose((T.q.cards.indexOf(T.q.rule) + 1) % T.q.cards.length); T.solve();   // the rule card, wrong first
+      T.key(T.q.next + 1); T.solve();                                                // the staircase, wrong first
+      for (let i = 0; i < 8 && L.state.phase !== 'end'; i++) T.solve();
+      d.ballFirst = L.state.clean < 4 && L.stickerState('tonneru', 2) === 'ball'
+        && !!q('#lab .lab-reward.ball') && !K.Store.hasLabSticker('lab:tonneru:2');
+      T.start('tonneru', 2);
+      for (let i = 0; i < 8 && L.state.phase !== 'end'; i++) T.solve();
+      d.outAtFour = L.stickerState('tonneru', 2) === 'out' && !!q('#lab .lab-reward.came');
+      // a だんかい done alone before the stickers: its Pokémon is out once the map is drawn
+      K.Store.labRun('hakaru', 1, 5);
+      K.Home.render();
+      d.fromRecord = K.Store.hasLabSticker('lab:hakaru:1') && !K.Store.hasLabSticker('lab:hakaru:0');
+      d.evolution = K.PokemonStickers.reward('lab:wakeru:0').name === 'コフキムシ'
+        && K.PokemonStickers.reward('lab:wakeru:2').name === 'ビビヨン' && K.PokemonStickers.reward('lab:wakeru:2').rarity === 2;
+      const labIds = new Set(['hakaru', 'iroita', 'wakeru', 'hako', 'michi', 'tonneru'].flatMap(id => [0, 1, 2].map(s => K.PokemonStickers.reward('lab:' + id + ':' + s).id)));
+      const slotIds = new Set(Object.values(K.PokemonStickers.manifest.slots).concat(Object.values(K.PokemonStickers.manifest.roundTwoSlots)).map(x => x.id)
+        .concat(K.PokemonStickers.manifest.newDailyPool, K.PokemonStickers.manifest.roundTwoNewDailyPool));
+      d.eighteenNew = labIds.size === 18 && [...labIds].every(id => !slotIds.has(id));
+      d.gateUnchanged = K.Rounds.rewardKeys().length === 156 && !K.Rounds.rewardKeys().some(k => /^lab:/.test(k));
+      // the book: a collection of 18, its own detail, and the companion
+      K.Book.open();
+      d.bookCollection = qa('#book .lab-collectible').length === 18 && /2／18/.test(q('#book .lab-collection h3').textContent);
+      q('#book .lab-collectible[data-sticker-key="lab:hakaru:1"]').click();
+      d.bookOut = /なかま/.test(q('#book .book-detail-text').textContent);
+      q('#book .buddy-toggle').click();
+      d.companion = K.Store.buddy() === 'lab:hakaru:1' && !!K.Buddy.info() && K.Buddy.info().name === 'トロッゴン';
+      q('#book .lab-collectible[data-sticker-key="lab:tonneru:0"]').click();
+      d.bookNotMet = /あえるよ/.test(q('#book .book-detail-text').textContent);
+      d.island = K.Store.ownedStickerKeys().includes('lab:hakaru:1') && K.Store.putWorldSticker('lab:hakaru:1', 30, 40);
+      // a backup keeps them, and a merge does not double them
+      const backup = K.Store.exportText();
+      K.Store.reset();
+      K.Store.importText(backup, 'replace');
+      d.backupKeeps = K.Store.hasLabSticker('lab:hakaru:1') && K.Store.hasLabSticker('lab:tonneru:2');
+      K.Store.importText(backup);
+      d.mergeOnce = K.Store.data.stickers.filter(k => k === 'lab:hakaru:1').length === 1;
+      d.noNull = !/null|undefined|NaN/.test(q('#lab').textContent);
+    } finally {
+      T.instant(false); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('はこ・すすめ・トンネル and the new games\' Pokémon: a guess is tried, not marked; a ball, then out at four alone; their own 18',
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
@@ -4825,6 +4948,7 @@
     growthPost();
     explainToAdult();
     newLabs();
+    newLabsTwo();
     instantAnswerKeepsItsSpeed();
     localDays();
     mergeKeepsPracticeOnly();

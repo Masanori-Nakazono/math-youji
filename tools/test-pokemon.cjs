@@ -79,7 +79,13 @@ const server = http.createServer((req, res) => {
         && secondKeys.every(k => Object.hasOwn(P.manifest.slots, k))
         && new Set(secondKeys.map(k => P.reward(k, 2).id)).size === 156
         && secondKeys.every(k => !firstIds.has(P.reward(k, 2).id))
-        && Object.keys(P.manifest.pokemon).length === 312 + P.manifest.newDailyPool.length + P.manifest.roundTwoNewDailyPool.length);
+        && Object.keys(P.manifest.pokemon).length === 312 + P.manifest.newDailyPool.length + P.manifest.roundTwoNewDailyPool.length
+          + Object.keys(P.manifest.labSlots).length);
+      const labKeys = Object.keys(P.manifest.labSlots);
+      check('the new games have 18 Pokémon of their own, the same in either lap and never with the lap-2 mark', labKeys.length === 18
+        && new Set(labKeys.map(k => P.reward(k, 1).id)).size === 18
+        && labKeys.every(k => P.reward(k, 2).id === P.reward(k, 1).id && !P.artwork(k, {round:2}).classList.contains('pokemon-second-round'))
+        && labKeys.every(k => !firstIds.has(P.reward(k).id) && !secondKeys.some(x => P.reward(x, 2).id === P.reward(k).id)));
       check('every second-lap reward retains its rarity and legendary or mythical category', fixed.every(k => {
         const first = P.reward(k, 1), second = P.reward(k, 2);
         return first.rarity === second.rarity && first.legendary === second.legendary && first.mythical === second.mythical;

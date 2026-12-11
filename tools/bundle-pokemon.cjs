@@ -55,7 +55,17 @@ for (const [round, pool] of [[1, manifest.newDailyPool], [2, manifest.roundTwoNe
     freshSeen.add(id);
   }
 }
-if (slotIds.size + freshSeen.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
+// あたらしい あそび: three per new game, one evolution line each, found nowhere else
+const labIds = new Set();
+const labKeys = Object.keys(manifest.labSlots || {});
+if (labKeys.length !== 18 || labKeys.some(k => !/^lab:[a-z]+:[0-2]$/.test(k))) throw new Error('Invalid lab slots');
+for (const [key, slot] of Object.entries(manifest.labSlots)){
+  const p = manifest.pokemon[slot.id];
+  if (!p || p.legendary || p.mythical || slotIds.has(slot.id) || freshSeen.has(slot.id) || labIds.has(slot.id)
+      || ![1, 2].includes(slot.rarity)) throw new Error('Invalid lab Pokémon: ' + key);
+  labIds.add(slot.id);
+}
+if (slotIds.size + freshSeen.size + labIds.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
 const marker ='/*__POKEMON_MANIFEST__*/ { pokemon: {}, slots: {}, dailyPool: [] }';
 const script = fs.readFileSync(input, 'utf8');
 if (!script.includes(marker)) throw new Error('Missing Pokémon manifest marker');

@@ -20,6 +20,12 @@ manifest = json.loads((ASSETS / 'manifest.json').read_text())
 
 
 def fetch(entry):
+    destination = ASSETS / entry['file']
+    # an image already here with its recorded checksum is kept as it is: refreshing
+    # one new Pokémon must not re-encode (and so change) the ones a child already has
+    if entry.get('sha256') and destination.exists() \
+            and hashlib.sha256(destination.read_bytes()).hexdigest() == entry['sha256']:
+        return entry['id'], entry['source'], entry['sha256']
     url = ('https://raw.githubusercontent.com/PokeAPI/sprites/master/'
            f"sprites/pokemon/other/official-artwork/{entry['id']}.png")
     with urllib.request.urlopen(url, timeout=40) as response:
@@ -28,7 +34,6 @@ def fetch(entry):
     if art.width < 100 or art.height < 100:
         raise ValueError(f"Artwork too small: {entry['id']}")
     art.thumbnail((256, 256), Image.Resampling.LANCZOS)
-    destination = ASSETS / entry['file']
     art.save(destination, 'WEBP', quality=85, method=6)
     return entry['id'], url, hashlib.sha256(destination.read_bytes()).hexdigest()
 

@@ -496,7 +496,8 @@ const StickerWorld = (() => {
   function owned(){
     return Store.ownedStickerKeys().filter(k => {
       const base = k.replace(/^lap2:/,'');
-      return /^[a-z0-9]+:\d+(?::g)?$/.test(base) || /^(daily|focus|adventure|treasure):/.test(base);
+      return /^[a-z0-9]+:\d+(?::g)?$/.test(base) || /^(daily|focus|adventure|treasure):/.test(base)
+        || /^lab:[a-z]+:[0-2]$/.test(base);
     });
   }
   const isTreasure = k => k.replace(/^lap2:/,'').startsWith('treasure:');

@@ -591,9 +591,9 @@ const Home = (() => {
       const grid = el('div.gamegrid');
       const shut = games.every(g => !stageOpen(g));
       games.forEach(g => grid.append(stageOpen(g) ? gameCard(g) : lockedCard(g)));
-      // はかる・いろいた・わける: a card at the end of the world, not one of its games
-      const labCard = shut ? null : Labs.mapCard(w.id);
-      if (labCard) grid.append(labCard);
+      // the new games (はかる・いろいた・わける・はこ・すすめ・トンネル): cards at the
+      // end of the world, not its games
+      if (!shut) Labs.mapCards(w.id).forEach(c => grid.append(c));
       // the world's own name already says 1ねんせい; a second badge saying it again
       // only takes the room the name needs to stay on one line
       worldsEl.append(el('div.world' + ((w.stage || 'pre') !== 'pre' ? '.newstage' : '')
@@ -1049,6 +1049,9 @@ const Book = (() => {
     }
   }
   function showDetail(key){
+    build();
+    const labInfo = Labs.stickerInfo(key);
+    if (labInfo) return showLabDetail(key, labInfo);
     const name = stickerFor(key), has = Store.hasSticker(key), waiting = has && Store.isPending(key);
     const m = /^([a-z0-9]+):(\d+)(:g)?$/i.exec(key);
     const g = m && Games.byId[m[1]], i = m ? Number(m[2]) : -1, gold = !!(m && m[3]);
@@ -1114,6 +1117,52 @@ const Book = (() => {
     detailEl.hidden = false;
     Sound.say(say, { delay: 120 });
   }
+  /* a new game's Pokémon: in its ball, out, or not met yet — and the way to its だんかい.
+     Its key is the same in either lap, so it is not given a lap prefix. */
+  function showLabDetail(key, info){
+    const name = stickerFor(key), out = info.state === 'out', ball = info.state === 'ball';
+    const where = '「' + info.name + '」の だんかい' + (info.step + 1);
+    const whereSay = info.name + 'の、段階' + numKana(info.step + 1);
+    let text, say, buddyBtn = null;
+    if (out){
+      text = name + 'は なかまだよ！';
+      say = name + '。仲間だよ！島に置けるよ。あいぼうにもできるよ。';
+      const isBuddy = Store.buddy() === key;
+      buddyBtn = el('button.btn.buddy-toggle' + (isBuddy ? '.on' : ''), { type: 'button', 'aria-pressed': String(isBuddy),
+        onclick(){
+          Sound.sfx.tap();
+          if (isBuddy) Store.clearBuddy(); else if (Store.setBuddy(key)) Sound.sfx.star(1);
+          render(); showDetail(key);
+        } },
+        el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
+        el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
+    } else if (ball){
+      text = name + 'は ボールの なか。' + where + 'を 5もんの うち 4もん じぶんで できると でてくるよ';
+      say = name + 'は、ボールの中だよ。' + whereSay + 'を、五問のうち四問、自分でできると、出てくるよ。';
+    } else {
+      text = name + 'は ' + where + 'で あえるよ';
+      say = name + 'は、' + whereSay + 'で、会えるよ。';
+    }
+    detailSpeech = say;
+    clear(detailEl);
+    detailEl.append(el('div.book-detail-card', { role: 'dialog', 'aria-label': name },
+      el('div.book-detail-art' + (ball ? '.pending' : ''), null, PokemonStickers.artwork(key, { silhouette: !out })),
+      el('div.book-detail-text', { text }),
+      out && (Store.bond(key) > 0 || Store.buddy() === key)
+        ? el('div.book-detail-bond', null, el('span', { text: 'なかよし' }), Buddy.meter(key)) : null,
+      el('div.book-detail-actions', null,
+        out ? el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); StickerWorld.open(key); } },
+            el('span.bi', { text: '🏡', 'aria-hidden': 'true' }), el('span.bl', { text: 'しまに おく' }))
+          : el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); info.open(); } },
+            el('span.bi', { text: '▶', 'aria-hidden': 'true' }), el('span.bl', { text: 'あいに いく' })),
+        buddyBtn,
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(detailSpeech, { delay: 40 }); } },
+          el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
+          el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' })))));
+    detailEl.hidden = false;
+    Sound.say(say, { delay: 120 });
+  }
   function build(){
     if (node) return node;
     grid = el('div.book');
@@ -1161,6 +1210,7 @@ const Book = (() => {
     const specialCollection = TransferAdventure.collection();
     notes.push(Treasures.collection());
     if (specialCollection) notes.push(specialCollection);
+    notes.push(Labs.collection());
     notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
       count, missing, preparation, PokemonStickers.legend(), Rounds.collection());
     let got = Store.data.treasures.length + Store.data.stickers.filter(k => TransferAdventure.missionFor(k) || TextbookReview.rewardKeys().includes(k)).length;
@@ -1239,5 +1289,5 @@ const Book = (() => {
         ? `<br>にゅうがくまえの シールは <b>${pre.got}／${pre.total}レベル</b>。1ねんせいは あそびごとに じゅんびが できると ひらくよ`
         : '<br><b>にゅうがくまえの シールを ぜんぶ あつめたね！</b>');
   }
-  return { build, render, open, speech };
+  return { build, render, open, speech, showDetail };
 })();

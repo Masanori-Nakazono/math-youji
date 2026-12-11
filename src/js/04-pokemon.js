@@ -31,6 +31,11 @@ const PokemonStickers = (() => {
     return pool[(((n * 3 + DAILY_KINDS[m[1]]) % len) + len) % len];
   }
   function reward(key, round){
+    /* あたらしい あそび: one evolution line per game, the same Pokémon in either lap —
+       the games keep one record for both laps, so their stickers do too */
+    const lab = POKEMON_MANIFEST.labSlots && Object.hasOwn(POKEMON_MANIFEST.labSlots, baseKey(key))
+      ? POKEMON_MANIFEST.labSlots[baseKey(key)] : null;
+    if (lab) return Object.assign({}, POKEMON_MANIFEST.pokemon[lab.id], { key, rarity: lab.rarity, round: 1 });
     const secondRound = isSecondRound(key, round), base = baseKey(key);
     const slots = secondRound ? POKEMON_MANIFEST.roundTwoSlots : POKEMON_MANIFEST.slots;
     const fixed = Object.hasOwn(slots, base) ? slots[base] : null;

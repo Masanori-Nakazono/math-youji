@@ -1,5 +1,5 @@
 /* ===========================================================
-   89 — あたらしい あそび: はかる・いろいた・わける
+   89 — あたらしい あそび: はかる・いろいた・わける・はこ・すすめ・トンネル
    =========================================================== */
 'use strict';
 
@@ -19,6 +19,21 @@
    A berry at the end (within the daily limit), and a little friendship for each
    question when the companion came along.
 
+   Each だんかい has a Pokémon of its own, and a game's three are one evolution
+   line, so going on to the next だんかい meets the one before grown up. Finishing a
+   だんかい once shows it in a ball; four of the five done alone on the first go —
+   the same mark as ✨ じぶんで できた, and as the adventures' special stickers —
+   brings it out. Nothing is kept for the ball: it is read from the runs. The
+   Pokémon are their own collection (`labSlots`), on the first lap's shelf in
+   either lap like the games' record, and outside the 156 that open the second
+   lap, the chests and 全クリア. A だんかい done alone before there were stickers
+   gives its Pokémon from the record.
+
+   Three more came later: はこ・つつ・ボール (立体, the first 図形 unit of the 1年生),
+   すすめ！ ポケモン (位置の ことば and arrows to walk a Pokémon), and ふしぎな
+   トンネル (a box that changes a number: find its rule, and go back through it).
+   A world can have two of these cards.
+
    The shell here runs the five questions. The content lives in LabHakaru,
    LabIroita and LabWakeru: each question is an object with render(api), and calls
    api.ask / api.pick / api.done. Mistakes never show the answer first: the
@@ -27,7 +42,7 @@
    it is the child's. */
 const Labs = (() => {
   const N = 5;
-  const list = () => [LabHakaru, LabIroita, LabWakeru];
+  const list = () => [LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru];
   const byId = id => list().find(l => l.id === id) || null;
 
   let node, titleEl, pipsEl, menuEl, playEl, endEl, promptEl, stageEl, controlsEl, padEl, buddyEl;
@@ -53,10 +68,41 @@ const Labs = (() => {
   const stepOpen = (id, s) => s === 0 || runs(id, s - 1) > 0;
   const alone = (id, s) => best(id, s) >= 4;
 
-  /* ---------------- the map card ---------------- */
-  function mapCard(worldId){
-    const l = list().find(x => x.world === worldId);
+  /* ---------------- the Pokémon ---------------- */
+  const stickerKey = (id, s) => 'lab:' + id + ':' + s;
+  /** 'out' (on the shelf), 'ball' (finished, not yet alone) or 'none' */
+  function stickerState(id, s){
+    if (Store.hasLabSticker(stickerKey(id, s))) return 'out';
+    return runs(id, s) > 0 ? 'ball' : 'none';
+  }
+  /** every だんかい already done alone has its Pokémon out (records from before the stickers) */
+  function syncStickers(){
+    list().forEach(l => [0, 1, 2].forEach(s => { if (alone(l.id, s)) Store.addLabSticker(stickerKey(l.id, s)); }));
+  }
+  /** for the sticker book: which game and だんかい a lab sticker belongs to */
+  function stickerInfo(key){
+    const m = /^lab:([a-z]+):([0-2])$/.exec(String(key));
+    const l = m && byId(m[1]);
     if (!l) return null;
+    const s = Number(m[2]);
+    return { lab: l, step: s, name: l.name, stepName: l.steps[s].t, state: stickerState(l.id, s),
+      open: () => { open(l.id); } };
+  }
+  /** the picture on a だんかい card: the Pokémon, its ball, or its shadow */
+  function stepMon(id, s){
+    const st = stickerState(id, s), key = stickerKey(id, s);
+    const art = PokemonStickers.artwork(key, { silhouette: st !== 'out', name: false, rarity: false });
+    return el('span.lab-mon.' + st, { 'aria-hidden': 'true' }, art, st === 'ball' ? el('span.pokeball.mini') : null);
+  }
+
+  /* ---------------- the map card ---------------- */
+  /** the new games of one world, as cards for the end of its row */
+  function mapCards(worldId){
+    syncStickers();
+    return list().filter(x => x.world === worldId).map(card);
+  }
+  function mapCard(worldId){ return mapCards(worldId)[0] || null; }
+  function card(l){
     const done = [0, 1, 2].filter(s => runs(l.id, s) > 0).length;
     const st = el('div.lab-steps', { 'aria-hidden': 'true' });
     for (let s = 0; s < 3; s++) st.append(el('span.lab-dot' + (alone(l.id, s) ? '.alone' : runs(l.id, s) ? '.done' : '')));
@@ -102,6 +148,7 @@ const Labs = (() => {
     const l = byId(id);
     if (!l) return;
     build(); stop(); run = null; lab = l;
+    syncStickers();
     renderMenu();
     UI.show('lab');
     Sound.say(l.say, { delay: 160 });
@@ -123,6 +170,7 @@ const Labs = (() => {
         } },
         el('span.lab-stepno', { text: 'だんかい ' + (s + 1) }),
         el('span.lab-stepicon', { text: st.ico, 'aria-hidden': 'true' }),
+        stepMon(lab.id, s),
         el('b', { text: st.t }),
         el('small', { text: st.d }),
         el('span.lab-stepstate', { text: !open ? '🔒 まえの だんかいを 1かい やると ひらくよ'
@@ -180,6 +228,8 @@ const Labs = (() => {
     },
     /** a hint or a demonstration was used: the question is not "alone" */
     helped(){ if (run) run.helped = true; },
+    /** is the question still waiting for its answer? */
+    get playing(){ return !!run && run.phase === 'play'; },
     /** the 0〜max keys; `ans` right finishes (or runs `then`); a miss runs `hint(n)` */
     ask(ans, opts){
       const o = opts || {};
@@ -187,7 +237,7 @@ const Labs = (() => {
       const max = o.max == null ? 10 : o.max, min = o.min || 0;
       for (let v = min; v <= max; v++) padEl.append(el('button.btn.tc-key.lab-key', { type: 'button',
         dataset: { v: String(v) }, text: String(v),
-        onclick(e){ answer(v === ans, e.currentTarget, o, () => pointKey(ans)); } }));
+        onclick(e){ answer(v === ans, e.currentTarget, o, () => pointKey(ans), v); } }));
       if (o.label) padEl.prepend(el('div.tc-padlabel', { text: o.label }));
     },
     /** pictures or words to choose from: [{label, node, say}], `right` the index */
@@ -197,7 +247,7 @@ const Labs = (() => {
       const row = el('div.lab-choices');
       choices.forEach((c, i) => row.append(el('button.btn.lab-choice' + (c.node ? '.pic' : ''), {
         type: 'button', dataset: { i: String(i) }, 'aria-label': c.aria || c.label || null,
-        onclick(e){ answer(i === right, e.currentTarget, o, () => pointChoice(right)); } },
+        onclick(e){ answer(i === right, e.currentTarget, o, () => pointChoice(right), i); } },
         c.node || null, c.label ? el('span', { text: c.label }) : null)));
       padEl.append(row);
     },
@@ -216,7 +266,8 @@ const Labs = (() => {
       later(() => { run.i++; if (run.i < N) ask(); else finish(); }, sayText ? 2200 : 1500);
     }
   };
-  function answer(ok, btn, o, point){
+  /** `v` is the key or choice pressed: a hint can try the child's own wrong answer */
+  function answer(ok, btn, o, point, v){
     if (!run || run.phase !== 'play') return;
     if (ok){
       if (btn) btn.classList.add('correct');
@@ -226,7 +277,7 @@ const Labs = (() => {
     }
     const n = api.miss();
     if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
-    if (o.hint) o.hint(n);
+    if (o.hint) o.hint(n, v);
     if (n >= 3){ run.helped = true; point(); }
   }
   function pointKey(v){
@@ -241,8 +292,13 @@ const Labs = (() => {
   function finish(){
     stop();
     const s = run.step, clean = run.clean;
+    const firstTime = !runs(lab.id, s);
     Store.labRun(lab.id, s, clean);
     const berry = Store.earnBerry();
+    /* the だんかい's Pokémon: out of its ball at four alone, in its ball until then */
+    const key = stickerKey(lab.id, s), mon = PokemonStickers.reward(key);
+    const came = alone(lab.id, s) && Store.addLabSticker(key);
+    const owned = Store.hasLabSticker(key);
     run.phase = 'end'; run.q = null;
     playEl.hidden = true; endEl.hidden = false;
     $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
@@ -252,6 +308,11 @@ const Labs = (() => {
       el('div.ss-end-deco', { text: lab.steps[s].ico }),
       el('div.ss-end-title', { text: lab.steps[s].t + '　5もん できたね！' }),
       el('div.ss-end-news', { text: clean >= 4 ? '✨ ' + clean + 'もん じぶんで できたよ' : 'さいごまで やりきったね' }),
+      came ? el('div.lab-reward.came', null, PokemonStickers.artwork(key, { rarity: false }),
+          el('b', { text: mon.name + 'が でてきた！' }))
+        : !owned ? el('div.lab-reward.ball', null, el('span.pokeball'),
+          el('span', null, el('b', { text: (firstTime ? mon.name + 'が ボールに はいったよ' : mon.name + 'は ボールの なか') }),
+            el('small', { text: '5もんの うち 4もん、じぶんで さいしょに できると でてくるよ' }))) : null,
       berry ? el('div.ss-end-news', { text: '🍓 きのみを 1こ もらったよ' }) : null,
       el('div.ss-end-actions', null,
         el('button.btn' + (nextOpen ? '' : '.btn-accent'), { type: 'button', onclick(){ Sound.sfx.tap(); start(s); } }, '🔄 もういちど'),
@@ -259,10 +320,38 @@ const Labs = (() => {
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); run = null; renderMenu(); } }, '📋 だんかいを えらぶ'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, '🏠 ホーム'))
     ].filter(Boolean));
-    UI.confetti(40);
+    UI.confetti(came ? 80 : 40);
     Sound.sfx.finish();
+    if (came) setTimeout(() => Sound.sfx.star(2), instant ? 0 : 900);
     Sound.say(lab.steps[s].say + '、五問、できたね！' + (clean >= 4 ? '自分で、' + numKana(clean) + '問、できたよ。' : '')
+      + (came ? mon.name + 'が、出てきたよ！' : !owned && firstTime ? mon.name + 'が、ボールに入ったよ。自分で四問できると、出てくるよ。' : '')
       + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+  }
+
+  /* ---------------- the sticker book ---------------- */
+  /** the new games' Pokémon, three to a game; each one says where it is met */
+  function collection(){
+    syncStickers();
+    let got = 0;
+    const games = list().map(l => {
+      const row = el('div.lab-collection-row', null, el('span.lab-collection-game', null,
+        el('span', { text: l.ico, 'aria-hidden': 'true' }), el('b', { text: l.name })));
+      [0, 1, 2].forEach(s => {
+        const key = stickerKey(l.id, s), st = stickerState(l.id, s), r = PokemonStickers.reward(key);
+        if (st === 'out') got++;
+        row.append(el('button.lab-collectible.' + st, { type: 'button', dataset: { stickerKey: key },
+          'aria-label': (st === 'out' ? r.name : st === 'ball' ? r.name + '　ボールの なか' : 'まだ あっていない ポケモン') + '　だんかい' + (s + 1),
+          onclick(){ Sound.sfx.tap(); Book.showDetail(key); } },
+          el('span.lab-art', null, PokemonStickers.artwork(key, { silhouette: st !== 'out', rarity: false }),
+            st === 'ball' ? el('span.pokeball.mini') : null),
+          el('small', { text: 'だんかい ' + (s + 1) })));
+      });
+      return row;
+    });
+    return el('section.lab-collection', { 'aria-label': 'あたらしい あそびの ポケモン' },
+      el('h3', { text: '🔬 あたらしい あそびの ポケモン　' + got + '／' + (list().length * 3) }),
+      el('p', { text: 'だんかいを やると ボールに はいるよ。5もんの うち 4もん じぶんで できると でてくる。だんかいが すすむと しんかするよ。' }),
+      games);
   }
 
   /* ---------------- the album and the parent page ---------------- */
@@ -284,14 +373,16 @@ const Labs = (() => {
       if (runs(l.id, s)) lines.push(l.name + '「' + st.t + '」：' + runs(l.id, s) + '回／ヒントなしの最高 ' + best(l.id, s) + '問（5問中）');
     }));
     return el('section.section.lab-parent', null,
-      el('h3', { text: 'あたらしい遊び（はかる・いろいた・わける）' }),
-      el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」を扱います。星・シール・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す）が出ます。' }),
+      el('h3', { text: 'あたらしい遊び（はかる・いろいた・わける・はこ・すすめ・トンネル）' }),
+      el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」「ものの形（はこ・つつ・ボール）」「方向や位置の言葉」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」、たし算・ひき算を「数を変える きまり」として見てたどり直す「ふしぎな トンネル」を扱います。星・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す、転がしてみる、歩かせてみる、入れてみる）が出ます。' }),
+      el('p', { text: '各段階にポケモンが1匹います（1つの遊びの3匹は1つの進化の系統）。段階を1回終えるとボールに入り、5問中4問をヒントなしで初回正解するとボールから出ます。このシールは2周目のひらき方・宝箱・全クリアには数えません。' }),
       lines.length ? lines.map(t => el('p', { text: t })) : el('p', { text: 'まだ取り組んでいません。' }),
       el('p', { text: 'おうちでも、手のひらや同じコップで「いくつ分」を測る、おやつを同じ数ずつ配る、折り紙を三角に切って並べる、が同じ学びになります。' }));
   }
 
   return {
-    mapCard, open, build, albumCards, parentSummary, stepOpen,
+    mapCard, mapCards, open, build, albumCards, parentSummary, stepOpen, collection,
+    stickerKey, stickerState, stickerInfo, syncStickers, list,
     get state(){
       return run ? { lab: lab.id, step: run.step, i: run.i, phase: run.phase, misses: run.misses, clean: run.clean,
         kind: run.q ? run.q.kind : null } : { lab: lab ? lab.id : null, phase: 'menu' };

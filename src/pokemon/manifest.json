@@ -4516,6 +4516,168 @@
       "file": "138.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/138.png",
       "sha256": "9d6f755a6da2a9645271154ec774e8dc22a9e4175bf986d09b2e297757870041"
+    },
+    "837": {
+      "id": 837,
+      "name": "タンドン",
+      "legendary": false,
+      "mythical": false,
+      "file": "837.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/837.png",
+      "sha256": "29b6887493a15ef7696cb652edd011b1d0f121c1c0874c772085db35cd0e2dc5"
+    },
+    "838": {
+      "id": 838,
+      "name": "トロッゴン",
+      "legendary": false,
+      "mythical": false,
+      "file": "838.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/838.png",
+      "sha256": "b246afd6cce764df2df6c1e5fd13a04d2c8a66471494af689a51142a08241e03"
+    },
+    "839": {
+      "id": 839,
+      "name": "セキタンザン",
+      "legendary": false,
+      "mythical": false,
+      "file": "839.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/839.png",
+      "sha256": "bc1c3f379eb54a241c1bb009045bfb8883d51a0ce95357d311ed2e75c0329480"
+    },
+    "782": {
+      "id": 782,
+      "name": "ジャラコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "782.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/782.png",
+      "sha256": "b4738ad7fcc25bdf6f29133f2fff8c8ebce60f8860521c431db2ab381bbe5d16"
+    },
+    "783": {
+      "id": 783,
+      "name": "ジャランゴ",
+      "legendary": false,
+      "mythical": false,
+      "file": "783.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/783.png",
+      "sha256": "c4f8ec3111f15c77b64a5c4d42f5c34cf34668eecd0b11c6d5d11c17bd497f1f"
+    },
+    "784": {
+      "id": 784,
+      "name": "ジャラランガ",
+      "legendary": false,
+      "mythical": false,
+      "file": "784.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/784.png",
+      "sha256": "eca22dc988100e3c70fb3568e1ee951ca15ba8a73b49cc9ee9bae8c2dc11f2d9"
+    },
+    "664": {
+      "id": 664,
+      "name": "コフキムシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "664.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/664.png",
+      "sha256": "0a7498b851899880515ad6b1143a223d3f089d9fc64a9c951c732c3ed7451c64"
+    },
+    "665": {
+      "id": 665,
+      "name": "コフーライ",
+      "legendary": false,
+      "mythical": false,
+      "file": "665.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/665.png",
+      "sha256": "1b157306028055fd7af41ab6ac2fad80eaa3a52d278cf29b55783409a959f928"
+    },
+    "666": {
+      "id": 666,
+      "name": "ビビヨン",
+      "legendary": false,
+      "mythical": false,
+      "file": "666.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/666.png",
+      "sha256": "eb9d5facf50be5c12f81de9517d52cf24a5b30894df958bd4a78687a02fb4c08"
+    },
+    "932": {
+      "id": 932,
+      "name": "コジオ",
+      "legendary": false,
+      "mythical": false,
+      "file": "932.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/932.png",
+      "sha256": "bded678d45022791d9ecf9a681c7ce14bfb5efc44787e589635e3e6a2bcdb2fd"
+    },
+    "933": {
+      "id": 933,
+      "name": "ジオヅム",
+      "legendary": false,
+      "mythical": false,
+      "file": "933.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/933.png",
+      "sha256": "f7ce89c6d34b3a602b7f8a0e5981efdad4a09cd56e75eb47446d71b91502192c"
+    },
+    "934": {
+      "id": 934,
+      "name": "キョジオーン",
+      "legendary": false,
+      "mythical": false,
+      "file": "934.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/934.png",
+      "sha256": "e7a686c132841e9bce7dacfb4d2755931b86af61afcc2f250348ea3f43906e0b"
+    },
+    "736": {
+      "id": 736,
+      "name": "アゴジムシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "736.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/736.png",
+      "sha256": "b6d65169ae244a921f5673f34bdeaa648511b0951e2ed0e770187fb1af1bf09b"
+    },
+    "737": {
+      "id": 737,
+      "name": "デンヂムシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "737.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/737.png",
+      "sha256": "5d73d11f8d356f8c5206e6ab5a6414c27354bf82c6496bcdc2be8b7f735ccb1e"
+    },
+    "738": {
+      "id": 738,
+      "name": "クワガノン",
+      "legendary": false,
+      "mythical": false,
+      "file": "738.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/738.png",
+      "sha256": "19a6aa5054d12a02c87d4186ee168ae1797395f7ce18f48bcda3510a1718459e"
+    },
+    "824": {
+      "id": 824,
+      "name": "サッチムシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "824.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/824.png",
+      "sha256": "48b96bb0c97a7eed7a1fa6be3276e66d88be28524eebcc66ad986c80231cf840"
+    },
+    "825": {
+      "id": 825,
+      "name": "レドームシ",
+      "legendary": false,
+      "mythical": false,
+      "file": "825.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/825.png",
+      "sha256": "76dbb909a0540ef08ef8f8dcc0627ca0e99bbd6929480c2f4266fd529666eed7"
+    },
+    "826": {
+      "id": 826,
+      "name": "イオルブ",
+      "legendary": false,
+      "mythical": false,
+      "file": "826.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/826.png",
+      "sha256": "aca0258deb0f647f480cf5a18edba2f15490f681909ba7e34fc0c8a5a8f4adeb"
     }
   },
   "dailyPool": [
@@ -5336,5 +5498,79 @@
     209,
     223,
     138
-  ]
+  ],
+  "labSlots": {
+    "lab:hakaru:0": {
+      "id": 837,
+      "rarity": 1
+    },
+    "lab:hakaru:1": {
+      "id": 838,
+      "rarity": 1
+    },
+    "lab:hakaru:2": {
+      "id": 839,
+      "rarity": 2
+    },
+    "lab:iroita:0": {
+      "id": 782,
+      "rarity": 1
+    },
+    "lab:iroita:1": {
+      "id": 783,
+      "rarity": 1
+    },
+    "lab:iroita:2": {
+      "id": 784,
+      "rarity": 2
+    },
+    "lab:wakeru:0": {
+      "id": 664,
+      "rarity": 1
+    },
+    "lab:wakeru:1": {
+      "id": 665,
+      "rarity": 1
+    },
+    "lab:wakeru:2": {
+      "id": 666,
+      "rarity": 2
+    },
+    "lab:hako:0": {
+      "id": 932,
+      "rarity": 1
+    },
+    "lab:hako:1": {
+      "id": 933,
+      "rarity": 1
+    },
+    "lab:hako:2": {
+      "id": 934,
+      "rarity": 2
+    },
+    "lab:michi:0": {
+      "id": 736,
+      "rarity": 1
+    },
+    "lab:michi:1": {
+      "id": 737,
+      "rarity": 1
+    },
+    "lab:michi:2": {
+      "id": 738,
+      "rarity": 2
+    },
+    "lab:tonneru:0": {
+      "id": 824,
+      "rarity": 1
+    },
+    "lab:tonneru:1": {
+      "id": 825,
+      "rarity": 1
+    },
+    "lab:tonneru:2": {
+      "id": 826,
+      "rarity": 2
+    }
+  }
 }
