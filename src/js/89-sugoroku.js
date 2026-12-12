@@ -141,7 +141,8 @@ const Sugoroku = (() => {
   const MIN_SIDE = 56;                     // px: smaller than this, the hundred board goes five rows at a time
   const BUDDY_BOND = 2;                    // a game together, a little less than a berry
   const FOLLOW_BOND = 1;                   // a Pokémon that came along: one question's worth
-  const AUTO_STEP_MS = 620, AUTO_ROLL_MS = 900, AUTO_THINK_MS = 1100;
+  const AUTO_STEP_MS = 620, AUTO_ROLL_MS = 900, AUTO_THINK_MS = 1100;   // pauses around a move, while something is said
+  const WALK_MS = 310, WALK_BRISK_MS = 260, FLEE_MS = 210;               // from one square to the next
 
   let node, statusEl, tipEl, boardEl, dieEl, die2El, cardsEl, tenBtn, bothBtn, chaseEl, basketsEl, nutBtn, watchEl, mapEl, rollBtn, goBtn, stepBtn,
     playersEl, setupEl, playEl, endEl;
@@ -654,7 +655,7 @@ const Sugoroku = (() => {
       const img = $('.sg-poke', cellOf(g.runner));
       if (img) Buddy.hop(img);
       Sound.sfx.place();
-      if (g.runner === to) later(then, 900); else later(hop, 420);
+      if (g.runner === to) later(then, 900); else later(hop, FLEE_MS);
     };
     later(hop, 350);
   }
@@ -1416,7 +1417,7 @@ const Sugoroku = (() => {
     placePieces(); paintDice();
     const piece = $('.sg-piece.on-board.p' + g.turn, boardEl);
     if (piece) Buddy.hop(piece);
-    if (i < w.seq.length - 1) return later(() => watchStep(i + 1), AUTO_STEP_MS);
+    if (i < w.seq.length - 1) return later(() => watchStep(i + 1), WALK_MS);
     later(askWatch, 250);
   }
   function askWatch(){
@@ -1658,7 +1659,7 @@ const Sugoroku = (() => {
         showNext();
         return;
       }
-      if (p.auto || g.walking) later(autoStep, p.auto && (g.chase || g.collect) ? 520 : AUTO_STEP_MS); else showNext();
+      if (p.auto || g.walking) later(autoStep, p.auto && (g.chase || g.collect) ? WALK_BRISK_MS : WALK_MS); else showNext();
       return;
     }
     g.walking = false; g.walkTo = 0;
