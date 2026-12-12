@@ -97,6 +97,9 @@ const Store = (() => {
     /* はなまる from a grown-up who listened to the child explain how they did a
        question: [{d: day number, k: which of the three, t: the question}]. */
     hanamaru: [],
+    /* how かずの すごろく was last played, for its setup to open on: a choice, not a
+       record (null until a game has been started) */
+    sugoroku: null,
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -280,6 +283,16 @@ const Store = (() => {
   const LAB_STICKER = /^lab:(hakaru|iroita|wakeru|hako|michi|tonneru):[0-2]$/;
   const GROWTH_MAX = 120, HANAMARU_MAX = 120;
   const GROWTH_KINDS = ['then', 'fact', 'month'];
+  /* only choices the setup offers; anything else falls back to the first board */
+  const cleanSugoroku = v => {
+    if (!isRecord(v)) return null;
+    const one = (x, allowed) => allowed.includes(x) ? x : allowed[0];
+    const out = { play: one(v.play, ['goal', 'chase', 'collect']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family']),
+      dice: one(v.dice, ['one', 'pick', 'card']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
+      family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '' };
+    if (out.way === 'home') out.size = 20;
+    return out;
+  };
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
   /** {missKind: count} — a small tally, and every key has to be one we know */
   const isMissMap = (v, startup) => isRecord(v) && Object.keys(v).every(
@@ -471,6 +484,10 @@ const Store = (() => {
         if (!isRecord(h) || !isCount(h.d) || ![0, 1, 2].includes(h.k) || typeof h.t !== 'string') return null;
         out.hanamaru.push({ d: Math.floor(h.d), k: h.k, t: h.t.slice(0, 60) });
       }
+    }
+    if (data.sugoroku !== undefined){
+      if (data.sugoroku !== null && !isRecord(data.sugoroku)) return null;
+      out.sugoroku = cleanSugoroku(data.sugoroku);
     }
     if (data.buddy !== undefined){
       if (typeof data.buddy !== 'string' || !safeKey(data.buddy) || data.buddy.length > 64) return null;
@@ -740,6 +757,7 @@ const Store = (() => {
       heard.add(k); out.hanamaru.push(Object.assign({}, h));
     }
     out.hanamaru = out.hanamaru.sort((a, b) => a.d - b.d).slice(-HANAMARU_MAX);
+    out.sugoroku = cleanSugoroku(base.sugoroku) || cleanSugoroku(add.sugoroku);
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -963,6 +981,9 @@ const Store = (() => {
     growthNews: () => growthRec().news || 0,
     setGrowthNews(){ growthRec().news = dayNo(); save(); },
     /* ---- はなまる ---- */
+    /** how すごろく was last played, or null */
+    sugoroku: () => cleanSugoroku(record.sugoroku),
+    setSugoroku(o){ record.sugoroku = cleanSugoroku(o); save(); },
     hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
     addHanamaru(k, t){
       if (![0, 1, 2].includes(k)) return null;

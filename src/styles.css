@@ -3900,6 +3900,98 @@ button.sticker:active{ transform: scale(.96); }
   .sg-card.chosen{ transform: none; }
 }
 
+/* ---- おにごっこ: chase one of the child's own Pokémon with かずぴょん ---- */
+.sg-play-tabs{ display: flex; gap: calc(var(--u)*.7); justify-content: center; }
+.sg-play-tab{
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u)*.4);
+  min-width: calc(var(--u)*14); min-height: max(44px, calc(var(--u)*4)); padding: calc(var(--u)*.25) calc(var(--u)*1.2);
+  font-size: calc(var(--u)*1.5);
+}
+.sg-play-tab.selected{ border-color: var(--c-green); background: color-mix(in srgb, var(--c-green) 20%, var(--card));
+  box-shadow: 0 0 0 calc(var(--u)*.2) color-mix(in srgb, var(--c-green) 40%, transparent); }
+.sg-chase-note{ font-size: calc(var(--u)*1.4); font-weight: 800; margin-top: calc(var(--u)*.6); }
+/* with an adult's piece to pick as well, the goal game's setup needs every row a little shorter */
+.sg-setup.tight{ gap: calc(var(--u)*.3); }
+.sg-setup.tight .sg-question{ margin-top: 0; font-size: calc(var(--u)*1.4); }
+.sg-setup.tight .sg-question.small{ font-size: calc(var(--u)*1.2); }
+.sg-setup.tight .sg-option{ min-height: calc(var(--u)*5.2); padding-block: calc(var(--u)*.2); }
+.sg-setup.tight .sg-option .sg-piece{ width: calc(var(--u)*2.3); height: calc(var(--u)*2.3); }
+.sg-setup.tight .sg-option .sg-piece-emoji{ font-size: calc(var(--u)*2); }
+.sg-setup.tight .sg-start-btn{ margin-top: calc(var(--u)*.2); }
+.sg-chase[hidden]{ display: none !important; }
+.sg-chase{ flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); font-weight: 800; }
+.sg-balls{ display: flex; gap: calc(var(--u)*.35); }
+.sg-ball{
+  width: calc(var(--u)*2); height: calc(var(--u)*2); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: calc(var(--u)*1.2); line-height: 1;
+  border: calc(var(--u)*.2) dashed var(--card-edge); background: var(--card); color: var(--ink);
+}
+.sg-ball.got{ border-style: solid; border-color: var(--c-green); background: color-mix(in srgb, var(--c-green) 35%, var(--card)); }
+.sg-left{ font-size: calc(var(--u)*1.15); white-space: nowrap; }
+.sg-play.chase .sg-bottom, .sg-play.chase .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+.sg-play.chase .sg-go, .sg-both-btn{ white-space: nowrap; }
+/* the piece stands apart from the Pokémon it brought, so a row counts right */
+.sg-end-parade .sg-piece{ box-sizing: content-box; padding: calc(var(--u)*.25); margin-right: calc(var(--u)*.8);
+  border-radius: calc(var(--u)*1); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+/* the squares between: one dot each, to be counted */
+.sg-gapdot{
+  position: absolute; right: 8cqw; top: 8cqw; width: 20cqw; height: 20cqw; border-radius: 50%;
+  background: var(--c-orange); border: 2px solid var(--card); box-sizing: border-box; pointer-events: none; z-index: 2;
+}
+.sg-play.chase .sg-sq.poke{ border-color: var(--c-pink); background: color-mix(in srgb, var(--c-pink) 26%, var(--card)); }
+
+/* ---- くりひろい: chestnuts on the squares, a ten frame and baskets of ten ---- */
+.sg-nuts{
+  position: absolute; left: 0; right: 0; bottom: 4%; height: 62%;
+  display: grid; grid-template-columns: repeat(6, 14.5cqw); align-content: center; justify-content: center; pointer-events: none;
+}
+/* three to a row, and a second row centred under it, at any size of square */
+.sg-nuts .sg-nut{ grid-column: span 2; display: flex; justify-content: center; font-size: 24cqw; line-height: 1.12; }
+.sg-nuts .sg-nut:nth-child(4):last-child{ grid-column: 3 / span 2; }
+.sg-nuts .sg-nut:nth-child(4):nth-last-child(2){ grid-column: 2 / span 2; }
+.sg-nuts .sg-nut:first-child:last-child{ grid-column: 3 / span 2; }
+.sg-nuts .sg-nut:first-child:nth-last-child(2){ grid-column: 2 / span 2; }
+.sg-baskets{ flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.8); }
+.sg-baskets[hidden], .sg-nut-btn[hidden], .sg-watch[hidden]{ display: none !important; }
+.sg-basket{
+  display: flex; align-items: center; gap: calc(var(--u)*.6); padding: calc(var(--u)*.4) calc(var(--u)*.8);
+  border: calc(var(--u)*.2) solid var(--card-edge); border-radius: calc(var(--u)*1.2); background: var(--card);
+}
+.sg-basket.now{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.sg-nutframe{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*2)); grid-auto-rows: calc(var(--u)*2); gap: calc(var(--u)*.15);
+  padding: calc(var(--u)*.2); border-radius: calc(var(--u)*.4); background: var(--paper-2); }
+.sg-nutcell{ display: flex; align-items: center; justify-content: center; font-size: calc(var(--u)*1.5); line-height: 1;
+  border-radius: calc(var(--u)*.25); background: var(--card); }
+.sg-nuthand{ display: flex; font-size: calc(var(--u)*1.7); line-height: 1; }
+.sg-bags{ display: flex; gap: calc(var(--u)*.2); }
+.sg-bag{ display: flex; flex-direction: column; align-items: center; font-size: calc(var(--u)*2.3); line-height: 1; }
+.sg-bag small{ font-family: var(--fs-num); font-weight: 900; font-size: calc(var(--u)*1.1); }
+.sg-bag.hop{ animation: sgHop .5s cubic-bezier(.3,1.5,.5,1) 2; }
+.sg-nut-btn{ font-size: calc(var(--u)*1.5); min-height: var(--tap); padding: calc(var(--u)*.5) calc(var(--u)*1.2); white-space: nowrap; }
+.sg-play.collect .sg-bottom, .sg-play.collect .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+/* the baskets already say whose turn it is */
+.sg-play.collect .sg-players{ display: none; }
+.sg-play.collect .sg-go, .sg-play.collect .sg-roll{ white-space: nowrap; }
+.sg-end-parade.nuts b{ font-size: calc(var(--u)*1.6); }
+
+/* ---- みはりばん: the counts かずぴょん gave each square, and the child's answers ---- */
+.sg-watch-toggle{ align-self: center; margin-left: 0; white-space: nowrap; }
+.sg-watch-toggle.selected{ border-color: var(--c-purple); background: color-mix(in srgb, var(--c-purple) 14%, var(--card)); }
+.sg-watch-toggle .sg-look-check{ color: var(--c-purple); }
+.sg-count{
+  position: absolute; right: 4cqw; top: 4cqw; min-width: 32cqw; height: 32cqw; border-radius: 50%; z-index: 3;
+  display: flex; align-items: center; justify-content: center; pointer-events: none;
+  font-family: var(--fs-num); font-weight: 900; font-size: 24cqw; line-height: 1;
+  color: #fff; background: #6a4bb0; border: 2px solid var(--card); box-sizing: border-box;
+}
+.sg-count.right{ background: #1f7a4a; }
+.sg-sq.from{ border-style: dashed; border-color: var(--c-purple); }
+.sg-sq.from::after{ content: '👣'; position: absolute; left: 5cqw; bottom: 4cqw; font-size: 26cqw; line-height: 1; z-index: 3; }
+.sg-watch{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6); }
+.sg-judge{ font-size: calc(var(--u)*1.45); min-height: var(--tap); padding: calc(var(--u)*.5) calc(var(--u)*1.1); white-space: nowrap; border-color: var(--c-purple); }
+.sg-judge.why{ font-size: calc(var(--u)*1.25); padding-inline: calc(var(--u)*.8); }
+@media (prefers-reduced-motion: reduce){ .sg-bag.hop{ animation: none; } }
+
 /* ===========================================================
    こどもが せんせい — the child makes the story and judges the answer
    =========================================================== */
