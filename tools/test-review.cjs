@@ -63,7 +63,8 @@ const server=http.createServer((req,res)=>{
       check('home opens 20 lessons in five textbook chapters ('+document.querySelectorAll('.review-lesson').length+'/'+document.querySelectorAll('.review-summary').length+')',document.querySelectorAll('.review-lesson').length===20&&document.querySelectorAll('.review-summary').length===5);
       check('later lesson cannot be entered by a direct call',!R.lessonOpen(1));R.open(1);check('locked direct call keeps the menu visible',!R.inspect());
       R.open(0);click('.topbar button');check('back asks before abandoning an unfinished lesson',!!document.querySelector('.review-exit'));click('.topbar button');check('abandoning awards nothing',!S.hasSticker('r2:0')&&!S.data.reviewRecords['r2:0']);
-      R.open(0);finish(8);check('all-supported completion earns no sticker but keeps the observations',!S.hasSticker('r2:0')&&S.data.reviewRecords['r2:0'].supported===8);
+      const gamesLeft=S.sugorokuLeft();
+      R.open(0);finish(8);check('a finished lesson adds one game of すごろく',S.sugorokuLeft()===gamesLeft+1);check('all-supported completion earns no sticker but keeps the observations',!S.hasSticker('r2:0')&&S.data.reviewRecords['r2:0'].supported===8);
       R.open(0);finish(4);check('4/8 clean answers award a provisional sticker',S.isPending('r2:0')&&S.data.reviewRecords['r2:0'].independent===4);R.open();check('provisional menu cards wait for color',!!document.querySelector('.review-lesson-slot.pending'));check('summary stays locked while a chapter has provisional lessons',!R.chapterReady(0));
       R.open(0);finish(4);check('same-day partial replay cannot confirm a provisional sticker',S.isPending('r2:0'));
       S.data.pending['r2:0'][0]=S.dayNumber()-1;R.open();text('３もん たしかめる');finish(2);check('failed next-day check keeps the sticker provisional',S.isPending('r2:0')&&S.checkFailed('r2:0'));

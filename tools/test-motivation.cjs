@@ -175,4 +175,14 @@ for (const [field, invalid] of [
   assert.equal(restored.importText(JSON.stringify(invalidBackup), 'replace').ok, false, field);
   assert.equal(JSON.stringify(restored.data), before, field + ' rejected atomically');
 }
+// how すごろく was last played, and the games left, are still there when the app is opened again
+const played = fresh();
+played.store.setSugoroku({ play: 'goal', size: 30, dice: 'pick' });
+played.store.useSugoroku();
+played.store.flush();
+const reopened = fresh(played.values);
+assert.equal(reopened.store.sugoroku().size, 30);
+assert.equal(reopened.store.sugoroku().dice, 'pick');
+assert.equal(reopened.store.sugorokuLeft(), 2);
+assert.equal(reopened.values.has('kazu-no-bouken.v1.unreadable'), false);
 console.log('Motivation storage checks passed');

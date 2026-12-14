@@ -3611,6 +3611,34 @@ button.sticker:active{ transform: scale(.96); }
 .sg-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
 .sg-size{ font-family: var(--fs-num); font-size: calc(var(--u)*2); color: var(--c-blue); }
+/* how many games are left: in the top bar, where the setup (which fills an iPad on its
+   side) loses no room to it; a row of its own where the bar is too narrow */
+.sg-left[hidden]{ display: none !important; }
+.sg-left{
+  flex: 0 0 auto; align-self: center; max-width: 100%; box-sizing: border-box;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 calc(var(--u)*1);
+  padding: calc(var(--u)*.3) calc(var(--u)*1.6); font-weight: 800;
+  border: calc(var(--u)*.3) solid var(--accent); border-radius: calc(var(--u)*2);
+  background: color-mix(in srgb, var(--accent) 22%, var(--card)); box-shadow: var(--shadow-sm);
+}
+.sg-left-dice{ font-size: calc(var(--u)*2); line-height: 1.1; }
+.sg-left-text{ font-size: calc(var(--u)*1.8); white-space: nowrap; }
+.sg-left-text b{ font-family: var(--fs-num); font-size: calc(var(--u)*3.2); line-height: 1; }
+.sg-left-note{ font-size: calc(var(--u)*1.25); color: var(--ink-soft); }
+@media (max-width: 900px){
+  #sugoroku .topbar{ flex-wrap: wrap; }
+  #sugoroku .topbar h2{ flex-basis: 40%; }
+  .sg-left{ order: 3; margin: 0 auto; }
+}
+.sg-left.none{ border-color: var(--card-edge); background: var(--card); }
+.sg-left.none .sg-left-note{ color: var(--ink); font-size: calc(var(--u)*1.5); }
+.sg-left-chip{
+  margin-left: auto; flex: 0 0 auto; white-space: nowrap; font-size: calc(var(--u)*1.2); font-weight: 800;
+  padding: calc(var(--u)*.2) calc(var(--u)*.7); border-radius: 99px;
+  border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card));
+}
+.sg-left-chip.none{ border-color: var(--card-edge); background: var(--card); color: var(--ink-soft); }
+.sugoroku-card .sg-left-chip + .arrow{ margin-left: 0; }
 .sg-start-btn{ font-size: calc(var(--u)*1.8); padding: calc(var(--u)*.7) calc(var(--u)*3); margin-top: calc(var(--u)*.6); }
 
 .sg-piece{

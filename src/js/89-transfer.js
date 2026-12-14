@@ -269,6 +269,7 @@ const TransferAdventure = (() => {
     const id = run.id, m = missions[id], results = run.results;
     const record = { day: Store.dayNumber(), independent: 0, revised: 0, supported: 0 };
     results.forEach(r => record[r]++);
+    Store.earnSugoroku();
     Store.setPref('transferRecords', Object.assign({}, Store.data.transferRecords, { [id]: record }));
     const passed = record.independent >= REQUIRED;
     const fresh = passed && Store.addSticker(key(id));

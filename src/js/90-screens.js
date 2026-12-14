@@ -205,7 +205,7 @@ const Home = (() => {
       text: 'とっくんで つよく なろう！', say: '特訓で、強くなろう！' });
     /* after some questions today, the one thing on the screen that is only a game */
     const sugo = $('.sugoroku-card', questsEl);
-    if (sugo && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
+    if (sugo && Store.sugorokuLeft() && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
       text: 'すごろくで あそぼう！ サイコロを ふって すすむよ', say: 'すごろくで遊ぼう！サイコロを振って、進むよ。' });
     const seasonCard = $('.season-card', questsEl), seasonNow = Seasons.current();
     if (seasonCard && seasonNow && !Store.season(seasonNow.id)) picks.push({ key: 'season:' + seasonNow.id, target: seasonCard,

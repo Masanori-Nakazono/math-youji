@@ -336,6 +336,7 @@ const Move = (() => {
 
   function finish(){
     const berry = Store.earnBerry();
+    Store.earnSugoroku();
     run.q = null; run.phase = 'end';
     playEl.hidden = true; endEl.hidden = false;
     $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });

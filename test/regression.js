@@ -5700,6 +5700,116 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* すごろく is limited: three games to begin with, one more for each lesson, and back
+     up to three on a new day (more than three stays). */
+  function sugorokuLimit(){
+    K.Store.reset();
+    const say = K.Sound.say, realNow = Date.now, start = realNow();
+    let days = 0;
+    Date.now = () => start + days * 86400000;
+    K.Sound.say = (text, opts) => finishSpeech(text, opts);
+    const { G, T } = sugorokuKit(), d = {};
+    const left = () => K.Store.sugorokuLeft();
+    const shownLeft = () => q('#sugoroku .sg-left').hidden ? null : Number(q('#sugoroku .sg-left b').textContent);
+    const play = n => { for (let i = 0; i < n; i++){ G.open(); q('#sugoroku .sg-start-btn').click(); T.stop(); } };
+    const lesson = () => {
+      S.intro(false);
+      K.Session.startLevel(K.Games.byId.count, 0);
+      for (let i = 0; i < 40 && K.UI.currentName() === 'play'; i++){ S.forceCorrect(); S.flushTimers(); }
+    };
+    try{
+      T.instant(true);
+      K.Store.completeOrientation(); K.Store.recordDiagnostic([], null);
+      G.open();
+      d.threeAtFirst = left() === 3 && shownLeft() === 3;
+      q('#sugoroku .sg-start-btn').click();
+      d.oneUsed = left() === 2 && !!G.state && shownLeft() === null;
+      T.stop(); G.open();
+      d.shown = shownLeft() === 2;
+      play(2);
+      G.open();
+      d.none = left() === 0 && shownLeft() === 0 && G.state === null && !!q('#sugoroku .sg-lesson-btn');
+      q('#sugoroku .sg-start-btn').click();
+      d.toTheLessons = K.UI.currentName() === 'home' && left() === 0 && /あと 0かい/.test(q('#home .sugoroku-card').textContent);
+      lesson();
+      d.lessonAddsOne = left() === 1;
+      // leaving a lesson half done adds nothing; every kind of sitting that ends adds one
+      const through = begin => {
+        const was = left();
+        begin();
+        for (let i = 0; i < 60 && K.UI.currentName() === 'play'; i++){ S.forceCorrect(); S.flushTimers(); }
+        return left() - was;
+      };
+      K.Store.markIntroduced('count', 0);
+      d.daily = through(() => K.Session.startDaily(10)) === 1;
+      const half = left();
+      K.Session.startLevel(K.Games.byId.count, 0); S.forceCorrect(); S.flushTimers(); K.UI.show('home');
+      d.halfAddsNothing = left() === half;
+      const Z = K.Seasons, ZT = Z._test, L = K.Labs, LT = L._test;
+      const was = left();
+      ZT.instant(true); Z.start('setsubun');
+      for (let i = 0; i < 5; i++) ZT.answer();
+      ZT.instant(false);
+      d.season = left() === was + 1;
+      LT.instant(true); LT.start('wakeru', 0);
+      for (let i = 0; i < 5 && L.state.phase !== 'end'; i++) LT.solve();
+      LT.instant(false); LT.stop();
+      d.lab = left() === was + 2;
+      K.Store.importText(JSON.stringify(Object.assign(JSON.parse(K.Store.exportText()).data, { sugorokuPlays: [K.Store.dayNumber(), 1] })), 'replace');
+      // a game begun with the last one can be finished, and then there is no「もういちど」
+      G.open(); q('#sugoroku .sg-start-btn').click();
+      T.at(0, 19); T.at(1, 20); T.force(1); T.roll(1);
+      for (let i = 0; i < 30 && G.state && !G.state.done; i++){
+        const lit = q('#sugoroku .sg-sq.next');
+        if (lit) T.tap(Number(lit.dataset.n)); else T.roll(1);
+      }
+      d.noAgain = G.state.done && left() === 0 && !q('#sugoroku .sg-end .sg-again-btn') && !!q('#sugoroku .sg-end .sg-lesson-btn');
+
+      // the next day: fewer than three comes back to three
+      days = 1; d.backToThree = left() === 3;
+      play(1); days = 2; d.twoToThree = left() === 3;
+      // three is three, and more than three stays
+      days = 3; d.threeStays = left() === 3;
+      K.Store.earnSugoroku(); K.Store.earnSugoroku();
+      d.five = left() === 5;
+      days = 4; d.fiveStays = left() === 5;
+      days = 9; d.fiveStaysLater = left() === 5;
+      play(1); days = 10; d.fourStays = left() === 4;
+
+      // a backup of the same day does not give games back; on an empty device it is taken over
+      const file = K.Store.exportText();
+      play(0); K.Store.useSugoroku(); K.Store.useSugoroku();
+      const used = K.Store.exportText();
+      K.Store.importText(file);
+      d.noGamesFromABackup = left() === 2;
+      K.Store.reset(); K.Store.importText(used);
+      d.carriedOver = left() === 2;
+      const old = JSON.parse(used); delete old.data.sugorokuPlays;
+      K.Store.importText(JSON.stringify(old), 'replace');
+      d.oldRecord = left() === 3;
+      const bad = JSON.parse(used); bad.data.sugorokuPlays = [1, -4];
+      d.badRefused = K.Store.importText(JSON.stringify(bad), 'replace').ok === false;
+
+      // たからばこ: three chests are one game
+      K.Store.reset();
+      G.open(); q('#sugoroku .sg-play-tab[data-value="treasure"]').click();
+      q('#sugoroku .sg-start-btn').click();
+      const chest = () => {
+        T.order(0);
+        for (let i = 0; i < 40 && G.state.phase !== 'after'; i++){ T.kazuTakes(1); T.take(1); }
+      };
+      const seen = [];
+      for (let i = 0; i < 4; i++){ chest(); seen.push(left()); T.again(); }
+      d.threeChestsAreOneGame = seen.join() === '2,2,2,1';
+    } finally {
+      T.start(20, 'kazu', 'one', ''); T.stop(); T.instant(false);
+      Date.now = realNow;
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('すごろく is limited to three games, one more for each lesson, and back up to three (never down) on a new day',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
   function finish(){
     storyPictureStaysCountable();
     sugorokuGame();
@@ -5717,6 +5827,7 @@
     sugorokuRiver();
     sugorokuTreasure();
     sugorokuRemembersTheWay();
+    sugorokuLimit();
     childSetsTheQuestion();
     seasonalAdventure();
     bodyCounting();

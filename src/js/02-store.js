@@ -100,6 +100,10 @@ const Store = (() => {
     /* how かずの すごろく was last played, for its setup to open on: a choice, not a
        record (null until a game has been started) */
     sugoroku: null,
+    /* How many more games of すごろく: [day, left]. Three to begin with; a finished
+       lesson adds one; a new day brings it back up to three, and leaves more than
+       three as it is. It belongs to the child across both laps. */
+    sugorokuPlays: [0, 3],
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -196,7 +200,7 @@ const Store = (() => {
           const want = shape(fresh[k]), got = shape(record[k]);
           if (want === got) continue;
           if ((k === 'diagnostic' && got === 'object') || (k === 'voiceId' && got === 'string')
-              || (k === 'roundTwo' && got === 'object')) continue;
+              || (k === 'roundTwo' && got === 'object') || (k === 'sugoroku' && got === 'object')) continue;
           record[k] = fresh[k];
           bent = true;
         }
@@ -274,6 +278,7 @@ const Store = (() => {
 
   const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const isCount = v => Number.isFinite(v) && v >= 0;
+  const SUGOROKU_DAILY = 3, SUGOROKU_MAX = 99;
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
@@ -496,6 +501,11 @@ const Store = (() => {
     if (data.sugoroku !== undefined){
       if (data.sugoroku !== null && !isRecord(data.sugoroku)) return null;
       out.sugoroku = cleanSugoroku(data.sugoroku);
+    }
+    if (data.sugorokuPlays !== undefined){
+      const p = data.sugorokuPlays;
+      if (!Array.isArray(p) || p.length < 2 || !isCount(p[0]) || !isCount(p[1])) return null;
+      out.sugorokuPlays = [Math.floor(p[0]), Math.min(SUGOROKU_MAX, Math.floor(p[1]))];
     }
     if (data.buddy !== undefined){
       if (typeof data.buddy !== 'string' || !safeKey(data.buddy) || data.buddy.length > 64) return null;
@@ -766,6 +776,10 @@ const Store = (() => {
     }
     out.hanamaru = out.hanamaru.sort((a, b) => a.d - b.d).slice(-HANAMARU_MAX);
     out.sugoroku = cleanSugoroku(base.sugoroku) || cleanSugoroku(add.sugoroku);
+    /* the later day's count, and this device's own on the same day: reading a copy
+       back in must not hand back games already played */
+    const bPlays = base.sugorokuPlays || [0, SUGOROKU_DAILY], aPlays = add.sugorokuPlays || [0, SUGOROKU_DAILY];
+    out.sugorokuPlays = (aPlays[0] > bPlays[0] ? aPlays : bPlays).slice();
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -896,6 +910,13 @@ const Store = (() => {
       record.growth = { marks: Array.isArray(g && g.marks) ? g.marks : [], months: isRecord(g && g.months) ? g.months : {}, news: (g && g.news) || 0 };
     return record.growth;
   }
+  /** games of すごろく left today */
+  function sugorokuLeft(){
+    const p = record.sugorokuPlays;
+    if (!Array.isArray(p) || !isCount(p[1])) return SUGOROKU_DAILY;
+    const left = Math.floor(p[1]);
+    return p[0] === dayNo() ? left : Math.max(SUGOROKU_DAILY, left);
+  }
   function ownedStickerKeys(){
     const keys = data => data.stickers.filter(k => typeof k === 'string' && !k.startsWith('lap2:'))
       .concat(data.treasures.map(id => 'treasure:' + id));
@@ -992,6 +1013,15 @@ const Store = (() => {
     /** how すごろく was last played, or null */
     sugoroku: () => cleanSugoroku(record.sugoroku),
     setSugoroku(o){ record.sugoroku = cleanSugoroku(o); save(); },
+    sugorokuLeft,
+    /** one game started; false when there are none left */
+    useSugoroku(){
+      const left = sugorokuLeft();
+      if (left < 1) return false;
+      record.sugorokuPlays = [dayNo(), left - 1]; save(); return true;
+    },
+    /** one lesson finished, one more game */
+    earnSugoroku(){ record.sugorokuPlays = [dayNo(), Math.min(SUGOROKU_MAX, sugorokuLeft() + 1)]; save(); },
     hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
     addHanamaru(k, t){
       if (![0, 1, 2].includes(k)) return null;

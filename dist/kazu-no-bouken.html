@@ -3630,6 +3630,34 @@ button.sticker:active{ transform: scale(.96); }
 .sg-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
 .sg-size{ font-family: var(--fs-num); font-size: calc(var(--u)*2); color: var(--c-blue); }
+/* how many games are left: in the top bar, where the setup (which fills an iPad on its
+   side) loses no room to it; a row of its own where the bar is too narrow */
+.sg-left[hidden]{ display: none !important; }
+.sg-left{
+  flex: 0 0 auto; align-self: center; max-width: 100%; box-sizing: border-box;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 calc(var(--u)*1);
+  padding: calc(var(--u)*.3) calc(var(--u)*1.6); font-weight: 800;
+  border: calc(var(--u)*.3) solid var(--accent); border-radius: calc(var(--u)*2);
+  background: color-mix(in srgb, var(--accent) 22%, var(--card)); box-shadow: var(--shadow-sm);
+}
+.sg-left-dice{ font-size: calc(var(--u)*2); line-height: 1.1; }
+.sg-left-text{ font-size: calc(var(--u)*1.8); white-space: nowrap; }
+.sg-left-text b{ font-family: var(--fs-num); font-size: calc(var(--u)*3.2); line-height: 1; }
+.sg-left-note{ font-size: calc(var(--u)*1.25); color: var(--ink-soft); }
+@media (max-width: 900px){
+  #sugoroku .topbar{ flex-wrap: wrap; }
+  #sugoroku .topbar h2{ flex-basis: 40%; }
+  .sg-left{ order: 3; margin: 0 auto; }
+}
+.sg-left.none{ border-color: var(--card-edge); background: var(--card); }
+.sg-left.none .sg-left-note{ color: var(--ink); font-size: calc(var(--u)*1.5); }
+.sg-left-chip{
+  margin-left: auto; flex: 0 0 auto; white-space: nowrap; font-size: calc(var(--u)*1.2); font-weight: 800;
+  padding: calc(var(--u)*.2) calc(var(--u)*.7); border-radius: 99px;
+  border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card));
+}
+.sg-left-chip.none{ border-color: var(--card-edge); background: var(--card); color: var(--ink-soft); }
+.sugoroku-card .sg-left-chip + .arrow{ margin-left: 0; }
 .sg-start-btn{ font-size: calc(var(--u)*1.8); padding: calc(var(--u)*.7) calc(var(--u)*3); margin-top: calc(var(--u)*.6); }
 
 .sg-piece{
@@ -5497,6 +5525,10 @@ const Store = (() => {
     /* how かずの すごろく was last played, for its setup to open on: a choice, not a
        record (null until a game has been started) */
     sugoroku: null,
+    /* How many more games of すごろく: [day, left]. Three to begin with; a finished
+       lesson adds one; a new day brings it back up to three, and leaves more than
+       three as it is. It belongs to the child across both laps. */
+    sugorokuPlays: [0, 3],
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -5593,7 +5625,7 @@ const Store = (() => {
           const want = shape(fresh[k]), got = shape(record[k]);
           if (want === got) continue;
           if ((k === 'diagnostic' && got === 'object') || (k === 'voiceId' && got === 'string')
-              || (k === 'roundTwo' && got === 'object')) continue;
+              || (k === 'roundTwo' && got === 'object') || (k === 'sugoroku' && got === 'object')) continue;
           record[k] = fresh[k];
           bent = true;
         }
@@ -5671,6 +5703,7 @@ const Store = (() => {
 
   const isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const isCount = v => Number.isFinite(v) && v >= 0;
+  const SUGOROKU_DAILY = 3, SUGOROKU_MAX = 99;
   const BERRY_MAX = 9, BERRY_PER_DAY = 3;
   const BOND_MAX = 9999;
   const SEASON_MAX = 999;
@@ -5893,6 +5926,11 @@ const Store = (() => {
     if (data.sugoroku !== undefined){
       if (data.sugoroku !== null && !isRecord(data.sugoroku)) return null;
       out.sugoroku = cleanSugoroku(data.sugoroku);
+    }
+    if (data.sugorokuPlays !== undefined){
+      const p = data.sugorokuPlays;
+      if (!Array.isArray(p) || p.length < 2 || !isCount(p[0]) || !isCount(p[1])) return null;
+      out.sugorokuPlays = [Math.floor(p[0]), Math.min(SUGOROKU_MAX, Math.floor(p[1]))];
     }
     if (data.buddy !== undefined){
       if (typeof data.buddy !== 'string' || !safeKey(data.buddy) || data.buddy.length > 64) return null;
@@ -6163,6 +6201,10 @@ const Store = (() => {
     }
     out.hanamaru = out.hanamaru.sort((a, b) => a.d - b.d).slice(-HANAMARU_MAX);
     out.sugoroku = cleanSugoroku(base.sugoroku) || cleanSugoroku(add.sugoroku);
+    /* the later day's count, and this device's own on the same day: reading a copy
+       back in must not hand back games already played */
+    const bPlays = base.sugorokuPlays || [0, SUGOROKU_DAILY], aPlays = add.sugorokuPlays || [0, SUGOROKU_DAILY];
+    out.sugorokuPlays = (aPlays[0] > bPlays[0] ? aPlays : bPlays).slice();
     out.islandJobs = Object.assign({}, add.islandJobs || {}, base.islandJobs || {});
     for (const scene of ['boat', 'snack']){
       const a = add.islandJobs && add.islandJobs[scene], b = base.islandJobs && base.islandJobs[scene];
@@ -6293,6 +6335,13 @@ const Store = (() => {
       record.growth = { marks: Array.isArray(g && g.marks) ? g.marks : [], months: isRecord(g && g.months) ? g.months : {}, news: (g && g.news) || 0 };
     return record.growth;
   }
+  /** games of すごろく left today */
+  function sugorokuLeft(){
+    const p = record.sugorokuPlays;
+    if (!Array.isArray(p) || !isCount(p[1])) return SUGOROKU_DAILY;
+    const left = Math.floor(p[1]);
+    return p[0] === dayNo() ? left : Math.max(SUGOROKU_DAILY, left);
+  }
   function ownedStickerKeys(){
     const keys = data => data.stickers.filter(k => typeof k === 'string' && !k.startsWith('lap2:'))
       .concat(data.treasures.map(id => 'treasure:' + id));
@@ -6389,6 +6438,15 @@ const Store = (() => {
     /** how すごろく was last played, or null */
     sugoroku: () => cleanSugoroku(record.sugoroku),
     setSugoroku(o){ record.sugoroku = cleanSugoroku(o); save(); },
+    sugorokuLeft,
+    /** one game started; false when there are none left */
+    useSugoroku(){
+      const left = sugorokuLeft();
+      if (left < 1) return false;
+      record.sugorokuPlays = [dayNo(), left - 1]; save(); return true;
+    },
+    /** one lesson finished, one more game */
+    earnSugoroku(){ record.sugorokuPlays = [dayNo(), Math.min(SUGOROKU_MAX, sugorokuLeft() + 1)]; save(); },
     hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
     addHanamaru(k, t){
       if (![0, 1, 2].includes(k)) return null;
@@ -9339,6 +9397,7 @@ const Session = (() => {
          know about them; nothing else does — no stars, no sticker, no unlock, no record */
       Store.countToday(plan.length);
       const got = Store.earnBerry();
+      Store.earnSugoroku();
       Sound.sfx.finish(); UI.confetti(60);
       Result.show({ stars: 0, right: 0, total: plan.length, mode, game: null, levelIndex: 0,
                     stickers: [], confirmed: [], shaky: [], focusKeys: [],
@@ -9426,6 +9485,7 @@ const Session = (() => {
     /* A berry for the island for every sitting that reached its end — whatever the
        score, a few a day. It is for having done the questions, not for the result. */
     const berry = mode !== 'diagnostic' && Store.earnBerry();
+    if (mode !== 'diagnostic') Store.earnSugoroku();          // a lesson done: one more game of すごろく
     const justOpenedG1 = !wasOpen && Progress.g1Open();
     if (justOpenedG1){
       Sound.sfx.unlockSfx();
@@ -18062,6 +18122,7 @@ const Labs = (() => {
     const s = run.step, clean = run.clean;
     Store.labRun(lab.id, s, clean);
     const berry = Store.earnBerry();
+    Store.earnSugoroku();
     /* the だんかい's Pokémon comes out the first time it is finished */
     const key = stickerKey(lab.id, s), mon = PokemonStickers.reward(key);
     const came = Store.addLabSticker(key);
@@ -18502,6 +18563,7 @@ const Move = (() => {
 
   function finish(){
     const berry = Store.earnBerry();
+    Store.earnSugoroku();
     run.q = null; run.phase = 'end';
     playEl.hidden = true; endEl.hidden = false;
     $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
@@ -18888,6 +18950,7 @@ const TextbookReview = (() => {
   function finish(){
     const done=run, clean=done.outcomes.filter(v=>v==='independent').length;
     Store.recordReview(done.key,done.outcomes,done.kind);
+    Store.earnSugoroku();
     let fresh=false, confirmed=false, passed=false;
     if(done.kind==='chapter'){
       passed=clean>=4;if(passed)fresh=Store.addSticker(done.key);
@@ -19419,6 +19482,7 @@ const Seasons = (() => {
     const firstTime = Store.season(s.id) === 0;
     Store.finishSeason(s.id);
     const berry = Store.earnBerry();
+    Store.earnSugoroku();
     run.q = null;
     playEl.hidden = true; endEl.hidden = false;
     $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
@@ -19600,6 +19664,11 @@ const Seasons = (() => {
    one again (Chatzaki et al. 2026), and the choices had gone back to the first board
    every time the app was opened.
 
+   How many games there are is limited, because it was played too much: three to begin
+   with, one more for each lesson finished, and back up to three on a new day (more than
+   three stays as it is). The count is in the Store; a game is taken off it when it is
+   started, and the setup shows what is left. With none left the way on is a lesson.
+
    Nothing here is a record: no stars, no stickers, no facts, and today's question
    count is untouched. A finished game gives a berry (within the island's daily
    limit); a game played with the companion as the child's piece counts a little
@@ -19654,7 +19723,7 @@ const Sugoroku = (() => {
   const WALK_MS = 310, WALK_BRISK_MS = 260, FLEE_MS = 210;               // from one square to the next
 
   let node, statusEl, tipEl, boardEl, dieEl, die2El, cardsEl, tenBtn, bothBtn, chaseEl, basketsEl, nutBtn, watchEl, mapEl, cluesEl, kindsEl, sureEl, chestEl, rollBtn, goBtn, stepBtn,
-    playersEl, setupEl, playEl, endEl;
+    playersEl, leftEl, setupEl, playEl, endEl;
   let opts = { size: 20, rival: 'kazu', dice: 'one', family: '', look: '', way: '', from: 1, play: 'goal', watch: false,
     river: 20, cup: 10, lead: 0, flags: {} };
   let game = null, token = 0, timers = [];
@@ -19715,17 +19784,43 @@ const Sugoroku = (() => {
     return keys.filter(k => k !== buddy).concat(keys.filter(k => k === buddy)).map(pokeInfo).filter(Boolean);
   }
 
+  /* ---------------- how many games are left ---------------- */
+  const KAI = ['', 'いっかい', 'にかい', 'さんかい', 'よんかい', 'ごかい', 'ろっかい', 'ななかい', 'はっかい', 'きゅうかい', 'じゅっかい'];
+  const kaiKana = n => KAI[n] || numKana(n) + 'かい';
+  const leftText = () => 'あと ' + Store.sugorokuLeft() + 'かい';
+  const leftSay = () => Store.sugorokuLeft() ? 'あと、' + kaiKana(Store.sugorokuLeft()) + '、遊べるよ。'
+    : 'すごろくは、あとゼロかい。レッスンを一つすると、もう一回、遊べるよ。';
+  /** the count, large, at the top of the setup: a die for each game left (up to five), and the number */
+  function paintLeft(){
+    const n = Store.sugorokuLeft();
+    clear(leftEl);
+    leftEl.classList.toggle('none', !n);
+    leftEl.append(...[
+      n ? el('span.sg-left-dice', { text: '🎲'.repeat(Math.min(5, n)), 'aria-hidden': 'true' }) : null,
+      el('span.sg-left-text', null, 'あと ', el('b', { text: String(n) }), ' かい'),
+      el('span.sg-left-note', { text: n ? 'レッスンを すると 1かい ふえるよ' : 'レッスンを 1つ すると 1かい あそべるよ' })
+    ].filter(Boolean));
+  }
+  /** start a game if there is one left; otherwise back to the setup, which says what to do */
+  function play(){
+    if (Store.useSugoroku()) return start();
+    stop(); game = null; renderSetup();
+    Sound.say(leftSay(), { delay: 60 });
+  }
+  function goHome(){ stop(); game = null; Home.render(); UI.show('home', { replace: true }); }
+
   /* ---------------- home ---------------- */
   /** the card on the home screen; not before the first adventure has found a start */
   function homeCard(){
     if (Store.round() === 1 && Diagnostic.shouldRun()) return null;
     return el('button.home-quest.adventure-card.sugoroku-card', { type: 'button',
-      'aria-label': 'かずの すごろく',
+      'aria-label': 'かずの すごろく　' + leftText(),
       onclick(){ Sound.sfx.tap(); open(); } },
       el('span.icon', { text: '🎲', 'aria-hidden': 'true' }),
       el('span.copy', null, el('b', { text: 'かずの すごろく' }),
         el('small', { text: nyNow() ? '🎍 おしょうがつの すごろく　かずぴょんや おうちのひとと'
           : 'サイコロで すすもう　かずぴょんや おうちのひとと' })),
+      el('span.sg-left-chip' + (Store.sugorokuLeft() ? '' : '.none'), { text: leftText() }),
       el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
   }
 
@@ -19770,6 +19865,7 @@ const Sugoroku = (() => {
     goBtn = el('button.btn.btn-accent.sg-go', { type: 'button', hidden: true, onclick(){ humanGo(); } }, 'これで すすむ ▶');
     stepBtn = el('button.btn.sg-stepwise', { type: 'button', hidden: true, onclick(){ humanStepwise(); } }, '👣 1つずつ すすむ');
     playersEl = el('div.sg-players');
+    leftEl = el('div.sg-left', { hidden: true });
     setupEl = el('div.sg-setup');
     endEl = el('div.sg-end', { hidden: true });
     playEl = el('div.sg-play', null, statusEl, tipEl, el('div.sg-boardwrap', null, boardEl), basketsEl, cluesEl,
@@ -19779,7 +19875,7 @@ const Sugoroku = (() => {
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
           onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '←'),
-        el('h2', { text: 'かずの すごろく' }), speakBtn(() => speech())),
+        el('h2', { text: 'かずの すごろく' }), leftEl, speakBtn(() => speech())),
       setupEl, playEl, endEl);
     /* the hundred board is shown whole or five rows at a time, by the room there is */
     let resizing = 0;
@@ -19793,7 +19889,7 @@ const Sugoroku = (() => {
   }
 
   function speech(){
-    if (!game) return 'すごろくだよ。だれと遊ぶか、どのすごろくにするかを選んで、はじめるを押してね。';
+    if (!game) return Store.sugorokuLeft() ? 'すごろくだよ。だれと遊ぶか、どのすごろくにするかを選んで、はじめるを押してね。' + leftSay() : leftSay();
     if (game.hide && !game.done && game.phase !== 'roll' && game.phase !== 'move'){ const t = hideSpeech(); if (t) return t; }
     if (game.river && !game.done && (game.phase === 'kind' || game.phase === 'sure')){ const t = riverSpeech(); if (t) return t; }
     if (game.treasure && !game.done) return chestSpeech();
@@ -19823,12 +19919,12 @@ const Sugoroku = (() => {
     if (opts.size >= 50 && !sumReady()) opts.size = 20;
     renderSetup();
     UI.show('sugoroku');
-    Sound.say((nyOn() ? 'お正月の、' : '') + 'すごろくだよ。サイコロを振って、出た数だけ進もう。だれと遊ぶ？', { delay: 160 });
+    Sound.say((nyOn() ? 'お正月の、' : '') + (Store.sugorokuLeft() ? 'すごろくだよ。サイコロを振って、出た数だけ進もう。' + leftSay() + 'だれと遊ぶ？' : leftSay()), { delay: 160 });
   }
 
   function renderSetup(){
-    clear(setupEl);
-    setupEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
+    clear(setupEl); paintLeft();
+    leftEl.hidden = false; setupEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
     const me = childPiece();
     const option = (on, data, label, icon, say, pickIt) => el('button.btn.sg-option' + (on ? '.selected' : ''), {
       type: 'button', 'aria-pressed': String(on), dataset: data,
@@ -19894,8 +19990,10 @@ const Sugoroku = (() => {
       goalGame && opts.size === 100 ? el('div.sg-options', null,
         choice('from', 1, '1から', el('b.sg-size', { text: '1→100' }), '1から、100まで。'),
         choice('from', 51, '51から（みじかい）', el('b.sg-size', { text: '51→100' }), '51から、100まで。短いすごろくだよ。')) : null,
-      el('button.btn.btn-accent.sg-start-btn', { type: 'button',
-        onclick(){ Sound.sfx.tap(); Store.setSugoroku(opts); chests = { games: 0, by: [0, 0], behind: 0 }; start(); } }, 'はじめる ▶')
+      Store.sugorokuLeft() ? el('button.btn.btn-accent.sg-start-btn', { type: 'button',
+        onclick(){ Sound.sfx.tap(); Store.setSugoroku(opts); chests = { games: 0, by: [0, 0], behind: 0 }; play(); } }, 'はじめる ▶')
+        : el('button.btn.btn-accent.sg-start-btn.sg-lesson-btn', { type: 'button',
+          onclick(){ Sound.sfx.tap(); goHome(); } }, '📚 レッスンを しに いく ▶')
     ].filter(Boolean));
   }
 
@@ -19999,7 +20097,7 @@ const Sugoroku = (() => {
     };
     placePokemon();
     if (mode === 'card') dealCards();
-    setupEl.hidden = true; playEl.hidden = false; endEl.hidden = true;
+    leftEl.hidden = true; setupEl.hidden = true; playEl.hidden = false; endEl.hidden = true;
     dieEl.hidden = mode === 'card' || river || treasure;
     die2El.hidden = mode === 'one' || mode === 'card' || river || treasure;
     cardsEl.hidden = mode !== 'card';
@@ -21683,8 +21781,11 @@ const Sugoroku = (() => {
   function againTapped(){
     if (!game || !game.treasure || game.phase !== 'after') return;
     Sound.sfx.tap();
+    if (chestsDone()) return play();      // the next three chests are another game
     start();
   }
+  /** three chests have been opened, which is one game (as in end()) */
+  function chestsDone(){ return chests.games > 0 && chests.games % 3 === 0; }
   function overTapped(){
     if (!game || !game.treasure || game.phase !== 'after') return;
     Sound.sfx.tap();
@@ -21700,7 +21801,7 @@ const Sugoroku = (() => {
       return void g.players.forEach((p, i) => chestEl.append(btn('order' + i, p.label + 'が さき', () => orderTapped(i))));
     if (g.phase === 'take')
       [1, 2].forEach(k => { if (g.car + k <= g.size) chestEl.append(btn('take' + k, k + 'マス', () => takeTapped(k), '.btn-accent')); });
-    else chestEl.append(btn('again', '🔄 もういちど', againTapped, '.btn-accent'));
+    else if (!chestsDone() || Store.sugorokuLeft()) chestEl.append(btn('again', '🔄 もういちど', againTapped, '.btn-accent'));
     if (canUndo()) chestEl.append(btn('undo', '↩️ さっきに もどす', undoTapped));
     const flag = btn('flag', FLAG + ' はた', flagTapped, g.flagging ? '.chosen' : '');
     flag.setAttribute('aria-pressed', String(g.flagging));
@@ -22062,7 +22163,8 @@ const Sugoroku = (() => {
       bond && bond.grew ? el('div.sg-end-news', { text: grewText(child.label, bond.hearts) }) : null,
       grewFollower ? el('div.sg-end-news', { text: grewText(grewFollower.name, grewFollower.hearts) }) : null,
       el('div.sg-end-actions', null,
-        el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); start(); } }, '🔄 もういちど'),
+        Store.sugorokuLeft() ? el('button.btn.btn-accent.sg-again-btn', { type: 'button', onclick(){ Sound.sfx.tap(); play(); } }, '🔄 もういちど（' + leftText() + '）')
+          : el('button.btn.btn-accent.sg-lesson-btn', { type: 'button', onclick(){ Sound.sfx.tap(); goHome(); } }, '📚 レッスンを すると もう 1かい'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; renderSetup(); } }, '⚙️ えらびなおす'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
     ].filter(Boolean));
@@ -22801,6 +22903,7 @@ const TransferAdventure = (() => {
     const id = run.id, m = missions[id], results = run.results;
     const record = { day: Store.dayNumber(), independent: 0, revised: 0, supported: 0 };
     results.forEach(r => record[r]++);
+    Store.earnSugoroku();
     Store.setPref('transferRecords', Object.assign({}, Store.data.transferRecords, { [id]: record }));
     const passed = record.independent >= REQUIRED;
     const fresh = passed && Store.addSticker(key(id));
@@ -23039,7 +23142,7 @@ const Home = (() => {
       text: 'とっくんで つよく なろう！', say: '特訓で、強くなろう！' });
     /* after some questions today, the one thing on the screen that is only a game */
     const sugo = $('.sugoroku-card', questsEl);
-    if (sugo && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
+    if (sugo && Store.sugorokuLeft() && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
       text: 'すごろくで あそぼう！ サイコロを ふって すすむよ', say: 'すごろくで遊ぼう！サイコロを振って、進むよ。' });
     const seasonCard = $('.season-card', questsEl), seasonNow = Seasons.current();
     if (seasonCard && seasonNow && !Store.season(seasonNow.id)) picks.push({ key: 'season:' + seasonNow.id, target: seasonCard,

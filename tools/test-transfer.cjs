@@ -97,10 +97,12 @@ const server = http.createServer((req, res) => {
         click('#transfer .topbar button');
         check('leaving an unfinished adventure awards nothing', !store.hasSticker('transfer:0') && !!$('.transfer-map'));
         // Finishing with help, or with only three clean answers, cannot award a medal.
+        const gamesLeft = store.sugorokuLeft();
         T.open(); click('[data-mission="0"]');
         for (let step = 0; step < 5; step++){
           tapText('👀 ヒント'); tapText('いっしょに つくる'); verify(); click('.transfer-next');
         }
+        check('a finished adventure adds one game of すごろく', store.sugorokuLeft() === gamesLeft + 1);
         check('zero clean answers still earns no medal', !store.hasSticker('transfer:0')
           && store.data.transferRecords[0].supported === 5
           && !document.querySelector('#transfer .transfer-result .transfer-sticker:not(.unearned)')

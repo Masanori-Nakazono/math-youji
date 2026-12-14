@@ -417,6 +417,7 @@ const Seasons = (() => {
     const firstTime = Store.season(s.id) === 0;
     Store.finishSeason(s.id);
     const berry = Store.earnBerry();
+    Store.earnSugoroku();
     run.q = null;
     playEl.hidden = true; endEl.hidden = false;
     $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });

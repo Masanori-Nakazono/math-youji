@@ -293,6 +293,7 @@ const Labs = (() => {
     const s = run.step, clean = run.clean;
     Store.labRun(lab.id, s, clean);
     const berry = Store.earnBerry();
+    Store.earnSugoroku();
     /* the だんかい's Pokémon comes out the first time it is finished */
     const key = stickerKey(lab.id, s), mon = PokemonStickers.reward(key);
     const came = Store.addLabSticker(key);

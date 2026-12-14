@@ -1833,6 +1833,7 @@ const Session = (() => {
          know about them; nothing else does — no stars, no sticker, no unlock, no record */
       Store.countToday(plan.length);
       const got = Store.earnBerry();
+      Store.earnSugoroku();
       Sound.sfx.finish(); UI.confetti(60);
       Result.show({ stars: 0, right: 0, total: plan.length, mode, game: null, levelIndex: 0,
                     stickers: [], confirmed: [], shaky: [], focusKeys: [],
@@ -1920,6 +1921,7 @@ const Session = (() => {
     /* A berry for the island for every sitting that reached its end — whatever the
        score, a few a day. It is for having done the questions, not for the result. */
     const berry = mode !== 'diagnostic' && Store.earnBerry();
+    if (mode !== 'diagnostic') Store.earnSugoroku();          // a lesson done: one more game of すごろく
     const justOpenedG1 = !wasOpen && Progress.g1Open();
     if (justOpenedG1){
       Sound.sfx.unlockSfx();

@@ -346,6 +346,7 @@ const TextbookReview = (() => {
   function finish(){
     const done=run, clean=done.outcomes.filter(v=>v==='independent').length;
     Store.recordReview(done.key,done.outcomes,done.kind);
+    Store.earnSugoroku();
     let fresh=false, confirmed=false, passed=false;
     if(done.kind==='chapter'){
       passed=clean>=4;if(passed)fresh=Store.addSticker(done.key);
