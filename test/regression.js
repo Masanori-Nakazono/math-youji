@@ -4732,6 +4732,389 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /** a whole sugoroku game left to itself: `act` answers a phase and says whether it could */
+  function sugorokuPlayOut(G, act){
+    let guard = 0;
+    while (!G.state.done && guard++ < 600){
+      const s = G.state;
+      if (s.phase === 'watch'){
+        const right = s.watch.path[s.watch.path.length - 1];
+        G._test.judge(!s.watch.kind);
+        if (s.watch.kind){ G._test.tap(right); G._test.why(s.watch.kind); }
+      } else if (!act(s, guard)) return 'stuck at ' + s.phase;
+    }
+    return !G.state.done ? 'unfinished' : /null|undefined|NaN/.test(q('#sugoroku').textContent) ? 'text' : '';
+  }
+
+  /* かくれんぼ: a clue after every miss, grass over what it rules out, and the last
+     square without grass is the answer, seen or not. */
+  function sugorokuHide(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const { G, T, tip } = sugorokuKit(), d = {};
+    const status = () => q('#sugoroku .sg-status').textContent;
+    const lit = cls => qa('#sugoroku .sg-sq.' + cls).map(x => Number(x.dataset.n)).join();
+    const clues = () => qa('#sugoroku .sg-clue').map(x => x.textContent).join('/');
+    const hide = { play: 'hide' };
+    try{
+      ['count:0', 'count:1', 'count:2', 'flash:0'].forEach(k => K.Store.addSticker(k));
+      K.Store.setBuddy('count:0');
+      G.open();
+      d.sixWays = qa('#sugoroku .sg-play-tab').length === 6;
+      q('#sugoroku .sg-play-tab[data-value="hide"]').click();
+      d.setup = G.options.play === 'hide' && !q('#sugoroku .sg-option[data-group="size"]') && !q('#sugoroku .sg-option[data-group="dice"]');
+      T.instant(true);
+      T.hideNext(13, 4);
+      T.start(30, 'family', 'card', '', hide);
+      d.board = G.state.mode === 'hide' && G.state.size === 20 && G.options.size === 30 && G.state.hidden === 13
+        && !q('#sugoroku .sg-sq.goal') && !q('#sugoroku .sg-sq .sg-poke') && !/13/.test(q('#sugoroku .sg-clues').textContent)
+        && !qa('#sugoroku .sg-sq').some(x => /いる/.test(x.getAttribute('aria-label')));
+
+      // both dice, both ways, only on the board
+      T.at(0, 5);
+      T.rollPair(6, 3);
+      d.reach = lit('reach') === '2,8,11' && G.state.phase === 'choose' && q('#sugoroku .sg-go').disabled;
+      T.tap(7);
+      d.onlyLit = G.state.aim === 0;
+      T.tap(2); T.tap(8);
+      d.aim = G.state.aim === 8 && lit('land') === '8' && lit('path') === '6,7' && qa('#sugoroku .sg-die.chosen').length === 1;
+      heard.length = 0;
+      T.go();
+      d.clue = G.state.players[0].pos === 8 && G.state.phase === 'grass' && clues() === '8より おおきい'
+        && ['ろく', 'なな', 'はち'].every(w => heard.includes(w)) && G.state.grass.length === 0;
+      // the wrong side: nothing is covered, and the second time the right side is lit
+      T.tap(12);
+      d.wrongSide = G.state.grass.length === 0 && G.state.phase === 'grass' && /12は 8より おおきいね/.test(status()) && !lit('reach');
+      T.tap(20);
+      d.thenLit = lit('reach') === '1,2,3,4,5,6,7,8' && G.state.grass.length === 0;
+      T.tap(3);
+      d.covered = G.state.grass.join() === '1,2,3,4,5,6,7,8' && qa('#sugoroku .sg-sq.grass').length === 8 && G.state.turn === 1
+        && /くさ/.test(q('#sugoroku .sg-sq[data-n="3"]').getAttribute('aria-label')) && !lit('reach');
+      d.adultTip = /おうちのかたへ/.test(tip() || '');
+
+      // the other player's clue adds to it; a square under grass gives nothing new
+      T.at(1, 18); T.rollPair(2, 2); T.tap(16); T.go(); T.tap(19);
+      d.bothSides = G.state.grass.join() === '1,2,3,4,5,6,7,8,16,17,18,19,20' && G.state.round === 2 && G.state.turn === 0
+        && clues() === '8より おおきい/16より ちいさい';
+      T.rollPair(1, 1); T.tap(7);
+      d.grassAim = /くさの マス/.test(status());
+      T.go();
+      d.nothingNew = G.state.turn === 1 && G.state.grass.length === 13;
+
+      // one square left: worked out without standing on it
+      T.at(1, 10); T.rollPair(2, 2); T.tap(12); T.go(); T.tap(12);
+      T.at(0, 17); T.rollPair(3, 3); T.tap(14); T.go(); T.tap(14);
+      d.point = G.state.phase === 'point' && /1つだけ/.test(status()) && !G.state.caught;
+      T.tap(5);
+      d.notThere = G.state.phase === 'point';
+      heard.length = 0;
+      T.tap(13);
+      d.found = G.state.caught === 1 && G.state.players[0].parade.length === 1 && heard.some(t => /見つけた！いっぴきめ/.test(t))
+        && K.Store.bond(G.state.players[0].parade[0]) === 1;
+      d.nextHides = G.state.hidden === 4 && G.state.grass.length === 0 && !clues() && G.state.turn === 1 && G.state.round === 3
+        && !q('#sugoroku .sg-sq .sg-poke') && !q('#sugoroku .sg-sq.grass');
+
+      // stopping right on it finds it too, and two make the end
+      T.at(1, 6); T.rollPair(2, 5); T.tap(4); T.go();
+      const end = q('#sugoroku .sg-end').textContent;
+      d.end = G.state.done && G.state.caught === 2 && /ぜんぶ みつけた/.test(end) && /あわせて 2ひき/.test(end) && !/いちばん|まけ|null|undefined/.test(end)
+        && G.state.rewarded.berry === true;
+
+      // かずぴょん covers what its own clue rules out
+      T.hideNext(2);
+      T.start(20, 'kazu', 'one', '', hide);
+      T.at(0, 5); T.at(1, 2);
+      T.rollPair(1, 1); T.tap(4);
+      T.pair(1, 1);                                  // it goes to 1 or 3
+      T.go(); T.tap(9);
+      d.kazuCovers = G.state.phase === 'roll' && G.state.turn === 0 && G.state.clues.length === 2 && G.state.grass.length === 18;
+      // and when its clue leaves one square, the child says where, and the friend goes with the child
+      T.at(0, 5); T.at(1, G.state.grass.includes(1) ? 4 : 2);
+      T.rollPair(6, 6); T.tap(11); T.pair(1, 1); T.go();
+      if (G.state.phase === 'point'){ T.tap(2); d.childSays = G.state.players[0].parade.length === 1 && !G.state.players[1].parade.length; }
+      else d.childSays = true;
+
+      // whole games, every kind of choice: they end, and whoever hides is never under grass
+      let stuck = '', buried = 0;
+      K.Store.markIntroduced('seq', 0);
+      for (let r = 0; r < 24 && !stuck; r++){
+        T.slip(null);
+        T.start(20, r % 3 ? 'kazu' : 'family', 'one', '', { play: 'hide', watch: r % 2 === 1 });
+        stuck = sugorokuPlayOut(G, (s, i) => {
+          if (s.hidden && s.grass.includes(s.hidden)) buried++;
+          if (s.phase === 'roll') q('#sugoroku .sg-roll').click();
+          else if (s.phase === 'choose'){ const on = qa('#sugoroku .sg-sq.reach'); on[(r + i) % on.length].click(); T.go(); }
+          else if (s.phase === 'grass') T.tap((r * 7 + i * 3) % 20 + 1);
+          else if (s.phase === 'point') q('#sugoroku .sg-sq:not(.grass)').click();
+          else return false;
+          return true;
+        });
+      }
+      d.everyGameEnds = !stuck && !buried;
+      if (!d.everyGameEnds) d.why = stuck + '/' + buried;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.length === 4;
+
+      // ten turns each and not found: it shows itself, and nobody has lost
+      T.hideNext(20);
+      T.start(20, 'family', 'one', '', hide);
+      let turns = 0;
+      while (!G.state.done && turns++ < 40){
+        T.at(G.state.turn, 2); T.rollPair(1, 1); T.tap(1); T.go();
+        if (G.state.phase === 'grass') T.tap(1);
+      }
+      d.tenRounds = G.state.done && turns === 20 && G.state.caught === 0 && heard.some(t => /にじゅうに隠れていたよ/.test(t))
+        && /かくれんぼ おしまい/.test(q('#sugoroku .sg-end').textContent);
+      T.start(20, 'kazu', 'one');
+      d.sizeAloneIsTheGoalGame = G.state.mode === 'one' && q('#sugoroku .sg-clues').hidden && !q('#sugoroku .sg-sq.grass');
+    } finally {
+      T.slip(null); T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('かくれんぼ すごろく: each clue is turned into grass by the child, and the one square left is where it is, found or worked out',
+      Object.values(d).every(v => v === true), JSON.stringify(d));
+  }
+
+  /* かわわたり: the die is chosen before it is thrown, every square it could stop on is
+     lit, and the child says whether the water is certain, possible or impossible. */
+  function sugorokuRiver(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const { G, T, walk, tip } = sugorokuKit(), d = {};
+    const status = () => q('#sugoroku .sg-status').textContent;
+    const lit = cls => qa('#sugoroku .sg-sq.' + cls).map(x => Number(x.dataset.n)).join();
+    const roll = n => { T.force(n); q('#sugoroku .sg-roll').click(); };
+    try{
+      ['count:0', 'count:1', 'count:2', 'flash:0', 'flash:1'].forEach(k => K.Store.addSticker(k));
+      K.Store.setBuddy('count:0');
+      G.open();
+      q('#sugoroku .sg-play-tab[data-value="river"]').click();
+      d.setup = G.options.play === 'river' && qa('#sugoroku .sg-option[data-group="river"]').length === 2 && !q('#sugoroku .sg-option[data-group="dice"]');
+      T.instant(true);
+
+      // every board made can be crossed: from any dry square some roll stays dry
+      let bad = '';
+      for (let r = 0; r < 120 && !bad; r++){
+        const size = r % 2 ? 30 : 20;
+        T.start(20, 'family', 'one', '', { play: 'river', river: size });
+        const s = G.state, wet = n => s.water.includes(Math.min(n, size));
+        if (s.size !== size || s.water.length < 4 || wet(1) || wet(2) || wet(size) || s.pokes.some(wet) || s.pokes.length !== (size === 30 ? 5 : 3)) bad = 'board ' + s.water + '/' + s.pokes;
+        for (let p = 0; p < size; p++) if (!wet(p) && [1, 2, 3, 4, 5, 6].every(k => wet(p + k))) bad = 'stuck ' + p + ' ' + s.water;
+      }
+      d.boards = !bad || bad;
+
+      T.start(20, 'family', 'one', '', { play: 'river', river: 20 });
+      T.water([8, 9, 10, 15, 16]); T.clearPokes();
+      T.at(0, 5);
+      d.kinds = qa('#sugoroku .sg-kind').length === 3 && qa('#sugoroku .sg-kind[data-kind="small"] .sg-mini').length === 6
+        && qa('#sugoroku .sg-kind[data-kind="small"] .sg-mini i.on').length === 12 && qa('#sugoroku .sg-kind[data-kind="big"] .sg-mini i.on').length === 30
+        && q('#sugoroku .sg-roll').disabled && G.state.phase === 'kind';
+      T.kind('small');
+      d.small = lit('maybe') === '6,7,8' && lit('wet') === '8';
+      T.kind('usual');
+      d.usual = lit('maybe') === '6,7,8,9,10,11' && lit('wet') === '8,9,10' && !q('#sugoroku .sg-roll').disabled;
+
+      // asked before the throw; a wrong answer is looked at again, and costs nothing
+      roll(6);
+      d.asks = G.state.phase === 'sure' && qa('#sugoroku .sg-sure .sg-judge').length === 3 && q('#sugoroku .sg-roll').hidden && G.state.players[0].pos === 5;
+      T.sure('no');
+      d.lookAgain = G.state.phase === 'sure' && /かわは ある/.test(status());
+      T.sure('yes');
+      d.counted = G.state.phase === 'sure' && /6・7・8・9・10・11　かわ: 8・9・10/.test(status());
+      T.sure('maybe');
+      d.right = G.state.phase === 'kind' && /おちるかも/.test(status()) && lit('wet') === '8,9,10';
+      T.kind('small');                               // and may still change its mind
+      roll(2); walk();
+      d.moved = G.state.players[0].pos === 7 && G.state.turn === 1 && !lit('maybe');
+      d.adultTip = /どの サイコロ/.test(tip() || '');
+
+      // every face in the water: always asked; it goes in, and back to the bank
+      T.at(1, 1); T.kind('small'); roll(1); walk();
+      d.notAskedTheAdult = G.state.turn === 0 && G.state.players[1].pos === 2;
+      T.kind('small'); roll(3);
+      d.certain = G.state.phase === 'sure';
+      T.sure('yes');
+      d.offersAnother = G.state.phase === 'kind' && /ちがう サイコロ/.test(status());
+      heard.length = 0;
+      roll(3); walk();
+      d.splash = G.state.players[0].pos === 7 && G.state.turn === 1 && heard.some(t => /ざぶーん！全部、川だったね/.test(t));
+      T.at(1, 1); T.kind('small'); roll(1); walk();
+      T.kind('small'); roll(1); T.sure('yes'); roll(1); walk();
+      T.at(1, 1); T.kind('small'); roll(1); walk();
+      d.hintAfterTwo = G.state.turn === 0 && /ちがう サイコロも/.test(status());
+      T.kind('big');
+      d.bigIsDry = lit('maybe') === '11,12,13' && !lit('wet');
+      T.putPoke(12, 'count:1');
+      roll(5);
+      if (G.state.phase === 'sure'){ T.sure('no'); roll(5); }
+      walk();
+      d.friend = G.state.players[0].pos === 12 && G.state.players[0].parade.join() === 'count:1';
+
+      T.at(1, 1); T.kind('small'); roll(1); walk();
+      d.hintOnlyThere = G.state.turn === 0 && !/ちがう/.test(status());
+      T.at(0, 11); T.kind('small'); roll(1); if (G.state.phase === 'sure'){ T.sure('no'); roll(1); } walk();
+
+      // the end looks at who came along, not at who was first
+      T.at(1, 19); T.kind('big'); roll(4); walk();
+      T.at(0, 18); T.kind('big');
+      d.goalLit = lit('maybe') === '20';
+      roll(6); if (G.state.phase === 'sure'){ T.sure('no'); roll(6); } walk();
+      const end = q('#sugoroku .sg-end').textContent;
+      d.end = G.state.done && /1ぴき おおい/.test(end) && !/いちばん|まけ|null|undefined/.test(end) && G.state.rewarded.berry === true;
+
+      // whole games against かずぴょん, with the lookout on and off
+      K.Store.markIntroduced('seq', 0);
+      let stuck = '';
+      for (let r = 0; r < 16 && !stuck; r++){
+        T.slip(null);
+        T.start(20, 'kazu', 'one', '', { play: 'river', river: r % 2 ? 30 : 20, watch: r % 4 > 1 });
+        stuck = sugorokuPlayOut(G, (s, i) => {
+          if (s.phase === 'kind'){
+            if (s.players.some(p => s.water.includes(p.pos))) return false;
+            T.kind(['small', 'big', 'usual'][(r + i) % 3]); q('#sugoroku .sg-roll').click();
+          }
+          else if (s.phase === 'sure') ['no', 'maybe', 'yes'].forEach(v => T.sure(v));
+          else if (s.phase === 'move') walk();
+          else return false;
+          return true;
+        });
+      }
+      d.everyGameEnds = !stuck || stuck;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.length === 5;
+      T.start(20, 'kazu', 'one');
+      d.sizeAloneIsTheGoalGame = G.state.mode === 'one' && q('#sugoroku .sg-kinds').hidden && !q('#sugoroku .sg-die').hidden && !q('#sugoroku .sg-sq.water');
+    } finally {
+      T.slip(null); T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('かわわたり すごろく: a die is chosen by every square it could stop on, certain and possible are told apart, and water only goes back to the bank',
+      Object.values(d).every(v => v === true), JSON.stringify(d));
+  }
+
+  /* たからばこ: one car, one or two squares in turn; a move can be taken back and a flag
+     left; かずぴょん never sees further than the last move. */
+  function sugorokuTreasure(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const { G, T, tip } = sugorokuKit(), d = {};
+    const status = () => q('#sugoroku .sg-status').textContent;
+    const btn = id => q('#sugoroku .sg-chest [data-chest="' + id + '"]');
+    const lit = () => qa('#sugoroku .sg-sq.reach').map(x => Number(x.dataset.n)).join();
+    const flagOn = n => /🚩/.test(q('#sugoroku .sg-sq[data-n="' + n + '"]').textContent);
+    const chest = { play: 'treasure', cup: 10 };
+    try{
+      ['count:0', 'count:1'].forEach(k => K.Store.addSticker(k));
+      K.Store.setBuddy('count:0'); K.Store.markIntroduced('seq', 0);
+      T.start(20, 'kazu', 'one', ''); T.stop();
+      G.open();
+      d.watchOffered = !!q('#sugoroku .sg-watch-toggle');
+      q('#sugoroku .sg-play-tab[data-value="treasure"]').click();
+      d.setup = G.options.play === 'treasure' && qa('#sugoroku .sg-option[data-group="cup"]').length === 3 && !q('#sugoroku .sg-watch-toggle');
+      T.instant(true);
+      q('#sugoroku .sg-start-btn').click();
+      d.board = G.state.mode === 'treasure' && G.state.size === 10 && G.state.phase === 'order' && qa('#sugoroku .sg-sq').length === 10
+        && qa('#sugoroku .sg-piece.on-board').length === 1 && q('#sugoroku .sg-roll').hidden && !!btn('order0') && !!btn('order1');
+      T.order(0);
+      d.mine = G.state.phase === 'take' && lit() === '1,2' && !!btn('take1') && !!btn('take2') && !btn('undo');
+      T.tap(5);
+      d.onlyOneOrTwo = G.state.car === 0;
+      T.kazuTakes(1); T.tap(2);                        // 2, then かずぴょん to 3
+      d.turns = G.state.car === 3 && G.state.turn === 0 && qa('#sugoroku .sg-trail').length === 2 && heard.includes('さん');
+
+      // taken back: かずぴょん's answer goes too
+      btn('undo').click();
+      d.undone = G.state.car === 0 && G.state.turn === 0 && G.state.moves.length === 0 && !q('#sugoroku .sg-trail') && G.state.phase === 'take';
+      T.kazuTakes(2); btn('take1').click();            // 1, 3
+      T.kazuTakes(2); T.take(1);                       // 4, 6
+      T.kazuTakes(1); T.take(1);                       // 7, 8
+      T.take(2);
+      d.won = G.state.phase === 'after' && G.state.winner === 0 && G.state.car === 10 && /ちょうど 10/.test(status())
+        && G.options.lead === 1 && G.state.chests.games === 1;
+      // back from the end, the other way: one game still
+      btn('undo').click();
+      d.backFromTheEnd = G.state.car === 8 && G.state.winner === -1 && G.state.phase === 'take' && /もういちど/.test(status());
+      T.kazuTakes(1); T.take(1);
+      d.otherWay = G.state.phase === 'after' && G.state.winner === 1 && G.state.chests.games === 1 && G.options.lead === 1
+        && !/まけ/.test(q('#sugoroku').textContent) && !heard.some(t => /負け|まけ/.test(t));
+
+      // a flag: put up, kept for the next game and in a backup, taken down; the chest takes none
+      btn('flag').click();
+      T.tap(7); T.tap(10);
+      d.flag = flagOn(7) && JSON.stringify(G.options.flags) === '{"10":[7]}';
+      btn('again').click();
+      d.again = G.state.phase === 'order' && G.state.car === 0 && flagOn(7) && !q('#sugoroku .sg-trail');
+      const file = K.Store.exportText(); K.Store.reset(); K.Store.importText(file);
+      d.kept = JSON.stringify(K.Store.sugoroku().flags) === '{"10":[7]}' && K.Store.sugoroku().lead === 1 && K.Store.sugoroku().play === 'treasure';
+      T.order(0); btn('flag').click(); T.tap(7); btn('flag').click();
+      d.flagDown = !flagOn(7) && G.state.car === 0 && !G.state.flagging;
+
+      // ahead by two, the child meets a かずぴょん that sees a chest in reach, and no further
+      const plays = (lead, car, n) => {
+        const out = { 1: 0, 2: 0 };
+        for (let i = 0; i < n; i++){
+          T.lead(lead); T.start(20, 'kazu', 'one', '', chest); T.order(0);
+          let c = 0;                                   // bring the car to `car` with かずぴょん to move
+          while (car - c > 2){ T.kazuTakes(1); T.take(1); c += 2; }
+          T.take(car - c);
+          const m = G.state.moves.find(x => x.who === 1 && x.from === car);
+          if (m) out[m.n]++;
+        }
+        return out;
+      };
+      const ahead = plays(2, 8, 12), early = plays(0, 8, 40), far = plays(3, 5, 40);
+      d.seesTheLastMove = (ahead[2] === 12 && early[1] > 0 && early[2] > 0 && far[1] > 0 && far[2] > 0) || JSON.stringify([ahead, early, far]);
+      T.start(20, 'kazu', 'one', '', chest); T.kazuTakes(2); T.order(1);
+      d.second = G.state.turn === 0 && G.state.car === 2 && !btn('undo');
+
+      // two people, a longer board; nobody passes the chest
+      T.start(20, 'family', 'one', 'count:1', { play: 'treasure', cup: 12 });
+      T.order(1);
+      d.family = G.state.turn === 1 && /きいてみて/.test(tip() || '') && qa('#sugoroku .sg-sq').length === 12;
+      for (let i = 0; i < 5; i++) T.take(2);
+      T.take(1);
+      d.lastSquare = G.state.car === 11 && lit() === '12' && !btn('take2');
+      T.take(2);
+      d.notPast = G.state.car === 11;
+      T.undo();
+      d.familyUndo = G.state.car === 10 && G.state.turn === 0;
+      T.take(2); T.over();
+
+      // one chest is a short game and gives nothing; three in a row make a game's berry
+      const games = n => {
+        q('#sugoroku .sg-end-actions .btn').click();
+        for (let i = 0; i < n; i++){
+          T.order(0);
+          let g = 0;
+          while (G.state.phase === 'take' && g++ < 20) T.take(1);
+          if (i < n - 1) T.again();
+        }
+        T.over();
+      };
+      const before = K.Store.berries();
+      games(1);
+      d.oneIsNoBerry = G.state.done && K.Store.berries() === before;
+      games(3);
+      const end = q('#sugoroku .sg-end').textContent;
+      d.berry = K.Store.berries() === before + 1 && /たからばこを 3こ あけたね/.test(end) && !/まけ|いちばん|null|undefined/.test(end);
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0 && Object.keys(K.Store.data.facts).length === 0;
+
+      K.Store.setSugoroku({ play: 'treasure', cup: 99, lead: 8, flags: { 10: [0, 7, 7, 10, 'x'], 11: 'no', 13: [2] } });
+      const c = K.Store.sugoroku();
+      d.cleaned = c.cup === 10 && c.lead === 0 && JSON.stringify(c.flags) === '{"10":[7]}';
+      T.start(20, 'kazu', 'one');
+      d.sizeAloneIsTheGoalGame = G.state.mode === 'one' && q('#sugoroku .sg-chest').hidden && !q('#sugoroku .sg-die').hidden && !q('#sugoroku .sg-car');
+    } finally {
+      T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.Store.reset(); G.open(); K.UI.show('home');
+    }
+    check('たからばこ すごろく: one car by ones and twos, a move taken back, a flag kept, and a かずぴょん that can be beaten',
+      Object.values(d).every(v => v === true), JSON.stringify(d));
+  }
+
   /* the setup opens on the way すごろく was last played, and a backup carries it */
   function sugorokuRemembersTheWay(){
     K.Store.reset();
@@ -4770,7 +5153,8 @@
       d.imported = !!back && back.size === 100 && back.from === 51 && back.rival === 'family';
       // a damaged choice falls back to the first one
       K.Store.setSugoroku({ size: 7, dice: 'x', play: 'zz', family: 5, way: 'home' });
-      d.cleaned = JSON.stringify(K.Store.sugoroku()) === JSON.stringify({ play: 'goal', size: 20, rival: 'kazu', dice: 'one', way: 'home', from: 1, watch: false, family: '' });
+      d.cleaned = JSON.stringify(K.Store.sugoroku()) === JSON.stringify({ play: 'goal', size: 20, rival: 'kazu', dice: 'one', way: 'home', from: 1, watch: false, family: '',
+        river: 20, cup: 10, lead: 0, flags: {} });
       d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0;
     } finally {
       T.start(20, 'kazu', 'one', ''); T.stop();
@@ -5329,6 +5713,9 @@
     sugorokuChase();
     sugorokuCollect();
     sugorokuWatch();
+    sugorokuHide();
+    sugorokuRiver();
+    sugorokuTreasure();
     sugorokuRemembersTheWay();
     childSetsTheQuestion();
     seasonalAdventure();

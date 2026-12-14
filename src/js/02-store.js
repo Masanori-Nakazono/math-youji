@@ -287,9 +287,17 @@ const Store = (() => {
   const cleanSugoroku = v => {
     if (!isRecord(v)) return null;
     const one = (x, allowed) => allowed.includes(x) ? x : allowed[0];
-    const out = { play: one(v.play, ['goal', 'chase', 'collect']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family']),
+    const out = { play: one(v.play, ['goal', 'chase', 'collect', 'hide', 'river', 'treasure']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family']),
       dice: one(v.dice, ['one', 'pick', 'card']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
-      family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '' };
+      family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '',
+      river: one(v.river, [20, 30]), cup: one(v.cup, [10, 11, 12]),
+      /* たからばこ: how far ahead the child is (it sets how かずぴょん plays), and the flags left on each board */
+      lead: one(v.lead, [0, 1, 2, 3]), flags: {} };
+    for (const size of [10, 11, 12]){
+      const at = isRecord(v.flags) && Array.isArray(v.flags[size]) ? v.flags[size] : [];
+      const ok = Array.from(new Set(at.filter(n => Number.isInteger(n) && n >= 1 && n < size)));
+      if (ok.length) out.flags[size] = ok;
+    }
     if (out.way === 'home') out.size = 20;
     return out;
   };

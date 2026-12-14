@@ -3992,6 +3992,73 @@ button.sticker:active{ transform: scale(.96); }
 .sg-judge.why{ font-size: calc(var(--u)*1.25); padding-inline: calc(var(--u)*.8); }
 @media (prefers-reduced-motion: reduce){ .sg-bag.hop{ animation: none; } }
 
+/* ---- six ways to play: two rows of three ---- */
+.sg-play-tabs{ display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u)*.5) calc(var(--u)*.7); }
+
+/* ---- a square that can be chosen, or might be stopped on ---- */
+.sg-sq.reach{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); animation: sgNext 1.1s ease-in-out infinite; }
+.sg-sq.maybe{ border-color: var(--accent); border-style: dashed; background: color-mix(in srgb, var(--accent) 26%, var(--card));
+  box-shadow: 0 0 0 calc(var(--u)*.3) color-mix(in srgb, var(--accent) 45%, transparent); }
+.sg-clues[hidden], .sg-kinds[hidden]{ display: none !important; }
+.sg-judge.wrong{ animation: shake .4s; }
+
+/* ---- かくれんぼ: grass over the squares it cannot be on, and everything it has called out ---- */
+.sg-sq.grass{ background: color-mix(in srgb, var(--c-green) 46%, var(--card)); border-color: color-mix(in srgb, var(--c-green) 70%, var(--ink)); }
+.sg-sq.grass .sg-num{ opacity: .6; }
+.sg-mark.sg-grass{ top: auto; bottom: 4cqw; right: 0; left: 0; text-align: center; font-size: 46cqw; opacity: .75; }
+.sg-sq.grass.reach{ background: color-mix(in srgb, var(--accent) 18%, color-mix(in srgb, var(--c-green) 40%, var(--card))); }
+.sg-sq.land.grass{ border-color: var(--accent); }
+.sg-clues{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.4) calc(var(--u)*.5);
+  max-width: 96%; min-height: calc(var(--u)*3); font-weight: 800; }
+.sg-hider{ display: inline-flex; align-items: center; gap: calc(var(--u)*.3); font-size: calc(var(--u)*1.3); }
+.sg-hider .sg-follower{ width: calc(var(--u)*3); height: calc(var(--u)*3); }
+.sg-hider .sg-follower.emoji{ font-size: calc(var(--u)*2.2); }
+.sg-clue{ padding: calc(var(--u)*.2) calc(var(--u)*.7); border-radius: calc(var(--u)*1); font-size: calc(var(--u)*1.2); white-space: nowrap;
+  background: var(--card); border: calc(var(--u)*.15) solid var(--card-edge); }
+.sg-clue.new{ border-color: var(--c-green); background: color-mix(in srgb, var(--c-green) 18%, var(--card)); }
+.sg-play.hide .sg-bottom, .sg-play.hide .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+.sg-play.hide .sg-go{ white-space: nowrap; }
+
+/* ---- かわわたり: water, and three dice with their faces in sight ---- */
+.sg-sq.water{ background: color-mix(in srgb, var(--c-blue) 46%, var(--card)); border-color: color-mix(in srgb, var(--c-blue) 75%, var(--ink)); }
+.sg-mark.sg-wave{ top: auto; bottom: 4cqw; right: 0; left: 0; text-align: center; font-size: 46cqw; }
+.sg-sq.water.maybe{ border-color: var(--accent); background: color-mix(in srgb, var(--c-blue) 62%, var(--card)); }
+.sg-sq.splash{ animation: sgTen .8s ease-out 2; }
+.sg-kinds{ display: flex; gap: calc(var(--u)*.6); }
+.sg-kind{
+  font: inherit; color: var(--ink); cursor: pointer; min-width: calc(var(--u)*9.4);
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); padding: calc(var(--u)*.4) calc(var(--u)*.6);
+  background: var(--card); border: calc(var(--u)*.2) solid var(--card-edge); border-radius: calc(var(--u)*1); box-shadow: var(--shadow-sm);
+}
+.sg-kind:disabled{ cursor: default; }
+.sg-kind.pickable{ border-color: color-mix(in srgb, var(--accent) 60%, var(--card-edge)); }
+.sg-kind.chosen{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card));
+  box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 45%, transparent); }
+.sg-kind-name{ font-size: calc(var(--u)*1.3); font-weight: 800; white-space: nowrap; }
+.sg-kind-faces{ display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u)*.3); }
+.sg-mini{ display: grid; grid-template-columns: repeat(3, calc(var(--u)*.6)); grid-auto-rows: calc(var(--u)*.6); padding: calc(var(--u)*.2);
+  background: #fff; border: 1px solid var(--card-edge); border-radius: calc(var(--u)*.4); }
+.sg-mini i.on{ margin: 4%; border-radius: 50%; background: #3a2f28; }
+.sg-play.river .sg-bottom, .sg-play.river .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+.sg-play.river .sg-roll{ white-space: nowrap; }
+
+/* ---- たからばこ: one car, a chest, flags, and who has stopped where ---- */
+.sg-mark.sg-chestmark{ inset: 0; top: 0; right: 0; pointer-events: none; }
+.sg-chest-art{ position: absolute; right: 5cqw; top: 5cqw; font-size: 40cqw; line-height: 1; }
+.sg-flag{ position: absolute; right: 4cqw; top: 5cqw; font-size: 30cqw; line-height: 1; }
+.sg-trail{ position: absolute; left: 6cqw; bottom: 5cqw; width: 34cqw; height: 34cqw; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 2px solid var(--accent); background: var(--card); box-sizing: border-box; overflow: hidden; }
+.sg-trail.p1{ border-color: var(--c-blue); }
+.sg-trail svg, .sg-trail img{ width: 90%; height: 90%; object-fit: contain; }
+.sg-trail .sg-piece-emoji{ font-size: 22cqw; }
+.sg-startpad .sg-car .sg-piece-emoji{ font-size: calc(var(--sg-side)*.5); }
+.sg-sq .sg-car .sg-piece-emoji{ font-size: 54cqw; }
+.sg-chest .sg-judge{ border-color: var(--card-edge); }
+.sg-chest .sg-judge.chosen{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+.sg-play.treasure .sg-bottom, .sg-play.treasure .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
+.sg-end-chests{ font-size: calc(var(--u)*3); line-height: 1.2; }
+@media (prefers-reduced-motion: reduce){ .sg-sq.reach, .sg-sq.splash, .sg-judge.wrong{ animation: none; } }
+
 /* ===========================================================
    こどもが せんせい — the child makes the story and judges the answer
    =========================================================== */
