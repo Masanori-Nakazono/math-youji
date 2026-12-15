@@ -93,9 +93,22 @@ function numKana(n){
   return String(n);
 }
 const KO = ['ゼロこ','いっこ','にこ','さんこ','よんこ','ごこ','ろっこ','ななこ','はっこ','きゅうこ','じゅっこ'];
-const koKana    = n => (n >= 0 && n <= 10) ? KO[n] : numKana(n) + 'こ';
+/** A counter's reading past ten is the reading of its last digit: じゅう＋いっこ,
+    に＋じゅっこ. Gluing the counter onto the bare number says「じゅういちこ」. */
+function countKana(say, n, end){
+  if (n >= 0 && n <= 10) return say[n];
+  if (!(n > 10 && n < 100)) return numKana(n) + end;
+  return n % 10 ? numKana(n - n % 10) + say[n % 10] : numKana(n / 10) + say[10];
+}
+const koKana    = n => countKana(KO, n, 'こ');
+/* steps and cupfuls change their first sound with the number, and the device voice
+   reads「じゅう歩」as「じゅうふ」— so both are spelled out, never left to kanji */
+const PO = ['ゼロほ','いっぽ','にほ','さんぽ','よんほ','ごほ','ろっぽ','ななほ','はっぽ','きゅうほ','じゅっぽ'];
+const poKana    = n => countKana(PO, n, 'ほ');
+const HAI = ['ゼロはい','いっぱい','にはい','さんばい','よんはい','ごはい','ろっぱい','ななはい','はっぱい','きゅうはい','じゅっぱい'];
+const haiKana   = n => countKana(HAI, n, 'はい');
 const TSU = ['ゼロ','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ','とお'];
-const tsuKana   = n => (n >= 1 && n <= 10) ? TSU[n] : numKana(n) + 'こ';
+const tsuKana   = n => (n >= 1 && n <= 10) ? TSU[n] : koKana(n);
 const banmeKana = n => numKana(n) + 'ばんめ';
 /* Clock hours have their own readings and they are NOT the counting readings. */
 const JI = ['','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ'];
@@ -147,6 +160,8 @@ const COUNTERS = {
     say: range(0, 10).map(n => numKana(n) + 'わ')
   }
 };
+const hikiKana = n => countKana(COUNTERS.hiki.say, n, 'ひき');
+const honKana  = n => countKana(COUNTERS.hon.say, n, 'ほん');
 function thingCounter(thing){ return COUNTERS[(thing && thing.counter) || 'ko'] || COUNTERS.ko; }
 function thingCountEnd(thing, n){
   const c = thingCounter(thing);
@@ -156,7 +171,7 @@ function thingCountText(thing, n){ return String(n) + thingCountEnd(thing, n); }
 function thingCountTag(thing, n){ return numTag(n) + thingCountEnd(thing, n); }
 function thingCountKana(thing, n){
   const c = thingCounter(thing);
-  return c.say[n] || numKana(n) + c.end[0];
+  return countKana(c.say, n, c.end[0]);
 }
 
 /* ---- showing the child their own answer ----

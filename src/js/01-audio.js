@@ -262,7 +262,7 @@ const Sound = (() => {
       job.stop = () => { end(false); try{ speechSynthesis.cancel(); }catch(e){} };
       try{
         loadVoices();
-        u = new SpeechSynthesisUtterance(text);
+        u = new SpeechSynthesisUtterance(yomi(text));
         job.utterance = u; // keep alive: some engines otherwise drop onend
         u.lang = 'ja-JP';
         if (jaVoice) u.voice = jaVoice;

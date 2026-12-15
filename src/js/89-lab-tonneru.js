@@ -24,7 +24,7 @@ const LabTonneru = (() => {
   const BERRY = '🍓';
   const label = r => r > 0 ? '＋' + r : r < 0 ? '−' + (-r) : 'そのまま';
   const words = r => r > 0 ? r + 'こ ふえる' : r < 0 ? (-r) + 'こ へる' : 'かずは そのまま';
-  const wordsSay = r => r > 0 ? numKana(r) + 'こ、増える' : r < 0 ? numKana(-r) + 'こ、減る' : '数は、そのまま';
+  const wordsSay = r => r > 0 ? koKana(r) + '、増える' : r < 0 ? koKana(-r) + '、減る' : '数は、そのまま';
 
   /* =============== the tunnel and the record =============== */
   /** a row of n berries; `extra` more drawn as added, `gone` drawn as taken */
@@ -142,7 +142,7 @@ const LabTonneru = (() => {
       test = pick(free);
       m.setIn(test); m.setOut(null);
       api0.prompt(test + 'こ いれたら、いくつ でてくる？',
-        'じゃあ、' + numKana(test) + 'こ入れたら、いくつ出てくるかな。');
+        'じゃあ、' + koKana(test) + '入れたら、いくつ出てくるかな。');
       api0.ask(test + rule, {
         label: 'いくつ でてくる？',
         then(){ m.send(test, () => api0.done('このトンネルは、' + wordsSay(rule) + 'トンネルだね！'), true); },
@@ -179,21 +179,21 @@ const LabTonneru = (() => {
       m = machine(api, rule, { show: true });
       m.setIn(0); m.setOut(target, 'goal');
       api.prompt(words(rule) + ' トンネルから ' + target + 'こ でてきた。なんこ いれた？',
-        wordsSay(rule) + 'トンネルから、' + numKana(target) + 'こ出てきたよ。何こ、入れたのかな。');
+        wordsSay(rule) + 'トンネルから、' + koKana(target) + '出てきたよ。何こ、入れたのかな。');
       api.ask(input, {
         label: 'なんこ いれた？',
-        then(){ m.send(input, () => api0.done(numKana(input) + 'こ入れると、' + numKana(target) + 'こ！ぴったりだね。'), true); },
+        then(){ m.send(input, () => api0.done(koKana(input) + '入れると、' + koKana(target) + '！ぴったりだね。'), true); },
         hint(n, v){
           if (n >= 2) api0.helped();
           /* the child's own number goes in, and what came out is set beside what was wanted */
           const after = out => {
-            if (out != null) api0.say(numKana(v) + 'こ入れると、' + numKana(out) + 'こ。' + numKana(target) + 'こに、したいね。');
+            if (out != null) api0.say(koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
             m.setOut(target, 'goal');
             if (n >= 2){
               /* the ones the tunnel made: the last few berries of what was wanted */
               if (rule > 0) $$('.tn-b', m.outEl).slice(-rule).forEach(b => b.classList.add('plus', 'show'));
               api0.say(rule > 0 ? '光っているのが、トンネルで増えた木の実だよ。光っていないのが、入れた木の実。'
-                : 'トンネルで、' + numKana(-rule) + 'こ、減ったんだね。入れたときは、もっと多かったよ。', 2200);
+                : 'トンネルで、' + koKana(-rule) + '、減ったんだね。入れたときは、もっと多かったよ。', 2200);
             }
           };
           if (v != null && v + rule >= 0) m.send(v, after, true);
@@ -248,7 +248,7 @@ const LabTonneru = (() => {
       api.prompt('つぎの だんは つみきが なんこ？', 'つみきの階段だよ。次の段は、つみき、何こかな。');
       api.ask(next, {
         label: (n + 1) + 'だんめは なんこ？', max: 10,
-        then(){ grow(); api0.done('前より、' + numKana(d) + 'こずつ、増えているね！'); },
+        then(){ grow(); api0.done('前より、' + koKana(d) + 'ずつ、増えているね！'); },
         hint(c){
           if (c === 1){ wrap.classList.add('compare'); api0.say('前の段より、いくつ、増えたかな。新しいつみきに、色をつけたよ。'); }
           if (c === 2){ api0.helped(); const q = $('.tn-step.q', wrap); clear(q).append(col(next, null, true), el('span.tn-steplbl', { text: (n + 1) + 'だんめ' })); api0.say('数えてみよう。'); }
@@ -273,7 +273,7 @@ const LabTonneru = (() => {
         el('div.tn-tun', null, tunnelSVG(label(-k), false)), end);
       api.stage.append(box);
       api.prompt(input + 'こ いれると、さいごは なんこ？',
-        numKana(input) + 'こ、入れるよ。' + numKana(k) + 'こ増えるトンネルを通って、次は、' + numKana(k) + 'こ減るトンネル。最後は、何こかな。');
+        koKana(input) + '、入れるよ。' + koKana(k) + '増えるトンネルを通って、次は、' + koKana(k) + '減るトンネル。最後は、何こかな。');
       api.ask(input, {
         label: 'さいごは なんこ？',
         then(){ play(() => api0.done('増えて、同じだけ減ると、元に戻るね！')); },

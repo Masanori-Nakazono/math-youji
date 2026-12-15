@@ -323,7 +323,7 @@ const LabMichi = (() => {
       busy = true;
       walk(api0, f, g, prog, (res, pos) => {
         busy = false;
-        if (res === 'goal'){ api0.done('木の実に、着いたね！' + numKana(prog.length) + '歩だよ。'); return; }
+        if (res === 'goal'){ api0.done('木の実に、着いたね！' + poKana(prog.length) + 'だよ。'); return; }
         const n = api0.miss();
         api0.say(res === 'bump' ? 'あっ、ぶつかっちゃった。どのカードを、変えるといいかな。' : 'ここで、止まったよ。木の実まで、まだだね。', 200);
         if (n >= 2){ api0.helped(); markBad(); }
@@ -437,7 +437,7 @@ const LabMichi = (() => {
       api.stage.append(el('div.mc-gridwrap', null, g.s));
       api.prompt('どっちの みちが ちかい？（すくない ほすう）', '青い道と、オレンジの道。木の実まで、歩く数が少ないのは、どっちかな。');
       api.pick([{ label: '🔵 あおの みち' }, { label: '🟠 オレンジの みち' }], right, {
-        then(){ numberSteps(); api0.done('青は' + numKana(routes[0].length) + '歩、オレンジは' + numKana(routes[1].length) + '歩。' + (right ? 'オレンジ' : '青') + 'が、近いね！'); },
+        then(){ numberSteps(); api0.done('青は、' + poKana(routes[0].length) + '。オレンジは、' + poKana(routes[1].length) + '。' + (right ? 'オレンジ' : '青') + 'が、近いね！'); },
         hint(n){ if (n === 1){ api0.say('歩く数を、書いたよ。数えてみよう。'); numberSteps(); } if (n === 2) api0.helped(); }
       });
     }

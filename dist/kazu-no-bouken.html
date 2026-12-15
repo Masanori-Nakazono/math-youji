@@ -4741,9 +4741,22 @@ function numKana(n){
   return String(n);
 }
 const KO = ['ゼロこ','いっこ','にこ','さんこ','よんこ','ごこ','ろっこ','ななこ','はっこ','きゅうこ','じゅっこ'];
-const koKana    = n => (n >= 0 && n <= 10) ? KO[n] : numKana(n) + 'こ';
+/** A counter's reading past ten is the reading of its last digit: じゅう＋いっこ,
+    に＋じゅっこ. Gluing the counter onto the bare number says「じゅういちこ」. */
+function countKana(say, n, end){
+  if (n >= 0 && n <= 10) return say[n];
+  if (!(n > 10 && n < 100)) return numKana(n) + end;
+  return n % 10 ? numKana(n - n % 10) + say[n % 10] : numKana(n / 10) + say[10];
+}
+const koKana    = n => countKana(KO, n, 'こ');
+/* steps and cupfuls change their first sound with the number, and the device voice
+   reads「じゅう歩」as「じゅうふ」— so both are spelled out, never left to kanji */
+const PO = ['ゼロほ','いっぽ','にほ','さんぽ','よんほ','ごほ','ろっぽ','ななほ','はっぽ','きゅうほ','じゅっぽ'];
+const poKana    = n => countKana(PO, n, 'ほ');
+const HAI = ['ゼロはい','いっぱい','にはい','さんばい','よんはい','ごはい','ろっぱい','ななはい','はっぱい','きゅうはい','じゅっぱい'];
+const haiKana   = n => countKana(HAI, n, 'はい');
 const TSU = ['ゼロ','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ','とお'];
-const tsuKana   = n => (n >= 1 && n <= 10) ? TSU[n] : numKana(n) + 'こ';
+const tsuKana   = n => (n >= 1 && n <= 10) ? TSU[n] : koKana(n);
 const banmeKana = n => numKana(n) + 'ばんめ';
 /* Clock hours have their own readings and they are NOT the counting readings. */
 const JI = ['','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ'];
@@ -4795,6 +4808,8 @@ const COUNTERS = {
     say: range(0, 10).map(n => numKana(n) + 'わ')
   }
 };
+const hikiKana = n => countKana(COUNTERS.hiki.say, n, 'ひき');
+const honKana  = n => countKana(COUNTERS.hon.say, n, 'ほん');
 function thingCounter(thing){ return COUNTERS[(thing && thing.counter) || 'ko'] || COUNTERS.ko; }
 function thingCountEnd(thing, n){
   const c = thingCounter(thing);
@@ -4804,7 +4819,7 @@ function thingCountText(thing, n){ return String(n) + thingCountEnd(thing, n); }
 function thingCountTag(thing, n){ return numTag(n) + thingCountEnd(thing, n); }
 function thingCountKana(thing, n){
   const c = thingCounter(thing);
-  return c.say[n] || numKana(n) + c.end[0];
+  return countKana(c.say, n, c.end[0]);
 }
 
 /* ---- showing the child their own answer ----
@@ -5024,6 +5039,86 @@ const VoicePacks = (() => {
   return { get, load, decode, has, key, sentences, status, notify, supported,
     get voices(){ return manifest.voices.map(({ clips, ...v }) => v); } };
 })();
+
+/* ---- 00-yomi.js ---- */
+/* ===========================================================
+   00 — readings for the device voice
+   =========================================================== */
+'use strict';
+
+/* A line with no recording is read by the device's own voice, and that voice guesses
+   at readings. Heard on Kyoko and Eddy:「木の実に」→ きのじつに,「三角」→ みすみ,「通って」→ かよって,
+  「塗れた」→ まみれた,「何時かな」→ いつかな,「金の」→ かねの,「じゅうよんは、」with
+   は as ハ, and「ますはちこ」as ますわちこ. The lines themselves stay in kanji — they
+   are also the keys of the recorded voices, and kanji is what gives a sentence its
+   phrasing — and only the words that go wrong are respelled here, on the way to the
+   device voice. Nothing on screen and no recorded line passes through this.
+
+   To add one: make the pattern carry enough of the neighbouring text that it cannot
+   hit another word, and add a line to the readings test in tools/test-voices.cjs. */
+const HOUR_KANJI = { いち: '一', に: '二', さん: '三', よ: '四', ご: '五', ろく: '六', しち: '七', はち: '八', く: '九', じゅう: '十', じゅういち: '十一', じゅうに: '十二' };
+const CUP_KANJI = { に: '二', よん: '四', ご: '五', なな: '七', きゅう: '九' };
+const YOMI = [
+  /* --- whole words --- */
+  [/木の実/g, 'きのみ'], [/初日の出/g, 'はつひので'], [/背比べ/g, 'せいくらべ'],
+  [/長四角/g, 'ながしかく'], [/三角/g, 'さんかく'], [/色板/g, 'いろいた'], [/金色/g, 'きんいろ'], [/金の/g, 'きんの'],
+  [/一番上/g, 'いちばんうえ'], [/筒/g, 'つつ'],
+  [/場所/g, 'ばしょ'], [/場面/g, 'ばめん'], [/長押し/g, 'ながおし'],
+  /* --- 何 and kanji numbers with a counter --- */
+  [/何匹/g, 'なんびき'], [/何本/g, 'なんぼん'], [/何枚/g, 'なんまい'], [/何こ/g, 'なんこ'],
+  [/何時/g, 'なんじ'], [/何の/g, 'なんの'],
+  [/十(?:個|こ)/g, 'じゅっこ'], [/十本/g, 'じゅっぽん'],
+  [/一マス/g, 'ひとマス'], [/二マス/g, 'ふたマス'],
+  /* --- verbs read as another verb --- */
+  [/開け/g, 'あけ'], [/通(?=[っらりるれ])/g, 'とお'], [/塗(?=[らりるれろっ])/g, 'ぬ'],
+  [/足(?=[さしすせそ])/g, 'た'], [/写(?=[っさしすせそらりるれ])/g, 'うつ'], [/登(?=[っらりるれ])/g, 'のぼ'],
+  [/描(?=[いかきくけこ])/g, 'か'], [/離れ/g, 'はなれ'],
+  /* --- one kanji, several readings --- */
+  [/([のと隣]、?)間(?!違)/g, '$1あいだ'], [/(^|[^最前])後に/g, '$1あとに'], [/(^|[^靴])下に/g, '$1したに'],
+  [/端(?=[をかっ])/g, 'はし'], [/丸(?=[をがは])/g, 'まる'], [/([のた])日(?=[はにの])/g, '$1ひ'],
+  [/数だけ/g, 'かずだけ'],
+  // 〜こ分・いくつ分, but not 自分・半分・十分, nor 分ける・分かる
+  [/([こつい匹])分(?![かけ])/g, '$1ぶん'],
+  /* --- は and へ: the particle, and the sound ---
+     は becomes わ only after the words it was misread on. Respelling it everywhere
+     breaks other lines:「多いのわ、どれ」is read たいのわ. */
+  [/はなまる/g, 'ハナマル'], [/はね返/g, '跳ね返'], [/はめ(?=[よてるた])/g, 'ハメ'],
+  [/はなそう/g, '話そう'], [/おはな(?!し)/g, 'お花'], [/おはし/g, 'お箸'], [/、はりを/g, '、針を'], [/おはじき/g, 'オハジキ'], [/(じゅういち|じゅうに|じゅう|いち|に|さん|よ|ご|ろく|しち|はち|く)じはん/g, (m, h) => HOUR_KANJI[h] + '時半'],
+  [/じはん/g, 'じ半'],
+  [/はっ(?=[こぴぽぱか])/g, 'ハッ'],
+  [/はち(?=[、。！？はにのとでだもをこまひわじふ]|ばん|が(?!う)|から|より|$)/g, 'ハチ'],
+  [/(に|よん|ご|なな|きゅう)はい(?=[。、！？ぶ]|$)/g, (m, n) => CUP_KANJI[n] + '杯'],
+  [/([0-9０-９])は(?![いちっ])/g, '$1わ'], [/(^|[、。！？う])には(?=[、？?]|$)/g, '$1にわ'],
+  [/(いち|さん|よん|ご|ろく|なな|ハチ|きゅう|じゅう|ゼロ|ぴょん|ざん|だち|にち|いろいた)は(?=[、？?]|$)/g, '$1わ'], [/へ(?=、|帰|戻|行)/g, 'え']
+];
+
+/* Digits written straight onto a kana counter are read one by one:「2にん」ににん,
+  「7がつ」なながつ,「8個」はちこ. */
+const DIGIT_COUNTERS = {
+  'こ': koKana, '個': koKana,
+  'ひき': hikiKana, 'びき': hikiKana, 'ぴき': hikiKana, '匹': hikiKana,
+  'ほん': honKana, 'ぼん': honKana, 'ぽん': honKana,
+  'にん': n => ({ 1: 'ひとり', 2: 'ふたり', 4: 'よにん' })[n] || numKana(n) + 'にん',
+  'がつ': n => ({ 4: 'し', 7: 'しち', 9: 'く' }[n] || numKana(n)) + 'がつ',
+  'にち': n => ({ 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか',
+    8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' })[n] || numKana(n) + 'にち'
+};
+// but not「3こたえ」
+const DIGIT_COUNTER = /(^|[^0-9０-９])([0-9０-９]{1,2})(こ(?!た|れ|ん)|個|匹|[ひびぴ]き|[ほぼぽ]ん|にん|がつ|にち)/g;
+const halfWidth = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+
+/** the same sentence, spelled so that the device voice reads it right */
+function yomi(text){
+  let s = String(text)
+    // a space beside a digit cuts the particle off its word:「5 は 4 と 1」
+    .replace(/([0-9０-９]) +(?=[぀-ヿ㐀-鿿])/g, '$1')
+    .replace(/([぀-ヿ㐀-鿿]) +(?=[0-9０-９])/g, '$1');
+  // twice:「12がつ15にち」shares the character between its two counters
+  for (let i = 0; i < 2; i++)
+    s = s.replace(DIGIT_COUNTER, (m, before, n, c) => before + DIGIT_COUNTERS[c](Number(halfWidth(n))));
+  for (const [re, to] of YOMI) s = s.replace(re, to);
+  return s;
+}
 
 /* ---- 01-audio.js ---- */
 /* ===========================================================
@@ -5290,7 +5385,7 @@ const Sound = (() => {
       job.stop = () => { end(false); try{ speechSynthesis.cancel(); }catch(e){} };
       try{
         loadVoices();
-        u = new SpeechSynthesisUtterance(text);
+        u = new SpeechSynthesisUtterance(yomi(text));
         job.utterance = u; // keep alive: some engines otherwise drop onend
         u.lang = 'ja-JP';
         if (jaVoice) u.voice = jaVoice;
@@ -12434,8 +12529,9 @@ function sortGame(api, catset, nBins, byColor){
   api.field.append(el('div.hintline', { text: 'ゆびで はこに いれてね' }));
   // the piece in hand and the pictures on the boxes — not a glow on the right box
   api.coach({
+    // spelled in kana: the recorded「何の仲間かな」says なにの, and this one is recorded right
     text: byColor ? 'いろを よく みて はこを えらぼう' : 'なんの なかまかな？ はこの えを みてね',
-    say: byColor ? '色をよく見て、箱を選ぼう。' : '何の仲間かな？箱の絵を、見てね。',
+    say: byColor ? '色をよく見て、箱を選ぼう。' : 'なんのなかまかな？箱の絵を、見てね。',
     tool(){
       const t = $('.tile:not(.gone)', tray);
       if (t) dd.select(t);
@@ -14104,7 +14200,7 @@ const IslandJobs = (() => {
     if (!j) return '島のお仕事を選んでね。';
     if (j.done) return j.start + 'と' + (j.size - j.start) + 'で' + j.size + '。できた場面が島に残ったよ。';
     if (j.placed === j.size - j.start) return 'いくつ増やしたかな。新しく置いたものを数えてね。';
-    return j.size + 'この場所に、' + j.start + s.unit + 'いるよ。空いているところに一つずつ置こう。';
+    return tsuKana(j.size) + 'の場所に、' + j.start + s.unit + 'いるよ。空いているところに一つずつ置こう。';
   }
   const action = (label, fn, accent) => el('button.btn' + (accent ? '.btn-accent' : ''),
     { type: 'button', onclick(){ Sound.sfx.tap(); fn(); } }, label);
@@ -15107,7 +15203,7 @@ const Growth = (() => {
   }
   const sectionSay = () => {
     const n = Store.growthMarks().length;
-    return n ? 'せいくらべの柱に、しるしが' + numKana(n) + 'つ、ついているよ。' : '';
+    return n ? 'せいくらべの柱に、しるしが' + tsuKana(n) + '、ついているよ。' : '';
   };
 
   /* ---------------- the first day's problem, again ---------------- */
@@ -15317,7 +15413,7 @@ const LabHakaru = (() => {
         (thing ? 'ポケモンのリボンは、' : 'このリボンは、') + unit + '、いくつ分の長さかな。端から、すきまなく並べてみよう。');
       api.ask(L, {
         label: unit + ' いくつぶん？',
-        right: unit + '、' + numKana(L) + 'こ分！',
+        right: unit + '、' + koKana(L) + '分！',
         hint(n){
           if (n === 1){
             if (!laidRight()){ draw(true); api.say('すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
@@ -15507,7 +15603,7 @@ const LabHakaru = (() => {
       api.stage.append(s, el('div.hk-note', { text: 'かさねても きめられない ときは、ますを タップして かぞえよう' }));
       api.prompt('みどりと むらさき、どっちが ひろい？', '緑と、紫、どっちが広い？重ねても決められないときは、ますを数えよう。');
       api.pick([{ node: chip(A.color), label: 'みどり' }, { node: chip(B.color), label: 'むらさき' }], right, {
-        right: '緑は、ます' + numKana(A.w * A.h) + 'こ。紫は、' + numKana(B.w * B.h) + 'こ。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
+        right: '緑は、ます、' + koKana(A.w * A.h) + '。紫は、' + koKana(B.w * B.h) + '。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
         hint(k){
           if (k === 1) api.say('ますを、一つずつタップして、数えよう。');
           if (k === 2){ api.helped(); labels(); }
@@ -15557,7 +15653,7 @@ const LabHakaru = (() => {
         onclick(e){ Sound.sfx.tap(); e.currentTarget.disabled = true; pour(i, api); } }, '💧 ' + B.name + 'を そそぐ')));
       api.prompt('あおと みどり、みずが おおいのは どっち？', '青と緑、水が多いのは、どっち？同じコップに注いで、比べよう。');
       api.pick([{ node: chip(bottles[0].color), label: 'あお' }, { node: chip(bottles[1].color), label: 'みどり' }], right, {
-        right: '青は、コップ' + numKana(a) + 'はい。緑は、' + numKana(b) + 'はい。' + (right ? '緑' : '青') + 'のほうが、多いね！',
+        right: '青は、コップ、' + haiKana(a) + '。緑は、' + haiKana(b) + '。' + (right ? '緑' : '青') + 'のほうが、多いね！',
         hint(n){
           if (n === 1){ api.say('背が高いほうが、多いとは限らないよ。同じコップに注いでみよう。'); $$('.hk-pourbtn', api.controls).forEach(flash); }
           if (n === 2){ api.helped(); [0, 1].forEach(i => { const b = $(`.hk-pourbtn[data-b="${i}"]`, api.controls); if (b && !b.disabled){ b.disabled = true; pour(i, api); } }); }
@@ -15569,7 +15665,7 @@ const LabHakaru = (() => {
       const B = bottles[i], W = waters[i], row = cupRows[i];
       const cx = i === 0 ? 27 : 83;
       const step = () => {
-        if (B.poured >= B.cups){ api.say(B.say + 'は、コップ' + numKana(B.cups) + 'はい分。', 0); return; }
+        if (B.poured >= B.cups){ api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0); return; }
         B.poured++;
         const k = B.poured - 1, col = k % 4, line = Math.floor(k / 4);
         const x = cx - 16 + col * 8.4, y = 52 + line * 9;
@@ -15612,9 +15708,9 @@ const LabHakaru = (() => {
       s.append(redoneG);
       api.stage.append(s, el('div.hk-note', { text: 'あかは おおきい つみき、あおは ちいさい つみきで はかったよ' }));
       api.prompt('あかは ' + a + 'こぶん、あおは ' + b + 'こぶん。ながいのは どっち？',
-        '赤のリボンは、積み木' + numKana(a) + 'こ分。青のリボンは、' + numKana(b) + 'こ分。長いのは、どっち？');
+        '赤のリボンは、積み木、' + koKana(a) + '分。青のリボンは、' + koKana(b) + '分。長いのは、どっち？');
       api.pick([{ node: chip(A.color), label: 'あか' }, { node: chip(B.color), label: 'あお' }], right, {
-        right: '赤は、小さい積み木なら、' + numKana(A.len) + 'こ分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
+        right: '赤は、小さい積み木なら、' + koKana(A.len) + '分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
         hint(n){
           if (n === 1){ api.say('積み木の大きさが、違うよ。数だけでは、比べられないね。'); $$('.hk-u2', s).forEach(flash); }
           if (n === 2){ api.helped(); redo(); }
@@ -16513,7 +16609,7 @@ const LabIroita = (() => {
       if (mode === 'lines') api.prompt('いろいたを まわして ' + shape.name + 'に はめよう',
         'したの色板をタップすると、くるっと回るよ。向きを合わせて、' + shape.say + 'の形に、はめよう。');
       else if (mode === 'shadow') api.prompt('いろいたで ' + shape.name + 'を つくろう（' + solution.length + 'まい）',
-        '色板' + numKana(solution.length) + '枚で、' + shape.say + 'を作ろう。線はないよ。どこに置けるかな。');
+        '色板、' + numKana(solution.length) + 'まいで、' + shape.say + 'を作ろう。線はないよ。どこに置けるかな。');
       else api.prompt('1まい うごかして おてほんの ' + shape.name + 'に しよう',
         '色板を一枚だけ動かして、お手本の' + shape.say + 'にしよう。置いてある色板をタップすると、取れるよ。');
     }
@@ -17064,7 +17160,7 @@ const LabMichi = (() => {
       busy = true;
       walk(api0, f, g, prog, (res, pos) => {
         busy = false;
-        if (res === 'goal'){ api0.done('木の実に、着いたね！' + numKana(prog.length) + '歩だよ。'); return; }
+        if (res === 'goal'){ api0.done('木の実に、着いたね！' + poKana(prog.length) + 'だよ。'); return; }
         const n = api0.miss();
         api0.say(res === 'bump' ? 'あっ、ぶつかっちゃった。どのカードを、変えるといいかな。' : 'ここで、止まったよ。木の実まで、まだだね。', 200);
         if (n >= 2){ api0.helped(); markBad(); }
@@ -17178,7 +17274,7 @@ const LabMichi = (() => {
       api.stage.append(el('div.mc-gridwrap', null, g.s));
       api.prompt('どっちの みちが ちかい？（すくない ほすう）', '青い道と、オレンジの道。木の実まで、歩く数が少ないのは、どっちかな。');
       api.pick([{ label: '🔵 あおの みち' }, { label: '🟠 オレンジの みち' }], right, {
-        then(){ numberSteps(); api0.done('青は' + numKana(routes[0].length) + '歩、オレンジは' + numKana(routes[1].length) + '歩。' + (right ? 'オレンジ' : '青') + 'が、近いね！'); },
+        then(){ numberSteps(); api0.done('青は、' + poKana(routes[0].length) + '。オレンジは、' + poKana(routes[1].length) + '。' + (right ? 'オレンジ' : '青') + 'が、近いね！'); },
         hint(n){ if (n === 1){ api0.say('歩く数を、書いたよ。数えてみよう。'); numberSteps(); } if (n === 2) api0.helped(); }
       });
     }
@@ -17242,7 +17338,7 @@ const LabTonneru = (() => {
   const BERRY = '🍓';
   const label = r => r > 0 ? '＋' + r : r < 0 ? '−' + (-r) : 'そのまま';
   const words = r => r > 0 ? r + 'こ ふえる' : r < 0 ? (-r) + 'こ へる' : 'かずは そのまま';
-  const wordsSay = r => r > 0 ? numKana(r) + 'こ、増える' : r < 0 ? numKana(-r) + 'こ、減る' : '数は、そのまま';
+  const wordsSay = r => r > 0 ? koKana(r) + '、増える' : r < 0 ? koKana(-r) + '、減る' : '数は、そのまま';
 
   /* =============== the tunnel and the record =============== */
   /** a row of n berries; `extra` more drawn as added, `gone` drawn as taken */
@@ -17360,7 +17456,7 @@ const LabTonneru = (() => {
       test = pick(free);
       m.setIn(test); m.setOut(null);
       api0.prompt(test + 'こ いれたら、いくつ でてくる？',
-        'じゃあ、' + numKana(test) + 'こ入れたら、いくつ出てくるかな。');
+        'じゃあ、' + koKana(test) + '入れたら、いくつ出てくるかな。');
       api0.ask(test + rule, {
         label: 'いくつ でてくる？',
         then(){ m.send(test, () => api0.done('このトンネルは、' + wordsSay(rule) + 'トンネルだね！'), true); },
@@ -17397,21 +17493,21 @@ const LabTonneru = (() => {
       m = machine(api, rule, { show: true });
       m.setIn(0); m.setOut(target, 'goal');
       api.prompt(words(rule) + ' トンネルから ' + target + 'こ でてきた。なんこ いれた？',
-        wordsSay(rule) + 'トンネルから、' + numKana(target) + 'こ出てきたよ。何こ、入れたのかな。');
+        wordsSay(rule) + 'トンネルから、' + koKana(target) + '出てきたよ。何こ、入れたのかな。');
       api.ask(input, {
         label: 'なんこ いれた？',
-        then(){ m.send(input, () => api0.done(numKana(input) + 'こ入れると、' + numKana(target) + 'こ！ぴったりだね。'), true); },
+        then(){ m.send(input, () => api0.done(koKana(input) + '入れると、' + koKana(target) + '！ぴったりだね。'), true); },
         hint(n, v){
           if (n >= 2) api0.helped();
           /* the child's own number goes in, and what came out is set beside what was wanted */
           const after = out => {
-            if (out != null) api0.say(numKana(v) + 'こ入れると、' + numKana(out) + 'こ。' + numKana(target) + 'こに、したいね。');
+            if (out != null) api0.say(koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
             m.setOut(target, 'goal');
             if (n >= 2){
               /* the ones the tunnel made: the last few berries of what was wanted */
               if (rule > 0) $$('.tn-b', m.outEl).slice(-rule).forEach(b => b.classList.add('plus', 'show'));
               api0.say(rule > 0 ? '光っているのが、トンネルで増えた木の実だよ。光っていないのが、入れた木の実。'
-                : 'トンネルで、' + numKana(-rule) + 'こ、減ったんだね。入れたときは、もっと多かったよ。', 2200);
+                : 'トンネルで、' + koKana(-rule) + '、減ったんだね。入れたときは、もっと多かったよ。', 2200);
             }
           };
           if (v != null && v + rule >= 0) m.send(v, after, true);
@@ -17466,7 +17562,7 @@ const LabTonneru = (() => {
       api.prompt('つぎの だんは つみきが なんこ？', 'つみきの階段だよ。次の段は、つみき、何こかな。');
       api.ask(next, {
         label: (n + 1) + 'だんめは なんこ？', max: 10,
-        then(){ grow(); api0.done('前より、' + numKana(d) + 'こずつ、増えているね！'); },
+        then(){ grow(); api0.done('前より、' + koKana(d) + 'ずつ、増えているね！'); },
         hint(c){
           if (c === 1){ wrap.classList.add('compare'); api0.say('前の段より、いくつ、増えたかな。新しいつみきに、色をつけたよ。'); }
           if (c === 2){ api0.helped(); const q = $('.tn-step.q', wrap); clear(q).append(col(next, null, true), el('span.tn-steplbl', { text: (n + 1) + 'だんめ' })); api0.say('数えてみよう。'); }
@@ -17491,7 +17587,7 @@ const LabTonneru = (() => {
         el('div.tn-tun', null, tunnelSVG(label(-k), false)), end);
       api.stage.append(box);
       api.prompt(input + 'こ いれると、さいごは なんこ？',
-        numKana(input) + 'こ、入れるよ。' + numKana(k) + 'こ増えるトンネルを通って、次は、' + numKana(k) + 'こ減るトンネル。最後は、何こかな。');
+        koKana(input) + '、入れるよ。' + koKana(k) + '増えるトンネルを通って、次は、' + koKana(k) + '減るトンネル。最後は、何こかな。');
       api.ask(input, {
         label: 'さいごは なんこ？',
         then(){ play(() => api0.done('増えて、同じだけ減ると、元に戻るね！')); },
@@ -17591,7 +17687,7 @@ const LabWakeru = (() => {
       api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
       draw();
       api.prompt(total + 'この ' + 'きのみを ' + k + 'ひきに おなじ かずずつ わけよう',
-        '木の実が' + numKana(total) + 'こ。' + numKana(k) + 'ひきに、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
+        '木の実が' + koKana(total) + '。' + hikiKana(k) + 'に、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
         + (rest ? '同じにできないぶんは、残しておいてね。' : ''));
     }
     function draw(note){
@@ -17666,7 +17762,7 @@ const LabWakeru = (() => {
       api0.prompt('おなじに なったね！ 1ぴき なんこ？', '同じになったね。一匹、何こ？');
       api0.ask(each, {
         label: '1ぴき なんこ？',
-        right: rest ? null : '一匹、' + numKana(each) + 'こずつ！',
+        right: rest ? null : '一匹、' + koKana(each) + 'ずつ！',
         then: rest ? askRest : null,
         hint(n){ if (n === 1){ api0.say('一つのお皿の木の実を、数えよう。'); numberRow(0); } }
       });
@@ -17675,7 +17771,7 @@ const LabWakeru = (() => {
       api0.prompt('あまりは いくつ？', '余りは、いくつ？');
       api0.ask(rest, {
         label: 'あまりは いくつ？', max: 5,
-        right: numKana(each) + 'こずつ分けて、' + numKana(rest) + 'こ余ったね！',
+        right: koKana(each) + 'ずつ分けて、' + koKana(rest) + '余ったね！',
         hint(n){ if (n === 1) api0.say('お皿に乗らなかった木の実を、数えよう。'); }
       });
     }
@@ -17720,7 +17816,7 @@ const LabWakeru = (() => {
       api.controls.append(el('button.btn.wk-newbag', { type: 'button', onclick(){ Sound.sfx.tap(); newBag(); } }, '👜 あたらしい ふくろ'));
       draw();
       api.prompt(total + 'この きのみを ' + per + 'こずつ ふくろに いれよう',
-        '木の実' + numKana(total) + 'こを、' + numKana(per) + 'こずつ、袋に入れよう。木の実の山をタップすると、袋に入るよ。いっぱいになったら、新しい袋を出そう。');
+        '木の実、' + koKana(total) + 'を、' + koKana(per) + 'ずつ、袋に入れよう。木の実の山をタップすると、袋に入るよ。いっぱいになったら、新しい袋を出そう。');
     }
     function draw(){
       clear(area); clear(pileEl);
@@ -17744,7 +17840,7 @@ const LabWakeru = (() => {
     function newBag(){
       if (phase !== 'fill') return;
       const b = filled.length - 1;
-      if (filled[b] < per){ api0.say('まだ、この袋に入るよ。' + numKana(per) + 'こずつだよ。'); return; }
+      if (filled[b] < per){ api0.say('まだ、この袋に入るよ。' + koKana(per) + 'ずつだよ。'); return; }
       if (!pile) return;
       filled.push(0);
       draw();
@@ -17755,7 +17851,7 @@ const LabWakeru = (() => {
       api0.prompt('ふくろは いくつ できた？', '袋は、いくつ、できたかな。');
       api0.ask(bags, {
         label: 'ふくろは いくつ？',
-        right: numKana(per) + 'こずつで、袋が' + numKana(bags) + 'つ！',
+        right: koKana(per) + 'ずつで、袋が' + tsuKana(bags) + '！',
         hint(n){ if (n === 1){ api0.say('袋を、一つずつ数えよう。'); $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
       });
     }
@@ -17784,7 +17880,7 @@ const LabWakeru = (() => {
         el('div.wk-caption.q', { text: k2 + 'ひきで わけると、1ぴきぶんは？' }),
         el('div.wk-faces', null, ...who.slice(0, k2).map(face)), row2));
       api.prompt(k1 + 'ひきから ' + k2 + 'ひきに なると、1ぴきぶんは？',
-        '同じ木の実を、' + numKana(k1) + 'ひきで分けると、' + numKana(total / k1) + 'こずつ。' + numKana(k2) + 'ひきで分けると、一匹分は、増える？減る？');
+        '同じ木の実を、' + hikiKana(k1) + 'で分けると、' + koKana(total / k1) + 'ずつ。' + hikiKana(k2) + 'で分けると、一匹分は、増える？減る？');
       api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
         then(){ show(k2, true); },
         hint(n){ if (n === 1){ api.helped(); api.say('配って、確かめてみよう。'); show(k2, false); } }
@@ -17794,7 +17890,7 @@ const LabWakeru = (() => {
     function show(k, finish){
       clear(row2);
       row2.append(shareRow(k), el('div.wk-caption', { text: k + 'ひきなら ' + (total / k) + 'こずつ' }));
-      if (finish) api0.done(numKana(k) + 'ひきなら、' + numKana(total / k) + 'こずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
+      if (finish) api0.done(hikiKana(k) + 'なら、' + koKana(total / k) + 'ずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
     }
     return { kind: 'inverse', render, right, total, k1, k2, solve(){ Labs._test.choose(right); } };
   }
@@ -18148,7 +18244,7 @@ const Labs = (() => {
     UI.confetti(came ? 80 : 40);
     Sound.sfx.finish();
     if (came) setTimeout(() => Sound.sfx.star(2), instant ? 0 : 900);
-    Sound.say(lab.steps[s].say + '、五問、できたね！' + (clean >= 4 ? '自分で、' + numKana(clean) + '問、できたよ。' : '')
+    Sound.say(lab.steps[s].say + '、五問、できたね！' + (clean >= 4 ? '自分で、' + numKana(clean) + 'もん、できたよ。' : '')
       + (came ? mon.name + 'が、仲間になったよ！' : '')
       + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
   }
@@ -19278,7 +19374,7 @@ const Seasons = (() => {
         say: (a, b) => '豆が、' + koKana(a) + '。' + koKana(b) + '、投げたよ。残りは、いくつ？' }),
       k('count', { e: '👹', lo: 5, hi: 10, text: 'おには なんびき？', say: '鬼は、何匹？' }),
       k('add', { e: '🐟', a: [2, 5], b: [2, 4], text: (a, b) => 'いわしが ' + a + 'ひきと ' + b + 'ひき。ぜんぶで？',
-        say: (a, b) => 'いわしが、' + numKana(a) + 'ひきと、' + numKana(b) + 'ひき。全部で、何匹？' })
+        say: (a, b) => 'いわしが、' + hikiKana(a) + 'と、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     hina: [
       k('ordinal', { down: true, items: ['🎎', '🏮', '🌸', '🍡', '🍑', '🎵'], text: n => 'ひなだんの うえから ' + n + 'ばんめは どれ？',
@@ -19294,7 +19390,7 @@ const Seasons = (() => {
       k('pair', { eTop: '📕', eBot: '🎒', b: [2, 4], text: 'ランドセルに 1さつずつ。きょうかしょは いくつ あまる？',
         say: 'ランドセルに、一冊ずつ。教科書は、いくつ余る？' }),
       k('teen', { e: '✏️', lo: 1, hi: 8, text: n => 'えんぴつ 10ぽんの はこと ' + n + 'ほん。ぜんぶで？',
-        say: n => '鉛筆十本の箱と、' + numKana(n) + '本。全部で、何本？' }),
+        say: n => '鉛筆十本の箱と、' + honKana(n) + '。全部で、何本？' }),
       k('ordinal', { items: ['🐰', '🐻', '🐱', '🐶', '🐼', '🐸'], text: n => 'ならんでるよ。ひだりから ' + n + 'ばんめは どれ？',
         say: n => '並んでるよ。左から、' + banmeKana(n) + 'は、どれ？' }),
       k('sub', { e: '🍙', a: [5, 9], b: [1, 4], text: (a, b) => 'おにぎりが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
@@ -20985,7 +21081,7 @@ const Sugoroku = (() => {
     const g = game, p = g.players[g.turn], name = runnerName(), off = Math.abs(g.runner - land);
     const past = (g.runner - land) * baseDir() < 0;
     if (!p.auto) setStatus(land + 'に とまるよ　' + (!off ? name + 'に ぴったり！' : past ? off + 'マス とおりすぎるよ' : 'まだ あと ' + off) + '　これで いい？');
-    if (!quiet) Sound.say(numKana(land) + '。' + (!off ? name + 'に、ぴったり！' : past ? masuKana(off) + '、通り過ぎるよ。' : 'まだ、あと' + numKana(off) + '。'), { delay: 40, rate: 1.05 });
+    if (!quiet) Sound.say(numKana(land) + '。' + (!off ? name + 'に、ぴったり！' : past ? masuKana(off) + '、通り過ぎるよ。' : 'まだ、あと、' + masuKana(off) + '。'), { delay: 40, rate: 1.05 });
   }
   function humanGo(){
     const g = game;
@@ -21053,7 +21149,7 @@ const Sugoroku = (() => {
     g.phase = 'move'; g.walking = true; g.walkTo = big;
     showButtons(); showTip();
     setStatus('おおきい サイコロの ' + big + ' から すすむよ');
-    Sound.say((missed ? 'おしい！' : '') + '大きいサイコロの、' + numKana(big) + 'から進むよ。そのあと、' + numKana(small) + 'つ数えよう。', { delay: 40 });
+    Sound.say((missed ? 'おしい！' : '') + '大きいサイコロの、' + numKana(big) + 'から進むよ。そのあと、' + tsuKana(small) + '、数えよう。', { delay: 40 });
     later(autoStep, 1300);
   }
 
@@ -21919,7 +22015,7 @@ const Sugoroku = (() => {
       p.bounces++;
       g.dir = 1;
       setStatus('おうちを とおりすぎちゃう！ はねかえって あと ' + g.left);
-      Sound.say('おっと、ぴったりじゃないね。はね返って、あと' + numKana(g.left) + '。', { delay: 300 });
+      Sound.say('おっと、ぴったりじゃないね。はね返って、あと、' + masuKana(g.left) + '。', { delay: 300 });
       /* a walk to home itself stops there; the bounce is tapped on as before */
       if (g.walking && g.walkTo && g.used >= g.walkTo){ g.walking = false; g.walkTo = 0; clearPath(); showNext(); return; }
       if (p.auto || g.walking) later(autoStep, AUTO_STEP_MS + 900); else showNext();
@@ -21987,7 +22083,7 @@ const Sugoroku = (() => {
       const off = gapOf(p), past = (g.runner - p.pos) * g.dir < 0;
       setStatus(past ? off + 'マス とおりすぎた！ つぎは ぎゃくむきだね' : 'あと ' + off + 'で おいつく！');
       if (p.auto) Sound.say(past ? 'おっと！' : 'あと、' + numKana(off) + '。', { delay: 60 });
-      else Sound.say(past ? 'おっと、' + masuKana(off) + '、通り過ぎたね。' : 'あと' + numKana(off) + 'で、追いつくよ。', { delay: 60 });
+      else Sound.say(past ? 'おっと、' + masuKana(off) + '、通り過ぎたね。' : 'あと、' + masuKana(off) + 'で、追いつくよ。', { delay: 60 });
       return later(nextTurn, p.auto ? 1000 : 1900);
     }
     if (mark === 'poke' && !g.extra){
@@ -22102,7 +22198,6 @@ const Sugoroku = (() => {
   }
 
   const hikiText = n => n + (COUNTERS.hiki.end[n] || 'ひき');
-  const hikiKana = n => COUNTERS.hiki.say[n] || numKana(n) + 'ひき';
   /** who brought how many: the counting, and then the comparing */
   function paradeSummary(){
     const g = game;

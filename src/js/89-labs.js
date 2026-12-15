@@ -319,7 +319,7 @@ const Labs = (() => {
     UI.confetti(came ? 80 : 40);
     Sound.sfx.finish();
     if (came) setTimeout(() => Sound.sfx.star(2), instant ? 0 : 900);
-    Sound.say(lab.steps[s].say + '、五問、できたね！' + (clean >= 4 ? '自分で、' + numKana(clean) + '問、できたよ。' : '')
+    Sound.say(lab.steps[s].say + '、五問、できたね！' + (clean >= 4 ? '自分で、' + numKana(clean) + 'もん、できたよ。' : '')
       + (came ? mon.name + 'が、仲間になったよ！' : '')
       + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
   }

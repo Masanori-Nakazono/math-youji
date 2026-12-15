@@ -1445,7 +1445,7 @@ const Sugoroku = (() => {
     const g = game, p = g.players[g.turn], name = runnerName(), off = Math.abs(g.runner - land);
     const past = (g.runner - land) * baseDir() < 0;
     if (!p.auto) setStatus(land + 'に とまるよ　' + (!off ? name + 'に ぴったり！' : past ? off + 'マス とおりすぎるよ' : 'まだ あと ' + off) + '　これで いい？');
-    if (!quiet) Sound.say(numKana(land) + '。' + (!off ? name + 'に、ぴったり！' : past ? masuKana(off) + '、通り過ぎるよ。' : 'まだ、あと' + numKana(off) + '。'), { delay: 40, rate: 1.05 });
+    if (!quiet) Sound.say(numKana(land) + '。' + (!off ? name + 'に、ぴったり！' : past ? masuKana(off) + '、通り過ぎるよ。' : 'まだ、あと、' + masuKana(off) + '。'), { delay: 40, rate: 1.05 });
   }
   function humanGo(){
     const g = game;
@@ -1513,7 +1513,7 @@ const Sugoroku = (() => {
     g.phase = 'move'; g.walking = true; g.walkTo = big;
     showButtons(); showTip();
     setStatus('おおきい サイコロの ' + big + ' から すすむよ');
-    Sound.say((missed ? 'おしい！' : '') + '大きいサイコロの、' + numKana(big) + 'から進むよ。そのあと、' + numKana(small) + 'つ数えよう。', { delay: 40 });
+    Sound.say((missed ? 'おしい！' : '') + '大きいサイコロの、' + numKana(big) + 'から進むよ。そのあと、' + tsuKana(small) + '、数えよう。', { delay: 40 });
     later(autoStep, 1300);
   }
 
@@ -2379,7 +2379,7 @@ const Sugoroku = (() => {
       p.bounces++;
       g.dir = 1;
       setStatus('おうちを とおりすぎちゃう！ はねかえって あと ' + g.left);
-      Sound.say('おっと、ぴったりじゃないね。はね返って、あと' + numKana(g.left) + '。', { delay: 300 });
+      Sound.say('おっと、ぴったりじゃないね。はね返って、あと、' + masuKana(g.left) + '。', { delay: 300 });
       /* a walk to home itself stops there; the bounce is tapped on as before */
       if (g.walking && g.walkTo && g.used >= g.walkTo){ g.walking = false; g.walkTo = 0; clearPath(); showNext(); return; }
       if (p.auto || g.walking) later(autoStep, AUTO_STEP_MS + 900); else showNext();
@@ -2447,7 +2447,7 @@ const Sugoroku = (() => {
       const off = gapOf(p), past = (g.runner - p.pos) * g.dir < 0;
       setStatus(past ? off + 'マス とおりすぎた！ つぎは ぎゃくむきだね' : 'あと ' + off + 'で おいつく！');
       if (p.auto) Sound.say(past ? 'おっと！' : 'あと、' + numKana(off) + '。', { delay: 60 });
-      else Sound.say(past ? 'おっと、' + masuKana(off) + '、通り過ぎたね。' : 'あと' + numKana(off) + 'で、追いつくよ。', { delay: 60 });
+      else Sound.say(past ? 'おっと、' + masuKana(off) + '、通り過ぎたね。' : 'あと、' + masuKana(off) + 'で、追いつくよ。', { delay: 60 });
       return later(nextTurn, p.auto ? 1000 : 1900);
     }
     if (mark === 'poke' && !g.extra){
@@ -2562,7 +2562,6 @@ const Sugoroku = (() => {
   }
 
   const hikiText = n => n + (COUNTERS.hiki.end[n] || 'ひき');
-  const hikiKana = n => COUNTERS.hiki.say[n] || numKana(n) + 'ひき';
   /** who brought how many: the counting, and then the comparing */
   function paradeSummary(){
     const g = game;

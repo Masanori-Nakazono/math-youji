@@ -136,7 +136,7 @@ const LabIroita = (() => {
       if (mode === 'lines') api.prompt('いろいたを まわして ' + shape.name + 'に はめよう',
         'したの色板をタップすると、くるっと回るよ。向きを合わせて、' + shape.say + 'の形に、はめよう。');
       else if (mode === 'shadow') api.prompt('いろいたで ' + shape.name + 'を つくろう（' + solution.length + 'まい）',
-        '色板' + numKana(solution.length) + '枚で、' + shape.say + 'を作ろう。線はないよ。どこに置けるかな。');
+        '色板、' + numKana(solution.length) + 'まいで、' + shape.say + 'を作ろう。線はないよ。どこに置けるかな。');
       else api.prompt('1まい うごかして おてほんの ' + shape.name + 'に しよう',
         '色板を一枚だけ動かして、お手本の' + shape.say + 'にしよう。置いてある色板をタップすると、取れるよ。');
     }

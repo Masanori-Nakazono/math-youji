@@ -304,7 +304,7 @@ const IslandJobs = (() => {
     if (!j) return '島のお仕事を選んでね。';
     if (j.done) return j.start + 'と' + (j.size - j.start) + 'で' + j.size + '。できた場面が島に残ったよ。';
     if (j.placed === j.size - j.start) return 'いくつ増やしたかな。新しく置いたものを数えてね。';
-    return j.size + 'この場所に、' + j.start + s.unit + 'いるよ。空いているところに一つずつ置こう。';
+    return tsuKana(j.size) + 'の場所に、' + j.start + s.unit + 'いるよ。空いているところに一つずつ置こう。';
   }
   const action = (label, fn, accent) => el('button.btn' + (accent ? '.btn-accent' : ''),
     { type: 'button', onclick(){ Sound.sfx.tap(); fn(); } }, label);

@@ -137,7 +137,7 @@ const LabHakaru = (() => {
         (thing ? 'ポケモンのリボンは、' : 'このリボンは、') + unit + '、いくつ分の長さかな。端から、すきまなく並べてみよう。');
       api.ask(L, {
         label: unit + ' いくつぶん？',
-        right: unit + '、' + numKana(L) + 'こ分！',
+        right: unit + '、' + koKana(L) + '分！',
         hint(n){
           if (n === 1){
             if (!laidRight()){ draw(true); api.say('すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
@@ -327,7 +327,7 @@ const LabHakaru = (() => {
       api.stage.append(s, el('div.hk-note', { text: 'かさねても きめられない ときは、ますを タップして かぞえよう' }));
       api.prompt('みどりと むらさき、どっちが ひろい？', '緑と、紫、どっちが広い？重ねても決められないときは、ますを数えよう。');
       api.pick([{ node: chip(A.color), label: 'みどり' }, { node: chip(B.color), label: 'むらさき' }], right, {
-        right: '緑は、ます' + numKana(A.w * A.h) + 'こ。紫は、' + numKana(B.w * B.h) + 'こ。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
+        right: '緑は、ます、' + koKana(A.w * A.h) + '。紫は、' + koKana(B.w * B.h) + '。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
         hint(k){
           if (k === 1) api.say('ますを、一つずつタップして、数えよう。');
           if (k === 2){ api.helped(); labels(); }
@@ -377,7 +377,7 @@ const LabHakaru = (() => {
         onclick(e){ Sound.sfx.tap(); e.currentTarget.disabled = true; pour(i, api); } }, '💧 ' + B.name + 'を そそぐ')));
       api.prompt('あおと みどり、みずが おおいのは どっち？', '青と緑、水が多いのは、どっち？同じコップに注いで、比べよう。');
       api.pick([{ node: chip(bottles[0].color), label: 'あお' }, { node: chip(bottles[1].color), label: 'みどり' }], right, {
-        right: '青は、コップ' + numKana(a) + 'はい。緑は、' + numKana(b) + 'はい。' + (right ? '緑' : '青') + 'のほうが、多いね！',
+        right: '青は、コップ、' + haiKana(a) + '。緑は、' + haiKana(b) + '。' + (right ? '緑' : '青') + 'のほうが、多いね！',
         hint(n){
           if (n === 1){ api.say('背が高いほうが、多いとは限らないよ。同じコップに注いでみよう。'); $$('.hk-pourbtn', api.controls).forEach(flash); }
           if (n === 2){ api.helped(); [0, 1].forEach(i => { const b = $(`.hk-pourbtn[data-b="${i}"]`, api.controls); if (b && !b.disabled){ b.disabled = true; pour(i, api); } }); }
@@ -389,7 +389,7 @@ const LabHakaru = (() => {
       const B = bottles[i], W = waters[i], row = cupRows[i];
       const cx = i === 0 ? 27 : 83;
       const step = () => {
-        if (B.poured >= B.cups){ api.say(B.say + 'は、コップ' + numKana(B.cups) + 'はい分。', 0); return; }
+        if (B.poured >= B.cups){ api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0); return; }
         B.poured++;
         const k = B.poured - 1, col = k % 4, line = Math.floor(k / 4);
         const x = cx - 16 + col * 8.4, y = 52 + line * 9;
@@ -432,9 +432,9 @@ const LabHakaru = (() => {
       s.append(redoneG);
       api.stage.append(s, el('div.hk-note', { text: 'あかは おおきい つみき、あおは ちいさい つみきで はかったよ' }));
       api.prompt('あかは ' + a + 'こぶん、あおは ' + b + 'こぶん。ながいのは どっち？',
-        '赤のリボンは、積み木' + numKana(a) + 'こ分。青のリボンは、' + numKana(b) + 'こ分。長いのは、どっち？');
+        '赤のリボンは、積み木、' + koKana(a) + '分。青のリボンは、' + koKana(b) + '分。長いのは、どっち？');
       api.pick([{ node: chip(A.color), label: 'あか' }, { node: chip(B.color), label: 'あお' }], right, {
-        right: '赤は、小さい積み木なら、' + numKana(A.len) + 'こ分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
+        right: '赤は、小さい積み木なら、' + koKana(A.len) + '分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
         hint(n){
           if (n === 1){ api.say('積み木の大きさが、違うよ。数だけでは、比べられないね。'); $$('.hk-u2', s).forEach(flash); }
           if (n === 2){ api.helped(); redo(); }

@@ -53,7 +53,7 @@ const LabWakeru = (() => {
       api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
       draw();
       api.prompt(total + 'この ' + 'きのみを ' + k + 'ひきに おなじ かずずつ わけよう',
-        '木の実が' + numKana(total) + 'こ。' + numKana(k) + 'ひきに、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
+        '木の実が' + koKana(total) + '。' + hikiKana(k) + 'に、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
         + (rest ? '同じにできないぶんは、残しておいてね。' : ''));
     }
     function draw(note){
@@ -128,7 +128,7 @@ const LabWakeru = (() => {
       api0.prompt('おなじに なったね！ 1ぴき なんこ？', '同じになったね。一匹、何こ？');
       api0.ask(each, {
         label: '1ぴき なんこ？',
-        right: rest ? null : '一匹、' + numKana(each) + 'こずつ！',
+        right: rest ? null : '一匹、' + koKana(each) + 'ずつ！',
         then: rest ? askRest : null,
         hint(n){ if (n === 1){ api0.say('一つのお皿の木の実を、数えよう。'); numberRow(0); } }
       });
@@ -137,7 +137,7 @@ const LabWakeru = (() => {
       api0.prompt('あまりは いくつ？', '余りは、いくつ？');
       api0.ask(rest, {
         label: 'あまりは いくつ？', max: 5,
-        right: numKana(each) + 'こずつ分けて、' + numKana(rest) + 'こ余ったね！',
+        right: koKana(each) + 'ずつ分けて、' + koKana(rest) + '余ったね！',
         hint(n){ if (n === 1) api0.say('お皿に乗らなかった木の実を、数えよう。'); }
       });
     }
@@ -182,7 +182,7 @@ const LabWakeru = (() => {
       api.controls.append(el('button.btn.wk-newbag', { type: 'button', onclick(){ Sound.sfx.tap(); newBag(); } }, '👜 あたらしい ふくろ'));
       draw();
       api.prompt(total + 'この きのみを ' + per + 'こずつ ふくろに いれよう',
-        '木の実' + numKana(total) + 'こを、' + numKana(per) + 'こずつ、袋に入れよう。木の実の山をタップすると、袋に入るよ。いっぱいになったら、新しい袋を出そう。');
+        '木の実、' + koKana(total) + 'を、' + koKana(per) + 'ずつ、袋に入れよう。木の実の山をタップすると、袋に入るよ。いっぱいになったら、新しい袋を出そう。');
     }
     function draw(){
       clear(area); clear(pileEl);
@@ -206,7 +206,7 @@ const LabWakeru = (() => {
     function newBag(){
       if (phase !== 'fill') return;
       const b = filled.length - 1;
-      if (filled[b] < per){ api0.say('まだ、この袋に入るよ。' + numKana(per) + 'こずつだよ。'); return; }
+      if (filled[b] < per){ api0.say('まだ、この袋に入るよ。' + koKana(per) + 'ずつだよ。'); return; }
       if (!pile) return;
       filled.push(0);
       draw();
@@ -217,7 +217,7 @@ const LabWakeru = (() => {
       api0.prompt('ふくろは いくつ できた？', '袋は、いくつ、できたかな。');
       api0.ask(bags, {
         label: 'ふくろは いくつ？',
-        right: numKana(per) + 'こずつで、袋が' + numKana(bags) + 'つ！',
+        right: koKana(per) + 'ずつで、袋が' + tsuKana(bags) + '！',
         hint(n){ if (n === 1){ api0.say('袋を、一つずつ数えよう。'); $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
       });
     }
@@ -246,7 +246,7 @@ const LabWakeru = (() => {
         el('div.wk-caption.q', { text: k2 + 'ひきで わけると、1ぴきぶんは？' }),
         el('div.wk-faces', null, ...who.slice(0, k2).map(face)), row2));
       api.prompt(k1 + 'ひきから ' + k2 + 'ひきに なると、1ぴきぶんは？',
-        '同じ木の実を、' + numKana(k1) + 'ひきで分けると、' + numKana(total / k1) + 'こずつ。' + numKana(k2) + 'ひきで分けると、一匹分は、増える？減る？');
+        '同じ木の実を、' + hikiKana(k1) + 'で分けると、' + koKana(total / k1) + 'ずつ。' + hikiKana(k2) + 'で分けると、一匹分は、増える？減る？');
       api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
         then(){ show(k2, true); },
         hint(n){ if (n === 1){ api.helped(); api.say('配って、確かめてみよう。'); show(k2, false); } }
@@ -256,7 +256,7 @@ const LabWakeru = (() => {
     function show(k, finish){
       clear(row2);
       row2.append(shareRow(k), el('div.wk-caption', { text: k + 'ひきなら ' + (total / k) + 'こずつ' }));
-      if (finish) api0.done(numKana(k) + 'ひきなら、' + numKana(total / k) + 'こずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
+      if (finish) api0.done(hikiKana(k) + 'なら、' + koKana(total / k) + 'ずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
     }
     return { kind: 'inverse', render, right, total, k1, k2, solve(){ Labs._test.choose(right); } };
   }

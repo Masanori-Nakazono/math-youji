@@ -11,6 +11,7 @@ const { webcrypto, createHash } = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const packsSource = fs.readFileSync(path.join(ROOT, 'src/js/00-voice-packs.js'), 'utf8');
+const readingSource = ['00-util.js', '00-yomi.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8')).join('\n');
 const audioSource = fs.readFileSync(path.join(ROOT, 'src/js/01-audio.js'), 'utf8');
 const fixture = { voices: ['a', 'b', 'c'].map((name, i) => ({
   id: 'natural:' + name, name: '声' + name, description: 'テスト音声', file: 'voices/' + name + '.pack', bytes: 8,
@@ -122,9 +123,10 @@ function environment(options = {}){
     fetch:async(url,init)=>{log.fetch.push({url,init}); return options.fetch ? options.fetch(url,init) : new Response(byteBuffer());}
   });
   vm.runInContext(packsSource.replace(/\/\*__VOICE_PACK_MANIFEST__\*\/\s*\{ voices: \[\] \}/, JSON.stringify(options.manifest || fixture)) + '\nglobalThis.VoicePacks = VoicePacks;', context);
+  vm.runInContext(readingSource + '\nglobalThis.readings = { yomi, koKana, poKana, haiKana, hikiKana, honKana, tsuKana };', context);
   vm.runInContext(audioSource + '\nglobalThis.Sound = Sound;', context);
   const Sound=context.Sound, VoicePacks=context.VoicePacks;
-  return {Sound,VoicePacks,advance,log,speech,cacheData,options,
+  return {Sound,VoicePacks,readings:context.readings,advance,log,speech,cacheData,options,
     onVoiceChange:fn=>window.addEventListener('kazu-voices-changed',fn),
     activeSources:()=>log.sources.filter(s=>s.started && !s.stopped),
     realSpoken:()=>log.spoken.filter(u=>u.text.trim()),
@@ -481,6 +483,51 @@ test('unsubscribing a later idle callback during dispatch prevents it from runni
   const env=environment();let advanced=0,cancel;
   env.Sound.say('こんにちは',{delay:0});env.Sound.afterSpeech(()=>cancel());cancel=env.Sound.afterSpeech(()=>advanced++);
   await env.advance(0);await env.endAudio();assert.equal(advanced,0);
+});
+
+test('the device voice is handed readings it cannot get wrong',async()=>{
+  const {yomi}=environment().readings;
+  // each of these was heard wrong on Kyoko or Eddy before it was respelled
+  for(const [line,said] of [
+    ['木の実に、着いたね！','きのみに、着いたね！'],
+    ['トンネルを、通ってみよう。','トンネルを、とおってみよう。'],
+    ['全部塗れたね！','全部ぬれたね！'],
+    ['宝箱を開けたよ！','宝箱をあけたよ！'],
+    ['余っている分だけ、足そう。','余っている分だけ、たそう。'],
+    ['ここは、二つの間だよ。','ここは、二つのあいだだよ。'],
+    ['いくつ分の長さかな。','いくつぶんの長さかな。'],
+    ['大きな三角が、できた！','大きなさんかくが、できた！'],
+    ['線を、全部描いたよ。','線を、全部かいたよ。'],
+    ['いぬとおはなを、ペアに','いぬとお花を、ペアに'],
+    ['金のシール','きんのシール'],
+    ['何匹、おうちに帰る？','なんびき、おうちに帰る？'],
+    ['数の並びで、後に出てくる','数の並びで、あとに出てくる'],
+    ['かずぴょんは、ごだと思うって。','かずぴょんわ、ごだと思うって。'],
+    ['ます、はちこ。','ます、ハチこ。'],
+    ['答えは、しちじはんだよ。','答えは、七時半だよ。'],
+    ['7がつ10にち','しちがつとおか'],
+    ['10このおかしを2にんでわけよう。','じゅっこのおかしをふたりでわけよう。'],
+    ['じゅうには、ごより、大きいね。','じゅうにわ、ごより、大きいね。'],
+    ['5 は 4 と 1','5わ4と1']
+  ]) assert.equal(yomi(line),said);
+  // neighbours that only look like the words above
+  for(const line of ['丸いところ','同じ数にするには、','おはなし','一番多いのは、どれ？','靴下に、一つずつ','最後に言った数字','かずぴょんの間違いを、さんこ','自分で、十分だよ','半分に分けよう','今日の問題数に','足りないね','足あとのマス','これはちがうよ','100こ'])
+    assert.equal(yomi(line),line);
+});
+
+test('only the device voice is respelled; a recording is still found by its kanji line',async()=>{
+  const env=environment();env.Sound.voiceId='device-ja';
+  env.Sound.say('木の実に、着いたね！じゅっぽだよ。',{delay:0});await env.advance(0);
+  assert.deepEqual(env.realSpoken().map(u=>u.text),['きのみに、着いたね！じゅっぽだよ。']);
+});
+
+test('counters change their sound with the number, past ten as well',async()=>{
+  const {koKana,poKana,haiKana,hikiKana,honKana,tsuKana}=environment().readings;
+  assert.deepEqual([1,3,6,8,10,11,16,20].map(poKana),['いっぽ','さんぽ','ろっぽ','はっぽ','じゅっぽ','じゅういっぽ','じゅうろっぽ','にじゅっぽ']);
+  assert.deepEqual([6,10,12,18,20].map(koKana),['ろっこ','じゅっこ','じゅうにこ','じゅうはっこ','にじゅっこ']);
+  assert.deepEqual([1,3,6,10].map(haiKana),['いっぱい','さんばい','ろっぱい','じゅっぱい']);
+  assert.equal(hikiKana(13),'じゅうさんびき');assert.equal(honKana(10),'じゅっぽん');
+  assert.equal(tsuKana(4),'よっつ');assert.equal(tsuKana(11),'じゅういっこ');
 });
 
 (async()=>{

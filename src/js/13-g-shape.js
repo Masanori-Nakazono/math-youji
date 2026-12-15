@@ -458,8 +458,9 @@ function sortGame(api, catset, nBins, byColor){
   api.field.append(el('div.hintline', { text: 'ゆびで はこに いれてね' }));
   // the piece in hand and the pictures on the boxes — not a glow on the right box
   api.coach({
+    // spelled in kana: the recorded「何の仲間かな」says なにの, and this one is recorded right
     text: byColor ? 'いろを よく みて はこを えらぼう' : 'なんの なかまかな？ はこの えを みてね',
-    say: byColor ? '色をよく見て、箱を選ぼう。' : '何の仲間かな？箱の絵を、見てね。',
+    say: byColor ? '色をよく見て、箱を選ぼう。' : 'なんのなかまかな？箱の絵を、見てね。',
     tool(){
       const t = $('.tile:not(.gone)', tray);
       if (t) dd.select(t);

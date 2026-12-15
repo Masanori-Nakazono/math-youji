@@ -169,7 +169,7 @@ const Growth = (() => {
   }
   const sectionSay = () => {
     const n = Store.growthMarks().length;
-    return n ? 'せいくらべの柱に、しるしが' + numKana(n) + 'つ、ついているよ。' : '';
+    return n ? 'せいくらべの柱に、しるしが' + tsuKana(n) + '、ついているよ。' : '';
   };
 
   /* ---------------- the first day's problem, again ---------------- */
