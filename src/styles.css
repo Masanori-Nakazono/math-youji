@@ -4020,8 +4020,90 @@ button.sticker:active{ transform: scale(.96); }
 .sg-judge.why{ font-size: calc(var(--u)*1.25); padding-inline: calc(var(--u)*.8); }
 @media (prefers-reduced-motion: reduce){ .sg-bag.hop{ animation: none; } }
 
+/* ---- そうだん: かずぴょん asks the child on its own turn ---- */
+.sg-ask-toggle{
+  display: inline-flex; align-items: center; gap: calc(var(--u)*.45); align-self: center; white-space: nowrap;
+  font-size: calc(var(--u)*1.25); padding: calc(var(--u)*.4) calc(var(--u)*.9);
+}
+.sg-ask-toggle.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.sg-ask-toggle .sg-look-check{ min-width: calc(var(--u)*1); color: var(--accent); }
+.sg-advise[hidden]{ display: none !important; }
+.sg-advise .sg-judge{ border-color: var(--card-edge); }
+.sg-advise .sg-advise-go{ border-color: var(--accent); }
+.sg-advise .sg-advise-go:disabled{ opacity: .45; }
+/* the square the child said かずぴょん would stop on */
+.sg-sq.guess{ border-style: dashed; border-color: var(--accent); }
+.sg-guessmark{ position: absolute; left: 4cqw; bottom: 2cqw; font-size: 30cqw; line-height: 1; z-index: 3; pointer-events: none; }
+
+/* ---- じぶんで つくる: the board being made, what to put on it, and the おだい ---- */
+.sg-make{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); }
+.sg-make[hidden]{ display: none !important; }
+.sg-make .sg-boardwrap{ flex: 1 1 auto; min-height: calc(var(--u)*12); }
+.sg-to{ position: absolute; left: 0; right: 0; bottom: 4cqw; text-align: center; pointer-events: none;
+  font-family: var(--fs-num); font-weight: 900; font-size: 22cqw; line-height: 1; color: var(--ink-soft); }
+.sg-sq.target{ box-shadow: inset 0 0 0 calc(var(--u)*.2) color-mix(in srgb, var(--accent) 55%, transparent); }
+.sg-palette{ flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.35); max-width: 100%; }
+.sg-tools{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.5); }
+.sg-tool{ display: flex; align-items: center; gap: calc(var(--u)*.4); min-height: var(--tap); padding: calc(var(--u)*.3) calc(var(--u)*.9);
+  font-size: calc(var(--u)*1.3); white-space: nowrap; }
+.sg-tool b{ font-size: calc(var(--u)*1.8); line-height: 1; }
+.sg-tool-img{ width: calc(var(--u)*2.2); height: calc(var(--u)*2.2); object-fit: contain; }
+.sg-tool small{ font-size: calc(var(--u)*.95); color: var(--ink-soft); }
+.sg-tool.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card));
+  box-shadow: 0 0 0 calc(var(--u)*.2) color-mix(in srgb, var(--accent) 40%, transparent); }
+.sg-made-picks .sg-pick{ width: calc(var(--u)*4); height: calc(var(--u)*4); }
+.sg-made-none{ font-size: calc(var(--u)*1.1); color: var(--ink-soft); }
+.sg-quests{ flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.4); max-width: min(98%, calc(var(--u)*86)); }
+.sg-quest{ display: flex; align-items: center; gap: calc(var(--u)*.4); padding: calc(var(--u)*.25) calc(var(--u)*.7);
+  border: calc(var(--u)*.15) dashed var(--card-edge); border-radius: calc(var(--u)*.8); font-size: calc(var(--u)*1.05); cursor: pointer; }
+.sg-quest b{ flex: 0 0 auto; font-size: calc(var(--u)*.95); color: var(--c-purple); }
+.sg-quest.done{ border-style: solid; border-color: #1f7a4a; background: color-mix(in srgb, #1f7a4a 12%, var(--card)); }
+.sg-quest.done b{ color: #1f7a4a; font-size: calc(var(--u)*1.3); }
+.sg-make-acts{ flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6); }
+.sg-make-acts .btn{ font-size: calc(var(--u)*1.35); min-height: var(--tap); white-space: nowrap; }
+.sg-wipe-btn.armed{ border-color: var(--c-red); color: var(--c-red); }
+.sg-made-talk{ display: flex; align-items: center; gap: calc(var(--u)*.6); text-align: left; max-width: min(96%, calc(var(--u)*70)); }
+.sg-made-talk .sg-piece{ width: calc(var(--u)*4); height: calc(var(--u)*4); }
+#sg-print{ display: none; }
+@media print{
+  body > *:not(#sg-print){ display: none !important; }
+  #sg-print{ display: block !important; color: #000; background: #fff; font-family: sans-serif; }
+  #sg-print h1{ font-size: 22pt; margin: 0 0 8mm; text-align: center; }
+  .sgp-board{ display: flex; gap: 3mm; align-items: flex-start; }
+  .sgp-grid{ display: grid; grid-template-columns: repeat(10, 24mm); gap: 2mm; }
+  .sgp-sq{ position: relative; width: 24mm; height: 24mm; border: .6mm solid #333; border-radius: 3mm; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; break-inside: avoid; }
+  .sgp-sq b{ position: absolute; top: 1mm; left: 2mm; font-size: 12pt; }
+  .sgp-sq.start{ border-style: dashed; }
+  .sgp-sq.start b{ position: static; font-size: 10pt; }
+  .sgp-sq.goal{ border-width: 1.2mm; }
+  .sgp-sq.jump{ background: #e3f4e3; }
+  .sgp-sq.back{ background: #fbe7d6; }
+  .sgp-sq img{ width: 15mm; height: 15mm; object-fit: contain; margin-top: 3mm; }
+  .sgp-mark{ font-size: 10pt; font-weight: bold; margin-top: 4mm; text-align: center; }
+  .sgp-rules{ margin-top: 8mm; font-size: 11pt; line-height: 1.5; }
+  .sgp-rules p{ margin: 1mm 0; }
+  .sgp-adult{ margin-top: 3mm !important; font-size: 10pt; }
+  @page{ size: A4 landscape; margin: 10mm; }
+}
+
+/* ---- ちがい: the two dice's dots paired off, the ones without a partner lit ---- */
+.sg-diff-btn{ display: flex; align-items: center; gap: calc(var(--u)*.45); }
+.sg-diff-btn[hidden]{ display: none !important; }
+.sg-diff-btn.chosen{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+.sg-diff-btn:disabled{ opacity: 1; }
+.sg-diff-dots{ display: flex; flex-direction: column; gap: calc(var(--u)*.25); }
+.sg-diff-row{ display: flex; gap: calc(var(--u)*.2); }
+.sg-diff-dot{ width: calc(var(--u)*1.05); height: calc(var(--u)*1.05); border-radius: 50%; background: var(--ink-soft); position: relative; }
+/* a pair: the dot above and the one below it, joined */
+.sg-diff-dot.pair{ opacity: .35; }
+.sg-diff-row:first-child .sg-diff-dot.pair::after{ content: ''; position: absolute; left: 50%; top: 100%; width: 2px;
+  height: calc(var(--u)*.25); background: var(--ink-soft); transform: translateX(-50%); }
+.sg-diff-dot.extra{ background: var(--accent); box-shadow: 0 0 0 calc(var(--u)*.12) color-mix(in srgb, var(--accent) 45%, transparent); }
+.sg-diff-dot.extra.spent{ opacity: .18; box-shadow: none; }
+
 /* ---- six ways to play: two rows of three ---- */
-.sg-play-tabs{ display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u)*.5) calc(var(--u)*.7); }
+.sg-play-tabs{ display: grid; grid-template-columns: repeat(4, auto); gap: calc(var(--u)*.5) calc(var(--u)*.7); }
 
 /* ---- a square that can be chosen, or might be stopped on ---- */
 .sg-sq.reach{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); animation: sgNext 1.1s ease-in-out infinite; }

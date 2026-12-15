@@ -104,6 +104,9 @@ const Store = (() => {
        lesson adds one; a new day brings it back up to three, and leaves more than
        three as it is. It belongs to the child across both laps. */
     sugorokuPlays: [0, 3],
+    /* すごろく boards the child made (up to three): { size: 20 | 30, jump: [n], back: [n],
+       pokes: { n: sticker key } }. Made things, not a record of how well anyone did. */
+    sugorokuBoards: [],
     transferReached: false,
     transferRecords: {}, // mission index -> last actual run, separate from mastery/stars
     transferStickerRule: 2, // version 1 awarded a sticker for finishing even with no right answers
@@ -292,8 +295,10 @@ const Store = (() => {
   const cleanSugoroku = v => {
     if (!isRecord(v)) return null;
     const one = (x, allowed) => allowed.includes(x) ? x : allowed[0];
-    const out = { play: one(v.play, ['goal', 'chase', 'collect', 'hide', 'river', 'treasure']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family']),
+    const out = { play: one(v.play, ['goal', 'chase', 'collect', 'hide', 'river', 'treasure', 'make']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family']),
       dice: one(v.dice, ['one', 'pick', 'card']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
+      /* そうだん: かずぴょん asks the child on its own turn; on unless it was turned off */
+      ask: v.ask !== false,
       family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '',
       river: one(v.river, [20, 30]), cup: one(v.cup, [10, 11, 12]),
       /* たからばこ: how far ahead the child is (it sets how かずぴょん plays), and the flags left on each board */
@@ -307,6 +312,24 @@ const Store = (() => {
     return out;
   };
   const safeKey = k => k !== '__proto__' && k !== 'prototype' && k !== 'constructor';
+  /* a board the child made: squares 2 to the one before the goal, one thing a square,
+     at most four of each; anything else is dropped rather than refused */
+  const BOARD_MAX = 3, BOARD_EACH = 4;
+  const cleanBoard = v => {
+    if (!isRecord(v) || ![20, 30].includes(v.size)) return null;
+    const size = v.size, taken = new Set();
+    const squares = list => (Array.isArray(list) ? list : []).filter(n => Number.isInteger(n) && n >= 2 && n < size && !taken.has(n)
+      && (taken.add(n), true)).slice(0, BOARD_EACH);
+    const jump = squares(v.jump), back = squares(v.back), pokes = {};
+    if (isRecord(v.pokes)) Object.keys(v.pokes).forEach(k => {
+      const n = Number(k), key = v.pokes[k];
+      if (Object.keys(pokes).length >= BOARD_EACH || !Number.isInteger(n) || n < 2 || n >= size || taken.has(n)) return;
+      if (typeof key !== 'string' || !key || key.length > 64 || !safeKey(key)) return;
+      taken.add(n); pokes[n] = key;
+    });
+    return { size, jump: jump.sort((a, b) => a - b), back: back.sort((a, b) => a - b), pokes };
+  };
+  const cleanBoards = list => (Array.isArray(list) ? list : []).map(cleanBoard).filter(Boolean).slice(0, BOARD_MAX);
   /** {missKind: count} — a small tally, and every key has to be one we know */
   const isMissMap = (v, startup) => isRecord(v) && Object.keys(v).every(
     k => safeKey(k) && (startup || MISS_KINDS[k]) && isCount(v[k]));
@@ -501,6 +524,10 @@ const Store = (() => {
     if (data.sugoroku !== undefined){
       if (data.sugoroku !== null && !isRecord(data.sugoroku)) return null;
       out.sugoroku = cleanSugoroku(data.sugoroku);
+    }
+    if (data.sugorokuBoards !== undefined){
+      if (!Array.isArray(data.sugorokuBoards)) return null;
+      out.sugorokuBoards = cleanBoards(data.sugorokuBoards);
     }
     if (data.sugorokuPlays !== undefined){
       const p = data.sugorokuPlays;
@@ -776,6 +803,8 @@ const Store = (() => {
     }
     out.hanamaru = out.hanamaru.sort((a, b) => a.d - b.d).slice(-HANAMARU_MAX);
     out.sugoroku = cleanSugoroku(base.sugoroku) || cleanSugoroku(add.sugoroku);
+    /* boards are things made, not progress: this device's own, or else the copy's */
+    out.sugorokuBoards = cleanBoards(base.sugorokuBoards).length ? cleanBoards(base.sugorokuBoards) : cleanBoards(add.sugorokuBoards);
     /* the later day's count, and this device's own on the same day: reading a copy
        back in must not hand back games already played */
     const bPlays = base.sugorokuPlays || [0, SUGOROKU_DAILY], aPlays = add.sugorokuPlays || [0, SUGOROKU_DAILY];
@@ -1014,6 +1043,24 @@ const Store = (() => {
     sugoroku: () => cleanSugoroku(record.sugoroku),
     setSugoroku(o){ record.sugoroku = cleanSugoroku(o); save(); },
     sugorokuLeft,
+    /** the boards the child made, oldest first */
+    sugorokuBoards: () => cleanBoards(record.sugorokuBoards),
+    /** keep a made board in slot i (a new one goes at the end); returns its slot, or -1 */
+    setSugorokuBoard(i, board){
+      const list = cleanBoards(record.sugorokuBoards), b = cleanBoard(board);
+      if (!b) return -1;
+      const at = Number.isInteger(i) && i >= 0 && i < list.length ? i : list.length;
+      if (at >= BOARD_MAX) return -1;
+      list[at] = b;
+      record.sugorokuBoards = list; save();
+      return at;
+    },
+    removeSugorokuBoard(i){
+      const list = cleanBoards(record.sugorokuBoards);
+      if (!Number.isInteger(i) || i < 0 || i >= list.length) return;
+      list.splice(i, 1);
+      record.sugorokuBoards = list; save();
+    },
     /** one game started; false when there are none left */
     useSugoroku(){
       const left = sugorokuLeft();
