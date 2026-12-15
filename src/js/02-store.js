@@ -295,14 +295,18 @@ const Store = (() => {
   const cleanSugoroku = v => {
     if (!isRecord(v)) return null;
     const one = (x, allowed) => allowed.includes(x) ? x : allowed[0];
-    const out = { play: one(v.play, ['goal', 'chase', 'collect', 'hide', 'river', 'treasure', 'make']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family']),
-      dice: one(v.dice, ['one', 'pick', 'card']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
+    const out = { play: one(v.play, ['goal', 'chase', 'collect', 'hide', 'river', 'treasure', 'make']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family', 'crowd']),
+      dice: one(v.dice, ['one', 'pick', 'card', 'twin']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
       /* そうだん: かずぴょん asks the child on its own turn; on unless it was turned off */
-      ask: v.ask !== false,
+      ask: v.ask !== false, tally: v.tally === true,
       family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '',
       river: one(v.river, [20, 30]), cup: one(v.cup, [10, 11, 12]),
       /* たからばこ: how far ahead the child is (it sets how かずぴょん plays), and the flags left on each board */
-      lead: one(v.lead, [0, 1, 2, 3]), flags: {} };
+      lead: one(v.lead, [0, 1, 2, 3]), flags: {},
+      /* みんなで: how many play, whether かずぴょん is one of them, the adults' pieces */
+      crowd: { n: isRecord(v.crowd) && v.crowd.n === 4 ? 4 : 3, kazu: isRecord(v.crowd) && v.crowd.kazu === true,
+        pokes: isRecord(v.crowd) && Array.isArray(v.crowd.pokes)
+          ? v.crowd.pokes.filter(k => typeof k === 'string' && k.length <= 64 && safeKey(k)).slice(0, 3) : [] } };
     for (const size of [10, 11, 12]){
       const at = isRecord(v.flags) && Array.isArray(v.flags[size]) ? v.flags[size] : [];
       const ok = Array.from(new Set(at.filter(n => Number.isInteger(n) && n >= 1 && n < size)));
@@ -327,7 +331,10 @@ const Store = (() => {
       if (typeof key !== 'string' || !key || key.length > 64 || !safeKey(key)) return;
       taken.add(n); pokes[n] = key;
     });
-    return { size, jump: jump.sort((a, b) => a - b), back: back.sort((a, b) => a - b), pokes };
+    const out = { size, jump: jump.sort((a, b) => a - b), back: back.sort((a, b) => a - b), pokes };
+    /* 「できた」 was pressed on it: it is offered to play from the setup */
+    if (v.done === true) out.done = true;
+    return out;
   };
   const cleanBoards = list => (Array.isArray(list) ? list : []).map(cleanBoard).filter(Boolean).slice(0, BOARD_MAX);
   /** {missKind: count} — a small tally, and every key has to be one we know */

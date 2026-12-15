@@ -4021,12 +4021,12 @@ button.sticker:active{ transform: scale(.96); }
 @media (prefers-reduced-motion: reduce){ .sg-bag.hop{ animation: none; } }
 
 /* ---- そうだん: かずぴょん asks the child on its own turn ---- */
-.sg-ask-toggle{
+.sg-ask-toggle, .sg-tally-toggle{
   display: inline-flex; align-items: center; gap: calc(var(--u)*.45); align-self: center; white-space: nowrap;
   font-size: calc(var(--u)*1.25); padding: calc(var(--u)*.4) calc(var(--u)*.9);
 }
-.sg-ask-toggle.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.sg-ask-toggle .sg-look-check{ min-width: calc(var(--u)*1); color: var(--accent); }
+.sg-ask-toggle.selected, .sg-tally-toggle.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.sg-ask-toggle .sg-look-check, .sg-tally-toggle .sg-look-check{ min-width: calc(var(--u)*1); color: var(--accent); }
 .sg-advise[hidden]{ display: none !important; }
 .sg-advise .sg-judge{ border-color: var(--card-edge); }
 .sg-advise .sg-advise-go{ border-color: var(--accent); }
@@ -4062,6 +4062,11 @@ button.sticker:active{ transform: scale(.96); }
 .sg-make-acts{ flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6); }
 .sg-make-acts .btn{ font-size: calc(var(--u)*1.35); min-height: var(--tap); white-space: nowrap; }
 .sg-wipe-btn.armed{ border-color: var(--c-red); color: var(--c-red); }
+/* 「できた」: the finished board, its name said big above it */
+.sg-make.finished .sg-status{ font-size: calc(var(--u)*1.7); font-weight: 800; color: var(--c-green); }
+.sg-size.done{ color: var(--c-green); }
+.sg-start-row{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.8); }
+.sg-start-row .sg-mend-made{ font-size: calc(var(--u)*1.4); padding-left: calc(var(--u)*1.6); padding-right: calc(var(--u)*1.6); }
 .sg-made-talk{ display: flex; align-items: center; gap: calc(var(--u)*.6); text-align: left; max-width: min(96%, calc(var(--u)*70)); }
 .sg-made-talk .sg-piece{ width: calc(var(--u)*4); height: calc(var(--u)*4); }
 #sg-print{ display: none; }
@@ -4101,6 +4106,96 @@ button.sticker:active{ transform: scale(.96); }
   height: calc(var(--u)*.25); background: var(--ink-soft); transform: translateX(-50%); }
 .sg-diff-dot.extra{ background: var(--accent); box-shadow: 0 0 0 calc(var(--u)*.12) color-mix(in srgb, var(--accent) 45%, transparent); }
 .sg-diff-dot.extra.spent{ opacity: .18; box-shadow: none; }
+
+/* ---- みんなで: three or four at one iPad, and everybody's place kept in view ---- */
+.sg-crowd-icon{ font-size: calc(var(--u)*2.3); line-height: 1; }
+.sg-crowd-row{ align-items: center; }
+.sg-crowd-n, .sg-crowd-kazu{ min-height: var(--tap); font-size: calc(var(--u)*1.3); padding: calc(var(--u)*.3) calc(var(--u)*1); }
+.sg-crowd-kazu{ display: inline-flex; align-items: center; gap: calc(var(--u)*.4); }
+.sg-crowd-kazu .sg-piece{ width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); }
+.sg-crowd-n.selected, .sg-crowd-kazu.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+.sg-crowd-kazu .sg-look-check{ color: var(--accent); min-width: calc(var(--u)*1); }
+.sg-rank-row[hidden]{ display: none !important; }
+.sg-rank-row{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*.5); justify-content: center; flex-wrap: wrap; }
+.sg-rank-chip{ display: flex; align-items: center; gap: calc(var(--u)*.3); padding: calc(var(--u)*.15) calc(var(--u)*.6);
+  border: calc(var(--u)*.15) solid var(--card-edge); border-radius: calc(var(--u)*1); background: var(--card); font-weight: 800; }
+.sg-rank-chip b{ font-size: calc(var(--u)*1.2); }
+.sg-rank-chip .sg-piece{ width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); }
+.sg-rank-chip.me{ border-color: var(--accent); }
+.sg-rank-chip.now{ background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+/* four on one square still fit */
+.sg-board.crowd .sg-piece.on-board{ width: 50%; }
+.sg-board.crowd .sg-piece.on-board + .sg-piece.on-board{ margin-left: -30%; }
+.sg-play.crowd .sg-player{ padding-inline: calc(var(--u)*.45); }
+.sg-play.crowd .sg-pname{ display: none; }
+.sg-podium{ display: flex; gap: calc(var(--u)*.8); justify-content: center; flex-wrap: wrap; }
+.sg-podium-place{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.2); font-weight: 800; font-size: calc(var(--u)*1.2); }
+.sg-podium-place b{ font-size: calc(var(--u)*1.5); color: var(--c-orange); }
+.sg-podium-place .sg-piece{ width: calc(var(--u)*4.2); height: calc(var(--u)*4.2); }
+.sg-podium-place.me b{ color: var(--accent); }
+
+/* ---- ふたごの コマ: two pieces each, and the ways to share the dice ---- */
+.sg-twins[hidden]{ display: none !important; }
+.sg-twins{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.45); justify-content: center; max-width: calc(var(--u)*44); }
+.sg-twin-opt{ display: flex; align-items: center; gap: calc(var(--u)*.5); padding: calc(var(--u)*.3) calc(var(--u)*.6);
+  background: var(--card); border: calc(var(--u)*.2) solid var(--card-edge); border-radius: calc(var(--u)*.9); cursor: pointer; font: inherit; color: var(--ink); }
+.sg-twin-opt:disabled{ cursor: default; }
+.sg-twin-opt.pickable{ border-color: color-mix(in srgb, var(--accent) 55%, var(--card-edge)); }
+.sg-twin-opt.chosen{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--card)); }
+.sg-twin-move{ display: flex; align-items: center; gap: calc(var(--u)*.2); }
+.sg-twin-move + .sg-twin-move{ padding-left: calc(var(--u)*.5); border-left: 2px dashed var(--card-edge); }
+.sg-twin-move .sg-piece{ width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); }
+.sg-twin-move b{ font-family: var(--fs-num); font-size: calc(var(--u)*1.4); }
+.sg-twin-move .sg-mini{ transform: scale(1.25); }
+.sg-player .sg-piece.second{ width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); margin-left: calc(var(--u)*-.6); }
+.sg-board .sg-piece.on-board.second{ width: 50%; }
+.sg-sq.land2{ border-color: var(--c-blue); background: color-mix(in srgb, var(--c-blue) 26%, var(--card)); }
+.sg-play.twin .sg-pname{ display: none; }
+
+/* ---- サイコロしらべ: a column for each face, one block per die, ends lined up ---- */
+.sg-tally[hidden]{ display: none !important; }
+.sg-tally{ --tblock: calc(var(--u)*16); flex: 0 0 auto; align-self: center; display: flex; align-items: flex-end; gap: calc(var(--u)*.3);
+  padding: calc(var(--u)*.4); margin-left: calc(var(--u)*.6); border: calc(var(--u)*.15) solid var(--card-edge); border-radius: calc(var(--u)*.8);
+  background: var(--card); }
+.sg-tstack{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.2); padding: 0; background: none; border: 0; font: inherit; color: var(--ink); }
+.sg-tnum{ font-family: var(--fs-num); font-weight: 900; font-size: calc(var(--u)*.95); line-height: 1; }
+.sg-tcol{ position: relative; width: calc(var(--u)*1.5); height: var(--tblock); display: flex; flex-direction: column-reverse; gap: 1px;
+  border-bottom: 2px solid var(--ink-soft); }
+.sg-tblock{ flex: 0 0 calc((100% - var(--tmax) * 1px) / var(--tmax)); border-radius: 2px; background: var(--c-blue); }
+.sg-tblock.pop{ animation: pop .3s cubic-bezier(.2,.9,.3,1.6); background: var(--accent); }
+.sg-tblock.extra{ background: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.sg-tline{ position: absolute; left: -15%; right: -15%; height: 0; border-top: 2px dashed var(--c-red); pointer-events: none; }
+.sg-tstack .sg-mini{ transform: scale(.9); }
+/* the board leaves room for the graph beside it */
+.sg-play.tally .sg-board{
+  --sg-side: min(calc((100cqw - var(--u)*18 - var(--sg-gap)*9) / 11),
+                 calc((100cqh - var(--sg-gap)*(var(--sg-rows) - 1)) / var(--sg-rows)));
+}
+/* an iPad held upright: the graph goes under the board, which keeps its full width */
+@media (max-aspect-ratio: 1/1){
+  .sg-play.tally .sg-boardwrap{ flex-direction: column; }
+  .sg-play.tally .sg-board{
+    --sg-side: min(calc((100cqw - var(--u)*1 - var(--sg-gap)*9) / 11),
+                   calc((100cqh - var(--u)*22 - var(--sg-gap)*(var(--sg-rows) - 1)) / var(--sg-rows)));
+  }
+  .sg-play .sg-tally{ margin: calc(var(--u)*.6) 0 0; }
+}
+.sg-tally.big{ --tblock: calc(var(--u)*17); margin: 0; gap: calc(var(--u)*.8); padding: calc(var(--u)*.6) calc(var(--u)*1); }
+.sg-tally.big .sg-tcol{ width: calc(var(--u)*3.2); }
+.sg-tally.big .sg-tnum{ font-size: calc(var(--u)*1.4); }
+.sg-tally.big .sg-tstack{ cursor: pointer; }
+.sg-tally.big .sg-mini{ transform: scale(1.4); margin-top: calc(var(--u)*.3); }
+.sg-tally-end{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); }
+/* with the graph the end is taller than the screen: it scrolls from the top instead of
+   losing its title (a centred column that overflows cuts off its own first row) */
+.sg-end{ overflow-y: auto; justify-content: flex-start; }
+.sg-end > :first-child{ margin-top: auto; }
+.sg-end > :last-child{ margin-bottom: auto; }
+.sg-end .sg-tally.big{ --tblock: calc(var(--u)*12); }
+.sg-tally-ask{ font-size: calc(var(--u)*1.4); font-weight: 800; text-align: center; }
+.sg-tally-answers{ display: flex; gap: calc(var(--u)*.6); }
+.sg-tally-n{ min-width: calc(var(--u)*5); font-family: var(--fs-num); font-size: calc(var(--u)*1.8); }
+@media (prefers-reduced-motion: reduce){ .sg-tblock.pop{ animation: none; } }
 
 /* ---- six ways to play: two rows of three ---- */
 .sg-play-tabs{ display: grid; grid-template-columns: repeat(4, auto); gap: calc(var(--u)*.5) calc(var(--u)*.7); }
