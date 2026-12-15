@@ -3828,6 +3828,14 @@ button.sticker:active{ transform: scale(.96); }
 }
 .sg-look.selected{ border-color: var(--c-red); background: color-mix(in srgb, var(--c-red) 12%, var(--card)); }
 .sg-look-check{ min-width: calc(var(--u)*1); color: var(--c-red); }
+/* なぞの はこ・きまりの みち・10の えき: the same switch, in the colour of the choices */
+.sg-flag{
+  display: inline-flex; align-items: center; gap: calc(var(--u)*.35);
+  min-height: calc(var(--u)*3.4); padding: calc(var(--u)*.3) calc(var(--u)*.9);
+  font-size: calc(var(--u)*1.25);
+}
+.sg-flag.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.sg-flag .sg-look-check{ color: var(--accent); }
 :where(.sg-board.ny) .sg-sq{ border-color: color-mix(in srgb, var(--c-red) 40%, var(--card-edge)); }
 /* the fives keep their warmth and gain a red band along the top, like 紅白幕 */
 :where(.sg-board.ny) .sg-sq.five:not(.goal){ box-shadow: inset 0 calc(var(--u)*.45) 0 color-mix(in srgb, var(--c-red) 70%, var(--card)), var(--shadow-sm); }
@@ -4246,6 +4254,48 @@ button.sticker:active{ transform: scale(.96); }
 .sg-mini i.on{ margin: 4%; border-radius: 50%; background: #3a2f28; }
 .sg-play.river .sg-bottom, .sg-play.river .sg-dice{ flex-wrap: wrap; justify-content: center; row-gap: calc(var(--u)*.4); }
 .sg-play.river .sg-roll{ white-space: nowrap; }
+
+/* ---- 10の えき: a station at the end of each row of ten, and「あと いくつ？」 ---- */
+.sg-mark.sg-station-mark{ font-size: 26cqw; opacity: .9; }
+.sg-station[hidden]{ display: none !important; }
+.sg-st-n{ min-width: calc(var(--tap)*1.05); font-family: var(--fs-num); font-weight: 900; font-size: calc(var(--u)*1.8); padding-inline: calc(var(--u)*.6); }
+.sg-play .sg-station{ max-width: 100%; }
+
+/* ---- きまりの みち: a fruit on every square, cloud over the ones further on ---- */
+.sg-mark.sg-fruit, .sg-mark.sg-cloud{ top: auto; bottom: 4cqw; right: 0; left: 0; text-align: center; font-size: 44cqw; }
+.sg-mark.sg-cloud{ opacity: .85; }
+.sg-mark.sg-fruit.eaten{ font-size: 30cqw; opacity: .7; }
+.sg-sq:has(.sg-fruit.want){ background: color-mix(in srgb, var(--c-orange) 20%, var(--card)); }
+.sg-sq:has(.sg-cloud){ background: color-mix(in srgb, #9fb3c8 22%, var(--card)); }
+.sg-sq.repeat{ box-shadow: inset calc(var(--u)*.45) 0 0 var(--c-purple); }
+.sg-end-pattern{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); }
+.sg-end-unit{ font-size: calc(var(--u)*1.6); font-weight: 800; }
+.sg-end-steps{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--u)*.4); font-size: calc(var(--u)*1.5); }
+.sg-end-step{ font-family: var(--fs-num); font-weight: 900; min-width: calc(var(--u)*2.6); text-align: center; padding: calc(var(--u)*.15) calc(var(--u)*.4);
+  border-radius: calc(var(--u)*.6); background: color-mix(in srgb, var(--c-orange) 22%, var(--card)); border: 1px solid var(--card-edge); }
+
+/* ---- なぞの はこ: three boxes, what came out of each under it, and the question ---- */
+.sg-boxcell{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); }
+.sg-box{ min-width: calc(var(--u)*9.4); }
+.sg-box.c0{ background: color-mix(in srgb, #e5534b 16%, var(--card)); }
+.sg-box.c1{ background: color-mix(in srgb, #3b82f6 16%, var(--card)); }
+.sg-box.c2{ background: color-mix(in srgb, #eab308 20%, var(--card)); }
+.sg-box.chosen, .sg-box.asked{ box-shadow: 0 0 0 calc(var(--u)*.3) color-mix(in srgb, var(--accent) 55%, transparent); border-color: var(--accent); }
+.sg-box-q{ font-size: calc(var(--u)*1.9); font-weight: 900; line-height: 1; opacity: .7; }
+.sg-box-seen{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.2); max-width: calc(var(--u)*11);
+  min-height: calc(var(--u)*2.2); align-items: center; }
+.sg-box-seen small{ font-size: calc(var(--u)*.95); opacity: .6; }
+.sg-box-guess{ font-size: calc(var(--u)*1.1); min-height: calc(var(--u)*2.6); padding: calc(var(--u)*.2) calc(var(--u)*.7); white-space: nowrap; }
+.sg-box-answer{ display: inline-flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.25); white-space: nowrap; }
+.sg-boxq[hidden]{ display: none !important; }
+.sg-end-boxes{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.8); }
+.sg-end-box{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); padding: calc(var(--u)*.5) calc(var(--u)*.8);
+  border-radius: calc(var(--u)*1); border: calc(var(--u)*.2) solid var(--card-edge); background: var(--card); font-size: calc(var(--u)*1.3); }
+.sg-end-box.c0{ background: color-mix(in srgb, #e5534b 14%, var(--card)); }
+.sg-end-box.c1{ background: color-mix(in srgb, #3b82f6 14%, var(--card)); }
+.sg-end-box.c2{ background: color-mix(in srgb, #eab308 18%, var(--card)); }
+.sg-end-box.found{ border-color: var(--c-green); }
+.sg-end-box small{ font-size: calc(var(--u)*1.05); }
 
 /* ---- たからばこ: one car, a chest, flags, and who has stopped where ---- */
 .sg-mark.sg-chestmark{ inset: 0; top: 0; right: 0; pointer-events: none; }

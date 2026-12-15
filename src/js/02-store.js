@@ -299,6 +299,8 @@ const Store = (() => {
       dice: one(v.dice, ['one', 'pick', 'card', 'twin']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
       /* そうだん: かずぴょん asks the child on its own turn; on unless it was turned off */
       ask: v.ask !== false, tally: v.tally === true,
+      /* なぞの はこ (かわわたり); きまりの みち and how far along its patterns; 10の えき (on unless turned off) */
+      boxes: v.boxes === true, pattern: v.pattern === true, patLv: one(v.patLv, [0, 1, 2]), station: v.station !== false,
       family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '',
       river: one(v.river, [20, 30]), cup: one(v.cup, [10, 11, 12]),
       /* たからばこ: how far ahead the child is (it sets how かずぴょん plays), and the flags left on each board */
