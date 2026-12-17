@@ -4414,7 +4414,7 @@
       G.open();
       q('#sugoroku .sg-play-tab[data-value="chase"]').click();
       d.setup = G.options.play === 'chase' && !q('#sugoroku .sg-option[data-group="size"]')
-        && !q('#sugoroku .sg-option[data-group="dice"]') && qa('#sugoroku .sg-option[data-group="rival"]').length === 2;
+        && !q('#sugoroku .sg-option[data-group="dice"]') && qa('#sugoroku .sg-option[data-group="rival"]:not(.unavailable)').length === 2;
       T.instant(true);
       T.start(30, 'kazu', 'card', '', chase);
       const st = G.state;
@@ -5004,6 +5004,10 @@
       const sheet = doc.getElementById('sg-print');
       d.sheet = !!sheet && sheet.querySelectorAll('.sgp-grid .sgp-sq').length === 20 && sheet.querySelectorAll('img').length === 1
         && /あそびかた/.test(sheet.textContent);
+      // the page prints as only the sheet while it is being printed, and as itself after
+      d.printing = doc.body.classList.contains('sg-printing');
+      win.dispatchEvent(new Event('afterprint'));
+      d.printEnds = !doc.body.classList.contains('sg-printing');
 
       // three boards at most; a copy carries them
       K.Store.setSugorokuBoard(-1, { size: 30, jump: [4], back: [], pokes: {} });
@@ -5016,6 +5020,19 @@
       K.Store.reset();
       K.Store.importText(file);
       d.carried = K.Store.sugorokuBoards().length === 3 && K.Store.sugorokuBoards()[1].size === 30;
+      // a kept board can be thrown away, after a second tap, and then a new one is offered
+      G.open();
+      q('#sugoroku .sg-play-tab[data-value="make"]').click();
+      q('#sugoroku .sg-option[data-group="slot"][data-value="0"]').click();
+      q('#sugoroku .sg-drop-made').click();
+      d.dropAsks = K.Store.sugorokuBoards().length === 3 && /もういちど/.test(q('#sugoroku .sg-drop-made').textContent);
+      q('#sugoroku .sg-drop-made').click();
+      d.dropped = K.Store.sugorokuBoards().length === 2 && !!q('#sugoroku .sg-option[data-value="new20"]');
+      // a child with no Pokémon yet puts down stars, four of them, not one star moved about
+      K.Store.reset();
+      T.make(); T.tool('poke'); T.edit(4); T.edit(6); T.edit(8); T.edit(10); T.edit(12);
+      d.fourStars = Object.keys(T.made.board.pokes).length === 4
+        && new Set(Object.values(T.made.board.pokes)).size === 4;
       d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0;
     } finally {
       win.print = realPrint;
@@ -5186,7 +5203,10 @@
       K.Store.setBuddy('count:0');
       G.open();
       q('#sugoroku .sg-play-tab[data-value="chase"]').click();
-      d.notForChase = !q('#sugoroku .sg-option[data-group="rival"][data-value="crowd"]');
+      d.notForChase = !q('#sugoroku .sg-option[data-group="rival"][data-value="crowd"]:not(.unavailable)')
+        && !!q('#sugoroku .sg-option[data-group="rival"][data-value="crowd"].unavailable');
+      q('#sugoroku .sg-option[data-group="rival"][data-value="crowd"]').click();
+      d.paleDoesNothing = G.options.rival !== 'crowd';
       q('#sugoroku .sg-play-tab[data-value="goal"]').click();
       q('#sugoroku .sg-option[data-group="rival"][data-value="crowd"]').click();
       d.offered = G.options.rival === 'crowd' && !!q('#sugoroku [data-crowd="3"].selected') && qa('#sugoroku .sg-seats .sg-pick').length === 2
@@ -5194,6 +5214,11 @@
       q('#sugoroku [data-crowd="4"]').click();
       q('#sugoroku .sg-crowd-kazu').click();
       d.four = G.options.crowd.n === 4 && G.options.crowd.kazu && qa('#sugoroku .sg-seats .sg-pick').length === 2;
+      // a way of playing without みんなで shows what will really be played, and みんなで comes back after
+      q('#sugoroku .sg-play-tab[data-value="chase"]').click();
+      d.shownAsFamily = G.options.rival === 'family' && !!q('#sugoroku .sg-option[data-group="rival"][data-value="family"].selected');
+      q('#sugoroku .sg-play-tab[data-value="goal"]').click();
+      d.crowdBack = G.options.rival === 'crowd' && !!q('#sugoroku .sg-option[data-group="rival"][data-value="crowd"].selected');
       const before = qa('#sugoroku .sg-seats .sg-pick img').map(x => x.src).join();
       q('#sugoroku .sg-seats .sg-pick').click();
       const after = qa('#sugoroku .sg-seats .sg-pick img').map(x => x.src);
@@ -5264,7 +5289,8 @@
       G.open();
       d.offered = !!q('#sugoroku .sg-option[data-group="dice"][data-value="twin"]');
       q('#sugoroku .sg-option[data-group="size"][data-value="home"]').click();
-      d.notHome = !q('#sugoroku .sg-option[data-group="dice"][data-value="twin"]');
+      d.notHome = !q('#sugoroku .sg-option[data-group="dice"][data-value="twin"]:not(.unavailable)')
+        && !!q('#sugoroku .sg-option[data-group="dice"][data-value="twin"].unavailable');
       T.instant(true);
       T.start(20, 'kazu', 'twin', '');
       T.clearPokes();
@@ -5524,7 +5550,7 @@
       d.near = [7, 8, 9].every(n => s().pat.seen.includes(n));
       d.kazuMoved = s().turn === 0;
 
-      // the second miss uncovers the nearest one
+      // the second miss lights the group it is in, the third the square — still under its cloud, for the child to tap
       T.start(20, 'family', 'pick', '', { play: 'goal', pattern: true, patLv: 0 });
       T.patternIs('ABC', 'C');
       T.at(0, 3);
@@ -5533,7 +5559,14 @@
       const clouds = qa('#sugoroku .sg-play .sg-sq').filter(x => x.querySelector('.sg-cloud')).map(x => Number(x.dataset.n));
       const wrongs = clouds.filter(n => n % 3 !== 0).slice(0, 2);
       T.fruit(wrongs[0]); T.fruit(wrongs[1]);
-      d.shown = s().phase === 'choose' && s().pat.seen.includes(9);
+      const lit = () => qa('#sugoroku .sg-sq.maybe').map(x => Number(x.dataset.n));
+      d.groupLit = s().phase === 'fruit' && !s().pat.seen.includes(9) && lit().includes(9) && lit().every(n => n >= 7 && n <= 9);
+      const third = qa('#sugoroku .sg-play .sg-sq').filter(x => x.querySelector('.sg-cloud')).map(x => Number(x.dataset.n)).find(n => n % 3 !== 0);
+      if (third) { T.fruit(third); d.squareLit = s().phase === 'fruit' && lit().join() === '9' && !s().pat.seen.includes(9); }
+      T.fruit(9);
+      d.foundByChild = s().phase === 'choose' && s().pat.right === 1 && s().pat.seen.includes(9) && !q('#sugoroku .sg-sq.maybe');
+      T.fruit(12);
+      d.noCountAfter = s().pat.wrong >= 2 && s().pat.right === 1;
 
       // a whole game: it ends on the count in threes, and two found moves the pattern on
       T.start(20, 'kazu', 'pick', '', { play: 'goal', pattern: true, patLv: 2 });
@@ -5642,6 +5675,90 @@
       K.Sound.say = say; K.UI.show('home'); K.Store.reset();
     }
     check('10の えき: on the adding boards a turn past the end of a row asks how many to the station, pales those dots, and walks to it after a miss',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
+  /* The pauses of a game, with the clock run by hand. Everything else here runs the
+     pauses at once (instant), so a tap made while the game waits — the piece has
+     stopped and its square is about to act — was never tried. A child counting on in
+     rhythm taps once more; that tap used to walk the piece a square too far, run the
+     landing twice and let かずぴょん's queued roll throw the child's die. */
+  function sugorokuTimingWindows(){
+    K.Store.reset();
+    const say = K.Sound.say;
+    K.Sound.say = (text, opts) => finishSpeech(text, opts);
+    const { G, T } = sugorokuKit(), d = {};
+    const W = doc.defaultView, realST = W.setTimeout, realCT = W.clearTimeout;
+    let now = 0, seq = 0, queue = [];
+    const advance = ms => {
+      const end = now + ms;
+      for (let guard = 0; guard < 5000; guard++){
+        queue.sort((a, b) => a.at - b.at || a.id - b.id);
+        const next = queue[0];
+        if (!next || next.at > end) break;
+        queue.shift(); now = next.at;
+        next.fn();
+      }
+      now = end;
+    };
+    try{
+      // the setup: 「はじめる」is what a tap on it reaches (no toggle laid over it)
+      G.open();
+      const startBtn = q('#sugoroku .sg-start-btn');
+      startBtn.scrollIntoView({ block: 'center' });
+      const r = startBtn.getBoundingClientRect();
+      const hit = doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      d.startReachable = !!hit && startBtn.contains(hit);
+      d.togglesSmall = qa('#sugoroku .sg-setup .sg-flag').every(b => b.getBoundingClientRect().height < 200);
+
+      W.setTimeout = (fn, ms) => { const id = 1e6 + ++seq; queue.push({ id, at: now + (Number(ms) || 0), fn: typeof fn === 'function' ? fn : () => {} }); return id; };
+      W.clearTimeout = id => { queue = queue.filter(x => x.id !== id); };
+      T.instant(false);
+      T.start(20, 'kazu', 'one', '');
+      advance(3000);                                   // the hello
+      const s = () => G.state;
+      d.childFirst = s().turn === 0 && s().phase === 'roll';
+      T.roll(5); advance(1000);
+      d.rolled = s().phase === 'move' && s().left === 5;
+      [1, 2, 3, 4, 5].forEach(n => T.tap(n));
+      d.stopped = s().players[0].pos === 5 && s().left === 0;
+      T.tap(6); T.tap(6);                                // once more, in rhythm
+      d.noSquareTooFar = s().players[0].pos === 5 && s().left === 0;
+      T.force(2);
+      advance(600);                                    // landed: かずぴょん's turn
+      d.kazuTurn = s().turn === 1;
+      T.tap(6);
+      advance(12000);                                  // かずぴょん rolls 2 and walks
+      d.kazuMoved = s().players[1].pos === 2;
+      d.backToChild = s().turn === 0 && s().phase === 'roll' && s().players[0].pos === 5 && s().dice.length === 0;
+      // a Pokémon's square waits longer before the next turn: a tap there does nothing either
+      T.roll(1); advance(1000);
+      T.tap(6);
+      d.onPokeSquare = s().players[0].pos === 6 && s().left === 0;
+      T.tap(7); advance(300); T.tap(7);
+      d.pokeWaitHolds = s().players[0].pos === 6;
+      advance(12000);
+      d.stillOnSix = s().players[0].pos === 6 && s().turn === 0 && s().phase === 'roll';
+
+      // ← in the middle of a game asks first, and the second tap goes home
+      const back = q('#sugoroku .topbar .btn-round');
+      back.click();
+      d.backAsks = K.UI.currentName() === 'sugoroku' && back.textContent === '🏠' && !!G.state
+        && /もういちど おしてね/.test(q('#sugoroku .sg-play .sg-status').textContent);
+      advance(3000);
+      d.backStandsDown = back.textContent === '←' && !/もういちど おしてね/.test(q('#sugoroku .sg-play .sg-status').textContent);
+      back.click(); back.click();
+      d.backGoesHome = K.UI.currentName() === 'home';
+      // on the setup it goes straight home
+      G.open(); q('#sugoroku .topbar .btn-round').click();
+      d.setupBackIsPlain = K.UI.currentName() === 'home';
+    } finally {
+      T.stop(); advance(60000);
+      W.setTimeout = realST; W.clearTimeout = realCT;
+      T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('すごろく: a tap while the game waits after a move does nothing, 「はじめる」is not covered, and ← asks before ending a game',
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
@@ -6643,8 +6760,13 @@
       play(2);
       G.open();
       d.none = left() === 0 && shownLeft() === 0 && G.state === null && !!q('#sugoroku .sg-lesson-btn');
+      d.paleSetup = q('#sugoroku .sg-setup').classList.contains('spent') && !!q('#sugoroku .sg-play-tab:not([disabled])');
+      const recName = (K.Games.byId[(K.Diagnostic.current() || {}).gameId] || {}).name;
+      d.namesTheLesson = !recName || q('#sugoroku .sg-lesson-btn').textContent.includes(recName);
       q('#sugoroku .sg-start-btn').click();
-      d.toTheLessons = K.UI.currentName() === 'home' && left() === 0 && /あと 0かい/.test(q('#home .sugoroku-card').textContent);
+      d.toTheLessons = ['play', 'first-steps'].includes(K.UI.currentName()) && left() === 0;
+      K.Home.render(); K.UI.show('home');
+      d.homeSaysNone = /あと 0かい/.test(q('#home .sugoroku-card').textContent);
       lesson();
       d.lessonAddsOne = left() === 1;
       // leaving a lesson half done adds nothing; every kind of sitting that ends adds one
@@ -6704,6 +6826,12 @@
       const bad = JSON.parse(used); bad.data.sugorokuPlays = [1, -4];
       d.badRefused = K.Store.importText(JSON.stringify(bad), 'replace').ok === false;
 
+      // the clock put back a day after the games are used gives none back; the next real day does
+      K.Store.reset();
+      days = 30; for (let i = 0; i < 9 && left(); i++) K.Store.useSugoroku();
+      days = 29; d.clockBackKeeps = left() === 0;
+      days = 31; d.nextDayAfter = left() === 3;
+
       // たからばこ: three chests are one game
       K.Store.reset();
       G.open(); q('#sugoroku .sg-play-tab[data-value="treasure"]').click();
@@ -6752,6 +6880,7 @@
     sugorokuBoxes();
     sugorokuPattern();
     sugorokuStation();
+    sugorokuTimingWindows();
     childSetsTheQuestion();
     seasonalAdventure();
     bodyCounting();

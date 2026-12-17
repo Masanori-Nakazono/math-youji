@@ -953,7 +953,11 @@ const Store = (() => {
     const p = record.sugorokuPlays;
     if (!Array.isArray(p) || !isCount(p[1])) return SUGOROKU_DAILY;
     const left = Math.floor(p[1]);
-    return p[0] === dayNo() ? left : Math.max(SUGOROKU_DAILY, left);
+    /* a day a little ahead of today (the clock was put forward and back) is still today,
+       so turning the date about does not fill the games up again; one far ahead is a
+       clock that was wrong, and counts as a new day */
+    const ahead = p[0] - dayNo();
+    return ahead >= 0 && ahead <= 2 ? left : Math.max(SUGOROKU_DAILY, left);
   }
   function ownedStickerKeys(){
     const keys = data => data.stickers.filter(k => typeof k === 'string' && !k.startsWith('lap2:'))

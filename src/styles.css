@@ -3753,7 +3753,10 @@ button.sticker:active{ transform: scale(.96); }
 .sg-go, .sg-stepwise{ font-size: calc(var(--u)*1.45); min-height: var(--tap); padding: calc(var(--u)*.5) calc(var(--u)*1.1); }
 .sg-go:disabled{ opacity: .35; filter: grayscale(.5); }
 /* the squares a chosen die would cover, and the one it stops on */
-.sg-sq.path{ background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+/* the way a move goes: a dashed ring as well as the tint, so it still shows on a square
+   that already has a colour of its own (the liked fruit of きまりの みち) */
+.sg-sq.path{ background: color-mix(in srgb, var(--accent) 16%, var(--card));
+  outline: calc(var(--u)*.18) dashed var(--accent); outline-offset: calc(var(--u)*-.35); }
 .sg-sq.land{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 34%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.35) color-mix(in srgb, var(--accent) 50%, transparent); }
 .sg-poke.emoji{ display: flex; align-items: center; justify-content: center; font-size: 34cqw; line-height: 1; opacity: 1; }
@@ -4078,9 +4081,11 @@ button.sticker:active{ transform: scale(.96); }
 .sg-made-talk{ display: flex; align-items: center; gap: calc(var(--u)*.6); text-align: left; max-width: min(96%, calc(var(--u)*70)); }
 .sg-made-talk .sg-piece{ width: calc(var(--u)*4); height: calc(var(--u)*4); }
 #sg-print{ display: none; }
+/* only while the made board is being printed: anything else printed from Safari
+   prints as it is, and not a blank page */
 @media print{
-  body > *:not(#sg-print){ display: none !important; }
-  #sg-print{ display: block !important; color: #000; background: #fff; font-family: sans-serif; }
+  body.sg-printing > *:not(#sg-print){ display: none !important; }
+  body.sg-printing #sg-print{ display: block !important; color: #000; background: #fff; font-family: sans-serif; }
   #sg-print h1{ font-size: 22pt; margin: 0 0 8mm; text-align: center; }
   .sgp-board{ display: flex; gap: 3mm; align-items: flex-start; }
   .sgp-grid{ display: grid; grid-template-columns: repeat(10, 24mm); gap: 2mm; }
@@ -4265,7 +4270,8 @@ button.sticker:active{ transform: scale(.96); }
 .sg-mark.sg-fruit, .sg-mark.sg-cloud{ top: auto; bottom: 4cqw; right: 0; left: 0; text-align: center; font-size: 44cqw; }
 .sg-mark.sg-cloud{ opacity: .85; }
 .sg-mark.sg-fruit.eaten{ font-size: 30cqw; opacity: .7; }
-.sg-sq:has(.sg-fruit.want){ background: color-mix(in srgb, var(--c-orange) 20%, var(--card)); }
+/* yellow, not the orange of the way a move goes */
+.sg-sq:has(.sg-fruit.want){ background: color-mix(in srgb, var(--c-yellow) 30%, var(--card)); }
 .sg-sq:has(.sg-cloud){ background: color-mix(in srgb, #9fb3c8 22%, var(--card)); }
 .sg-sq.repeat{ box-shadow: inset calc(var(--u)*.45) 0 0 var(--c-purple); }
 .sg-end-pattern{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); }
@@ -4300,7 +4306,7 @@ button.sticker:active{ transform: scale(.96); }
 /* ---- たからばこ: one car, a chest, flags, and who has stopped where ---- */
 .sg-mark.sg-chestmark{ inset: 0; top: 0; right: 0; pointer-events: none; }
 .sg-chest-art{ position: absolute; right: 5cqw; top: 5cqw; font-size: 40cqw; line-height: 1; }
-.sg-flag{ position: absolute; right: 4cqw; top: 5cqw; font-size: 30cqw; line-height: 1; }
+.sg-chestflag{ position: absolute; right: 4cqw; top: 5cqw; font-size: 30cqw; line-height: 1; }
 .sg-trail{ position: absolute; left: 6cqw; bottom: 5cqw; width: 34cqw; height: 34cqw; display: flex; align-items: center; justify-content: center;
   border-radius: 50%; border: 2px solid var(--accent); background: var(--card); box-sizing: border-box; overflow: hidden; }
 .sg-trail.p1{ border-color: var(--c-blue); }
@@ -4845,3 +4851,41 @@ g.mc-pulse, g.mc-ref.mc-pulse{ animation: mcGlow .9s ease-in-out 3; }
   .tn-block{ height: calc(var(--u)*3.6); width: calc(var(--u)*6.4); }
   .hk3-model{ width: calc(var(--u)*14); }
 }
+
+/* ---- すごろくの せってい: one kind of switch, pale choices, and ← that asks ----
+   Every on/off is the same track and knob in one colour (green when on), so it reads
+   as a switch and not as one more card to choose. The old ✓ stays in the markup for
+   what reads it, but the knob is what shows. */
+#sugoroku .sg-switch{
+  display: inline-flex; align-items: center; gap: calc(var(--u)*.35);
+  border-style: dashed; border-color: var(--card-edge); background: var(--card);
+}
+#sugoroku .sg-switch.selected{ border-style: solid; border-color: var(--c-green);
+  background: color-mix(in srgb, var(--c-green) 12%, var(--card)); }
+#sugoroku .sg-switch .sg-look-check{ display: none; }
+.sg-knob{
+  position: relative; flex: none; display: inline-block; margin-left: calc(var(--u)*.3);
+  width: calc(var(--u)*2.6); height: calc(var(--u)*1.5); border-radius: calc(var(--u)*.75);
+  background: color-mix(in srgb, var(--ink, #555) 22%, var(--card)); transition: background .15s;
+}
+.sg-knob i{
+  position: absolute; top: 12%; left: 8%; width: calc(var(--u)*1.15); height: calc(var(--u)*1.15);
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .15s;
+}
+.sg-switch.selected .sg-knob{ background: var(--c-green); }
+.sg-switch.selected .sg-knob i{ left: calc(92% - var(--u)*1.15); }
+/* a choice this way of playing does not have: still there, pale, and it says why */
+#sugoroku .sg-option.unavailable{ opacity: .4; border-style: dashed; box-shadow: none; filter: grayscale(.6); }
+/* ← armed in the middle of a game: the home it goes to, in the colour of a question */
+#sugoroku .topbar .btn-round.armed{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
+/* no games left: the setup is still all there and can be touched and heard, only pale,
+   so the one bright thing is the way to a lesson */
+#sugoroku .sg-setup.spent > :not(.sg-start-btn){ opacity: .5; }
+.sg-lesson-btn small{ display: block; font-size: .72em; font-weight: 400; opacity: .9; }
+.sg-end .sg-lesson-btn{ flex-direction: column; }
+/* the note under the ways of playing is a button that reads itself out */
+button.sg-chase-note{ display: flex; align-items: center; gap: calc(var(--u)*.5); margin-left: auto; margin-right: auto;
+  border: 0; background: none; color: inherit; font-family: inherit; cursor: pointer; padding: calc(var(--u)*.3) calc(var(--u)*.6);
+  border-radius: calc(var(--u)*.8); min-height: var(--tap); }
+button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sg-note-ear{ flex: none; }

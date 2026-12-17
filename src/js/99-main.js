@@ -55,7 +55,26 @@
       && document.querySelector('link[rel="manifest"]')){
     // not deferred to 'load': that waits on the Google Fonts stylesheet, which is
     // exactly the request that stalls on the flaky connection we want to survive
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      /* A deploy reached the worker only when the app was launched afresh, and an
+         iPad on the home screen mostly sleeps and wakes instead, for days. So on
+         waking, ask for a newer worker; when one has taken over, the page reloads
+         at a quiet moment — hidden, or on the title or home screen, never in the
+         middle of a lesson or a game. The records are saved as they happen. */
+      const hadController = !!navigator.serviceWorker.controller;
+      let fresh = false;
+      const quiet = () => document.hidden || ['title', 'home'].includes(UI.currentName());
+      const reloadIfQuiet = () => { if (fresh && quiet()) location.reload(); };
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) return;              // the first install, not an update
+        fresh = true; reloadIfQuiet();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        reloadIfQuiet();
+        reg.update().catch(() => {});
+      });
+    }).catch(() => {});
   }
 })();
 
