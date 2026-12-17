@@ -47,7 +47,9 @@ const LabWakeru = (() => {
     function render(api){
       api0 = api;
       board = el('div.wk-board');
-      pileEl = el('div.wk-pile');
+      /* the pile keeps the size it started at as it empties: shrinking, it moved
+         everything else, and「できた！」jumped 31px under a finger */
+      pileEl = el('div.wk-pile', { style: { minHeight: 'calc(var(--u)*' + (2.5 * Math.ceil(total / 4) + 2.8).toFixed(1) + ')' } });
       extraEl = el('div.wk-extra');
       api.stage.append(el('div.wk-wrap', null, pileEl, board, extraEl));
       api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
@@ -282,7 +284,7 @@ const LabWakeru = (() => {
     id: 'wakeru', world: 'yama', ico: '🍓', name: 'おなじ かずずつ わけよう',
     say: '同じ数ずつ、分けよう。木の実を、ポケモンたちに配るよ。段階を選んでね。',
     lead: 'きのみを ポケモンたちに おなじ かずずつ くばるよ',
-    adult: 'おうちのかたへ：1つずつ配って同じ数にする「等分」、余り、「◯こずつ だと いくつ分」を扱います。2年生のかけ算・3年生のわり算の土台です。ここの木の実は絵だけで、島の木の実は減りません。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：1つずつ配って同じ数にする「等分」、余り、「◯こずつ だと いくつ分」を扱います。2年生のかけ算・3年生のわり算の土台です。ここの木の実は絵だけで、島の木の実は減りません。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps,
     _q: { dealQ, bagQ, inverseQ, friends }
   };

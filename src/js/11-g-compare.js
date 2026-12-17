@@ -63,11 +63,21 @@ function platesCompare(api, opts){
      the child. Now it takes the trick away instead: every item the same size, five
      to a row, starting at the same edge — the longer arrangement is the bigger
      number, and the child still has to see which that is. */
-  const lineUp = () => $$('.plate', wrap).forEach(p => {
-    const g = $('.row', p);
-    g.classList.add('lined');
-    $$('.item', g).forEach(it => { it.style.fontSize = 'calc(var(--u)*2.6)'; });
-  });
+  /* Every row starts at one line. Two plates go one under another, so the rows
+     compare like the tape in はかる; three would not fit the screen that way, so
+     they stay side by side with their tops level — the taller pile is the bigger
+     number. Centred, the first item sat 50–170px apart from plate to plate and
+     neither「longer」nor「taller」could be seen. */
+  const lineUp = () => {
+    wrap.classList.add(counts.length === 2 ? 'lined-up' : 'lined-side');
+    $$('.plate', wrap).forEach(p => {
+      const g = $('.row', p);
+      g.classList.add('lined');
+      $$('.item', g).forEach(it => { it.style.fontSize = 'calc(var(--u)*2.6)'; });
+    });
+    // only classes and sizes changed, which the board's fitting does not see by itself
+    api.refit();
+  };
   api.coach({
     text: 'おなじ おおきさで 5こずつ ならべたよ',
     say: '同じ大きさで、5個ずつ並べたよ。' + (want === 'most' ? '多いのは、どれ？' : '少ないのは、どれ？'),

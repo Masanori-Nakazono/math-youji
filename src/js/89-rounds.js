@@ -63,7 +63,8 @@ const Rounds = (() => {
     const round = current(); node.dataset.round = String(round);
     let status = Array.from(node.children).find(n=>n.classList.contains('round-status'));
     if (!status){
-      status = el('div.round-status',{role:'status','aria-live':'polite'});
+      // plain text, not a live region: VoiceOver read it out again on every screen
+      status = el('div.round-status');
       const head = $('.topbar, .home-head',node);
       if (head) head.after(status); else node.prepend(status);
     }

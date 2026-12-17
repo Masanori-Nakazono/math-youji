@@ -255,7 +255,7 @@ const Seasons = (() => {
   const decorations = () => LIST.filter(s => Store.season(s.id) > 0).map(s => Object.assign({ id: s.id }, s.deco));
 
   /* ---------------- screens ---------------- */
-  let node, titleEl, pipsEl, promptEl, boardEl, choicesEl, listEl, endEl, playEl;
+  let node, titleEl, pipsEl, promptEl, hintEl, boardEl, choicesEl, listEl, endEl, playEl;
   let run = null, timers = [], instant = false;
   function later(fn, ms){
     if (instant){ if (UI.currentName() === 'season') fn(); return; }
@@ -275,7 +275,9 @@ const Seasons = (() => {
     choicesEl = el('div.ss-choices');
     listEl = el('div.ss-list', { hidden: true });
     endEl = el('div.ss-end', { hidden: true });
-    playEl = el('div.ss-play', { hidden: true }, promptEl, boardEl, choicesEl);
+    // the same 💡 strip as the lessons, under the question instead of tacked onto it
+    hintEl = el('div.feedback.hint.ss-hint', { hidden: true });
+    playEl = el('div.ss-play', { hidden: true }, promptEl, hintEl, boardEl, choicesEl);
     node = el('div#season', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
@@ -333,6 +335,7 @@ const Seasons = (() => {
     run.q = QUESTIONS[s.id][run.i]();
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     promptEl.textContent = run.q.text;
+    showHint(null);
     clear(boardEl); boardEl.append(run.q.board);
     clear(choicesEl);
     if (run.q.take) setupTake();
@@ -380,10 +383,15 @@ const Seasons = (() => {
   function miss(btn, text, say){
     run.wrong++;
     Sound.sfx.wrong();
-    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (btn){
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      // a shake, then back to plain, as in the lessons: a pink choice left behind
+      // made the last white one the answer without counting
+      later(() => btn.classList.remove('wrong'), 460);
+    }
     const q = run.q;
-    if (q.take){ promptEl.textContent = q.text + '　' + (text || ''); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
-    promptEl.textContent = q.text + '　' + q.hint[0];
+    if (q.take){ showHint(text || q.hint[0]); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
+    showHint(q.hint[0]);
     if (run.wrong === 1){
       if (q.countables) makeCountable(q.countables(), q.countFrom || 0);
       if (q.pattern) q.pattern().forEach(n => { n.classList.remove('ss-unit'); void n.offsetWidth; n.classList.add('ss-unit'); });
@@ -394,6 +402,12 @@ const Seasons = (() => {
       if (b){ b.classList.remove('ss-point'); void b.offsetWidth; b.classList.add('ss-point'); }
     }
     Sound.say(q.hint[1], { delay: 60 });
+  }
+
+  function showHint(text){
+    clear(hintEl);
+    hintEl.hidden = !text;
+    if (text) hintEl.append(el('span.mk', { text: '💡', 'aria-hidden': 'true' }), text);
   }
 
   /** the board becomes something to count with a finger, starting after `from` */

@@ -45,7 +45,7 @@ const Labs = (() => {
   const list = () => [LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru];
   const byId = id => list().find(l => l.id === id) || null;
 
-  let node, titleEl, pipsEl, menuEl, playEl, endEl, promptEl, stageEl, controlsEl, padEl, buddyEl;
+  let node, titleEl, pipsEl, menuEl, playEl, endEl, promptEl, hintEl, stageEl, controlsEl, padEl, buddyEl;
   let lab = null, run = null, timers = [], instant = false;
   /* a question's own wait (an animation, a pour) carries the question it was
      started in: one left over from a question that was quit or passed must not
@@ -120,12 +120,16 @@ const Labs = (() => {
     pipsEl = el('div.pips.ss-pips');
     menuEl = el('div.lab-menu');
     promptEl = el('div.lab-prompt', { role: 'status', 'aria-live': 'polite' });
+    hintEl = el('div.feedback.hint.lab-hint', { hidden: true });
     buddyEl = el('span.lab-buddy');
     stageEl = el('div.lab-stage');
     controlsEl = el('div.lab-controls');
     padEl = el('div.tc-pad.lab-pad');
     playEl = el('div.lab-play', { hidden: true },
-      el('div.lab-head', null, promptEl, buddyEl), stageEl, controlsEl, padEl);
+      el('div.lab-head', null, promptEl,
+        // beside the question, where the lessons have it (the one in the top bar stays)
+        speakBtn(() => run && run.say ? run.say : ''), buddyEl),
+      hintEl, stageEl, controlsEl, padEl);
     endEl = el('div.ss-end.lab-end', { hidden: true });
     node = el('div#lab', null,
       el('div.topbar', null,
@@ -200,6 +204,7 @@ const Labs = (() => {
     run.misses = 0; run.helped = false; run.phase = 'play';
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     clear(stageEl); clear(controlsEl); clear(padEl);
+    showHint(null);
     stageEl.className = 'lab-stage lab-' + lab.id;
     run.q.render(api);
   }
@@ -223,6 +228,10 @@ const Labs = (() => {
       if (!run) return 0;
       run.misses++;
       Sound.sfx.wrong();
+      /* The lessons answer a mistake with the 💡 strip; here it was a line of grey
+         under the board, or nothing on screen at all. The question's own hint is
+         still what the board shows and the voice says. */
+      showHint('よく みて、もういちど やってみよう');
       return run.misses;
     },
     /** a hint or a demonstration was used: the question is not "alone" */
@@ -275,9 +284,19 @@ const Labs = (() => {
       return;
     }
     const n = api.miss();
-    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (btn){
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      // a shake, then plain again: a pink key left behind narrowed the choice without thinking
+      later(() => btn.classList.remove('wrong'), 460);
+    }
     if (o.hint) o.hint(n, v);
-    if (n >= 3){ run.helped = true; point(); }
+    if (n >= 3){ run.helped = true; point(); showHint('ひかった ボタンを よく みてね'); }
+  }
+  function showHint(text){
+    if (!hintEl) return;
+    clear(hintEl);
+    hintEl.hidden = !text;
+    if (text) hintEl.append(el('span.mk', { text: '💡', 'aria-hidden': 'true' }), text);
   }
   function pointKey(v){
     const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v));
@@ -369,10 +388,13 @@ const Labs = (() => {
     }));
     return el('section.section.lab-parent', null,
       el('h3', { text: 'あたらしい遊び（はかる・いろいた・わける・はこ・すすめ・トンネル）' }),
-      el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」「ものの形（はこ・つつ・ボール）」「方向や位置の言葉」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」、たし算・ひき算を「数を変える きまり」として見てたどり直す「ふしぎな トンネル」を扱います。星・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す、転がしてみる、歩かせてみる、入れてみる）が出ます。' }),
-      el('p', { text: '各段階にポケモンが1匹います（1つの遊びの3匹は1つの進化の系統）。段階を1回最後まで終えると、ヒントを使っていても仲間になります（5問中4問をヒントなしで初回正解すると「じぶんで できた」の印が付きます）。このシールは2周目のひらき方・宝箱・全クリアには数えません。' }),
       lines.length ? lines.map(t => el('p', { text: t })) : el('p', { text: 'まだ取り組んでいません。' }),
-      el('p', { text: 'おうちでも、手のひらや同じコップで「いくつ分」を測る、おやつを同じ数ずつ配る、折り紙を三角に切って並べる、が同じ学びになります。' }));
+      /* the long explanation folds away: it pushed「入学まで」down the page */
+      el('details.lab-parent-more', null,
+        el('summary', { text: 'くわしく（あつかう内容・ポケモンの決まり・おうちでできること）' }),
+        el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」「ものの形（はこ・つつ・ボール）」「方向や位置の言葉」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」、たし算・ひき算を「数を変える きまり」として見てたどり直す「ふしぎな トンネル」を扱います。星・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す、転がしてみる、歩かせてみる、入れてみる）が出ます。' }),
+        el('p', { text: '各段階にポケモンが1匹います（1つの遊びの3匹は1つの進化の系統）。段階を1回最後まで終えると、ヒントを使っていても仲間になります（5問中4問をヒントなしで初回正解すると「じぶんで できた」の印が付きます）。このシールは2周目のひらき方・宝箱・全クリアには数えません。' }),
+        el('p', { text: 'おうちでも、手のひらや同じコップで「いくつ分」を測る、おやつを同じ数ずつ配る、折り紙を三角に切って並べる、が同じ学びになります。' })));
   }
 
   return {

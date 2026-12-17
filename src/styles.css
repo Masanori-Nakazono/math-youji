@@ -30,6 +30,10 @@
   /* roles */
   --accent:     #FF9F1C;   /* dandelion — primary action */
   --accent-ink: #6E3D00;
+  /* the same amber as text on the page or a card. --accent-ink is what goes ON the
+     amber fill: in dark mode it is near-black, and as text on the dark page it was
+     1.6:1 on the hint strip and 1.08:1 on「こたえを みる」. */
+  --accent-text: #6E3D00;
   --good:       #46B87A;
   --good-soft:  #DFF3E7;
   /* What goes ON a saturated crayon fill. White was the default and fails on every
@@ -90,6 +94,7 @@
 
     --accent:    #FFB24A;
     --accent-ink:#2A1600;
+    --accent-text:#FFC170;
     --good:      #5DD08E;
     --good-soft: #1E3B2C;
     --good-ink:  #5DD08E;
@@ -124,6 +129,7 @@
   --c-brown:   #C9946A;
   --accent:    #FFB24A;
   --accent-ink:#2A1600;
+  --accent-text:#FFC170;
   --good:      #5DD08E;
   --good-soft: #1E3B2C;
   --good-ink:  #5DD08E;
@@ -201,6 +207,17 @@ body::before{
   gap: calc(var(--u) * .8);
 }
 .screen[hidden]{ display: none !important; }
+/* The child's screens are written with a space between words (分かち書き), and a
+   child picking out hiragana reads by those gaps. CJK broke anywhere, so a line
+   ended at「えら」and the next began with「ぶよ」. The lines a child reads break at
+   the gaps; `anywhere` is only the fallback for a word longer than its box. Only
+   text blocks: on a whole screen it also let「10」on a narrow number key split in
+   two. The parent's pages and the adults' notes are prose and break as before. */
+.screen:not(#parent) :is(.guidetext, .home-kazu-line, .lab-lead, .lab-stepcard small, .lab-stepstate,
+  .lab-prompt, .ss-prompt, .prompt .txt, .feedback, .tc-guide, .hk-note, .hk3-note, .result-sub, .enough,
+  .album-intro, p:not([class*="adult"])){
+  word-break: keep-all; overflow-wrap: anywhere;
+}
 
 .screen.enter{ animation: screenIn .34s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes screenIn{
@@ -462,11 +479,8 @@ body::before{
   gap:calc(var(--u)*.6);
 }
 #home > .home-head{ grid-column:1 / -1; }
-#home > .round-status{
-  grid-column:1; grid-row:2;
-  flex-direction:column; align-items:flex-start; justify-content:center; gap:2px;
-}
-#home > .home-rounds{ grid-column:2; grid-row:2; min-width:0; }
+#home > .round-status{ grid-column:1 / -1; grid-row:2; }
+.home-content > .home-rounds{ min-width:0; }
 .home-content{
   grid-column:1 / -1; grid-row:3;
   min-height:0; min-width:0; overflow-y:auto;
@@ -678,9 +692,9 @@ body::before{
   border-radius: 99px; background: var(--paper-2); overflow: hidden;
 }
 .shelf .togo .fill{ display: block; height: 100%; background: var(--star); border-radius: inherit; }
-.shelf .togo .leftdots{ color: var(--accent-ink); font-size: calc(var(--u)*.9); letter-spacing: .12em; }
+.shelf .togo .leftdots{ color: var(--accent-text); font-size: calc(var(--u)*.9); letter-spacing: .12em; }
 .shelf.nearly{ border-color: var(--accent); }
-.shelf.nearly .lbl small{ color: var(--accent-ink); font-weight: 800; }
+.shelf.nearly .lbl small{ color: var(--accent-text); font-weight: 800; }
 
 /* ---------- chosen prize, small adventure, and sticker world ---------- */
 .reward-sheet{
@@ -723,6 +737,8 @@ body::before{
 .album-card div{ display:grid; gap:calc(var(--u)*.15); }
 .album-card b{ font-size:calc(var(--u)*1.3); }
 .album-card div span{ font-size:calc(var(--u)*1.45); }
+.album-card .album-kind{ display:inline-grid; place-items:center; width:1.5em; height:1.5em; margin-right:.3em;
+  border-radius:50%; background:var(--paper-2); font-size:1em; vertical-align:middle; }
 .album-empty{ justify-content:center; font-size:calc(var(--u)*1.5); }
 .result-milestone{ display:flex; gap:calc(var(--u)*.6); align-items:center; border:calc(var(--u)*.15) solid var(--c-green);
   border-radius:var(--wob-b); padding:calc(var(--u)*.5) calc(var(--u)*.9);
@@ -750,7 +766,8 @@ body::before{
 .sticker-world-tools{ flex:0 0 auto; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:calc(var(--u)*.4); }
 .sticker-world-tools > span{ font-size:calc(var(--u)*1.25); font-weight:800; color:var(--ink-soft); }
 .world-background{
-  min-height:calc(var(--u)*2.7); padding:calc(var(--u)*.2) calc(var(--u)*.55);
+  /* a child's finger: these were 34px high */
+  min-height:var(--tap); padding:calc(var(--u)*.2) calc(var(--u)*.9);
   border:calc(var(--u)*.14) solid var(--card-edge); border-radius:999px;
   background:var(--card); color:var(--ink); font:inherit; font-size:calc(var(--u)*1.12); cursor:pointer;
 }
@@ -896,6 +913,7 @@ body::before{
 }
 @keyframes holdFill{ from{ transform: scaleX(0) } to{ transform: scaleX(1) } }
 #parent details.more{ margin-top: calc(var(--u)*1); }
+.lab-parent-more > summary{ cursor: pointer; font-weight: 800; min-height: 44px; display: flex; align-items: center; color: var(--ink-soft); }
 #parent details.more > summary{
   cursor: pointer; font-weight: 800; min-height: var(--tap);
   display: flex; align-items: center; padding: 0 calc(var(--u)*1);
@@ -1737,7 +1755,7 @@ body::before{
 }
 .feedback .mk{ font-size: 1.15em; }
 .feedback.oops{ background: var(--oops-soft); color: color-mix(in srgb, var(--oops) 55%, var(--ink)); }
-.feedback.hint{ background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent-ink); }
+.feedback.hint{ background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent-text); }
 /* the way out, once the ladder has run out of rungs: offered, not forced — among
    the answers, at the size of an answer */
 .choices .teachbtn{
@@ -1745,7 +1763,7 @@ body::before{
   padding: calc(var(--u)*.3) calc(var(--u)*1.4);
   min-height: var(--tap); min-width: var(--tap);
   border-radius: 999px;
-  border: calc(var(--u)*.24) solid var(--accent); color: var(--accent-ink);
+  border: calc(var(--u)*.24) solid var(--accent); color: var(--accent-text);
   background: var(--card); box-shadow: var(--shadow-sm);
 }
 .choices .teachbtn .bi{ font-size: 1.3em; line-height: 1; margin-right: .3em; }
@@ -2394,7 +2412,15 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 .cell.coachhole{ cursor: pointer; }
 .cell.coachhole:empty{ box-shadow: inset 0 0 0 calc(var(--u)*.26) color-mix(in srgb, var(--accent) 75%, transparent); }
 /* どっちが おおい: the same things, the same size, five to a row from one edge */
-.plate .row.lined{ display: grid; grid-template-columns: repeat(5, auto); justify-content: start; gap: calc(var(--u)*.35); }
+.plate .row.lined{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*3.1)); justify-items: center; justify-content: start; gap: calc(var(--u)*.35);
+  max-width: none !important; border-left: calc(var(--u)*.4) solid var(--accent); padding-left: calc(var(--u)*.5); }
+/* three plates: side by side, tops level, every row from its plate's start line */
+.row.lined-side{ align-items: flex-start; }
+.row.lined-side > .plate{ align-items: flex-start; min-height: 0; padding: calc(var(--u)*.6); }
+/* lined up: one plate under another, every row from the same start line */
+.row.lined-up{ flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: calc(var(--u)*.7); }
+.row.lined-up > .plate{ justify-content: flex-start; min-height: 0; min-width: calc(var(--u)*24) !important;
+  padding: calc(var(--u)*.6) calc(var(--u)*1.2); }
 /* what does not pair up in「ちがいは いくつ」 */
 .item.coachleft{ outline: calc(var(--u)*.2) dashed var(--accent); outline-offset: calc(var(--u)*.1); border-radius: .3em; }
 .swatch{ width: calc(var(--u)*3); height: calc(var(--u)*3); }
@@ -2412,7 +2438,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .numwith{ display: flex; align-items: center; gap: calc(var(--u)*2); }
 /* the verb that decides ＋ or − */
 .storycard mark{ background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: .2em; padding: 0 .1em; }
-.hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-ink); align-self: flex-start; }
+.hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-text); align-self: flex-start; }
 .silhouette{ filter: brightness(0) opacity(.75); }
 /* the first-meeting questions: a ring, not a dot — they are not the child's to score */
 .pip.intro{ background: transparent; box-shadow: inset 0 0 0 calc(var(--u)*.22) var(--c-blue); }
@@ -2543,12 +2569,14 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
   display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
   width:var(--pokemon-size); min-width:0; flex:0 0 auto; box-sizing:border-box;
   padding:5px; gap:3px; border:2px solid #bfd6bc; border-radius:18px;
-  background:linear-gradient(145deg,#fff,#eff7e9); color:var(--ink); line-height:1.25;
+  /* the card is always light, so its ink is always dark: in dark mode the page's
+     light ink made the name (イーブイ) all but vanish on it */
+  background:linear-gradient(145deg,#fff,#eff7e9); color:#2E2A3F; line-height:1.25;
   vertical-align:middle; font-style:normal; text-align:center; transform:none;
 }
 .pokemon-image{ display:block; width:100%; height:calc(var(--pokemon-size)*.72); object-fit:contain; pointer-events:none; }
 .pokemon-name{ display:block; max-width:100%; font-size:clamp(10px,calc(var(--pokemon-size)*.14),22px); font-weight:900; line-height:1.25; overflow-wrap:anywhere; }
-.pokemon-rarity{ display:block; max-width:100%; padding:2px 5px; border-radius:9px; background:#dcecd5; font-size:clamp(9px,calc(var(--pokemon-size)*.1),16px); font-weight:800; line-height:1.25; }
+.pokemon-rarity{ display:block; max-width:100%; padding:2px 5px; border-radius:9px; background:#dcecd5; color:#2f5b2a; font-size:clamp(11px,calc(var(--pokemon-size)*.1),16px); font-weight:800; line-height:1.25; }
 .pokemon-sticker.rarity-2{ border-color:#77b6db; background:linear-gradient(145deg,#fff,#dff1ff); }
 .rarity-2 .pokemon-rarity{ background:#d3eafb; color:#23567b; }
 .pokemon-sticker.rarity-3{ border-color:#d6aa38; background:linear-gradient(135deg,#fff7cc,#fff,#ffe395); }
@@ -2557,7 +2585,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .rarity-4 .pokemon-rarity{ background:#e4d2fa; color:#633d89; }
 .pokemon-sticker.rarity-5{ border-color:#bc83bc; background:linear-gradient(135deg,#fff1ab,#d0f8ea,#d2e8ff,#f7d2ea); box-shadow:0 3px 0 #ad87aa,0 6px 16px #9475ab28; }
 .rarity-5 .pokemon-rarity{ background:#f4d7eb; color:#733c71; }
-.pokemon-sticker.unearned{ border-style:dashed; background:var(--paper-2); box-shadow:none; }
+.pokemon-sticker.unearned{ border-style:dashed; background:var(--paper-2); box-shadow:none; color:var(--ink); }
 .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0); opacity:.17; }
 .pokemon-sticker.unearned .pokemon-name,.pokemon-sticker.unearned .pokemon-rarity{ opacity:.65; }
 .pokemon-legend{ grid-column:1/-1; display:flex; flex-direction:column; gap:6px; background:var(--card); padding:14px 18px; border-radius:18px; font-size:clamp(12px,calc(var(--u)*1.05),18px); line-height:1.6; }
@@ -2567,7 +2595,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .shelf .strip{ align-items:center; }
 .shelf .strip .pokemon-sticker{ --pokemon-size:calc(var(--u)*4.5); border-width:1px; padding:2px; gap:1px; border-radius:8px; }
 .shelf .strip .pokemon-image{ height:calc(var(--u)*2.6); }
-.sticker-mission-pick .pokemon-sticker{ --pokemon-size:calc(var(--u)*5); border:0; padding:2px; background:transparent; }
+.sticker-mission-pick .pokemon-sticker{ --pokemon-size:calc(var(--u)*5); border:0; padding:2px; background:transparent; color:var(--ink); }
 .sticker-mission-pick .pokemon-image{ height:calc(var(--u)*3); }
 .sticker-mission-prize .pokemon-sticker{ --pokemon-size:calc(var(--u)*15); }
 .newsticker .e{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
@@ -2612,6 +2640,10 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .round-status b{font-weight:900;}
 .round-status>span{color:var(--ink-soft);font-size:12px;}
 .screen[data-round="2"]>.round-status{border-color:var(--c-blue);background:var(--card);}
+/* on a screen whose 🔊 sits in the top-right corner, the strip stops short of it */
+#result > .round-status, #first-finish > .round-status, .screen:has(> .speakbtn) > .round-status{
+  margin-inline-end:calc(var(--tap) + var(--u)*1.2);
+}
 .round-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:0 0 auto;}
 .round-switcher .round-choice{
   display:flex;align-items:center;gap:12px;min-width:0;min-height:72px;padding:8px 14px;
@@ -2877,16 +2909,7 @@ polygon.slot-focus{ stroke:var(--ring); stroke-width:2.8; stroke-dasharray:none;
 /* Home cards share rows; only the compact toolbar and lap controls stay fixed. */
 .home-quests > button,.dailies > .daily{min-height:var(--tap);}
 @media(max-width:700px){
-  #home{
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto auto auto minmax(0,1fr);
-  }
-  #home > .round-status{
-    grid-column:1; grid-row:2;
-    flex-direction:row; align-items:center; justify-content:space-between;
-  }
-  #home > .home-rounds{grid-column:1;grid-row:3;}
-  .home-content{grid-row:4;}
+  #home{ grid-template-columns:minmax(0,1fr); }
 }
 @media(max-width:600px){
   .home-head{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;}
@@ -2993,6 +3016,19 @@ polygon.slot-focus{ stroke:var(--ring); stroke-width:2.8; stroke-dasharray:none;
   padding: calc(var(--u)*.8) calc(var(--u)*.4) calc(var(--u)*.6);
   background: linear-gradient(to bottom, transparent, var(--paper) calc(var(--u)*.9));
 }
+/* ▼ more under the buttons: it sits on their top edge, over the fade */
+.result-morecue{
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -70%); z-index: 2;
+  min-height: 52px; padding: 4px 20px; border-radius: 999px;
+  border: 2px solid var(--card-edge); background: var(--card); color: var(--ink);
+  font: inherit; font-weight: 800; font-size: max(18px, calc(var(--u)*1.3));
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  animation: cueBob 1.4s ease-in-out infinite;
+}
+.result-morecue[hidden]{ display: none; }
+@keyframes cueBob{ 0%,100%{ transform: translate(-50%, -70%) } 50%{ transform: translate(-50%, -55%) } }
+@media (prefers-reduced-motion: reduce){ .result-morecue{ animation: none; } }
 /* a run that won a Pokémon gives the room to the Pokémon */
 #result .inner.rewarded .mascot{ width: calc(var(--u)*6); height: calc(var(--u)*6); }
 #result .inner.rewarded .bigstars svg{ width: calc(var(--u)*6); height: calc(var(--u)*6); }
@@ -3539,10 +3575,24 @@ button.sticker:active{ transform: scale(.96); }
 .home-kazu > svg{ flex: 0 0 auto; width: calc(var(--u)*4.2); height: calc(var(--u)*4.2); }
 /* the name of the app keeps its one line; かずぴょん takes what is left over */
 @media (min-width: 601px){ .home-head .logo{ flex: 0 0 auto; white-space: nowrap; } }
+/* An upright iPad has no room for the name, かずぴょん, the stars and five round
+   buttons on one line: the buttons were squeezed to 29–38px wide, with 👤 (the
+   parents' page) right against 🏡. Under 960px the buttons take a second line at
+   their full size, and かずぴょん gets the width the first line has left. */
+@media (min-width: 601px) and (max-width: 959px){
+  .home-head{ flex-wrap: wrap; justify-content: flex-end; row-gap: calc(var(--u)*.5); }
+  .home-head .spacer{ display: none; }
+  .home-head .home-kazu{ flex: 1 1 0; }
+  .home-head .starcount{ flex: 0 0 auto; }
+  .home-head::after{ content: ""; flex-basis: 100%; order: 1; height: 0; }
+  .home-head .btn-round{ order: 2; flex: 0 0 auto; width: var(--tap); height: var(--tap); }
+}
 .home-kazu-line{
   position: relative; min-width: 0; text-align: left;
-  padding: calc(var(--u)*.35) calc(var(--u)*.8);
-  font-size: calc(var(--u)*1.15); font-weight: 800; line-height: 1.3;
+  /* no padding above and below, the line height gives the air instead: padding
+     is inside the clip, so the top of a third line used to show under the second */
+  padding: 0 calc(var(--u)*.8);
+  font-size: calc(var(--u)*1.15); font-weight: 800; line-height: 1.6;
   background: var(--card); border: calc(var(--u)*.18) solid var(--card-edge);
   border-radius: calc(var(--u)*1.1); border-bottom-left-radius: calc(var(--u)*.2);
   box-shadow: var(--shadow-sm);
@@ -4341,13 +4391,20 @@ button.sticker:active{ transform: scale(.96); }
 .tc-cast .tc-option{ min-width: calc(var(--u)*9.5); }
 .tc-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
+/* what is chosen was told only by an orange edge: a ✓ says it without colour */
+.tc-option{ position: relative; }
+.tc-option.selected::after{
+  content: "✓"; position: absolute; top: calc(var(--u)*.3); right: calc(var(--u)*.4);
+  width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: max(14px, calc(var(--u)*1.1)); line-height: 1;
+}
 .tc-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
 .tc-emoji{ font-size: calc(var(--u)*2.6); line-height: 1; }
 .tc-face{ display: inline-flex; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
 .tc-face svg{ width: 100%; height: 100%; }
 .tc-sign{ font-family: var(--fs-num); font-size: calc(var(--u)*2.6); line-height: 1; color: var(--c-red); }
 .tc-adult{ font-size: calc(var(--u)*1); color: var(--ink-soft); max-width: calc(var(--u)*46); }
-.tc-go{ font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.6) calc(var(--u)*3); margin-top: calc(var(--u)*.5); }
+.tc-go{ font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.6) calc(var(--u)*3); margin-top: calc(var(--u)*.5); min-height: var(--tap); }
 
 .tc-work{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.7); }
 .tc-guide{ min-height: calc(var(--u)*2.4); font-size: calc(var(--u)*1.65); font-weight: 800; text-align: center; }
@@ -4488,6 +4545,9 @@ button.sticker:active{ transform: scale(.96); }
 .mv-controls{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*.8); justify-content: center; min-height: var(--tap); }
 .mv-start{ font-size: calc(var(--u)*2); padding: calc(var(--u)*.7) calc(var(--u)*3); }
 .mv-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); }
+/* eleven keys in one line were 56px wide and 6px apart: 0–5 over 6–10 instead */
+.mv-pad:has(> .mv-key){ display: grid; grid-template-columns: repeat(6, max(60px, calc(var(--u)*4.6))); grid-auto-rows: max(60px, calc(var(--u)*4.4)); gap: max(10px, calc(var(--u)*.7)); justify-content: center; align-content: center; }
+.mv-pad > .mv-key{ min-height: max(60px, calc(var(--u)*4.4)); padding: 0; white-space: nowrap; }
 .mv-key.wrong{ animation: shake .42s; }
 .mv-key.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
 .mv-key.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
@@ -4576,7 +4636,8 @@ button.sticker:active{ transform: scale(.96); }
   gap: calc(var(--u)*.25);
   padding: calc(var(--u)*.7) calc(var(--u)*.3) calc(var(--u)*.5);
   background: color-mix(in srgb, var(--paper) 88%, var(--wc, var(--accent)) 12%);
-  border: calc(var(--u)*.22) dashed color-mix(in srgb, var(--wc, var(--accent)) 60%, var(--card-edge));
+  /* solid: a dotted edge elsewhere means locked or not yet yours, and these are open */
+  border: calc(var(--u)*.22) solid color-mix(in srgb, var(--wc, var(--accent)) 60%, var(--card-edge));
   border-radius: var(--wob-b);
   cursor: pointer; font: inherit; color: var(--ink);
   transition: transform .14s cubic-bezier(.2,.9,.3,1.4);
@@ -4618,6 +4679,9 @@ button.sticker:active{ transform: scale(.96); }
 .lab-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); }
 .lab-head{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.8); width: 100%; }
 .lab-prompt{ font-size: calc(var(--u)*1.7); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.lab-head > .speakbtn{ flex: 0 0 auto; }
+/* the lessons' 💡 strip, in the new games and the seasons too */
+.lab-hint, .ss-hint{ align-self: center; flex: 0 0 auto; max-width: 96%; }
 .lab-buddy-img{ width: calc(var(--u)*4.4); height: calc(var(--u)*4.4); object-fit: contain; }
 .lab-stage{ flex: 1 1 auto; min-height: 0; width: min(98%, calc(var(--u)*76)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.6); }
 .lab-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: calc(var(--u)*.7); justify-content: center; }
@@ -4634,7 +4698,8 @@ button.sticker:active{ transform: scale(.96); }
 /* ---- はかる ---- */
 .hk-svg{ width: 100%; max-height: 100%; flex: 1 1 auto; min-height: 0; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
 .hk-obj{ cursor: pointer; }
-.hk-note{ flex: 0 0 auto; font-size: calc(var(--u)*1.2); font-weight: 800; color: var(--ink-soft); text-align: center; min-height: 1.4em; }
+/* what the tape or the sheet just showed: read by a child, so ink and a size to read, not grey small print */
+.hk-note{ flex: 0 0 auto; font-size: max(17px, calc(var(--u)*1.35)); font-weight: 800; color: var(--ink); text-align: center; min-height: 1.4em; }
 .hk-row{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; gap: calc(var(--u)*.6); }
 .hk-mon{ width: calc(var(--u)*6); height: calc(var(--u)*6); object-fit: contain; flex: 0 0 auto; }
 .hk-pile, .hk-unit, .hk-sheet{ cursor: grab; }
@@ -4664,13 +4729,18 @@ button.sticker:active{ transform: scale(.96); }
 
 /* ---- わける ---- */
 .wk-wrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); flex-wrap: wrap; overflow-y: auto; }
-.wk-pile{ display: grid; grid-template-columns: repeat(4, auto); align-content: center; gap: calc(var(--u)*.2); min-width: calc(var(--u)*9); padding: calc(var(--u)*.6);
+.wk-pile{ display: grid; grid-template-columns: repeat(4, calc(var(--u)*2.6)); justify-items: center; align-content: center; gap: calc(var(--u)*.2); min-width: calc(var(--u)*9); padding: calc(var(--u)*.6);
   background: color-mix(in srgb, var(--c-orange) 10%, var(--card)); border: calc(var(--u)*.2) dashed var(--card-edge); border-radius: calc(var(--u)*1); font: inherit; color: var(--ink); }
 .wk-pilebtn{ cursor: pointer; }
 .wk-pilelabel{ grid-column: 1 / -1; text-align: center; font-weight: 800; font-size: calc(var(--u)*1); color: var(--ink-soft); }
 .wk-berry{ font-size: calc(var(--u)*2.2); line-height: 1.1; }
-.wk-board{ display: grid; gap: calc(var(--u)*.6); }
+/* a plate is what the child taps, again and again: never under the tap size, and
+   far enough from the next one (and from ↩️) that a near miss is not a berry on
+   the wrong plate. 57px plates 8px apart, ↩️ 46px and 7px away, were. */
+.wk-board{ display: grid; gap: max(16px, calc(var(--u)*1.2)); }
 .wk-row{ display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.wk-row > .wk-plate{ min-height: var(--tap); align-items: center; }
+.wk-row > .wk-back{ margin-left: max(14px, calc(var(--u)*1)); }
 .wk-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
 .wk-emoji{ font-size: calc(var(--u)*3.6); line-height: 1; width: calc(var(--u)*4.6); text-align: center; }
 .wk-plate{ display: grid; grid-template-columns: repeat(var(--wn), calc(var(--u)*3.4)); gap: calc(var(--u)*.2); padding: calc(var(--u)*.4);
@@ -4702,7 +4772,7 @@ button.sticker:active{ transform: scale(.96); }
 .wk-faces{ display: flex; gap: calc(var(--u)*.5); }
 .wk-faces .wk-mon{ width: calc(var(--u)*3.2); height: calc(var(--u)*3.2); }
 .wk-faces .wk-emoji{ font-size: calc(var(--u)*2.4); width: auto; }
-.wk-back{ min-width: calc(var(--u)*3.6); min-height: calc(var(--u)*3.6); padding: 0; font-size: calc(var(--u)*1.6); }
+.wk-back{ min-width: max(var(--tap), calc(var(--u)*3.6)); min-height: max(var(--tap), calc(var(--u)*3.6)); padding: 0; font-size: calc(var(--u)*1.6); }
 .wk-back:disabled{ opacity: .3; }
 /* the bags question has the whole stage to itself: bigger berries, easier to count */
 #lab .wk-bags{ max-width: calc(var(--u)*56); gap: calc(var(--u)*1.1); }

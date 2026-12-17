@@ -29,7 +29,15 @@ const Parent = (() => {
       q.textContent = a + ' × ' + b + ' = ?';
       step.textContent = (streak + 1) + ' / ' + GATE_RUN + ' もんめ';
       clear(choices);
-      const opts = shuffle([want, want + ri(3, 9), want - ri(3, 9), want + ri(10, 20)]);
+      /* The answer was always the second smallest of the four, which an older
+         sibling learns in two goes. Now any number of the others may sit below it,
+         and some end in the same digit, so only working it out finds it. */
+      const offs = new Set();
+      while (offs.size < 3){
+        const d = Math.random() < .4 ? 10 * ri(1, 2) : ri(2, 19);
+        offs.add(Math.random() < .5 ? -d : d);
+      }
+      const opts = shuffle([want].concat(Array.from(offs, d => want + d)));
       opts.forEach(v => choices.append(el('button.choice', {
         type: 'button', text: String(v),
         onclick(e){
@@ -138,9 +146,11 @@ const Parent = (() => {
           el('td', null, el('div.bar', null, el('i', { style: { width: (max ? (s / max) * 100 : 0) + '%',
             background: now != null && now < .6 ? 'var(--oops)' : 'var(--good)' } }))),
           el('td', { class: 'n', text: s + '/' + max }),
-          el('td', { class: 'n', style: { color: now != null && now < .6 ? 'var(--oops-ink)' : null, fontWeight: 800 }, text: pct(now) }),
+          // not by colour alone: ⚠ marks the same under-60% the red does
+          el('td', { class: 'n', style: { color: now != null && now < .6 ? 'var(--oops-ink)' : null, fontWeight: 800 },
+                     text: (now != null && now < .6 ? '⚠ ' : '') + pct(now) }),
           // amber, not the warning red: counting it out is where most children are at five
-          el('td', { class: 'n', style: { color: slowNow ? 'var(--accent-ink)' : fastNow ? 'var(--good-ink)' : 'var(--ink-soft)',
+          el('td', { class: 'n', style: { color: slowNow ? 'var(--accent-text)' : fastNow ? 'var(--good-ink)' : 'var(--ink-soft)',
                                           fontWeight: slowNow || fastNow ? 800 : 500 },
                      text: g.fluent ? secs(ms) : '—' }),
           el('td', { class: 'n', style: { color: 'var(--ink-soft)' }, text: pct(acc) }),
@@ -748,8 +758,8 @@ const Parent = (() => {
     const storageNote = [];
     if (Store.unreadable){
       storageNote.push('この端末に残っていた記録が読み取れなかったため、新しい記録で始めています。'
-        + '読み取れなかった記録は消さずに端末内に残してあります。書き出したファイルがあれば、'
-        + 'バックアップの欄から読み込んで戻せます。');
+        + '読み取れなかった記録は消さずに端末内に残してあります（下のボタンでファイルに書き出せます）。'
+        + '書き出したファイルがあれば、バックアップの欄から読み込んで戻せます。');
     }
     if (Store.storage === 'unavailable'){
       storageNote.push('この開き方では記録が保存できません（ファイルを直接開いた場合やプライベートブラウズでは、iPad 側がデータの保存を許可しません）。Safari で開いてから 共有 → ホーム画面に追加 し、そのアイコンから起動してください。');
@@ -760,6 +770,29 @@ const Parent = (() => {
     if (storageNote.length){
       s.append(el('p', { style: { color: 'var(--oops-ink)', fontWeight: 800 }, text: storageNote.join('') }));
     }
+    /* What was set aside was only ever「残してあります」: nothing on any page could
+       get it back out. Now it can be saved as a file and sent to whoever can help. */
+    Store.asides().forEach(a => {
+      s.append(el('button.btn.btn-ghost', { type: 'button', style: { marginTop: 'calc(var(--u)*.5)' },
+        text: '読み取れなかった記録を書き出す' + (a.name === 'unreadable-2' ? '（2つめ）' : ''),
+        onclick(){
+          const d = new Date();
+          const name = 'kazu-no-bouken-' + a.name + '-' + d.getFullYear()
+            + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+          let f = null;
+          try{ f = new File([a.text], name, { type: 'application/json' }); }catch(e){}
+          if (f && navigator.canShare && navigator.share && navigator.canShare({ files: [f] })){
+            navigator.share({ files: [f], title: 'かずのぼうけん の読み取れなかった記録' }).catch(() => {});
+            return;
+          }
+          try{
+            const url = URL.createObjectURL(new Blob([a.text], { type: 'application/json' }));
+            const link = el('a', { href: url, download: name });
+            document.body.append(link); link.click();
+            setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 60000);
+          }catch(e){}
+        } }));
+    });
     s.append(el('p', { style: { marginTop: 'calc(var(--u)*.9)' },
       text: '記録はこの端末の中だけに保存されます。サーバーには何も送信されません。' }), reset);
     return s;
@@ -779,7 +812,7 @@ const Parent = (() => {
       s.append(el('div.backup-due', null,
         el('b', { text: due.never ? 'まだ一度も書き出していません' : last + '日間、書き出していません' }),
         el('div', { text: 'この端末の記録が消えると、★もシールも、どの項目でつまずいているかの記録も、'
-          + 'まとめて失われます。下のボタンで書き出したファイルを、iCloud Drive などに置いておいてください（数KBです）。' })));
+          + 'まとめて失われます。下のボタンで書き出したファイルを、iCloud Drive などに置いておいてください（数十〜数百KBです）。' })));
     } else if (last != null){
       s.append(el('p', { style: { color: 'var(--good-ink)', fontWeight: 800 },
         text: last === 0 ? '✓ 今日、書き出しています。' : '✓ ' + last + '日前に書き出しています。' }));
@@ -947,16 +980,18 @@ const Parent = (() => {
           + '関連する2〜3レベルの準備ができた遊びから、小学1年生の1学期にあたる「1ねんせいの きょうしつ」が開きます。' }),
         el('p', { text: '答えを間違えても減点や時間制限はありません。2回間違えると、答えではなく「解き直すための道具」が画面に出て、声でも伝えます（タップして数える、空いたマスを埋める、端をそろえる、など）。ここでは選択肢を減らしません。4回で指のアニメがやり方を最後まで見せて「こたえを みる」ボタンが出て、6回でアプリが答えを見せて一緒に終わらせます。どの問題も行き止まりにはなりません（答えを見せて終えた問題は、1回目の正解には数えません）。' }),
         el('p', { text: 'はじめて開くレベルは、テストから始めません。最初の1問は指のアニメがやり方を見せ（「みてて」）、次の1問は道具を出したまま一緒に解き（「いっしょに」）、そのあとに本番の問題が続きます。この2問は★にも記録にも数えません。問題の横の 👀 を押すと、まちがえる前でも道具が出ます（押した問題は自力の正解には数えません）。' }));
+    /* This week, then how it is going, then the calendar: the records of each lap
+       and of each extra came in later at the top and pushed these down. */
     sheetInner.append(
-      Rounds.parentSummary(),
       nextUpSection(),
-      ...[TransferAdventure.parentSummary()].filter(Boolean),
-      ...[TextbookReview.parentSummary()].filter(Boolean),
-      Labs.parentSummary(),
+      progressSection(),
       scheduleSection(),
       statsSection(),
       stageSection(),
-      progressSection(),
+      Rounds.parentSummary(),
+      ...[TransferAdventure.parentSummary()].filter(Boolean),
+      ...[TextbookReview.parentSummary()].filter(Boolean),
+      Labs.parentSummary(),
       backupSection(),
       settingsSection(),
       el('details.more', null,

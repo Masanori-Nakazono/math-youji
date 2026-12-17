@@ -77,7 +77,8 @@ function makeCountField(api, count, thing, layout){
   const pts = layout === 'line' ? lineup(count, .5) : scatter(count);
   const objs = [];
   pts.forEach((p, i) => {
-    const o = el('div.obj', { style: { left: (p[0] * 100) + '%', top: (p[1] * 100) + '%' } }, thingFace(thing));
+    // a name for VoiceOver: a button with only an emoji or a picture in it was read as nothing
+    const o = el('div.obj', { 'aria-label': thing.n, style: { left: (p[0] * 100) + '%', top: (p[1] * 100) + '%' } }, thingFace(thing));
     o.dataset.i = i;
     objs.push(o);
     field.append(o);

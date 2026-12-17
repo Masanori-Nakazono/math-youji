@@ -5,11 +5,25 @@
 
 const UI = (() => {
   const screens = {};
-  let stage = null, fx = null, current = null;
+  let stage = null, fx = null, current = null, shownAt = -Infinity;
+  /* A five-year-old double-taps「つぎの レベルへ」. The second tap used to land on
+     the new screen's first question before it had even been read — a wrong answer
+     on the record and no ★★★ for that run. So a finger tap that comes this soon
+     after a screen appeared, on the spot where the tap that opened it landed, is
+     the second half of that double tap and is let go. A tap anywhere else, a
+     keyboard or switch press (detail 0), or a screen that opened by itself, is
+     never touched. */
+  const SETTLE_MS = 400, SAME_SPOT_PX = 48;
+  let opener = null;
+  const settling = e => e.detail > 0 && !!opener && performance.now() - shownAt < SETTLE_MS
+    && Math.hypot(e.clientX - opener.x, e.clientY - opener.y) < SAME_SPOT_PX;
 
   function init(){
     stage = $('#stage');
     fx    = $('#fx');
+    stage.addEventListener('click', e => {
+      if (settling(e)){ e.stopPropagation(); e.preventDefault(); }
+    }, true);
   }
   function register(name, node){
     node.classList.add('screen');
@@ -28,6 +42,11 @@ const UI = (() => {
     if (!n) return null;
     Rounds.decorate(name, n);
     n.hidden = false;
+    shownAt = performance.now();
+    /* the finger that opened this screen, if a finger did: the click being handled
+       right now (window.event is only set while an event is being dispatched) */
+    const ev = window.event;
+    opener = ev && ev.type === 'click' && ev.detail > 0 ? { x: ev.clientX, y: ev.clientY } : null;
     n.classList.remove('enter');
     void n.offsetWidth;
     n.classList.add('enter');

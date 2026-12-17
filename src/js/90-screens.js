@@ -162,12 +162,12 @@ const Home = (() => {
   let greeting = null, saidKey = '', saidHello = false, greetTimer = null;
   /** days in a row with questions answered, ending today or — first thing — yesterday */
   function daysRunning(){
-    const daily = Store.data.daily || {};
+    // both laps: the days in a row do not start again at 0 on entering lap 2
     const d = new Date();
     const key = () => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    if (!(daily[key()] > 0)) d.setDate(d.getDate() - 1);
+    if (!(Store.dayCount(key()) > 0)) d.setDate(d.getDate() - 1);
     let n = 0;
-    for (; n < 400 && daily[key()] > 0; n++) d.setDate(d.getDate() - 1);
+    for (; n < 400 && Store.dayCount(key()) > 0; n++) d.setDate(d.getDate() - 1);
     return n;
   }
   function pickGreeting(){
@@ -300,9 +300,8 @@ const Home = (() => {
     starEl   = el('span', { text: '0' });
     worldsEl = el('div.worlds');
     dailyEl  = el('button.daily', { type: 'button', onclick(){ Sound.sfx.tap(); Session.startDaily(10); } });
-    recommendEl = el('button.daily.recommended', {
-      type: 'button', onclick(){ Sound.sfx.tap(); Diagnostic.startRecommended(); }
-    });
+    // render() gives it its one onclick: a second one here started the level twice
+    recommendEl = el('button.daily.recommended', { type: 'button' });
     reviewEl = el('button.daily.reviewmission', { type: 'button', hidden: true });
     voiceWarnEl = el('div.voice-warning', {
       hidden: true, role: 'status', 'aria-live': 'polite'
@@ -339,10 +338,13 @@ const Home = (() => {
     dailiesEl = el('div.dailies', null, recommendEl, dailyEl, reviewEl, focusEl);
     questsEl = el('div.home-quests');
     roundsEl = el('div.home-rounds');
-    /* Only the heading and lap controls stay fixed. Extra entry cards scroll
-       with the map so unlocking more activities cannot squeeze it to nothing. */
-    node.append(roundsEl,
-      el('div.home-content', null, voiceWarnEl, questsEl, dailiesEl, worldsEl, shelfEl));
+    /* Only the heading stays fixed. The lap controls and the extra entry cards
+       scroll with the map, so unlocking more activities cannot squeeze it to
+       nothing. The day's way in — いまの おすすめ, きょうの れんしゅう — comes
+       before the small adventures: with eleven cards above it, おすすめ was the
+       last thing on the first screen and the map started below the fold.
+       Nothing is taken away; only the order changed. */
+    node.append(el('div.home-content', null, voiceWarnEl, roundsEl, dailiesEl, questsEl, worldsEl, shelfEl));
     return UI.register('home', node);
   }
 
@@ -690,6 +692,18 @@ const Result = (() => {
     if (!inner || !inner.classList.contains('holding')) return;
     inner.classList.remove('holding');
     inner.classList.add('more-in');
+    setTimeout(updateCue, 450);
+  }
+  /* The buttons stay in view and the rest scrolls behind them — but nothing said
+     there was a rest: the berry,「おしえて あげよう」and「ひとりで こたえたね」were
+     below the buttons on a landscape iPad, and a five-year-old does not scroll to
+     look. A ▼ sits on top of the buttons while anything is hidden under them, and
+     pressing it brings the next part up. */
+  let cueEl = null;
+  function updateCue(){
+    if (!cueEl || !inner) return;
+    const left = inner.scrollHeight - inner.scrollTop - inner.clientHeight;
+    cueEl.hidden = !(left > 12) || UI.currentName() !== 'result';
   }
   const DAY_ENOUGH = 18;          // questions: one level (8) and one きょうの れんしゅう (10)
   function build(){
@@ -699,6 +713,13 @@ const Result = (() => {
        and it is the one where a child who cannot read has to pick a button. */
     node = el('div#result', null, speakBtn(() => lastSpoken), inner);
     node.addEventListener('pointerdown', showMore, true);
+    cueEl = el('button.result-morecue', { type: 'button', hidden: true, 'aria-label': 'したにも あるよ',
+      onclick(){
+        Sound.sfx.tap();
+        inner.scrollBy({ top: Math.max(120, inner.clientHeight * .6), behavior: 'smooth' });
+      } }, el('span', { text: '▼', 'aria-hidden': 'true' }), ' したにも あるよ');
+    inner.addEventListener('scroll', updateCue, { passive: true });
+    addEventListener('resize', updateCue);
     return UI.register('result', node);
   }
   function show(r){
@@ -989,6 +1010,7 @@ const Result = (() => {
       actions.prepend(homeBtn);
       nextLine = '今日は、ここまでで十分だよ。オレンジのボタンで、おしまいにしよう。';
     }
+    actions.prepend(cueEl);
     inner.append(actions);
     if (TextbookReview.unlocked()) actions.append(act('', '📖', 'ほんを うらがえす', () => TextbookReview.open()));
     if (Store.round() === 1 && Rounds.unlocked()) actions.append(act('', '🚀', '２しゅうめへ', () => Rounds.go(2)));
@@ -1008,6 +1030,9 @@ const Result = (() => {
       if (mine === holdToken) Sound.afterSpeech(() => { if (mine === holdToken) showMore(); });
     }, HOLD_MS);
     UI.show('result', { replace: true });
+    cueEl.hidden = true;
+    requestAnimationFrame(updateCue);
+    setTimeout(updateCue, 500);
     /* A card with a name under it is a picture to a child who cannot read yet.
        The name is the reward: say it. */
     const nameOf = x => { const k = x.key || PokemonStickers.keyForName(x.emoji); return k ? stickerFor(k) : ''; };

@@ -12,34 +12,40 @@
    less likely to throw away the localStorage the records live in. */
 'use strict';
 
-const VERSION = '9f5d7d4378dc';
+const VERSION = '412349f08943';
 const CACHE   = 'kazu-no-bouken-' + VERSION;
 /* Every name the app itself is served under. Pages publishes the one file twice
    (index.html and kazu-no-bouken.html), and a name missing here was only cached
    once it had been opened — so after the next deploy's worker cleared the old
    cache, that name could not open offline until it had been visited online again. */
 const PAGES   = ['./kazu-no-bouken.html', './index.html', './'];
-const SHELL   = PAGES.concat(['./manifest.webmanifest',
-                 './icon-180.png', './icon-192.png', './icon-512.png']);
+const EXTRAS  = ['./manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+
+/* The names are one file, and it is no longer 480 KB but over 10 MB with the
+   pictures inside. Fetching it once per name downloaded it three times on every
+   deploy and kept three copies, so it is fetched once — the first name that
+   answers — and that one response is stored under every name. */
+function fetchPage(){
+  return PAGES.reduce((p, u) => p.then(r => r || fetch(new Request(u, { cache: 'reload' }))
+    .then(res => res.ok ? res : null, () => null)), Promise.resolve(null));
+}
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE)
-      // added one at a time: a single missing entry (the app hosted under a
-      // different filename, say) must not leave the child with no offline app
-      .then(c => Promise.all(SHELL.map(u =>
-        c.add(new Request(u, { cache: 'reload' })).then(() => true, () => false))))
-      /* But the app itself has to have arrived. On a connection that brought this
-         worker and then dropped the 480 KB page, installing anyway meant `activate`
+    caches.open(CACHE).then(c => fetchPage().then(page => {
+      /* The app itself has to have arrived. On a connection that brought this
+         worker and then dropped the page, installing anyway meant `activate`
          deleted the cache that still had a working app in it, and the next launch
          with no network opened nothing. Failing here keeps the old worker, and the
          old cache, until a later visit gets the whole thing. */
-      .then(got => {
-        if (!PAGES.some((u, i) => got[i])){
-          return caches.delete(CACHE).then(() => { throw new Error('the app page did not arrive'); });
-        }
-        return self.skipWaiting();
-      })
+      if (!page){
+        return caches.delete(CACHE).then(() => { throw new Error('the app page did not arrive'); });
+      }
+      return Promise.all(PAGES.map(u => c.put(u, page.clone()).catch(() => {})))
+        // added one at a time: a missing icon must not leave the child with no offline app
+        .then(() => Promise.all(EXTRAS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
+        .then(() => self.skipWaiting());
+    }))
   );
 });
 

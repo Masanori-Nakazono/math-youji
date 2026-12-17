@@ -237,6 +237,7 @@ const FirstSteps = (() => {
 })();
 
 const ProgressAlbum = (() => {
+  const KIND_ICON = { viewed: '👀', together: '🤝', supported: '💡', revised: '🔁', independent: '🙋' };
   let node, cards;
   function build(){
     if (node) return node;
@@ -268,7 +269,9 @@ const ProgressAlbum = (() => {
           + Store.milestoneText(m.kind), { delay: 80 }); } },
         el('span.album-icon', { text: g.ico, 'aria-hidden': 'true' }),
         el('div', null, el('b', { text: g.name + '　' + (m.label || lv.t) }),
-          el('span', { text: Store.milestoneText(m.kind) }))));
+          // a picture for each kind, for a child who cannot read which one it was
+          el('span', null, el('span.album-kind', { text: KIND_ICON[m.kind] || '⭐', 'aria-hidden': 'true' }),
+            Store.milestoneText(m.kind)))));
     });
     UI.show('progress-album');
     Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'

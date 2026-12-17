@@ -238,7 +238,9 @@ const Teacher = (() => {
     clear(controlsEl);
     if (q.who === 'kazu'){
       controlsEl.append(el('div.tc-thinking', null, el('span.tc-face', null, mascotSVG('idle')), el('span', { text: 'かずぴょん かんがえちゅう…' })));
-      Sound.afterSpeech(() => later(() => given(kazuAnswer()), 1400));
+      // leaving hushes the voice, which runs this at once: it must not answer on the home screen
+      const mine = q;
+      Sound.afterSpeech(() => { if (q === mine) later(() => { if (q === mine) given(kazuAnswer()); }, 1400); });
       return;
     }
     const pad = el('div.tc-pad');

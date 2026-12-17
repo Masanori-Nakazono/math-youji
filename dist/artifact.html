@@ -1,7 +1,8 @@
 <title>かずのぼうけん</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;800&family=Baloo+2:wght@700;800&display=swap">
+<!-- not render-blocking: on a connection that hangs, the app opens at once in the iPad's own rounded font -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;800&family=Baloo+2:wght@700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 /* ===========================================================
    かずのぼうけん — stylesheet
@@ -35,6 +36,10 @@
   /* roles */
   --accent:     #FF9F1C;   /* dandelion — primary action */
   --accent-ink: #6E3D00;
+  /* the same amber as text on the page or a card. --accent-ink is what goes ON the
+     amber fill: in dark mode it is near-black, and as text on the dark page it was
+     1.6:1 on the hint strip and 1.08:1 on「こたえを みる」. */
+  --accent-text: #6E3D00;
   --good:       #46B87A;
   --good-soft:  #DFF3E7;
   /* What goes ON a saturated crayon fill. White was the default and fails on every
@@ -95,6 +100,7 @@
 
     --accent:    #FFB24A;
     --accent-ink:#2A1600;
+    --accent-text:#FFC170;
     --good:      #5DD08E;
     --good-soft: #1E3B2C;
     --good-ink:  #5DD08E;
@@ -129,6 +135,7 @@
   --c-brown:   #C9946A;
   --accent:    #FFB24A;
   --accent-ink:#2A1600;
+  --accent-text:#FFC170;
   --good:      #5DD08E;
   --good-soft: #1E3B2C;
   --good-ink:  #5DD08E;
@@ -206,6 +213,17 @@ body::before{
   gap: calc(var(--u) * .8);
 }
 .screen[hidden]{ display: none !important; }
+/* The child's screens are written with a space between words (分かち書き), and a
+   child picking out hiragana reads by those gaps. CJK broke anywhere, so a line
+   ended at「えら」and the next began with「ぶよ」. The lines a child reads break at
+   the gaps; `anywhere` is only the fallback for a word longer than its box. Only
+   text blocks: on a whole screen it also let「10」on a narrow number key split in
+   two. The parent's pages and the adults' notes are prose and break as before. */
+.screen:not(#parent) :is(.guidetext, .home-kazu-line, .lab-lead, .lab-stepcard small, .lab-stepstate,
+  .lab-prompt, .ss-prompt, .prompt .txt, .feedback, .tc-guide, .hk-note, .hk3-note, .result-sub, .enough,
+  .album-intro, p:not([class*="adult"])){
+  word-break: keep-all; overflow-wrap: anywhere;
+}
 
 .screen.enter{ animation: screenIn .34s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes screenIn{
@@ -467,11 +485,8 @@ body::before{
   gap:calc(var(--u)*.6);
 }
 #home > .home-head{ grid-column:1 / -1; }
-#home > .round-status{
-  grid-column:1; grid-row:2;
-  flex-direction:column; align-items:flex-start; justify-content:center; gap:2px;
-}
-#home > .home-rounds{ grid-column:2; grid-row:2; min-width:0; }
+#home > .round-status{ grid-column:1 / -1; grid-row:2; }
+.home-content > .home-rounds{ min-width:0; }
 .home-content{
   grid-column:1 / -1; grid-row:3;
   min-height:0; min-width:0; overflow-y:auto;
@@ -683,9 +698,9 @@ body::before{
   border-radius: 99px; background: var(--paper-2); overflow: hidden;
 }
 .shelf .togo .fill{ display: block; height: 100%; background: var(--star); border-radius: inherit; }
-.shelf .togo .leftdots{ color: var(--accent-ink); font-size: calc(var(--u)*.9); letter-spacing: .12em; }
+.shelf .togo .leftdots{ color: var(--accent-text); font-size: calc(var(--u)*.9); letter-spacing: .12em; }
 .shelf.nearly{ border-color: var(--accent); }
-.shelf.nearly .lbl small{ color: var(--accent-ink); font-weight: 800; }
+.shelf.nearly .lbl small{ color: var(--accent-text); font-weight: 800; }
 
 /* ---------- chosen prize, small adventure, and sticker world ---------- */
 .reward-sheet{
@@ -728,6 +743,8 @@ body::before{
 .album-card div{ display:grid; gap:calc(var(--u)*.15); }
 .album-card b{ font-size:calc(var(--u)*1.3); }
 .album-card div span{ font-size:calc(var(--u)*1.45); }
+.album-card .album-kind{ display:inline-grid; place-items:center; width:1.5em; height:1.5em; margin-right:.3em;
+  border-radius:50%; background:var(--paper-2); font-size:1em; vertical-align:middle; }
 .album-empty{ justify-content:center; font-size:calc(var(--u)*1.5); }
 .result-milestone{ display:flex; gap:calc(var(--u)*.6); align-items:center; border:calc(var(--u)*.15) solid var(--c-green);
   border-radius:var(--wob-b); padding:calc(var(--u)*.5) calc(var(--u)*.9);
@@ -755,7 +772,8 @@ body::before{
 .sticker-world-tools{ flex:0 0 auto; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:calc(var(--u)*.4); }
 .sticker-world-tools > span{ font-size:calc(var(--u)*1.25); font-weight:800; color:var(--ink-soft); }
 .world-background{
-  min-height:calc(var(--u)*2.7); padding:calc(var(--u)*.2) calc(var(--u)*.55);
+  /* a child's finger: these were 34px high */
+  min-height:var(--tap); padding:calc(var(--u)*.2) calc(var(--u)*.9);
   border:calc(var(--u)*.14) solid var(--card-edge); border-radius:999px;
   background:var(--card); color:var(--ink); font:inherit; font-size:calc(var(--u)*1.12); cursor:pointer;
 }
@@ -901,6 +919,7 @@ body::before{
 }
 @keyframes holdFill{ from{ transform: scaleX(0) } to{ transform: scaleX(1) } }
 #parent details.more{ margin-top: calc(var(--u)*1); }
+.lab-parent-more > summary{ cursor: pointer; font-weight: 800; min-height: 44px; display: flex; align-items: center; color: var(--ink-soft); }
 #parent details.more > summary{
   cursor: pointer; font-weight: 800; min-height: var(--tap);
   display: flex; align-items: center; padding: 0 calc(var(--u)*1);
@@ -1742,7 +1761,7 @@ body::before{
 }
 .feedback .mk{ font-size: 1.15em; }
 .feedback.oops{ background: var(--oops-soft); color: color-mix(in srgb, var(--oops) 55%, var(--ink)); }
-.feedback.hint{ background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent-ink); }
+.feedback.hint{ background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent-text); }
 /* the way out, once the ladder has run out of rungs: offered, not forced — among
    the answers, at the size of an answer */
 .choices .teachbtn{
@@ -1750,7 +1769,7 @@ body::before{
   padding: calc(var(--u)*.3) calc(var(--u)*1.4);
   min-height: var(--tap); min-width: var(--tap);
   border-radius: 999px;
-  border: calc(var(--u)*.24) solid var(--accent); color: var(--accent-ink);
+  border: calc(var(--u)*.24) solid var(--accent); color: var(--accent-text);
   background: var(--card); box-shadow: var(--shadow-sm);
 }
 .choices .teachbtn .bi{ font-size: 1.3em; line-height: 1; margin-right: .3em; }
@@ -2399,7 +2418,15 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 .cell.coachhole{ cursor: pointer; }
 .cell.coachhole:empty{ box-shadow: inset 0 0 0 calc(var(--u)*.26) color-mix(in srgb, var(--accent) 75%, transparent); }
 /* どっちが おおい: the same things, the same size, five to a row from one edge */
-.plate .row.lined{ display: grid; grid-template-columns: repeat(5, auto); justify-content: start; gap: calc(var(--u)*.35); }
+.plate .row.lined{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*3.1)); justify-items: center; justify-content: start; gap: calc(var(--u)*.35);
+  max-width: none !important; border-left: calc(var(--u)*.4) solid var(--accent); padding-left: calc(var(--u)*.5); }
+/* three plates: side by side, tops level, every row from its plate's start line */
+.row.lined-side{ align-items: flex-start; }
+.row.lined-side > .plate{ align-items: flex-start; min-height: 0; padding: calc(var(--u)*.6); }
+/* lined up: one plate under another, every row from the same start line */
+.row.lined-up{ flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: calc(var(--u)*.7); }
+.row.lined-up > .plate{ justify-content: flex-start; min-height: 0; min-width: calc(var(--u)*24) !important;
+  padding: calc(var(--u)*.6) calc(var(--u)*1.2); }
 /* what does not pair up in「ちがいは いくつ」 */
 .item.coachleft{ outline: calc(var(--u)*.2) dashed var(--accent); outline-offset: calc(var(--u)*.1); border-radius: .3em; }
 .swatch{ width: calc(var(--u)*3); height: calc(var(--u)*3); }
@@ -2417,7 +2444,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .numwith{ display: flex; align-items: center; gap: calc(var(--u)*2); }
 /* the verb that decides ＋ or − */
 .storycard mark{ background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: .2em; padding: 0 .1em; }
-.hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-ink); align-self: flex-start; }
+.hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-text); align-self: flex-start; }
 .silhouette{ filter: brightness(0) opacity(.75); }
 /* the first-meeting questions: a ring, not a dot — they are not the child's to score */
 .pip.intro{ background: transparent; box-shadow: inset 0 0 0 calc(var(--u)*.22) var(--c-blue); }
@@ -2548,12 +2575,14 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
   display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
   width:var(--pokemon-size); min-width:0; flex:0 0 auto; box-sizing:border-box;
   padding:5px; gap:3px; border:2px solid #bfd6bc; border-radius:18px;
-  background:linear-gradient(145deg,#fff,#eff7e9); color:var(--ink); line-height:1.25;
+  /* the card is always light, so its ink is always dark: in dark mode the page's
+     light ink made the name (イーブイ) all but vanish on it */
+  background:linear-gradient(145deg,#fff,#eff7e9); color:#2E2A3F; line-height:1.25;
   vertical-align:middle; font-style:normal; text-align:center; transform:none;
 }
 .pokemon-image{ display:block; width:100%; height:calc(var(--pokemon-size)*.72); object-fit:contain; pointer-events:none; }
 .pokemon-name{ display:block; max-width:100%; font-size:clamp(10px,calc(var(--pokemon-size)*.14),22px); font-weight:900; line-height:1.25; overflow-wrap:anywhere; }
-.pokemon-rarity{ display:block; max-width:100%; padding:2px 5px; border-radius:9px; background:#dcecd5; font-size:clamp(9px,calc(var(--pokemon-size)*.1),16px); font-weight:800; line-height:1.25; }
+.pokemon-rarity{ display:block; max-width:100%; padding:2px 5px; border-radius:9px; background:#dcecd5; color:#2f5b2a; font-size:clamp(11px,calc(var(--pokemon-size)*.1),16px); font-weight:800; line-height:1.25; }
 .pokemon-sticker.rarity-2{ border-color:#77b6db; background:linear-gradient(145deg,#fff,#dff1ff); }
 .rarity-2 .pokemon-rarity{ background:#d3eafb; color:#23567b; }
 .pokemon-sticker.rarity-3{ border-color:#d6aa38; background:linear-gradient(135deg,#fff7cc,#fff,#ffe395); }
@@ -2562,7 +2591,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .rarity-4 .pokemon-rarity{ background:#e4d2fa; color:#633d89; }
 .pokemon-sticker.rarity-5{ border-color:#bc83bc; background:linear-gradient(135deg,#fff1ab,#d0f8ea,#d2e8ff,#f7d2ea); box-shadow:0 3px 0 #ad87aa,0 6px 16px #9475ab28; }
 .rarity-5 .pokemon-rarity{ background:#f4d7eb; color:#733c71; }
-.pokemon-sticker.unearned{ border-style:dashed; background:var(--paper-2); box-shadow:none; }
+.pokemon-sticker.unearned{ border-style:dashed; background:var(--paper-2); box-shadow:none; color:var(--ink); }
 .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0); opacity:.17; }
 .pokemon-sticker.unearned .pokemon-name,.pokemon-sticker.unearned .pokemon-rarity{ opacity:.65; }
 .pokemon-legend{ grid-column:1/-1; display:flex; flex-direction:column; gap:6px; background:var(--card); padding:14px 18px; border-radius:18px; font-size:clamp(12px,calc(var(--u)*1.05),18px); line-height:1.6; }
@@ -2572,7 +2601,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .shelf .strip{ align-items:center; }
 .shelf .strip .pokemon-sticker{ --pokemon-size:calc(var(--u)*4.5); border-width:1px; padding:2px; gap:1px; border-radius:8px; }
 .shelf .strip .pokemon-image{ height:calc(var(--u)*2.6); }
-.sticker-mission-pick .pokemon-sticker{ --pokemon-size:calc(var(--u)*5); border:0; padding:2px; background:transparent; }
+.sticker-mission-pick .pokemon-sticker{ --pokemon-size:calc(var(--u)*5); border:0; padding:2px; background:transparent; color:var(--ink); }
 .sticker-mission-pick .pokemon-image{ height:calc(var(--u)*3); }
 .sticker-mission-prize .pokemon-sticker{ --pokemon-size:calc(var(--u)*15); }
 .newsticker .e{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
@@ -2617,6 +2646,10 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .round-status b{font-weight:900;}
 .round-status>span{color:var(--ink-soft);font-size:12px;}
 .screen[data-round="2"]>.round-status{border-color:var(--c-blue);background:var(--card);}
+/* on a screen whose 🔊 sits in the top-right corner, the strip stops short of it */
+#result > .round-status, #first-finish > .round-status, .screen:has(> .speakbtn) > .round-status{
+  margin-inline-end:calc(var(--tap) + var(--u)*1.2);
+}
 .round-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:0 0 auto;}
 .round-switcher .round-choice{
   display:flex;align-items:center;gap:12px;min-width:0;min-height:72px;padding:8px 14px;
@@ -2882,16 +2915,7 @@ polygon.slot-focus{ stroke:var(--ring); stroke-width:2.8; stroke-dasharray:none;
 /* Home cards share rows; only the compact toolbar and lap controls stay fixed. */
 .home-quests > button,.dailies > .daily{min-height:var(--tap);}
 @media(max-width:700px){
-  #home{
-    grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto auto auto minmax(0,1fr);
-  }
-  #home > .round-status{
-    grid-column:1; grid-row:2;
-    flex-direction:row; align-items:center; justify-content:space-between;
-  }
-  #home > .home-rounds{grid-column:1;grid-row:3;}
-  .home-content{grid-row:4;}
+  #home{ grid-template-columns:minmax(0,1fr); }
 }
 @media(max-width:600px){
   .home-head{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;}
@@ -2998,6 +3022,19 @@ polygon.slot-focus{ stroke:var(--ring); stroke-width:2.8; stroke-dasharray:none;
   padding: calc(var(--u)*.8) calc(var(--u)*.4) calc(var(--u)*.6);
   background: linear-gradient(to bottom, transparent, var(--paper) calc(var(--u)*.9));
 }
+/* ▼ more under the buttons: it sits on their top edge, over the fade */
+.result-morecue{
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -70%); z-index: 2;
+  min-height: 52px; padding: 4px 20px; border-radius: 999px;
+  border: 2px solid var(--card-edge); background: var(--card); color: var(--ink);
+  font: inherit; font-weight: 800; font-size: max(18px, calc(var(--u)*1.3));
+  box-shadow: var(--shadow-sm); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  animation: cueBob 1.4s ease-in-out infinite;
+}
+.result-morecue[hidden]{ display: none; }
+@keyframes cueBob{ 0%,100%{ transform: translate(-50%, -70%) } 50%{ transform: translate(-50%, -55%) } }
+@media (prefers-reduced-motion: reduce){ .result-morecue{ animation: none; } }
 /* a run that won a Pokémon gives the room to the Pokémon */
 #result .inner.rewarded .mascot{ width: calc(var(--u)*6); height: calc(var(--u)*6); }
 #result .inner.rewarded .bigstars svg{ width: calc(var(--u)*6); height: calc(var(--u)*6); }
@@ -3544,10 +3581,24 @@ button.sticker:active{ transform: scale(.96); }
 .home-kazu > svg{ flex: 0 0 auto; width: calc(var(--u)*4.2); height: calc(var(--u)*4.2); }
 /* the name of the app keeps its one line; かずぴょん takes what is left over */
 @media (min-width: 601px){ .home-head .logo{ flex: 0 0 auto; white-space: nowrap; } }
+/* An upright iPad has no room for the name, かずぴょん, the stars and five round
+   buttons on one line: the buttons were squeezed to 29–38px wide, with 👤 (the
+   parents' page) right against 🏡. Under 960px the buttons take a second line at
+   their full size, and かずぴょん gets the width the first line has left. */
+@media (min-width: 601px) and (max-width: 959px){
+  .home-head{ flex-wrap: wrap; justify-content: flex-end; row-gap: calc(var(--u)*.5); }
+  .home-head .spacer{ display: none; }
+  .home-head .home-kazu{ flex: 1 1 0; }
+  .home-head .starcount{ flex: 0 0 auto; }
+  .home-head::after{ content: ""; flex-basis: 100%; order: 1; height: 0; }
+  .home-head .btn-round{ order: 2; flex: 0 0 auto; width: var(--tap); height: var(--tap); }
+}
 .home-kazu-line{
   position: relative; min-width: 0; text-align: left;
-  padding: calc(var(--u)*.35) calc(var(--u)*.8);
-  font-size: calc(var(--u)*1.15); font-weight: 800; line-height: 1.3;
+  /* no padding above and below, the line height gives the air instead: padding
+     is inside the clip, so the top of a third line used to show under the second */
+  padding: 0 calc(var(--u)*.8);
+  font-size: calc(var(--u)*1.15); font-weight: 800; line-height: 1.6;
   background: var(--card); border: calc(var(--u)*.18) solid var(--card-edge);
   border-radius: calc(var(--u)*1.1); border-bottom-left-radius: calc(var(--u)*.2);
   box-shadow: var(--shadow-sm);
@@ -4346,13 +4397,20 @@ button.sticker:active{ transform: scale(.96); }
 .tc-cast .tc-option{ min-width: calc(var(--u)*9.5); }
 .tc-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
+/* what is chosen was told only by an orange edge: a ✓ says it without colour */
+.tc-option{ position: relative; }
+.tc-option.selected::after{
+  content: "✓"; position: absolute; top: calc(var(--u)*.3); right: calc(var(--u)*.4);
+  width: 1.5em; height: 1.5em; display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: max(14px, calc(var(--u)*1.1)); line-height: 1;
+}
 .tc-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
 .tc-emoji{ font-size: calc(var(--u)*2.6); line-height: 1; }
 .tc-face{ display: inline-flex; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
 .tc-face svg{ width: 100%; height: 100%; }
 .tc-sign{ font-family: var(--fs-num); font-size: calc(var(--u)*2.6); line-height: 1; color: var(--c-red); }
 .tc-adult{ font-size: calc(var(--u)*1); color: var(--ink-soft); max-width: calc(var(--u)*46); }
-.tc-go{ font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.6) calc(var(--u)*3); margin-top: calc(var(--u)*.5); }
+.tc-go{ font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.6) calc(var(--u)*3); margin-top: calc(var(--u)*.5); min-height: var(--tap); }
 
 .tc-work{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.7); }
 .tc-guide{ min-height: calc(var(--u)*2.4); font-size: calc(var(--u)*1.65); font-weight: 800; text-align: center; }
@@ -4493,6 +4551,9 @@ button.sticker:active{ transform: scale(.96); }
 .mv-controls{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*.8); justify-content: center; min-height: var(--tap); }
 .mv-start{ font-size: calc(var(--u)*2); padding: calc(var(--u)*.7) calc(var(--u)*3); }
 .mv-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); }
+/* eleven keys in one line were 56px wide and 6px apart: 0–5 over 6–10 instead */
+.mv-pad:has(> .mv-key){ display: grid; grid-template-columns: repeat(6, max(60px, calc(var(--u)*4.6))); grid-auto-rows: max(60px, calc(var(--u)*4.4)); gap: max(10px, calc(var(--u)*.7)); justify-content: center; align-content: center; }
+.mv-pad > .mv-key{ min-height: max(60px, calc(var(--u)*4.4)); padding: 0; white-space: nowrap; }
 .mv-key.wrong{ animation: shake .42s; }
 .mv-key.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
 .mv-key.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
@@ -4581,7 +4642,8 @@ button.sticker:active{ transform: scale(.96); }
   gap: calc(var(--u)*.25);
   padding: calc(var(--u)*.7) calc(var(--u)*.3) calc(var(--u)*.5);
   background: color-mix(in srgb, var(--paper) 88%, var(--wc, var(--accent)) 12%);
-  border: calc(var(--u)*.22) dashed color-mix(in srgb, var(--wc, var(--accent)) 60%, var(--card-edge));
+  /* solid: a dotted edge elsewhere means locked or not yet yours, and these are open */
+  border: calc(var(--u)*.22) solid color-mix(in srgb, var(--wc, var(--accent)) 60%, var(--card-edge));
   border-radius: var(--wob-b);
   cursor: pointer; font: inherit; color: var(--ink);
   transition: transform .14s cubic-bezier(.2,.9,.3,1.4);
@@ -4623,6 +4685,9 @@ button.sticker:active{ transform: scale(.96); }
 .lab-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); }
 .lab-head{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.8); width: 100%; }
 .lab-prompt{ font-size: calc(var(--u)*1.7); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.lab-head > .speakbtn{ flex: 0 0 auto; }
+/* the lessons' 💡 strip, in the new games and the seasons too */
+.lab-hint, .ss-hint{ align-self: center; flex: 0 0 auto; max-width: 96%; }
 .lab-buddy-img{ width: calc(var(--u)*4.4); height: calc(var(--u)*4.4); object-fit: contain; }
 .lab-stage{ flex: 1 1 auto; min-height: 0; width: min(98%, calc(var(--u)*76)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.6); }
 .lab-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: calc(var(--u)*.7); justify-content: center; }
@@ -4639,7 +4704,8 @@ button.sticker:active{ transform: scale(.96); }
 /* ---- はかる ---- */
 .hk-svg{ width: 100%; max-height: 100%; flex: 1 1 auto; min-height: 0; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
 .hk-obj{ cursor: pointer; }
-.hk-note{ flex: 0 0 auto; font-size: calc(var(--u)*1.2); font-weight: 800; color: var(--ink-soft); text-align: center; min-height: 1.4em; }
+/* what the tape or the sheet just showed: read by a child, so ink and a size to read, not grey small print */
+.hk-note{ flex: 0 0 auto; font-size: max(17px, calc(var(--u)*1.35)); font-weight: 800; color: var(--ink); text-align: center; min-height: 1.4em; }
 .hk-row{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; gap: calc(var(--u)*.6); }
 .hk-mon{ width: calc(var(--u)*6); height: calc(var(--u)*6); object-fit: contain; flex: 0 0 auto; }
 .hk-pile, .hk-unit, .hk-sheet{ cursor: grab; }
@@ -4669,13 +4735,18 @@ button.sticker:active{ transform: scale(.96); }
 
 /* ---- わける ---- */
 .wk-wrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.4); flex-wrap: wrap; overflow-y: auto; }
-.wk-pile{ display: grid; grid-template-columns: repeat(4, auto); align-content: center; gap: calc(var(--u)*.2); min-width: calc(var(--u)*9); padding: calc(var(--u)*.6);
+.wk-pile{ display: grid; grid-template-columns: repeat(4, calc(var(--u)*2.6)); justify-items: center; align-content: center; gap: calc(var(--u)*.2); min-width: calc(var(--u)*9); padding: calc(var(--u)*.6);
   background: color-mix(in srgb, var(--c-orange) 10%, var(--card)); border: calc(var(--u)*.2) dashed var(--card-edge); border-radius: calc(var(--u)*1); font: inherit; color: var(--ink); }
 .wk-pilebtn{ cursor: pointer; }
 .wk-pilelabel{ grid-column: 1 / -1; text-align: center; font-weight: 800; font-size: calc(var(--u)*1); color: var(--ink-soft); }
 .wk-berry{ font-size: calc(var(--u)*2.2); line-height: 1.1; }
-.wk-board{ display: grid; gap: calc(var(--u)*.6); }
+/* a plate is what the child taps, again and again: never under the tap size, and
+   far enough from the next one (and from ↩️) that a near miss is not a berry on
+   the wrong plate. 57px plates 8px apart, ↩️ 46px and 7px away, were. */
+.wk-board{ display: grid; gap: max(16px, calc(var(--u)*1.2)); }
 .wk-row{ display: flex; align-items: center; gap: calc(var(--u)*.6); }
+.wk-row > .wk-plate{ min-height: var(--tap); align-items: center; }
+.wk-row > .wk-back{ margin-left: max(14px, calc(var(--u)*1)); }
 .wk-mon{ width: calc(var(--u)*4.6); height: calc(var(--u)*4.6); object-fit: contain; }
 .wk-emoji{ font-size: calc(var(--u)*3.6); line-height: 1; width: calc(var(--u)*4.6); text-align: center; }
 .wk-plate{ display: grid; grid-template-columns: repeat(var(--wn), calc(var(--u)*3.4)); gap: calc(var(--u)*.2); padding: calc(var(--u)*.4);
@@ -4707,7 +4778,7 @@ button.sticker:active{ transform: scale(.96); }
 .wk-faces{ display: flex; gap: calc(var(--u)*.5); }
 .wk-faces .wk-mon{ width: calc(var(--u)*3.2); height: calc(var(--u)*3.2); }
 .wk-faces .wk-emoji{ font-size: calc(var(--u)*2.4); width: auto; }
-.wk-back{ min-width: calc(var(--u)*3.6); min-height: calc(var(--u)*3.6); padding: 0; font-size: calc(var(--u)*1.6); }
+.wk-back{ min-width: max(var(--tap), calc(var(--u)*3.6)); min-height: max(var(--tap), calc(var(--u)*3.6)); padding: 0; font-size: calc(var(--u)*1.6); }
 .wk-back:disabled{ opacity: .3; }
 /* the bags question has the whole stage to itself: bigger berries, easier to count */
 #lab .wk-bags{ max-width: calc(var(--u)*56); gap: calc(var(--u)*1.1); }
@@ -5955,6 +6026,13 @@ const Store = (() => {
     }
   });
   const ASIDE = KEY + '.unreadable';
+  /* The first record set aside is kept as it is: a second problem later used to
+     write over it. Anything after that goes to one more slot. Both can be
+     written out from the parent page (`asides`). */
+  function setAside(raw){
+    const had = localStorage.getItem(ASIDE);
+    localStorage.setItem(!had || had === raw ? ASIDE : ASIDE + '.2', raw);
+  }
   let startupRaw = null;
 
   try{
@@ -5997,20 +6075,28 @@ const Store = (() => {
         for (const [k, v] of Object.entries(record.reviewRecords)){
           if (!reviewRecordValid(k, v)){ delete record.reviewRecords[k]; bent = true; }
         }
-        if (bent){ try{ localStorage.setItem(ASIDE, raw); }catch(e){} }
+        if (bent){ try{ setAside(raw); }catch(e){} }
       } else {
         unreadable = true;
         // if the copy cannot be made, the original is the only one: leave it be
-        try{ localStorage.setItem(ASIDE, raw); }catch(e){ avail = false; }
+        try{ setAside(raw); }catch(e){ avail = false; }
       }
     }
   }catch(e){ avail = false; }
 
   let pending = null;
+  /* What this tab last read or wrote. Hiding a tab used to write its whole record
+     whether or not anything had changed — so an old second tab of the app, closed
+     or switched away from, put its stale copy over the stickers and stars just won
+     in the other tab. A tab now writes only what it has itself changed. */
+  let lastJson = null;
   function writeNow(){
     if (!avail) return;
     clearTimeout(pending); pending = null;
-    try{ localStorage.setItem(KEY, JSON.stringify(record)); ok = true; }
+    let json;
+    try{ json = JSON.stringify(record); }catch(e){ return; }
+    if (ok && json === lastJson) return;
+    try{ localStorage.setItem(KEY, json); ok = true; lastJson = json; }
     catch(e){ ok = false; }          // quota or private mode: the next save tries again
   }
   function save(){
@@ -6021,6 +6107,14 @@ const Store = (() => {
   // the app is usually closed straight after finishing a level; don't lose that write
   addEventListener('pagehide', writeNow);
   addEventListener('visibilitychange', () => { if (document.hidden) writeNow(); });
+  /* Another tab of the app saved. This tab's copy is now behind, and the next thing
+     the child did here would write the old stars back over the new ones — so when
+     this tab comes to the front again it starts over from what is saved. */
+  let behind = false;
+  addEventListener('storage', e => { if (e.key === KEY || e.key === null) behind = true; });
+  addEventListener('visibilitychange', () => {
+    if (!document.hidden && behind){ behind = false; location.reload(); }
+  });
 
   const key = (g, l) => g + ':' + l;
   const MILESTONE_TEXT = {
@@ -6123,7 +6217,17 @@ const Store = (() => {
       rest of Store expects. */
   function normalizeData(data, localOnly = false, startup = false){
     if (!isRecord(data)) return null;
-    if (localOnly && Object.keys(data).some(k => !LOCAL_FIELDS.has(k))) return null;
+    /* A second lap carries only per-lap fields. One it does not know — written by a
+       later version, or by the builds of 10/17–10/21 — used to throw the whole lap
+       away on startup and refuse the whole backup. It is left out instead; every
+       field it does know is still checked exactly as before. */
+    if (localOnly){
+      // a field that belongs to the whole record (a lap inside a lap) is a broken
+      // shape, not a newer one: that is still refused
+      const whole = blank();
+      if (Object.keys(data).some(k => !LOCAL_FIELDS.has(k) && Object.hasOwn(whole, k))) return null;
+      data = Object.fromEntries(Object.entries(data).filter(([k]) => LOCAL_FIELDS.has(k)));
+    }
     const out = blank();
     const copyMap = (name, valid) => {
       if (data[name] == null) return data[name] === undefined;
@@ -6412,13 +6516,17 @@ const Store = (() => {
     if (normalized) record.roundTwo = normalized;
     else {
       record.roundTwo = null; record.selectedRound = 1;
-      if (startupRaw){ try{ localStorage.setItem(ASIDE, startupRaw); }catch(e){} }
+      if (startupRaw){ try{ setAside(startupRaw); }catch(e){} }
       save();
     }
   }
   if (record.selectedRound === 2 && record.roundTwoReached && !record.roundTwo)
     record.roundTwo = blankProgress();
   if (upgradeTransferStickers(record)) save();
+  /* the record as it stands after loading is what this tab knows; only a change
+     to it from here on is worth writing */
+  try{ lastJson = JSON.stringify(record); }catch(e){}
+  if (pending) lastJson = null;      // a repair above is waiting to be written
 
   const maxNum = (a, b) => Math.max(a || 0, b || 0);
   function mergeState(base, add){
@@ -6901,6 +7009,17 @@ const Store = (() => {
     get storage(){ return !avail ? 'unavailable' : ok ? 'ok' : 'failed'; },
     /** the record on this device would not parse; its bytes were kept aside */
     get unreadable(){ return unreadable; },
+    /** records set aside because they could not be read as they were: [{ name, text }] */
+    asides(){
+      const out = [];
+      try{
+        [ASIDE, ASIDE + '.2'].forEach((k, i) => {
+          const text = localStorage.getItem(k);
+          if (text) out.push({ name: i ? 'unreadable-2' : 'unreadable', text });
+        });
+      }catch(e){}
+      return out;
+    },
     get origin(){ return location.origin === 'null' ? 'file://' : location.origin; },
     exportText, importText,
     todayKey,
@@ -7057,6 +7176,8 @@ const Store = (() => {
       return (p && p[1]) ? p[0] / p[1] : null;
     },
     todayCount(){ return dailyTotal(todayKey()); },
+    /** questions answered on a day (YYYY-MM-DD), both laps together */
+    dayCount: day => dailyTotal(day),
     /** Questions answered today that no grade counts — the lesson and check questions.
         They took the child's time, so「きょうは ここまで」has to count them too. */
     countToday(n){
@@ -7200,7 +7321,12 @@ const Store = (() => {
     },
     /** Cleared with every answer right first time *and* without counting. */
     recordSwift(g, l){ mem.swift[key(g, l)] = 1; save(); },
-    introduced: (g, l) => !!(mem.intro && mem.intro[key(g, l)]),
+    /* Met: the「いっしょに」question was answered, or a whole level was played.
+       A child who needed「こたえを みる」on that question never got the first mark,
+       and after one run the lesson is not offered again — so the level stayed
+       「はじめて」forever: every tap went to the first-steps screen, and its ball,
+       きょうの れんしゅう and まちがい さがし all left it out. */
+    introduced: (g, l) => !!(mem.intro && mem.intro[key(g, l)]) || (mem.plays[key(g, l)] || 0) > 0,
     markIntroduced(g, l){ (mem.intro || (mem.intro = {}))[key(g, l)] = 1; save(); },
     completeOrientation(){ mem.orientation = true; save(); },
     hasG1GameOpen: gameId => mem.g1GamesOpen[gameId] === 1,
@@ -7641,11 +7767,25 @@ const Buddy = (() => {
 
 const UI = (() => {
   const screens = {};
-  let stage = null, fx = null, current = null;
+  let stage = null, fx = null, current = null, shownAt = -Infinity;
+  /* A five-year-old double-taps「つぎの レベルへ」. The second tap used to land on
+     the new screen's first question before it had even been read — a wrong answer
+     on the record and no ★★★ for that run. So a finger tap that comes this soon
+     after a screen appeared, on the spot where the tap that opened it landed, is
+     the second half of that double tap and is let go. A tap anywhere else, a
+     keyboard or switch press (detail 0), or a screen that opened by itself, is
+     never touched. */
+  const SETTLE_MS = 400, SAME_SPOT_PX = 48;
+  let opener = null;
+  const settling = e => e.detail > 0 && !!opener && performance.now() - shownAt < SETTLE_MS
+    && Math.hypot(e.clientX - opener.x, e.clientY - opener.y) < SAME_SPOT_PX;
 
   function init(){
     stage = $('#stage');
     fx    = $('#fx');
+    stage.addEventListener('click', e => {
+      if (settling(e)){ e.stopPropagation(); e.preventDefault(); }
+    }, true);
   }
   function register(name, node){
     node.classList.add('screen');
@@ -7664,6 +7804,11 @@ const UI = (() => {
     if (!n) return null;
     Rounds.decorate(name, n);
     n.hidden = false;
+    shownAt = performance.now();
+    /* the finger that opened this screen, if a finger did: the click being handled
+       right now (window.event is only set while an event is being dispatched) */
+    const ev = window.event;
+    opener = ev && ev.type === 'click' && ev.detail > 0 ? { x: ev.clientX, y: ev.clientY } : null;
     n.classList.remove('enter');
     void n.offsetWidth;
     n.classList.add('enter');
@@ -8228,11 +8373,15 @@ const Session = (() => {
      once is taken as the finger, not the counting: the question still is not a
      first-try right, but the parent page is not told the child counts one too many. */
   const PAD_SLIP_MS = 1500;
+  /** the two presses of ← that end a run are two decisions, not one double tap */
+  const QUIT_SECOND_MS = 400;
   let slipAt = 0;
   let usedItems = new Set();      // the shuffle bag for the current session
   let shaky = [];                 // facts missed this session, for the result screen
   let sessionOutcomes = [];       // [{ gameId, levelIndex, clean }] for diagnostic/recommendation
-  let quitArmed = false, quitTimer = null;
+  let quitArmed = false, quitTimer = null, quitArmedAt = 0;
+  /** the last question has been answered and only the praise is left */
+  let finishing = false;
   /* ---------- the road to the Pokémon ----------
      The sticker rule —「half of them right first time」— was invisible until the
      result screen: nothing on the way said how close the Pokémon was, and a run
@@ -8725,9 +8874,10 @@ const Session = (() => {
      mistake colour and say nothing — to a child who cannot read, a telling-off
      with no way to tell what for. It is a question, so it looks like the hints,
      shows where the button goes, and says it out loud. */
-  function quit(){
+  function quit(e){
     if (!quitArmed){
       quitArmed = true;
+      quitArmedAt = performance.now();
       backBtn.textContent = '🏠';
       backBtn.setAttribute('aria-label', 'もういちど おすと おわる');
       showFeedback('hint', 'おわりに する？ もういちど おしてね');
@@ -8739,7 +8889,22 @@ const Session = (() => {
       }, 2600);
       return;
     }
+    /* A double tap is one press: the second half of it must not end the run before
+       the question「おわりに する？」has even been heard. */
+    if (e && e.detail > 0 && performance.now() - quitArmedAt < QUIT_SECOND_MS) return;
     disarmQuit();
+    /* Eight answers were given, the last one right, and the child left while
+       かずぴょん was still cheering: that run happened, so it is recorded and the
+       result screen shows it, exactly as if the praise had been waited out. */
+    if (finishing && locked){
+      finishing = false;
+      killTimers();
+      Sound.hush();
+      Sound.sfx.tap();
+      idx++;
+      finish();
+      return;
+    }
     killTimers();
     Sound.hush();
     Sound.sfx.tap();
@@ -9064,6 +9229,9 @@ const Session = (() => {
       },
       say(t, o){ if (stale()) return; lastSpeech = t; Sound.say(t, o); },
       afterSpeech(fn){ return Sound.afterSpeech(() => { if (!stale()) fn(); }); },
+      /** The board was re-arranged without adding anything (classes, sizes): fit it
+          to its box again. Added nodes are noticed on their own. */
+      refit(){ if (!stale() && refit) refit(); },
       /** Name the fact this question asks. `label` is what the result screen and
           the parent page will call it. Optional: a game that names nothing simply
           keeps the old purely-random behaviour. */
@@ -9338,6 +9506,7 @@ const Session = (() => {
   function nextQuestion(){
     disarmQuit();
     killTimers();
+    finishing = false;
     wrongThisQ = 0;
     $$('.pip', pipsEl).forEach((p, i) => p.classList.toggle('now', i === idx));
     setMood('idle');
@@ -9369,11 +9538,13 @@ const Session = (() => {
          explained is how, so the thing to show it with is out already), and then
          the visit's own line. In that order, because each new line cuts off the
          one before it. */
-      Sound.afterSpeech(() => later(() => {
+      /* afterNarration, not afterSpeech + later: leaving while the question was
+         still being read let these run on the home screen, in the new epoch */
+      afterNarration(() => {
         if (locked) return;
         if (t.tool && coach && coach.tool && !hintShown) askForHelp();
-        if (t.line) Sound.afterSpeech(() => later(() => { if (!locked) Sound.say(t.line, { delay: 120 }); }, 60));
-      }, 150));
+        if (t.line) afterNarration(() => { if (!locked) Sound.say(t.line, { delay: 120 }); }, 60);
+      }, 150);
     }
     // hand-built answer surfaces (plates, a queue of animals, the clock hand) never
     // call buildChoices, so start their clock here
@@ -9458,6 +9629,11 @@ const Session = (() => {
     if (!c.tool){
       hintBtns.forEach(b => { if (b.classList.contains('tried')) b.classList.add('dim'); });
       if (wrongThisQ >= 2) dimOne();
+    } else {
+      /* The pink rings did the same thing more quietly: with three choices and two
+         of them ringed, the third could be pressed without counting. Once the tool
+         is on the board, the board is where the answer is found. */
+      hintBtns.forEach(b => b.classList.remove('tried'));
     }
   }
 
@@ -9772,6 +9948,8 @@ const Session = (() => {
     }
     const burst = o.quiet || scaffold === 'show' ? 0 : streak >= 8 ? 60 : streak >= 5 ? 36 : streak >= 3 ? 18 : 0;
     if (!met && !opened && (burst || (idx + 1) % 4 === 0)) UI.confetti(Math.max(burst, (idx + 1) % 4 === 0 ? 22 : 0));
+    /* the last answer is in: leaving during the praise still keeps the run */
+    finishing = idx + 1 >= plan.length;
     afterNarration(() => {
       idx++;
       if (idx >= plan.length) finish();
@@ -10350,7 +10528,8 @@ function makeCountField(api, count, thing, layout){
   const pts = layout === 'line' ? lineup(count, .5) : scatter(count);
   const objs = [];
   pts.forEach((p, i) => {
-    const o = el('div.obj', { style: { left: (p[0] * 100) + '%', top: (p[1] * 100) + '%' } }, thingFace(thing));
+    // a name for VoiceOver: a button with only an emoji or a picture in it was read as nothing
+    const o = el('div.obj', { 'aria-label': thing.n, style: { left: (p[0] * 100) + '%', top: (p[1] * 100) + '%' } }, thingFace(thing));
     o.dataset.i = i;
     objs.push(o);
     field.append(o);
@@ -11132,11 +11311,21 @@ function platesCompare(api, opts){
      the child. Now it takes the trick away instead: every item the same size, five
      to a row, starting at the same edge — the longer arrangement is the bigger
      number, and the child still has to see which that is. */
-  const lineUp = () => $$('.plate', wrap).forEach(p => {
-    const g = $('.row', p);
-    g.classList.add('lined');
-    $$('.item', g).forEach(it => { it.style.fontSize = 'calc(var(--u)*2.6)'; });
-  });
+  /* Every row starts at one line. Two plates go one under another, so the rows
+     compare like the tape in はかる; three would not fit the screen that way, so
+     they stay side by side with their tops level — the taller pile is the bigger
+     number. Centred, the first item sat 50–170px apart from plate to plate and
+     neither「longer」nor「taller」could be seen. */
+  const lineUp = () => {
+    wrap.classList.add(counts.length === 2 ? 'lined-up' : 'lined-side');
+    $$('.plate', wrap).forEach(p => {
+      const g = $('.row', p);
+      g.classList.add('lined');
+      $$('.item', g).forEach(it => { it.style.fontSize = 'calc(var(--u)*2.6)'; });
+    });
+    // only classes and sizes changed, which the board's fitting does not see by itself
+    api.refit();
+  };
   api.coach({
     text: 'おなじ おおきさで 5こずつ ならべたよ',
     say: '同じ大きさで、5個ずつ並べたよ。' + (want === 'most' ? '多いのは、どれ？' : '少ないのは、どれ？'),
@@ -14448,6 +14637,7 @@ const FirstSteps = (() => {
 })();
 
 const ProgressAlbum = (() => {
+  const KIND_ICON = { viewed: '👀', together: '🤝', supported: '💡', revised: '🔁', independent: '🙋' };
   let node, cards;
   function build(){
     if (node) return node;
@@ -14479,7 +14669,9 @@ const ProgressAlbum = (() => {
           + Store.milestoneText(m.kind), { delay: 80 }); } },
         el('span.album-icon', { text: g.ico, 'aria-hidden': 'true' }),
         el('div', null, el('b', { text: g.name + '　' + (m.label || lv.t) }),
-          el('span', { text: Store.milestoneText(m.kind) }))));
+          // a picture for each kind, for a child who cannot read which one it was
+          el('span', null, el('span.album-kind', { text: KIND_ICON[m.kind] || '⭐', 'aria-hidden': 'true' }),
+            Store.milestoneText(m.kind)))));
     });
     UI.show('progress-album');
     Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'
@@ -16158,7 +16350,7 @@ const LabHakaru = (() => {
     id: 'hakaru', world: 'umi', ico: '📐', name: 'はかって くらべよう',
     say: 'はかって比べよう。テープや、積み木や、コップで、長さや広さを比べるよ。段階を選んでね。',
     lead: 'テープ・つみき・コップを つかって、ながさや ひろさを くらべるよ',
-    adult: 'おうちのかたへ：1年生の「長さ・広さ・かさ」で使う、テープで写して比べる（間接比較）と「◯こ分」（任意単位）の練習です。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：1年生の「長さ・広さ・かさ」で使う、テープで写して比べる（間接比較）と「◯こ分」（任意単位）の練習です。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps,
     _q: { tapeQ, unitsQ, overlapQ, gridQ, pourQ, trapQ, jintoriQ }
   };
@@ -16779,7 +16971,7 @@ const LabHako = (() => {
     id: 'hako', world: 'mori', ico: '🧊', name: 'はこ・つつ・ボール',
     say: '箱、筒、ボール。転がしたり、積んだり、形を写したりしよう。段階を選んでね。',
     lead: 'はこ・つつ・ボールを ころがしたり、つんだり、かたちを うつしたり しよう',
-    adult: 'おうちのかたへ：1年生の最初の図形「かたちあそび」（ものの形）です。転がる・積める・仲間分け、面を紙に写す、袋の中の形を手ざわりのヒントで当てる、お手本どおりに積む、を扱います。答えはどれも、坂に置く・積む・紙に押す・お手本を重ねる、で確かめられます。画面は実物の代わりにはならないので、おうちミッションで空き箱や缶を転がしてみてください。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：1年生の最初の図形「かたちあそび」（ものの形）です。転がる・積める・仲間分け、面を紙に写す、袋の中の形を手ざわりのヒントで当てる、お手本どおりに積む、を扱います。答えはどれも、坂に置く・積む・紙に押す・お手本を重ねる、で確かめられます。画面は実物の代わりにはならないので、おうちミッションで空き箱や缶を転がしてみてください。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps,
     _q: { rollQ, stackQ, sortQ, stampQ, whichQ, bagQ, buildQ, THINGS, BUILDS }
   };
@@ -17143,7 +17335,7 @@ const LabIroita = (() => {
     id: 'iroita', world: 'mori', ico: '🔶', name: 'いろいたで かたちづくり',
     say: '色板で、形づくり。三角の色板を、回して、いろいろな形を作るよ。段階を選んでね。',
     lead: 'さんかくの いろいたを まわして、いろいろな かたちを つくるよ',
-    adult: 'おうちのかたへ：1年生の「かたちづくり」で使う直角二等辺三角形の色板です。向きを変える・線のない形の中の線を見つける・1枚動かして形を変える、を練習します。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：1年生の「かたちづくり」で使う直角二等辺三角形の色板です。向きを変える・線のない形の中の線を見つける・1枚動かして形を変える、を練習します。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps, SHAPES,
     _q: { puzzle, moveOne, covers, norm }
   };
@@ -17620,7 +17812,7 @@ const LabMichi = (() => {
     id: 'michi', world: 'umi', ico: '🧭', name: 'すすめ！ ポケモン',
     say: 'すすめ、ポケモン！上、下、隣、間。それから、やじるしで、ポケモンを歩かせるよ。段階を選んでね。',
     lead: 'ポケモンを 「はこの うえ」に おいたり、やじるしで あるかせたり しよう',
-    adult: 'おうちのかたへ：1年生の「前後・左右・上下など方向や位置の言葉」を、ほかの物との関係（はこの うえ・2ひきの あいだ）で言う、矢印を並べて歩かせて直す、並んだ矢印から着く場所を読む、で扱います。「みぎ・ひだり」はいつも画面の（お子さんから見た）向きです。向かい合った人の左右は8〜9歳ごろまで難しいためです。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：1年生の「前後・左右・上下など方向や位置の言葉」を、ほかの物との関係（はこの うえ・2ひきの あいだ）で言う、矢印を並べて歩かせて直す、並んだ矢印から着く場所を読む、で扱います。「みぎ・ひだり」はいつも画面の（お子さんから見た）向きです。向かい合った人の左右は8〜9歳ごろまで難しいためです。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps,
     _q: { putQ, whereQ, arrowsQ, predictQ, shortQ, shortest, distances, cardsOf }
   };
@@ -17940,7 +18132,7 @@ const LabTonneru = (() => {
     id: 'tonneru', world: 'yama', ico: '🌀', name: 'ふしぎな トンネル',
     say: 'ふしぎなトンネルだよ。木の実を入れると、数が変わって出てくるよ。決まりを見つけよう。段階を選んでね。',
     lead: 'きのみを いれると かずが かわって でてくる。きまりを みつけよう',
-    adult: 'おうちのかたへ：入れると数が変わる「きまりの箱」です。自分で数を決めて試し、きまりを見つける／出てきた数から入れた数に戻る（たし算とひき算が逆の関係）／増える階段の次、を扱います。1年生の内容そのものではありませんが、数の関係を自分で見つける練習です。答えはすべて、入れてみて確かめられます。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：入れると数が変わる「きまりの箱」です。自分で数を決めて試し、きまりを見つける／出てきた数から入れた数に戻る（たし算とひき算が逆の関係）／増える階段の次、を扱います。1年生の内容そのものではありませんが、数の関係を自分で見つける練習です。答えはすべて、入れてみて確かめられます。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps,
     _q: { findQ, backQ, ruleQ, stairsQ, chainQ }
   };
@@ -17996,7 +18188,9 @@ const LabWakeru = (() => {
     function render(api){
       api0 = api;
       board = el('div.wk-board');
-      pileEl = el('div.wk-pile');
+      /* the pile keeps the size it started at as it empties: shrinking, it moved
+         everything else, and「できた！」jumped 31px under a finger */
+      pileEl = el('div.wk-pile', { style: { minHeight: 'calc(var(--u)*' + (2.5 * Math.ceil(total / 4) + 2.8).toFixed(1) + ')' } });
       extraEl = el('div.wk-extra');
       api.stage.append(el('div.wk-wrap', null, pileEl, board, extraEl));
       api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
@@ -18231,7 +18425,7 @@ const LabWakeru = (() => {
     id: 'wakeru', world: 'yama', ico: '🍓', name: 'おなじ かずずつ わけよう',
     say: '同じ数ずつ、分けよう。木の実を、ポケモンたちに配るよ。段階を選んでね。',
     lead: 'きのみを ポケモンたちに おなじ かずずつ くばるよ',
-    adult: 'おうちのかたへ：1つずつ配って同じ数にする「等分」、余り、「◯こずつ だと いくつ分」を扱います。2年生のかけ算・3年生のわり算の土台です。ここの木の実は絵だけで、島の木の実は減りません。段階ごとにポケモンがボールに入り、5問中4問をヒントなしでできると出てきます。星には入りません。',
+    adult: 'おうちのかたへ：1つずつ配って同じ数にする「等分」、余り、「◯こずつ だと いくつ分」を扱います。2年生のかけ算・3年生のわり算の土台です。ここの木の実は絵だけで、島の木の実は減りません。段階ごとにポケモンが1匹いて、その段階を1回最後まで終えると（ヒントを使っていても）仲間になります。5問中4問をヒントなしでできると「じぶんで できた」の印が付きます。星には入りません。',
     steps,
     _q: { dealQ, bagQ, inverseQ, friends }
   };
@@ -18285,7 +18479,7 @@ const Labs = (() => {
   const list = () => [LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru];
   const byId = id => list().find(l => l.id === id) || null;
 
-  let node, titleEl, pipsEl, menuEl, playEl, endEl, promptEl, stageEl, controlsEl, padEl, buddyEl;
+  let node, titleEl, pipsEl, menuEl, playEl, endEl, promptEl, hintEl, stageEl, controlsEl, padEl, buddyEl;
   let lab = null, run = null, timers = [], instant = false;
   /* a question's own wait (an animation, a pour) carries the question it was
      started in: one left over from a question that was quit or passed must not
@@ -18360,12 +18554,16 @@ const Labs = (() => {
     pipsEl = el('div.pips.ss-pips');
     menuEl = el('div.lab-menu');
     promptEl = el('div.lab-prompt', { role: 'status', 'aria-live': 'polite' });
+    hintEl = el('div.feedback.hint.lab-hint', { hidden: true });
     buddyEl = el('span.lab-buddy');
     stageEl = el('div.lab-stage');
     controlsEl = el('div.lab-controls');
     padEl = el('div.tc-pad.lab-pad');
     playEl = el('div.lab-play', { hidden: true },
-      el('div.lab-head', null, promptEl, buddyEl), stageEl, controlsEl, padEl);
+      el('div.lab-head', null, promptEl,
+        // beside the question, where the lessons have it (the one in the top bar stays)
+        speakBtn(() => run && run.say ? run.say : ''), buddyEl),
+      hintEl, stageEl, controlsEl, padEl);
     endEl = el('div.ss-end.lab-end', { hidden: true });
     node = el('div#lab', null,
       el('div.topbar', null,
@@ -18440,6 +18638,7 @@ const Labs = (() => {
     run.misses = 0; run.helped = false; run.phase = 'play';
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     clear(stageEl); clear(controlsEl); clear(padEl);
+    showHint(null);
     stageEl.className = 'lab-stage lab-' + lab.id;
     run.q.render(api);
   }
@@ -18463,6 +18662,10 @@ const Labs = (() => {
       if (!run) return 0;
       run.misses++;
       Sound.sfx.wrong();
+      /* The lessons answer a mistake with the 💡 strip; here it was a line of grey
+         under the board, or nothing on screen at all. The question's own hint is
+         still what the board shows and the voice says. */
+      showHint('よく みて、もういちど やってみよう');
       return run.misses;
     },
     /** a hint or a demonstration was used: the question is not "alone" */
@@ -18515,9 +18718,19 @@ const Labs = (() => {
       return;
     }
     const n = api.miss();
-    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (btn){
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      // a shake, then plain again: a pink key left behind narrowed the choice without thinking
+      later(() => btn.classList.remove('wrong'), 460);
+    }
     if (o.hint) o.hint(n, v);
-    if (n >= 3){ run.helped = true; point(); }
+    if (n >= 3){ run.helped = true; point(); showHint('ひかった ボタンを よく みてね'); }
+  }
+  function showHint(text){
+    if (!hintEl) return;
+    clear(hintEl);
+    hintEl.hidden = !text;
+    if (text) hintEl.append(el('span.mk', { text: '💡', 'aria-hidden': 'true' }), text);
   }
   function pointKey(v){
     const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v));
@@ -18609,10 +18822,13 @@ const Labs = (() => {
     }));
     return el('section.section.lab-parent', null,
       el('h3', { text: 'あたらしい遊び（はかる・いろいた・わける・はこ・すすめ・トンネル）' }),
-      el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」「ものの形（はこ・つつ・ボール）」「方向や位置の言葉」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」、たし算・ひき算を「数を変える きまり」として見てたどり直す「ふしぎな トンネル」を扱います。星・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す、転がしてみる、歩かせてみる、入れてみる）が出ます。' }),
-      el('p', { text: '各段階にポケモンが1匹います（1つの遊びの3匹は1つの進化の系統）。段階を1回最後まで終えると、ヒントを使っていても仲間になります（5問中4問をヒントなしで初回正解すると「じぶんで できた」の印が付きます）。このシールは2周目のひらき方・宝箱・全クリアには数えません。' }),
       lines.length ? lines.map(t => el('p', { text: t })) : el('p', { text: 'まだ取り組んでいません。' }),
-      el('p', { text: 'おうちでも、手のひらや同じコップで「いくつ分」を測る、おやつを同じ数ずつ配る、折り紙を三角に切って並べる、が同じ学びになります。' }));
+      /* the long explanation folds away: it pushed「入学まで」down the page */
+      el('details.lab-parent-more', null,
+        el('summary', { text: 'くわしく（あつかう内容・ポケモンの決まり・おうちでできること）' }),
+        el('p', { text: '地図の「くらべる うみ」「かたちの もり」「けいさんの やま」の最後にあるカードです。1年生の「長さ・広さ・かさ（いくつ分）」「色板の形づくり」「ものの形（はこ・つつ・ボール）」「方向や位置の言葉」と、2〜3年生のかけ算・わり算の土台になる「同じ数ずつ分ける」、たし算・ひき算を「数を変える きまり」として見てたどり直す「ふしぎな トンネル」を扱います。星・扉・今日の問題数には入りません。各段階5問、まちがえると答えではなく確かめ方（すきまが赤くなる、線が1本出る、配り直す、転がしてみる、歩かせてみる、入れてみる）が出ます。' }),
+        el('p', { text: '各段階にポケモンが1匹います（1つの遊びの3匹は1つの進化の系統）。段階を1回最後まで終えると、ヒントを使っていても仲間になります（5問中4問をヒントなしで初回正解すると「じぶんで できた」の印が付きます）。このシールは2周目のひらき方・宝箱・全クリアには数えません。' }),
+        el('p', { text: 'おうちでも、手のひらや同じコップで「いくつ分」を測る、おやつを同じ数ずつ配る、折り紙を三角に切って並べる、が同じ学びになります。' })));
   }
 
   return {
@@ -19462,7 +19678,8 @@ const Rounds = (() => {
     const round = current(); node.dataset.round = String(round);
     let status = Array.from(node.children).find(n=>n.classList.contains('round-status'));
     if (!status){
-      status = el('div.round-status',{role:'status','aria-live':'polite'});
+      // plain text, not a live region: VoiceOver read it out again on every screen
+      status = el('div.round-status');
       const head = $('.topbar, .home-head',node);
       if (head) head.after(status); else node.prepend(status);
     }
@@ -19731,7 +19948,7 @@ const Seasons = (() => {
   const decorations = () => LIST.filter(s => Store.season(s.id) > 0).map(s => Object.assign({ id: s.id }, s.deco));
 
   /* ---------------- screens ---------------- */
-  let node, titleEl, pipsEl, promptEl, boardEl, choicesEl, listEl, endEl, playEl;
+  let node, titleEl, pipsEl, promptEl, hintEl, boardEl, choicesEl, listEl, endEl, playEl;
   let run = null, timers = [], instant = false;
   function later(fn, ms){
     if (instant){ if (UI.currentName() === 'season') fn(); return; }
@@ -19751,7 +19968,9 @@ const Seasons = (() => {
     choicesEl = el('div.ss-choices');
     listEl = el('div.ss-list', { hidden: true });
     endEl = el('div.ss-end', { hidden: true });
-    playEl = el('div.ss-play', { hidden: true }, promptEl, boardEl, choicesEl);
+    // the same 💡 strip as the lessons, under the question instead of tacked onto it
+    hintEl = el('div.feedback.hint.ss-hint', { hidden: true });
+    playEl = el('div.ss-play', { hidden: true }, promptEl, hintEl, boardEl, choicesEl);
     node = el('div#season', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
@@ -19809,6 +20028,7 @@ const Seasons = (() => {
     run.q = QUESTIONS[s.id][run.i]();
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     promptEl.textContent = run.q.text;
+    showHint(null);
     clear(boardEl); boardEl.append(run.q.board);
     clear(choicesEl);
     if (run.q.take) setupTake();
@@ -19856,10 +20076,15 @@ const Seasons = (() => {
   function miss(btn, text, say){
     run.wrong++;
     Sound.sfx.wrong();
-    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (btn){
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      // a shake, then back to plain, as in the lessons: a pink choice left behind
+      // made the last white one the answer without counting
+      later(() => btn.classList.remove('wrong'), 460);
+    }
     const q = run.q;
-    if (q.take){ promptEl.textContent = q.text + '　' + (text || ''); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
-    promptEl.textContent = q.text + '　' + q.hint[0];
+    if (q.take){ showHint(text || q.hint[0]); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
+    showHint(q.hint[0]);
     if (run.wrong === 1){
       if (q.countables) makeCountable(q.countables(), q.countFrom || 0);
       if (q.pattern) q.pattern().forEach(n => { n.classList.remove('ss-unit'); void n.offsetWidth; n.classList.add('ss-unit'); });
@@ -19870,6 +20095,12 @@ const Seasons = (() => {
       if (b){ b.classList.remove('ss-point'); void b.offsetWidth; b.classList.add('ss-point'); }
     }
     Sound.say(q.hint[1], { delay: 60 });
+  }
+
+  function showHint(text){
+    clear(hintEl);
+    hintEl.hidden = !text;
+    if (text) hintEl.append(el('span.mk', { text: '💡', 'aria-hidden': 'true' }), text);
   }
 
   /** the board becomes something to count with a finger, starting after `from` */
@@ -24793,7 +25024,9 @@ const Teacher = (() => {
     clear(controlsEl);
     if (q.who === 'kazu'){
       controlsEl.append(el('div.tc-thinking', null, el('span.tc-face', null, mascotSVG('idle')), el('span', { text: 'かずぴょん かんがえちゅう…' })));
-      Sound.afterSpeech(() => later(() => given(kazuAnswer()), 1400));
+      // leaving hushes the voice, which runs this at once: it must not answer on the home screen
+      const mine = q;
+      Sound.afterSpeech(() => { if (q === mine) later(() => { if (q === mine) given(kazuAnswer()); }, 1400); });
       return;
     }
     const pad = el('div.tc-pad');
@@ -25381,12 +25614,12 @@ const Home = (() => {
   let greeting = null, saidKey = '', saidHello = false, greetTimer = null;
   /** days in a row with questions answered, ending today or — first thing — yesterday */
   function daysRunning(){
-    const daily = Store.data.daily || {};
+    // both laps: the days in a row do not start again at 0 on entering lap 2
     const d = new Date();
     const key = () => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    if (!(daily[key()] > 0)) d.setDate(d.getDate() - 1);
+    if (!(Store.dayCount(key()) > 0)) d.setDate(d.getDate() - 1);
     let n = 0;
-    for (; n < 400 && daily[key()] > 0; n++) d.setDate(d.getDate() - 1);
+    for (; n < 400 && Store.dayCount(key()) > 0; n++) d.setDate(d.getDate() - 1);
     return n;
   }
   function pickGreeting(){
@@ -25519,9 +25752,8 @@ const Home = (() => {
     starEl   = el('span', { text: '0' });
     worldsEl = el('div.worlds');
     dailyEl  = el('button.daily', { type: 'button', onclick(){ Sound.sfx.tap(); Session.startDaily(10); } });
-    recommendEl = el('button.daily.recommended', {
-      type: 'button', onclick(){ Sound.sfx.tap(); Diagnostic.startRecommended(); }
-    });
+    // render() gives it its one onclick: a second one here started the level twice
+    recommendEl = el('button.daily.recommended', { type: 'button' });
     reviewEl = el('button.daily.reviewmission', { type: 'button', hidden: true });
     voiceWarnEl = el('div.voice-warning', {
       hidden: true, role: 'status', 'aria-live': 'polite'
@@ -25558,10 +25790,13 @@ const Home = (() => {
     dailiesEl = el('div.dailies', null, recommendEl, dailyEl, reviewEl, focusEl);
     questsEl = el('div.home-quests');
     roundsEl = el('div.home-rounds');
-    /* Only the heading and lap controls stay fixed. Extra entry cards scroll
-       with the map so unlocking more activities cannot squeeze it to nothing. */
-    node.append(roundsEl,
-      el('div.home-content', null, voiceWarnEl, questsEl, dailiesEl, worldsEl, shelfEl));
+    /* Only the heading stays fixed. The lap controls and the extra entry cards
+       scroll with the map, so unlocking more activities cannot squeeze it to
+       nothing. The day's way in — いまの おすすめ, きょうの れんしゅう — comes
+       before the small adventures: with eleven cards above it, おすすめ was the
+       last thing on the first screen and the map started below the fold.
+       Nothing is taken away; only the order changed. */
+    node.append(el('div.home-content', null, voiceWarnEl, roundsEl, dailiesEl, questsEl, worldsEl, shelfEl));
     return UI.register('home', node);
   }
 
@@ -25909,6 +26144,18 @@ const Result = (() => {
     if (!inner || !inner.classList.contains('holding')) return;
     inner.classList.remove('holding');
     inner.classList.add('more-in');
+    setTimeout(updateCue, 450);
+  }
+  /* The buttons stay in view and the rest scrolls behind them — but nothing said
+     there was a rest: the berry,「おしえて あげよう」and「ひとりで こたえたね」were
+     below the buttons on a landscape iPad, and a five-year-old does not scroll to
+     look. A ▼ sits on top of the buttons while anything is hidden under them, and
+     pressing it brings the next part up. */
+  let cueEl = null;
+  function updateCue(){
+    if (!cueEl || !inner) return;
+    const left = inner.scrollHeight - inner.scrollTop - inner.clientHeight;
+    cueEl.hidden = !(left > 12) || UI.currentName() !== 'result';
   }
   const DAY_ENOUGH = 18;          // questions: one level (8) and one きょうの れんしゅう (10)
   function build(){
@@ -25918,6 +26165,13 @@ const Result = (() => {
        and it is the one where a child who cannot read has to pick a button. */
     node = el('div#result', null, speakBtn(() => lastSpoken), inner);
     node.addEventListener('pointerdown', showMore, true);
+    cueEl = el('button.result-morecue', { type: 'button', hidden: true, 'aria-label': 'したにも あるよ',
+      onclick(){
+        Sound.sfx.tap();
+        inner.scrollBy({ top: Math.max(120, inner.clientHeight * .6), behavior: 'smooth' });
+      } }, el('span', { text: '▼', 'aria-hidden': 'true' }), ' したにも あるよ');
+    inner.addEventListener('scroll', updateCue, { passive: true });
+    addEventListener('resize', updateCue);
     return UI.register('result', node);
   }
   function show(r){
@@ -26208,6 +26462,7 @@ const Result = (() => {
       actions.prepend(homeBtn);
       nextLine = '今日は、ここまでで十分だよ。オレンジのボタンで、おしまいにしよう。';
     }
+    actions.prepend(cueEl);
     inner.append(actions);
     if (TextbookReview.unlocked()) actions.append(act('', '📖', 'ほんを うらがえす', () => TextbookReview.open()));
     if (Store.round() === 1 && Rounds.unlocked()) actions.append(act('', '🚀', '２しゅうめへ', () => Rounds.go(2)));
@@ -26227,6 +26482,9 @@ const Result = (() => {
       if (mine === holdToken) Sound.afterSpeech(() => { if (mine === holdToken) showMore(); });
     }, HOLD_MS);
     UI.show('result', { replace: true });
+    cueEl.hidden = true;
+    requestAnimationFrame(updateCue);
+    setTimeout(updateCue, 500);
     /* A card with a name under it is a picture to a child who cannot read yet.
        The name is the reward: say it. */
     const nameOf = x => { const k = x.key || PokemonStickers.keyForName(x.emoji); return k ? stickerFor(k) : ''; };
@@ -26540,7 +26798,15 @@ const Parent = (() => {
       q.textContent = a + ' × ' + b + ' = ?';
       step.textContent = (streak + 1) + ' / ' + GATE_RUN + ' もんめ';
       clear(choices);
-      const opts = shuffle([want, want + ri(3, 9), want - ri(3, 9), want + ri(10, 20)]);
+      /* The answer was always the second smallest of the four, which an older
+         sibling learns in two goes. Now any number of the others may sit below it,
+         and some end in the same digit, so only working it out finds it. */
+      const offs = new Set();
+      while (offs.size < 3){
+        const d = Math.random() < .4 ? 10 * ri(1, 2) : ri(2, 19);
+        offs.add(Math.random() < .5 ? -d : d);
+      }
+      const opts = shuffle([want].concat(Array.from(offs, d => want + d)));
       opts.forEach(v => choices.append(el('button.choice', {
         type: 'button', text: String(v),
         onclick(e){
@@ -26649,9 +26915,11 @@ const Parent = (() => {
           el('td', null, el('div.bar', null, el('i', { style: { width: (max ? (s / max) * 100 : 0) + '%',
             background: now != null && now < .6 ? 'var(--oops)' : 'var(--good)' } }))),
           el('td', { class: 'n', text: s + '/' + max }),
-          el('td', { class: 'n', style: { color: now != null && now < .6 ? 'var(--oops-ink)' : null, fontWeight: 800 }, text: pct(now) }),
+          // not by colour alone: ⚠ marks the same under-60% the red does
+          el('td', { class: 'n', style: { color: now != null && now < .6 ? 'var(--oops-ink)' : null, fontWeight: 800 },
+                     text: (now != null && now < .6 ? '⚠ ' : '') + pct(now) }),
           // amber, not the warning red: counting it out is where most children are at five
-          el('td', { class: 'n', style: { color: slowNow ? 'var(--accent-ink)' : fastNow ? 'var(--good-ink)' : 'var(--ink-soft)',
+          el('td', { class: 'n', style: { color: slowNow ? 'var(--accent-text)' : fastNow ? 'var(--good-ink)' : 'var(--ink-soft)',
                                           fontWeight: slowNow || fastNow ? 800 : 500 },
                      text: g.fluent ? secs(ms) : '—' }),
           el('td', { class: 'n', style: { color: 'var(--ink-soft)' }, text: pct(acc) }),
@@ -27259,8 +27527,8 @@ const Parent = (() => {
     const storageNote = [];
     if (Store.unreadable){
       storageNote.push('この端末に残っていた記録が読み取れなかったため、新しい記録で始めています。'
-        + '読み取れなかった記録は消さずに端末内に残してあります。書き出したファイルがあれば、'
-        + 'バックアップの欄から読み込んで戻せます。');
+        + '読み取れなかった記録は消さずに端末内に残してあります（下のボタンでファイルに書き出せます）。'
+        + '書き出したファイルがあれば、バックアップの欄から読み込んで戻せます。');
     }
     if (Store.storage === 'unavailable'){
       storageNote.push('この開き方では記録が保存できません（ファイルを直接開いた場合やプライベートブラウズでは、iPad 側がデータの保存を許可しません）。Safari で開いてから 共有 → ホーム画面に追加 し、そのアイコンから起動してください。');
@@ -27271,6 +27539,29 @@ const Parent = (() => {
     if (storageNote.length){
       s.append(el('p', { style: { color: 'var(--oops-ink)', fontWeight: 800 }, text: storageNote.join('') }));
     }
+    /* What was set aside was only ever「残してあります」: nothing on any page could
+       get it back out. Now it can be saved as a file and sent to whoever can help. */
+    Store.asides().forEach(a => {
+      s.append(el('button.btn.btn-ghost', { type: 'button', style: { marginTop: 'calc(var(--u)*.5)' },
+        text: '読み取れなかった記録を書き出す' + (a.name === 'unreadable-2' ? '（2つめ）' : ''),
+        onclick(){
+          const d = new Date();
+          const name = 'kazu-no-bouken-' + a.name + '-' + d.getFullYear()
+            + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+          let f = null;
+          try{ f = new File([a.text], name, { type: 'application/json' }); }catch(e){}
+          if (f && navigator.canShare && navigator.share && navigator.canShare({ files: [f] })){
+            navigator.share({ files: [f], title: 'かずのぼうけん の読み取れなかった記録' }).catch(() => {});
+            return;
+          }
+          try{
+            const url = URL.createObjectURL(new Blob([a.text], { type: 'application/json' }));
+            const link = el('a', { href: url, download: name });
+            document.body.append(link); link.click();
+            setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 60000);
+          }catch(e){}
+        } }));
+    });
     s.append(el('p', { style: { marginTop: 'calc(var(--u)*.9)' },
       text: '記録はこの端末の中だけに保存されます。サーバーには何も送信されません。' }), reset);
     return s;
@@ -27290,7 +27581,7 @@ const Parent = (() => {
       s.append(el('div.backup-due', null,
         el('b', { text: due.never ? 'まだ一度も書き出していません' : last + '日間、書き出していません' }),
         el('div', { text: 'この端末の記録が消えると、★もシールも、どの項目でつまずいているかの記録も、'
-          + 'まとめて失われます。下のボタンで書き出したファイルを、iCloud Drive などに置いておいてください（数KBです）。' })));
+          + 'まとめて失われます。下のボタンで書き出したファイルを、iCloud Drive などに置いておいてください（数十〜数百KBです）。' })));
     } else if (last != null){
       s.append(el('p', { style: { color: 'var(--good-ink)', fontWeight: 800 },
         text: last === 0 ? '✓ 今日、書き出しています。' : '✓ ' + last + '日前に書き出しています。' }));
@@ -27458,16 +27749,18 @@ const Parent = (() => {
           + '関連する2〜3レベルの準備ができた遊びから、小学1年生の1学期にあたる「1ねんせいの きょうしつ」が開きます。' }),
         el('p', { text: '答えを間違えても減点や時間制限はありません。2回間違えると、答えではなく「解き直すための道具」が画面に出て、声でも伝えます（タップして数える、空いたマスを埋める、端をそろえる、など）。ここでは選択肢を減らしません。4回で指のアニメがやり方を最後まで見せて「こたえを みる」ボタンが出て、6回でアプリが答えを見せて一緒に終わらせます。どの問題も行き止まりにはなりません（答えを見せて終えた問題は、1回目の正解には数えません）。' }),
         el('p', { text: 'はじめて開くレベルは、テストから始めません。最初の1問は指のアニメがやり方を見せ（「みてて」）、次の1問は道具を出したまま一緒に解き（「いっしょに」）、そのあとに本番の問題が続きます。この2問は★にも記録にも数えません。問題の横の 👀 を押すと、まちがえる前でも道具が出ます（押した問題は自力の正解には数えません）。' }));
+    /* This week, then how it is going, then the calendar: the records of each lap
+       and of each extra came in later at the top and pushed these down. */
     sheetInner.append(
-      Rounds.parentSummary(),
       nextUpSection(),
-      ...[TransferAdventure.parentSummary()].filter(Boolean),
-      ...[TextbookReview.parentSummary()].filter(Boolean),
-      Labs.parentSummary(),
+      progressSection(),
       scheduleSection(),
       statsSection(),
       stageSection(),
-      progressSection(),
+      Rounds.parentSummary(),
+      ...[TransferAdventure.parentSummary()].filter(Boolean),
+      ...[TextbookReview.parentSummary()].filter(Boolean),
+      Labs.parentSummary(),
       backupSection(),
       settingsSection(),
       el('details.more', null,

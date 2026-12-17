@@ -254,11 +254,15 @@ const Session = (() => {
      once is taken as the finger, not the counting: the question still is not a
      first-try right, but the parent page is not told the child counts one too many. */
   const PAD_SLIP_MS = 1500;
+  /** the two presses of ← that end a run are two decisions, not one double tap */
+  const QUIT_SECOND_MS = 400;
   let slipAt = 0;
   let usedItems = new Set();      // the shuffle bag for the current session
   let shaky = [];                 // facts missed this session, for the result screen
   let sessionOutcomes = [];       // [{ gameId, levelIndex, clean }] for diagnostic/recommendation
-  let quitArmed = false, quitTimer = null;
+  let quitArmed = false, quitTimer = null, quitArmedAt = 0;
+  /** the last question has been answered and only the praise is left */
+  let finishing = false;
   /* ---------- the road to the Pokémon ----------
      The sticker rule —「half of them right first time」— was invisible until the
      result screen: nothing on the way said how close the Pokémon was, and a run
@@ -751,9 +755,10 @@ const Session = (() => {
      mistake colour and say nothing — to a child who cannot read, a telling-off
      with no way to tell what for. It is a question, so it looks like the hints,
      shows where the button goes, and says it out loud. */
-  function quit(){
+  function quit(e){
     if (!quitArmed){
       quitArmed = true;
+      quitArmedAt = performance.now();
       backBtn.textContent = '🏠';
       backBtn.setAttribute('aria-label', 'もういちど おすと おわる');
       showFeedback('hint', 'おわりに する？ もういちど おしてね');
@@ -765,7 +770,22 @@ const Session = (() => {
       }, 2600);
       return;
     }
+    /* A double tap is one press: the second half of it must not end the run before
+       the question「おわりに する？」has even been heard. */
+    if (e && e.detail > 0 && performance.now() - quitArmedAt < QUIT_SECOND_MS) return;
     disarmQuit();
+    /* Eight answers were given, the last one right, and the child left while
+       かずぴょん was still cheering: that run happened, so it is recorded and the
+       result screen shows it, exactly as if the praise had been waited out. */
+    if (finishing && locked){
+      finishing = false;
+      killTimers();
+      Sound.hush();
+      Sound.sfx.tap();
+      idx++;
+      finish();
+      return;
+    }
     killTimers();
     Sound.hush();
     Sound.sfx.tap();
@@ -1090,6 +1110,9 @@ const Session = (() => {
       },
       say(t, o){ if (stale()) return; lastSpeech = t; Sound.say(t, o); },
       afterSpeech(fn){ return Sound.afterSpeech(() => { if (!stale()) fn(); }); },
+      /** The board was re-arranged without adding anything (classes, sizes): fit it
+          to its box again. Added nodes are noticed on their own. */
+      refit(){ if (!stale() && refit) refit(); },
       /** Name the fact this question asks. `label` is what the result screen and
           the parent page will call it. Optional: a game that names nothing simply
           keeps the old purely-random behaviour. */
@@ -1364,6 +1387,7 @@ const Session = (() => {
   function nextQuestion(){
     disarmQuit();
     killTimers();
+    finishing = false;
     wrongThisQ = 0;
     $$('.pip', pipsEl).forEach((p, i) => p.classList.toggle('now', i === idx));
     setMood('idle');
@@ -1395,11 +1419,13 @@ const Session = (() => {
          explained is how, so the thing to show it with is out already), and then
          the visit's own line. In that order, because each new line cuts off the
          one before it. */
-      Sound.afterSpeech(() => later(() => {
+      /* afterNarration, not afterSpeech + later: leaving while the question was
+         still being read let these run on the home screen, in the new epoch */
+      afterNarration(() => {
         if (locked) return;
         if (t.tool && coach && coach.tool && !hintShown) askForHelp();
-        if (t.line) Sound.afterSpeech(() => later(() => { if (!locked) Sound.say(t.line, { delay: 120 }); }, 60));
-      }, 150));
+        if (t.line) afterNarration(() => { if (!locked) Sound.say(t.line, { delay: 120 }); }, 60);
+      }, 150);
     }
     // hand-built answer surfaces (plates, a queue of animals, the clock hand) never
     // call buildChoices, so start their clock here
@@ -1484,6 +1510,11 @@ const Session = (() => {
     if (!c.tool){
       hintBtns.forEach(b => { if (b.classList.contains('tried')) b.classList.add('dim'); });
       if (wrongThisQ >= 2) dimOne();
+    } else {
+      /* The pink rings did the same thing more quietly: with three choices and two
+         of them ringed, the third could be pressed without counting. Once the tool
+         is on the board, the board is where the answer is found. */
+      hintBtns.forEach(b => b.classList.remove('tried'));
     }
   }
 
@@ -1798,6 +1829,8 @@ const Session = (() => {
     }
     const burst = o.quiet || scaffold === 'show' ? 0 : streak >= 8 ? 60 : streak >= 5 ? 36 : streak >= 3 ? 18 : 0;
     if (!met && !opened && (burst || (idx + 1) % 4 === 0)) UI.confetti(Math.max(burst, (idx + 1) % 4 === 0 ? 22 : 0));
+    /* the last answer is in: leaving during the praise still keeps the run */
+    finishing = idx + 1 >= plan.length;
     afterNarration(() => {
       idx++;
       if (idx >= plan.length) finish();

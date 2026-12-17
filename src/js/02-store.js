@@ -180,6 +180,13 @@ const Store = (() => {
     }
   });
   const ASIDE = KEY + '.unreadable';
+  /* The first record set aside is kept as it is: a second problem later used to
+     write over it. Anything after that goes to one more slot. Both can be
+     written out from the parent page (`asides`). */
+  function setAside(raw){
+    const had = localStorage.getItem(ASIDE);
+    localStorage.setItem(!had || had === raw ? ASIDE : ASIDE + '.2', raw);
+  }
   let startupRaw = null;
 
   try{
@@ -222,20 +229,28 @@ const Store = (() => {
         for (const [k, v] of Object.entries(record.reviewRecords)){
           if (!reviewRecordValid(k, v)){ delete record.reviewRecords[k]; bent = true; }
         }
-        if (bent){ try{ localStorage.setItem(ASIDE, raw); }catch(e){} }
+        if (bent){ try{ setAside(raw); }catch(e){} }
       } else {
         unreadable = true;
         // if the copy cannot be made, the original is the only one: leave it be
-        try{ localStorage.setItem(ASIDE, raw); }catch(e){ avail = false; }
+        try{ setAside(raw); }catch(e){ avail = false; }
       }
     }
   }catch(e){ avail = false; }
 
   let pending = null;
+  /* What this tab last read or wrote. Hiding a tab used to write its whole record
+     whether or not anything had changed — so an old second tab of the app, closed
+     or switched away from, put its stale copy over the stickers and stars just won
+     in the other tab. A tab now writes only what it has itself changed. */
+  let lastJson = null;
   function writeNow(){
     if (!avail) return;
     clearTimeout(pending); pending = null;
-    try{ localStorage.setItem(KEY, JSON.stringify(record)); ok = true; }
+    let json;
+    try{ json = JSON.stringify(record); }catch(e){ return; }
+    if (ok && json === lastJson) return;
+    try{ localStorage.setItem(KEY, json); ok = true; lastJson = json; }
     catch(e){ ok = false; }          // quota or private mode: the next save tries again
   }
   function save(){
@@ -246,6 +261,14 @@ const Store = (() => {
   // the app is usually closed straight after finishing a level; don't lose that write
   addEventListener('pagehide', writeNow);
   addEventListener('visibilitychange', () => { if (document.hidden) writeNow(); });
+  /* Another tab of the app saved. This tab's copy is now behind, and the next thing
+     the child did here would write the old stars back over the new ones — so when
+     this tab comes to the front again it starts over from what is saved. */
+  let behind = false;
+  addEventListener('storage', e => { if (e.key === KEY || e.key === null) behind = true; });
+  addEventListener('visibilitychange', () => {
+    if (!document.hidden && behind){ behind = false; location.reload(); }
+  });
 
   const key = (g, l) => g + ':' + l;
   const MILESTONE_TEXT = {
@@ -348,7 +371,17 @@ const Store = (() => {
       rest of Store expects. */
   function normalizeData(data, localOnly = false, startup = false){
     if (!isRecord(data)) return null;
-    if (localOnly && Object.keys(data).some(k => !LOCAL_FIELDS.has(k))) return null;
+    /* A second lap carries only per-lap fields. One it does not know — written by a
+       later version, or by the builds of 10/17–10/21 — used to throw the whole lap
+       away on startup and refuse the whole backup. It is left out instead; every
+       field it does know is still checked exactly as before. */
+    if (localOnly){
+      // a field that belongs to the whole record (a lap inside a lap) is a broken
+      // shape, not a newer one: that is still refused
+      const whole = blank();
+      if (Object.keys(data).some(k => !LOCAL_FIELDS.has(k) && Object.hasOwn(whole, k))) return null;
+      data = Object.fromEntries(Object.entries(data).filter(([k]) => LOCAL_FIELDS.has(k)));
+    }
     const out = blank();
     const copyMap = (name, valid) => {
       if (data[name] == null) return data[name] === undefined;
@@ -637,13 +670,17 @@ const Store = (() => {
     if (normalized) record.roundTwo = normalized;
     else {
       record.roundTwo = null; record.selectedRound = 1;
-      if (startupRaw){ try{ localStorage.setItem(ASIDE, startupRaw); }catch(e){} }
+      if (startupRaw){ try{ setAside(startupRaw); }catch(e){} }
       save();
     }
   }
   if (record.selectedRound === 2 && record.roundTwoReached && !record.roundTwo)
     record.roundTwo = blankProgress();
   if (upgradeTransferStickers(record)) save();
+  /* the record as it stands after loading is what this tab knows; only a change
+     to it from here on is worth writing */
+  try{ lastJson = JSON.stringify(record); }catch(e){}
+  if (pending) lastJson = null;      // a repair above is waiting to be written
 
   const maxNum = (a, b) => Math.max(a || 0, b || 0);
   function mergeState(base, add){
@@ -1126,6 +1163,17 @@ const Store = (() => {
     get storage(){ return !avail ? 'unavailable' : ok ? 'ok' : 'failed'; },
     /** the record on this device would not parse; its bytes were kept aside */
     get unreadable(){ return unreadable; },
+    /** records set aside because they could not be read as they were: [{ name, text }] */
+    asides(){
+      const out = [];
+      try{
+        [ASIDE, ASIDE + '.2'].forEach((k, i) => {
+          const text = localStorage.getItem(k);
+          if (text) out.push({ name: i ? 'unreadable-2' : 'unreadable', text });
+        });
+      }catch(e){}
+      return out;
+    },
     get origin(){ return location.origin === 'null' ? 'file://' : location.origin; },
     exportText, importText,
     todayKey,
@@ -1282,6 +1330,8 @@ const Store = (() => {
       return (p && p[1]) ? p[0] / p[1] : null;
     },
     todayCount(){ return dailyTotal(todayKey()); },
+    /** questions answered on a day (YYYY-MM-DD), both laps together */
+    dayCount: day => dailyTotal(day),
     /** Questions answered today that no grade counts — the lesson and check questions.
         They took the child's time, so「きょうは ここまで」has to count them too. */
     countToday(n){
@@ -1425,7 +1475,12 @@ const Store = (() => {
     },
     /** Cleared with every answer right first time *and* without counting. */
     recordSwift(g, l){ mem.swift[key(g, l)] = 1; save(); },
-    introduced: (g, l) => !!(mem.intro && mem.intro[key(g, l)]),
+    /* Met: the「いっしょに」question was answered, or a whole level was played.
+       A child who needed「こたえを みる」on that question never got the first mark,
+       and after one run the lesson is not offered again — so the level stayed
+       「はじめて」forever: every tap went to the first-steps screen, and its ball,
+       きょうの れんしゅう and まちがい さがし all left it out. */
+    introduced: (g, l) => !!(mem.intro && mem.intro[key(g, l)]) || (mem.plays[key(g, l)] || 0) > 0,
     markIntroduced(g, l){ (mem.intro || (mem.intro = {}))[key(g, l)] = 1; save(); },
     completeOrientation(){ mem.orientation = true; save(); },
     hasG1GameOpen: gameId => mem.g1GamesOpen[gameId] === 1,

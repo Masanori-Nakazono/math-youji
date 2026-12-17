@@ -563,8 +563,9 @@
     // and aiming at nothing must never leave the child on an empty plan
     K.Store.recordLevel('count', 0, 3, 8, 8);
     K.Session.startFocus(['ten:ten:2'], { n: 10 });
+    // a level played through is one the child has met, so practice draws on it (2026-12-18)
     check('an aimed set with nothing to aim at falls back to きょうの れんしゅう',
-      S.mode === 'daily' && S.planLength === 0, 'mode=' + S.mode + ' n=' + S.planLength);
+      S.mode === 'daily' && S.planGames.every(x => x === 'count:0'), 'mode=' + S.mode + ' plan=' + S.planGames.join(','));
     K.Store.reset();
   })();
 

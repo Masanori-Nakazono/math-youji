@@ -48,6 +48,7 @@ jobs:
         run: |
           node tools/test-motivation.cjs
           node tools/test-review-fixes.cjs
+          node tools/test-review-fixes-2.cjs
 
       - name: Verify island treasure chests and saved keepsakes
         run: node tools/test-treasures.cjs
