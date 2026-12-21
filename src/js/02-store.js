@@ -187,10 +187,23 @@ const Store = (() => {
     const had = localStorage.getItem(ASIDE);
     localStorage.setItem(!had || had === raw ? ASIDE : ASIDE + '.2', raw);
   }
+  /* The record as it was just before「記録をすべて消す」or「おきかえる」: one copy, the
+     latest, so a slip on the parent page can still be written out and read back. */
+  const BEFORE = KEY + '.before';
+  function keepBefore(){
+    try{
+      const has = Object.keys(record.stars || {}).length || (record.stickers || []).length
+        || (record.roundTwo && Object.keys(record.roundTwo.stars || {}).length);
+      if (has) localStorage.setItem(BEFORE, JSON.stringify(record));
+    }catch(e){}
+  }
   let startupRaw = null;
+  /* the saved text as this tab last read or wrote it (see `behind` below) */
+  let seenRaw = null;
 
   try{
     const raw = localStorage.getItem(KEY);
+    seenRaw = raw;
     if (raw){
       let parsed = null;
       try{ parsed = JSON.parse(raw); }catch(e){}
@@ -250,7 +263,7 @@ const Store = (() => {
     let json;
     try{ json = JSON.stringify(record); }catch(e){ return; }
     if (ok && json === lastJson) return;
-    try{ localStorage.setItem(KEY, json); ok = true; lastJson = json; }
+    try{ localStorage.setItem(KEY, json); ok = true; lastJson = json; seenRaw = json; }
     catch(e){ ok = false; }          // quota or private mode: the next save tries again
   }
   function save(){
@@ -266,8 +279,15 @@ const Store = (() => {
      this tab comes to the front again it starts over from what is saved. */
   let behind = false;
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) behind = true; });
+  /* A tab that slept (an iPad puts a background tab to sleep) can miss that event
+     altogether, so on waking it also looks at what is saved: if that is no longer
+     what this tab last read or wrote, someone else has written since. */
+  const changedElsewhere = () => {
+    if (!avail) return false;
+    try{ return localStorage.getItem(KEY) !== seenRaw; }catch(e){ return false; }
+  };
   addEventListener('visibilitychange', () => {
-    if (!document.hidden && behind){ behind = false; location.reload(); }
+    if (!document.hidden && (behind || changedElsewhere())){ behind = false; location.reload(); }
   });
 
   const key = (g, l) => g + ':' + l;
@@ -674,6 +694,30 @@ const Store = (() => {
       save();
     }
   }
+  /* The check above looks at each field's shape only. One bad entry deep inside a
+     field (a `pending` of null, a number among the facts) stopped Home from drawing,
+     and the record could not be read back from its own backup either. So the whole
+     record is checked as a backup is; if that fails, each field is checked on its
+     own, a bad entry in it is dropped, and a field that still fails goes back to
+     empty — the record as it was being kept aside first. A record that passes is
+     not touched. */
+  try{
+    if (startupRaw && !normalizeData(record, false, true)){
+      const fresh = blank();
+      let bent = false;
+      for (const k of Object.keys(fresh)){
+        if (k === 'roundTwo' || record[k] === undefined || normalizeData({ [k]: record[k] }, false, true)) continue;
+        bent = true;
+        const v = record[k];
+        if (isRecord(v) && isRecord(fresh[k])){
+          const kept = {};
+          for (const e of Object.keys(v)) if (normalizeData({ [k]: { [e]: v[e] } }, false, true)) kept[e] = v[e];
+          record[k] = normalizeData({ [k]: kept }, false, true) ? kept : fresh[k];
+        } else record[k] = fresh[k];
+      }
+      if (bent){ try{ setAside(startupRaw); }catch(e){} save(); }
+    }
+  }catch(e){}
   if (record.selectedRound === 2 && record.roundTwoReached && !record.roundTwo)
     record.roundTwo = blankProgress();
   if (upgradeTransferStickers(record)) save();
@@ -896,6 +940,7 @@ const Store = (() => {
     const levelsIn = data => Object.keys(data.stars || {}).length
       + Object.keys(data.roundTwo && data.roundTwo.stars || {}).length;
     const before = levelsIn(record);
+    if (mode === 'replace') keepBefore();
     const next = mode === 'replace' ? normalized : mergeInto(record, normalized);
     record = next;
     writeNow();
@@ -1171,6 +1216,8 @@ const Store = (() => {
           const text = localStorage.getItem(k);
           if (text) out.push({ name: i ? 'unreadable-2' : 'unreadable', text });
         });
+        const before = localStorage.getItem(BEFORE);
+        if (before) out.push({ name: 'before', text: before });
       }catch(e){}
       return out;
     },
@@ -1562,6 +1609,6 @@ const Store = (() => {
     /** What to call this child. Kept short: it is spoken and it goes in a heading. */
     get name(){ return mem.name || ''; },
     setName(v){ mem.name = String(v || '').trim().slice(0, 12); save(); },
-    reset(){ record = blank(); save(); }
+    reset(){ keepBefore(); record = blank(); save(); }
   };
 })();

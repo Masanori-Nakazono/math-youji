@@ -71,7 +71,16 @@ const range  = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(i);
 /** distinct distractor numbers around `answer` inside [lo,hi] */
 function distractors(answer, n, lo, hi, spread){
   const s = spread || 3, out = new Set();
-  const near = shuffle(range(Math.max(lo, answer - s), Math.min(hi, answer + s)).filter(v => v !== answer));
+  /* How many go below the answer and how many above is drawn evenly. Drawn from
+     ±2 together, the answer was the middle number two times in three, and「the
+     middle one」was a way to be right without counting. */
+  const below = shuffle(range(Math.max(lo, answer - s), Math.min(hi, answer - 1)));
+  const above = shuffle(range(Math.max(lo, answer + 1), Math.min(hi, answer + s)));
+  let k = ri(0, n);
+  k = Math.max(0, Math.max(n - above.length, Math.min(k, below.length)));
+  below.slice(0, k).forEach(v => out.add(v));
+  above.slice(0, n - k).forEach(v => { if (out.size < n) out.add(v); });
+  const near = shuffle(below.concat(above));
   for (const v of near){ if (out.size >= n) break; out.add(v); }
   let guard = 0;
   while (out.size < n && guard++ < 200){ const v = ri(lo, hi); if (v !== answer) out.add(v); }
@@ -213,6 +222,28 @@ function tappable(node, fn){
   node.addEventListener('click', fn);
   node.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fn(e); }
+  });
+  return node;
+}
+
+/** Run now if the app is on the screen; if it is hidden (the iPad put down, another
+    app in front), when it comes back, a moment after — so a turn is not played, or
+    a line said, to nobody. */
+function whenShown(fn){
+  if (!document.hidden){ fn(); return; }
+  const back = () => {
+    if (document.hidden) return;
+    document.removeEventListener('visibilitychange', back);
+    setTimeout(fn, 400);
+  };
+  document.addEventListener('visibilitychange', back);
+}
+
+/** Enter or Space on a target that already answers a click (and is a tab stop when
+    it is meant to be one): a keyboard or a switch presses it as a finger does */
+function keyPress(node){
+  node.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && node.getAttribute('role') === 'button'){ e.preventDefault(); node.click(); }
   });
   return node;
 }

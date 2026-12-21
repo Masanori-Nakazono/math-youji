@@ -721,7 +721,9 @@ const Session = (() => {
     feedbackEl.hidden = false;
     feedbackEl.className = 'feedback ' + kind;
     clear(feedbackEl);
-    feedbackEl.append(el('span.mk', { text: kind === 'oops' ? '？' : kind === 'thanks' ? '💛' : '💡' }), text);
+    // the mark and its words are one piece: a long hint left 💡 alone on the first line
+    feedbackEl.append(el('span.fbline', null,
+      el('span.mk', { text: kind === 'oops' ? '？' : kind === 'thanks' ? '💛' : '💡' }), el('span.fbtx', { text })));
     if (extra) feedbackEl.append(extra);
     feedbackEl.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
       && feedbackEl.animate([{ transform: 'translateX(-.4em)' }, { transform: 'none' }], { duration: 260 });
@@ -1150,6 +1152,14 @@ const Session = (() => {
             walk()  — steps for the hand: [{ at: node | () => node, say, act(), ms }]
             after   — mistakes before the tool appears (default 2)
           Calling it again (a question with several blanks) replaces what it names. */
+      /** the next part of a question asked in two (the sign, then the number): a hint
+          already given was for the part before, so this part's own hint comes at its
+          first mistake rather than never */
+      newPart(){
+        if (stale()) return;
+        if (hintShown){ hintShown = false; hintAfter = wrongThisQ + 1; }
+        walked = false; endWalk(); hintSpeech = '';
+      },
       coach(c){
         if (stale() || !c) return;
         coach = Object.assign({}, coach || {}, c);
@@ -1292,7 +1302,15 @@ const Session = (() => {
           if (hit && !answerBtn){ answerBtn = b; answerText = typeof content === 'string' ? content : String(val); }
           if (!hit) hintBtns.push(b);
           plain.push(val); btnFor.set(val, b);
-          choicesEl.append(b);
+          /* a choice that is a sentence can be heard, as a key can: the story
+             choices passed what to say, and it was dropped here, so a child who
+             cannot read yet was stopped by the reading, not the sum */
+          if (o.speech){
+            const say = typeof o.speech === 'function' ? o.speech(val, v) : String(o.speech);
+            const hear = el('button.choice-hear', { type: 'button', 'aria-label': 'この こたえを きく',
+              onclick(e){ e.stopPropagation(); Sound.sfx.tap(); Sound.say(say, { delay: 0 }); } }, '🔊');
+            choicesEl.append(el('div.choice-audio' + (o.cls ? '.' + o.cls : ''), null, b, hear));
+          } else choicesEl.append(b);
         });
         // a rendered or matched choice is not a bare number かずぴょん could have said
         if (!o.render && !o.match) spotOffer(plain, answer, v => btnFor.get(v));
@@ -1518,6 +1536,17 @@ const Session = (() => {
     }
   }
 
+  /* When the hand has shown the way,「やりかたを みせるね」stayed on the strip as if
+     something were still to come, and the hint the child could work from was gone.
+     It goes back to the hint. */
+  function hintAgain(){
+    if (locked || taught) return;
+    let text = null;
+    try{ text = coach ? val(coach.text) : null; }catch(e){}
+    if (text) showFeedback('hint', text);
+    else clearFeedback();
+  }
+
   /** Second rung: the hand shows the method, and only then do the choices narrow. */
   function strongHint(){
     offerTeach();
@@ -1529,7 +1558,7 @@ const Session = (() => {
     };
     showFeedback('hint', 'やりかたを みせるね');
     Sound.say('やり方を見せるね。よく見ててね。', { delay: 200 });
-    if (!runWalk(narrow, 1500)){
+    if (!runWalk(() => { narrow(); hintAgain(); }, 1500)){
       narrow();
       showFeedback('hint', 'もう ちょっと ヒントを だすね');
       Sound.say('もう少し、ヒントを出すね。', { delay: 260 });
@@ -1633,7 +1662,7 @@ const Session = (() => {
     if (!walked && coach.walk){
       showFeedback('hint', 'やりかたを みせるね');
       Sound.say('やり方を見せるね。よく見ててね。', { delay: 200 });
-      runWalk(null, 1300);
+      runWalk(hintAgain, 1300);
       return;
     }
     Sound.say(hintSpeech || lastSpeech, { delay: 40 });

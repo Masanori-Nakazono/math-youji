@@ -259,7 +259,7 @@ const Seasons = (() => {
   let run = null, timers = [], instant = false;
   function later(fn, ms){
     if (instant){ if (UI.currentName() === 'season') fn(); return; }
-    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'season') fn(); }, ms);
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); whenShown(() => { if (UI.currentName() === 'season') fn(); }); }, ms);
     timers.push(id);
   }
   function stop(){ timers.forEach(clearTimeout); timers = []; }
@@ -278,10 +278,17 @@ const Seasons = (() => {
     // the same 💡 strip as the lessons, under the question instead of tacked onto it
     hintEl = el('div.feedback.hint.ss-hint', { hidden: true });
     playEl = el('div.ss-play', { hidden: true }, promptEl, hintEl, boardEl, choicesEl);
+    /* ← in the middle of the questions asks first, as the lessons do */
+    const backBtn = el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+      onclick(e){ Sound.sfx.tap(); if (backGuard.press(e, !!run && !!run.q && !playEl.hidden)) leave(); } }, '←');
+    let hintWas = null;
+    backGuard = UI.backAsk(backBtn, on => {
+      if (on){ hintWas = hintText; showHint('おわりに する？ もういちど おしてね'); }
+      else if (hintText === 'おわりに する？ もういちど おしてね') showHint(hintWas);
+    });
     node = el('div#season', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); leave(); } }, '←'),
+        backBtn,
         titleEl, pipsEl, speakBtn(() => run && run.q ? run.q.say : 'きせつのぼうけんだよ。遊びたい季節を、選んでね。')),
       listEl, playEl, endEl);
     return UI.register('season', node);
@@ -350,13 +357,13 @@ const Seasons = (() => {
     const { pile, box } = run.q.take;
     const tally = () => $$('.ss-bean', box).length;
     $$('.ss-bean', pile).forEach(b => b.addEventListener('click', () => {
-      if (!run || !run.q) return;
+      if (!run || !run.q || run.q.solved) return;
       (b.parentNode === pile ? box : pile).append(b);
       Sound.sfx.count(Math.max(0, tally() - 1));
       if (b.parentNode === box) Sound.say(numKana(tally()), { delay: 0, rate: 1.08 });
     }));
     choicesEl.append(el('button.btn.btn-accent.ss-done', { type: 'button', text: 'できた！',
-      onclick(e){ const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + n + 'こ だよ。', '今、' + koKana(n) + 'だよ。'); } }));
+      onclick(e){ if (!run || !run.q || run.q.solved) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + n + 'こ だよ。', '今、' + koKana(n) + 'だよ。'); } }));
   }
 
   function pick(v, btn){
@@ -404,10 +411,12 @@ const Seasons = (() => {
     Sound.say(q.hint[1], { delay: 60 });
   }
 
+  let hintText = null, backGuard = null;
   function showHint(text){
+    hintText = text || null;
     clear(hintEl);
     hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.mk', { text: '💡', 'aria-hidden': 'true' }), text);
+    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
   }
 
   /** the board becomes something to count with a finger, starting after `from` */

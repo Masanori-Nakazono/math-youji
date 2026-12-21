@@ -145,7 +145,9 @@ const TextbookReview = (() => {
             due(l.key)?button('３もん たしかめる',()=>start(l.id,null,true),'btn-accent.review-due'):null);
         })),
         el('div.review-chapter-footer',null,el('span',{text:'まとめ：４ひきが ボールから でてきたら'}),
-          el('button.btn.btn-accent.review-summary',{type:'button',disabled:!chapterReady(i),dataset:{chapter:i},text:'５もんの まとめ'+(Store.hasSticker(chapterKey(i))?' ✓':'')})))));
+          // not ready: plainly locked, not the brightest button on the page
+          el('button.btn.review-summary'+(chapterReady(i)?'.btn-accent':'.locked'),{type:'button',disabled:!chapterReady(i),dataset:{chapter:i},
+            text:(chapterReady(i)?'':'🔒 ')+'５もんの まとめ'+(Store.hasSticker(chapterKey(i))?' ✓':'')})))));
     $$('[data-lesson]',body).forEach(b=>b.addEventListener('click',()=>{Sound.sfx.tap();start(Number(b.dataset.lesson));}));
     $$('[data-chapter]',body).forEach(b=>b.addEventListener('click',()=>{Sound.sfx.tap();start(null,Number(b.dataset.chapter));}));
     focusHeading();
@@ -287,7 +289,27 @@ const TextbookReview = (() => {
       [button('👀 ヒント',hint),button('たしかめる',check,'btn-accent.review-check')]));
     if(q.showHint&&!q.done)body.append(el('div.review-hint',{role:'status'},el('p',{text:q.hintText}),button('いっしょに やってみる',model)));
     if(q.done) $$('button',scene).forEach(b=>b.disabled=true);
+    const column=$('.review-order.vertical',body);
+    if(column) fitColumn(column);
     if(focus){const b=$('[data-focus="'+focus+'"]',body);if(b&&!b.disabled)b.focus({preventScroll:true});}
+  }
+  /* 「うえから 7ばんめ」: the column is sized to the screen, as the lessons' boards are.
+     On an iPad on its side it ran under the buttons, and the seventh was not there to
+     be seen; now the labels go beside it and each animal is as big as there is room
+     for (never under 44px, the size of a finger). */
+  function fitColumn(col){
+    col.classList.remove('tight'); col.style.removeProperty('--rv-item');
+    const all=$$('.review-object-choice',col), acts=$('.review-actions',body);
+    if(!all.length||!acts) return;
+    const bottom=()=>Math.min(acts.getBoundingClientRect().top, body.getBoundingClientRect().bottom);
+    if(all[all.length-1].getBoundingClientRect().bottom<=bottom()) return;
+    col.classList.add('tight');
+    // the room down to the buttons held at the foot of the screen, under the message line
+    const fb=$('.review-feedback',body);
+    const room=body.getBoundingClientRect().bottom-acts.getBoundingClientRect().height
+      -(fb?fb.getBoundingClientRect().height+22:0)-all[0].getBoundingClientRect().top-24;
+    const size=Math.max(44,Math.min(68,Math.floor(room/all.length)-4));
+    col.style.setProperty('--rv-item',size+'px');
   }
   function equation(){
     return el('div.review-equation',null,el('p',{text:'□を えらんで、すうじを いれよう。＋か − も えらぼう。'}),el('div.review-equation-row',null,

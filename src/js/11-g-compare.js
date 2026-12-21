@@ -331,8 +331,14 @@ function ordinalVsCount(api, n){
 function gridPosition(api, cols, rows){
   const cells = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ r, c });
-  const pool = shuffle(CRITTERS.concat(CRITTERS)).slice(0, cols * rows);
   const tr = ri(1, rows), tc = ri(1, cols);
+  /* The animal asked for is the only one of its kind on the grid. Drawn from two of
+     each, it had a twin elsewhere in four questions out of ten: the child who found
+     「the rabbit」in the wrong square was told it was wrong. (Sixteen squares need
+     more than the fourteen animals, so only the others repeat.) */
+  const kinds = shuffle(CRITTERS), at = (tr - 1) * cols + (tc - 1);
+  const others = kinds.slice(1);
+  const pool = cells.map((c, i) => i === at ? kinds[0] : others[(i - (i > at ? 1 : 0)) % others.length]);
   api.item('grid:' + tr + '_' + tc, 'うえから ' + tr + '・ひだりから ' + tc);
   api.setPrompt(`うえから ${numTag(tr)}ばんめ、ひだりから ${numTag(tc)}ばんめ は だれ？`,
                 `上から${banmeKana(tr)}、左から${banmeKana(tc)}は、だれ？`);
@@ -448,13 +454,16 @@ function lengthCompare(api, aligned){
     const r = $$('.mrow', wrap).find(x => Number(x.dataset.len) === ans);
     if (r) r.click();
   });
-  if (!aligned) api.field.append(el('div.hintline', { text: 'はじまる ところが ちがうよ。ながさ だけを みてね' }));
+  const ragged = aligned ? null : el('div.hintline', { text: 'はじまる ところが ちがうよ。ながさ だけを みてね' });
+  if (ragged) api.field.append(ragged);
   // sliding every bar back to a shared start line IS the lesson, so show it — and
   // put equal marks along the tracks, so an aligned set can be compared by more than eye
   const align = () => {
     $$('.track .gap', wrap).forEach(g => { g.style.transition = 'width .6s ease'; g.style.width = '0%'; });
     wrap.classList.add('lined');
     Coach.ticks(wrap);
+    // once lined up, the line under them no longer says「the starts differ」
+    if (ragged) ragged.textContent = 'はじまりを そろえたよ。ながさ だけを みてね';
   };
   api.coach({
     text: aligned ? 'めもりを みて ながさを くらべよう' : 'はじまりを そろえたよ。はしを くらべよう',
@@ -492,11 +501,14 @@ function vesselSVG(w, h, fill, color){
    way of comparing in all of them.
 
    Sizing the water to whole multiples of one unit makes the count exact, so the
-   answer the child reaches by counting is always the answer the question wants. */
-const CAP_UNIT = 12;                    // SVG units, square
-const CAP_COLS = [2, 3, 4];             // water width  = cols * CAP_UNIT
-const CAP_ROWS = [5, 6, 7, 8, 9];       // water height = rows * CAP_UNIT
-const CAP_FALLBACK = [[2, 9], [4, 6], [2, 5]];
+   answer the child reaches by counting is always the answer the question wants.
+   The square is big enough that a glass holds at most ten of them. At a third of
+   this size a glass held up to 36, and counting past twenty took a five-year-old
+   away from the comparing the squares were there for. */
+const CAP_UNIT = 24;                    // SVG units, square
+const CAP_COLS = [1, 2];                // water width  = cols * CAP_UNIT
+const CAP_ROWS = [2, 3, 4, 5];          // water height = rows * CAP_UNIT
+const CAP_FALLBACK = [[1, 5], [2, 4], [1, 2]];
 
 function capSpec(cols, rows){
   return { cols, rows, cells: cols * rows,

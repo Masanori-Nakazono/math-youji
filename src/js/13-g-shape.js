@@ -64,14 +64,22 @@ function findAllShapes(api){
       if (b.dataset.hit === '1' && !b.classList.contains('picked')) b.click();
     });
   });
+  /* what makes it that shape, not only how many are left: the corners, counted on
+     a plain one beside the tally */
+  const CORNERS = { circle: 'かどが ない', triangle: 'かどが 3つ', square: 'かどが 4つ' };
+  const CORNERS_SAY = { circle: '角が、ない形。', triangle: '角が、三つの形。', square: '角が、四つの形。' };
   api.coach({
-    text: () => KIND_JA[target] + 'は ぜんぶで ' + nTarget + 'こ。のこり ' + (nTarget - found) + 'こ',
-    say: () => `${KIND_JA[target]}は、全部で${koKana(nTarget)}。残りは、${koKana(nTarget - found)}。`,
+    text: () => KIND_JA[target] + 'は ' + CORNERS[target] + '。のこり ' + (nTarget - found) + 'こ',
+    say: () => `${KIND_JA[target]}は、${CORNERS_SAY[target]}残りは、${koKana(nTarget - found)}。`,
     // one plain example of the shape beside the tally, to hold in mind while looking
     tool(){
       if ($('.swatch', api.field)) return;
-      const s = shapeSVG(KIND_MEMBERS[target][0], 'var(--ink-faint)', 0);
+      const name = KIND_MEMBERS[target][0];
+      const s = shapeSVG(name, 'var(--ink-faint)', 0);
       s.classList.add('swatch');
+      // a dot on every corner, the thing to look for in the others
+      const pts = SHAPES[name] && SHAPES[name].pts;
+      if (pts) pts.forEach(p => s.append(svg('circle', { cx: p[0], cy: p[1], r: 8, fill: 'var(--accent)', stroke: 'var(--ink)', 'stroke-width': 2, class: 'corner' })));
       tally.before(s);
       Coach.pulse(s);
     },
@@ -87,7 +95,9 @@ const OBJ_SHAPE = [
   { e: '🍩', k: 'circle' }, { e: '🏀', k: 'circle' },
   { e: '🍕', k: 'triangle' }, { e: '⛺️', k: 'triangle' }, { e: '🍙', k: 'triangle' },
   { e: '📕', k: 'square' }, { e: '🪟', k: 'square' }, { e: '📺', k: 'square' },
-  { e: '🎁', k: 'square' }, { e: '🧊', k: 'square' }
+  /* square seen from the front: 🎁 and 🧊 are drawn as boxes at an angle, and their
+     shadows had six corners, not four */
+  { e: '🖼️', k: 'square' }, { e: '📱', k: 'square' }
 ];
 
 function objectToShape(api){

@@ -162,6 +162,8 @@ const LabIroita = (() => {
       placed.forEach((pc, i) => {
         const poly = svg('polygon', { points: piecePoints(pc.p), fill: pc.color, stroke: 'var(--ink)', 'stroke-width': .6, 'stroke-linejoin': 'round', class: 'ir-piece', 'data-i': String(i) });
         poly.addEventListener('click', e => { e.stopPropagation(); lift(i); });
+        poly.setAttribute('role', 'button'); poly.setAttribute('tabindex', '0'); poly.setAttribute('aria-label', 'おいた いろいたを とる');
+        keyPress(poly);
         boardG.append(poly);
       });
       clear(trayEl);
@@ -217,7 +219,7 @@ const LabIroita = (() => {
       rejects++;
       redG.append(svg('polygon', { points: piecePoints(p), fill: 'var(--c-red)', opacity: .45, stroke: 'var(--c-red)', 'stroke-width': .6, class: 'ir-reject' }));
       api0.later(() => clear(redG), 800);
-      if (rejects < 2){ Sound.sfx.wrong(); api0.say('はみ出しちゃうね。回してみよう。'); return; }
+      if (rejects < 2){ Sound.sfx.wrong(); api0.hint('はみだしちゃうね。まわして みよう', 'はみ出しちゃうね。回してみよう。'); return; }
       const n = api0.miss();
       hint(n);
     }
@@ -237,21 +239,21 @@ const LabIroita = (() => {
       return null;
     }
     function hint(n){
-      if (n === 1){ api0.say('とがったところの向きを、よく見てね。'); return; }
+      if (n === 1){ api0.hint('とがった ところの むきを よく みてね', 'とがったところの向きを、よく見てね。'); return; }
       if (mode === 'move') return;
       const one = nextPiece();
-      if (!one){ if (n === 2) api0.say('置いた色板を、一つ取ってみよう。'); return; }
+      if (!one){ if (n === 2) api0.hint('おいた いろいたを ひとつ とって みよう', '置いた色板を、一つ取ってみよう。'); return; }
       if (n === 2){
         api0.helped();
-        if (mode === 'shadow'){ lineG.append(svg('polygon', { points: piecePoints(one), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .7, 'stroke-dasharray': '1.6 1.1', class: 'ir-line' })); api0.say('線を一本、描いたよ。ここに、はまる向きを探そう。'); }
-        else { ghostG.append(svg('polygon', { points: piecePoints(one), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' })); api0.say('この向きで、ここに置いてみよう。'); }
+        if (mode === 'shadow'){ lineG.append(svg('polygon', { points: piecePoints(one), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .7, 'stroke-dasharray': '1.6 1.1', class: 'ir-line' })); api0.hint('せんを 1ぽん かいたよ。ここに はまる むきを さがそう', '線を一本、描いたよ。ここに、はまる向きを探そう。'); }
+        else { ghostG.append(svg('polygon', { points: piecePoints(one), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' })); api0.hint('この むきで ここに おいて みよう', 'この向きで、ここに置いてみよう。'); }
       } else if (n === 4){
         clear(ghostG);
         ghostG.append(svg('polygon', { points: piecePoints(one), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
-        api0.say('この向きで、ここに置いてみよう。');
+        api0.hint('この むきで ここに おいて みよう', 'この向きで、ここに置いてみよう。');
       } else if (n === 6 && mode === 'shadow'){
         drawLines(solution);
-        api0.say('線を、全部描いたよ。');
+        api0.hint('せんを ぜんぶ かいたよ', '線を、全部描いたよ。');
       }
     }
     function check(){
@@ -261,7 +263,7 @@ const LabIroita = (() => {
       if (good){ finish(); return; }
       if (mode === 'move' && !tray.length){
         const n = api0.miss();
-        api0.say('お手本と、比べてみよう。違うところは、どこかな。');
+        api0.hint('おてほんと くらべて みよう。ちがう ところは どこかな', 'お手本と、比べてみよう。違うところは、どこかな。');
         if (n >= 2){
           api0.helped();
           // which one: the piece that is not where the おてほん has one
@@ -279,7 +281,7 @@ const LabIroita = (() => {
       api0.ask(solution.length, {
         label: 'いろいた なんまい？', max: 10,
         right: '色板、' + numKana(solution.length) + 'まい！',
-        hint(n){ if (n === 1){ api0.say('色板を、一つずつ数えよう。'); number(); } }
+        hint(n){ if (n === 1){ api0.hint('いろいたを ひとつずつ かぞえよう', '色板を、一つずつ数えよう。'); number(); } }
       });
     }
     function number(){

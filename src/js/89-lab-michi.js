@@ -128,6 +128,7 @@ const LabMichi = (() => {
       scene.spots.forEach((sp, i) => {
         const c = svg('g', { class: 'mc-spot', 'data-i': String(i), role: 'button', 'aria-label': sp.d },
           svg('ellipse', { cx: sp.x, cy: sp.y - 36, rx: 38, ry: 40, fill: 'transparent', stroke: 'var(--accent)', 'stroke-width': 3, 'stroke-dasharray': '6 6' }));
+        c.setAttribute('tabindex', '0'); keyPress(c);
         c.addEventListener('click', () => tap(i));
         s.append(c);
       });
@@ -182,7 +183,7 @@ const LabMichi = (() => {
       api.pick(choices.map(c => ({ label: c.d })), choices.indexOf(sp), {
         right: sp.say + 'に、いるね！',
         hint(n){
-          if (n === 1){ api.say('まわりのものを、見てみよう。'); sp.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
+          if (n === 1){ api.hint('まわりの ものを みて みよう', 'まわりのものを、見てみよう。'); sp.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
           if (n === 2){ api.helped(); pulse(me); }
         }
       });
@@ -299,7 +300,7 @@ const LabMichi = (() => {
   function arrowsQ(n, lo, hi, nr){
     const f = makeField(n, lo, hi, nr);
     const h = hero();
-    let api0, g, strip, prog = [], busy = false, bad = null;
+    let api0, g, strip, prog = [], busy = false, bad = null, back = 0;
     function render(api){
       api0 = api;
       g = gridSVG(f, h);
@@ -321,14 +322,18 @@ const LabMichi = (() => {
       if (busy || !api0.playing) return;
       if (!prog.length){ api0.say('やじるしを、並べてね。'); return; }
       busy = true;
-      walk(api0, f, g, prog, (res, pos) => {
+      const mine = ++back;
+      walk(api0, f, g, prog, (res, pos, steps) => {
         busy = false;
-        if (res === 'goal'){ api0.done('木の実に、着いたね！' + poKana(prog.length) + 'だよ。'); return; }
+        /* the steps it really walked: with cards to spare it stops at the berry, and
+           saying the number of cards laid told the child a count that was not walked */
+        if (res === 'goal'){ api0.done('木の実に、着いたね！' + poKana(steps) + 'だよ。'); return; }
         const n = api0.miss();
-        api0.say(res === 'bump' ? 'あっ、ぶつかっちゃった。どのカードを、変えるといいかな。' : 'ここで、止まったよ。木の実まで、まだだね。', 200);
+        api0.hint(res === 'bump' ? 'あっ、ぶつかっちゃった。どの カードを かえると いいかな' : 'ここで とまったよ。きのみまで まだだね',
+          res === 'bump' ? 'あっ、ぶつかっちゃった。どのカードを、変えるといいかな。' : 'ここで、止まったよ。木の実まで、まだだね。', 200);
         if (n >= 2){ api0.helped(); markBad(); }
         if (n >= 3) showWay();
-        api0.later(() => g.at(f.start[0], f.start[1]), 1400);
+        api0.later(() => { if (mine === back) g.at(f.start[0], f.start[1]); }, 1400);
       }, { stopAt: true });
     }
     /** the first card that does not bring it closer */
@@ -343,7 +348,8 @@ const LabMichi = (() => {
       const cards = cardsOf(prog);
       bad = cards.findIndex(c => at >= c.from && at <= c.to);
       drawStrip(strip, prog, { bad: bad < 0 ? null : bad });
-      api0.say(bad < 0 ? 'ここまでは、いいよ。まだ、足りないね。' : '赤いカードから、ちがうみたい。', 1600);
+      api0.hint(bad < 0 ? 'ここまでは いいよ。まだ たりないね' : 'あかい カードから ちがうみたい',
+        bad < 0 ? 'ここまでは、いいよ。まだ、足りないね。' : '赤いカードから、ちがうみたい。', 1600);
     }
     function showWay(){
       clear(g.marks);
@@ -379,11 +385,11 @@ const LabMichi = (() => {
     }, 3000) || { start: [0, 4], prog: ['r', 'r', 'u', 'u', 'u'], end: [2, 1] };
     const f = { n, start: plan.start, goal: null, rocks: new Set() };
     const h = hero();
-    let api0, g, busy = false, guess = null;
+    let api0, g, busy = false, guess = null, back = 0;
     function render(api){
       api0 = api;
       g = gridSVG(f, h);
-      $$('.mc-cell', g.s).forEach(c => c.addEventListener('click', () => tap(Number(c.dataset.x), Number(c.dataset.y))));
+      $$('.mc-cell', g.s).forEach(c => tappable(c, () => tap(Number(c.dataset.x), Number(c.dataset.y))));
       const strip = el('div.mc-strip.read');
       drawStrip(strip, plan.prog);
       api.stage.append(el('div.mc-gridwrap', null, g.s), strip);
@@ -392,6 +398,9 @@ const LabMichi = (() => {
     function tap(x, y){
       if (busy || !api0.playing) return;
       busy = true;
+      /* the last walk's「back to the start」is for that walk only: left running, it
+         pulled the next walk back to the start half way along */
+      const mine = ++back;
       clear(g.marks);
       guess = [x, y];
       g.marks.append(svg('text', { x: x * CELL + CELL / 2, y: y * CELL + CELL * .5, 'text-anchor': 'middle', 'font-size': 30, class: 'mc-pin' }, '📍'));
@@ -400,10 +409,10 @@ const LabMichi = (() => {
         busy = false;
         if (pos[0] === x && pos[1] === y){ api0.done('ぴったり、当たり！'); return; }
         const n = api0.miss();
-        api0.say('ここに、着いたね。もう一度、タップしよう。', 200);
+        api0.hint('ここに ついたね。もういちど タップしよう', 'ここに、着いたね。もう一度、タップしよう。', 200);
         if (n >= 2) api0.helped();
         if (n >= 3) pulse($('.mc-cell[data-x="' + plan.end[0] + '"][data-y="' + plan.end[1] + '"]', g.s));
-        api0.later(() => g.at(f.start[0], f.start[1]), 1500);
+        api0.later(() => { if (mine === back) g.at(f.start[0], f.start[1]); }, 1500);
       });
     }
     return { kind: 'predict', render, end: plan.end, prog: plan.prog, tap, solve(){ tap(plan.end[0], plan.end[1]); } };
@@ -438,7 +447,7 @@ const LabMichi = (() => {
       api.prompt('どっちの みちが ちかい？（すくない ほすう）', '青い道と、オレンジの道。木の実まで、歩く数が少ないのは、どっちかな。');
       api.pick([{ label: '🔵 あおの みち' }, { label: '🟠 オレンジの みち' }], right, {
         then(){ numberSteps(); api0.done('青は、' + poKana(routes[0].length) + '。オレンジは、' + poKana(routes[1].length) + '。' + (right ? 'オレンジ' : '青') + 'が、近いね！'); },
-        hint(n){ if (n === 1){ api0.say('歩く数を、書いたよ。数えてみよう。'); numberSteps(); } if (n === 2) api0.helped(); }
+        hint(n){ if (n === 1){ api0.hint('あるく かずを かいたよ。かぞえて みよう', '歩く数を、書いたよ。数えてみよう。'); numberSteps(); } if (n === 2) api0.helped(); }
       });
     }
     function numberSteps(){

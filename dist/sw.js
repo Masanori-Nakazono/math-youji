@@ -12,7 +12,7 @@
    less likely to throw away the localStorage the records live in. */
 'use strict';
 
-const VERSION = '412349f08943';
+const VERSION = '1314cd77820e';
 const CACHE   = 'kazu-no-bouken-' + VERSION;
 /* Every name the app itself is served under. Pages publishes the one file twice
    (index.html and kazu-no-bouken.html), and a name missing here was only cached
@@ -41,7 +41,15 @@ self.addEventListener('install', e => {
       if (!page){
         return caches.delete(CACHE).then(() => { throw new Error('the app page did not arrive'); });
       }
-      return Promise.all(PAGES.map(u => c.put(u, page.clone()).catch(() => {})))
+      /* Every name is tried, and at least one has to have been kept: with the disk
+         full, every put failed quietly, this worker took over anyway, `activate`
+         deleted the old cache — and with no network the app no longer opened. */
+      return Promise.all(PAGES.map(u => c.put(u, page.clone()).then(() => true, () => false)))
+        .then(kept => {
+          if (!kept.some(Boolean)){
+            return caches.delete(CACHE).then(() => { throw new Error('the app page could not be stored'); });
+          }
+        })
         // added one at a time: a missing icon must not leave the child with no offline app
         .then(() => Promise.all(EXTRAS.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))))
         .then(() => self.skipWaiting());

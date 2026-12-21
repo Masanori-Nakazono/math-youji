@@ -56,7 +56,7 @@ const Labs = (() => {
     const mine = token;
     const go = () => { if (mine === token && UI.currentName() === 'lab') fn(); };
     if (instant){ go(); return; }
-    const id = setTimeout(() => { timers = timers.filter(x => x !== id); go(); }, ms);
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); whenShown(go); }, ms);
     timers.push(id);
   }
   function stop(){ timers.forEach(clearTimeout); timers = []; token++; }
@@ -128,15 +128,22 @@ const Labs = (() => {
     playEl = el('div.lab-play', { hidden: true },
       el('div.lab-head', null, promptEl,
         // beside the question, where the lessons have it (the one in the top bar stays)
-        speakBtn(() => run && run.say ? run.say : ''), buddyEl),
+        speakBtn(() => run && run.say ? run.say + (run.phase === 'play' && run.hint ? run.hint : '') : ''), buddyEl),
       hintEl, stageEl, controlsEl, padEl);
     endEl = el('div.ss-end.lab-end', { hidden: true });
+    /* ← used to leave a question in one press, the answers so far gone with it */
+    const backBtn = el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+      onclick(e){ Sound.sfx.tap(); if (backGuard.press(e, !!run && run.phase !== 'end')) back(); } }, '←');
+    let hintWas = null;
+    backGuard = UI.backAsk(backBtn, on => {
+      if (on){ hintWas = hintText; showHint('おわりに する？ もういちど おしてね'); }
+      else if (hintText === 'おわりに する？ もういちど おしてね') showHint(hintWas);
+    });
     node = el('div#lab', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); back(); } }, '←'),
+        backBtn,
         titleEl, pipsEl,
-        speakBtn(() => run && run.say ? run.say : lab ? lab.say : '')),
+        speakBtn(() => run && run.say ? run.say + (run.phase === 'play' && run.hint ? run.hint : '') : lab ? lab.say : '')),
       menuEl, playEl, endEl);
     return UI.register('lab', node);
   }
@@ -201,7 +208,7 @@ const Labs = (() => {
   function ask(){
     stop();
     run.q = run.qs[run.i];
-    run.misses = 0; run.helped = false; run.phase = 'play';
+    run.misses = 0; run.helped = false; run.phase = 'play'; run.hint = '';
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     clear(stageEl); clear(controlsEl); clear(padEl);
     showHint(null);
@@ -219,10 +226,20 @@ const Labs = (() => {
     /** what the question asks: the text on screen and what is said */
     prompt(text, say){
       promptEl.textContent = text;
-      if (run) run.say = say || text;
+      // a new question (or the next part of one): the last one's hint is done with
+      if (run){ run.say = say || text; run.hint = ''; }
+      showHint(null);
       if (say !== null) Sound.say(say || text, { delay: 120 });
     },
     say(text, delay){ Sound.say(text, { delay: delay == null ? 60 : delay }); },
+    /** a hint: said, and also on the 💡 strip in short かな, and heard again with 🔊.
+        It used to be said only: the strip showed「よく みて」whatever the hint was,
+        and 🔊 read the question alone, so a hint missed was a hint gone. */
+    hint(text, say, delay){
+      showHint(text);
+      if (run) run.hint = say || text;
+      Sound.say(say || text, { delay: delay == null ? 60 : delay });
+    },
     /** a mistake that is not a key or a choice (a gap left, a share uneven) */
     miss(){
       if (!run) return 0;
@@ -292,11 +309,13 @@ const Labs = (() => {
     if (o.hint) o.hint(n, v);
     if (n >= 3){ run.helped = true; point(); showHint('ひかった ボタンを よく みてね'); }
   }
+  let hintText = null, backGuard = null;
   function showHint(text){
+    hintText = text || null;
     if (!hintEl) return;
     clear(hintEl);
     hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.mk', { text: '💡', 'aria-hidden': 'true' }), text);
+    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
   }
   function pointKey(v){
     const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v));

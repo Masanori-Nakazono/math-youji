@@ -625,23 +625,43 @@ function teenCalc(api){
     el('span.op', { text: '＝' }), box));
   api.buildPad(ans, revealed(() => fillBlank(box, ans), { lo: 10, hi: 20 }));
   const frames = Coach.once(() => { const s = teenFrames(a, { mute: true }); api.field.prepend(s); return s; });
+  /* What is added has to be on the board too. The hint said「4を たそう」over a
+     board of fifteen, and the hand counted 16〜19 pointing at the「4」in the sum: a
+     child who counted the picture got 15. Now just b empty cells light up, and each
+     one tapped gets a dot and the next number — as「10に なるまで」has it. Taking
+     away is the same: the ones taken are the child's to tap, and they fade. */
+  const fill = Coach.once(() => {
+    const [, rest] = $$('.tenframe', frames());
+    // in a colour of their own: the ones were red already, and what was added has to show
+    return Coach.fillable(api, $$('.cell', rest).filter(c => !c.firstChild).slice(0, b), { from: a, dot: 'add' });
+  });
+  const away = Coach.once(() => {
+    const [, rest] = $$('.tenframe', frames());
+    const gone = $$('.dot', rest).slice(ones - b);
+    const take = d => {
+      if (api.locked || d.classList.contains('coachgone')) return;
+      d.classList.add('coachgone');
+      Sound.sfx.tap();
+    };
+    gone.forEach(d => { d.classList.add('coachable'); tappable(d, () => take(d)); });
+    return { steps: () => gone.map(d => ({ at: d, act(){ take(d); }, ms: 450 })) };
+  });
   api.coach({
-    text: plus ? '10は そのまま。ばらの ' + ones + ' に ' + b + ' を たそう'
-               : '10は そのまま。ばらの ' + ones + ' から ' + b + ' を ひこう',
-    say: plus ? `10はそのまま。ばらの${numKana(ones)}に、${numKana(b)}を足そう。`
-              : `10はそのまま。ばらの${numKana(ones)}から、${numKana(b)}を引こう。`,
-    tool(){ frames(); },
+    text: plus ? '10は そのまま。ばらの ' + ones + ' に ' + b + ' を たそう。ひかった ますを タップ'
+               : '10は そのまま。ばらの ' + ones + ' から ' + b + ' を ひこう。ひく まるを タップ',
+    say: plus ? `10はそのまま。ばらの${numKana(ones)}に、${numKana(b)}を足そう。光ったますを、タップしてね。`
+              : `10はそのまま。ばらの${numKana(ones)}から、${numKana(b)}を引こう。引く丸を、タップしてね。`,
+    tool(){ frames(); if (plus) fill(); else away(); },
     walk(){
       const [ten, rest] = $$('.tenframe', frames());
       const dots = $$('.dot', rest);
       const steps = [{ at: ten, say: 'じゅう', ms: 1000 }];
       if (plus){
         dots.forEach((d, i) => steps.push({ at: d, act(){ Coach.tag(d, 11 + i); }, say: numKana(11 + i), ms: 620 }));
-        for (let i = 1; i <= b; i++) steps.push({ at: bEl, say: numKana(a + i), ms: 680 });
-      } else {
-        dots.slice(ones - b).forEach(d => steps.push({ at: d, act(){ d.classList.add('coachgone'); }, ms: 450 }));
-        dots.slice(0, ones - b).forEach((d, i) => steps.push({ at: d, act(){ Coach.tag(d, 11 + i); }, say: numKana(11 + i), ms: 620 }));
+        return steps.concat(fill().steps(680));
       }
+      steps.push(...away().steps());
+      dots.slice(0, ones - b).forEach((d, i) => steps.push({ at: d, act(){ Coach.tag(d, 11 + i); }, say: numKana(11 + i), ms: 620 }));
       return steps;
     }
   });
@@ -765,6 +785,10 @@ function plusOrMinus(api){
       Sound.sfx.place();
       api.later(() => {
         api.setPrompt(st.q, st.q);
+        /* the number half has a hint of its own: the sign's「もらった → ＋」came back
+           here, with nothing on the board to count */
+        api.newPart();
+        api.coach(countHint(api, a, b, plus));
         api.buildPad(ans, revealed(() => fillBlank($('.box', eq), ans)));
       }, 420);
       return false;                    // the operation was only half the question
@@ -780,16 +804,57 @@ function plusOrMinus(api){
     clear(tx);
     tx.append(s.slice(0, m.index), el('mark', { text: m[1] }), s.slice(m.index + m[1].length));
   };
+  /* the word marked was a rule to learn by heart (たべた → −). Under it now, the
+     story happening: the ones there, and the ones that came or went */
+  const scene = Coach.once(() => { const p = storyPicture(thing, a, b, plus); card.after(p); return p; });
   api.coach({
-    text: plus ? 'もらった・いれた → ＋' : 'たべた・あげた → −',
-    say: plus ? 'もらった、入れた、は、たす。' : '食べた、あげた、は、ひく。',
-    tool: markVerb,
+    text: plus ? 'もらった・いれた → ふえる → ＋' : 'たべた・あげた → へる → −',
+    say: plus ? 'もらった、入れた、は、増える。だから、たす。' : '食べた、あげた、は、減る。だから、ひく。',
+    tool(){ markVerb(); scene(); },
     walk(){
-      markVerb();
+      markVerb(); scene();
       return [{ at: () => $('mark', card), say: plus ? '増えたお話。' : '減ったお話。', ms: 1700 },
+              { at: () => $('.shiki-pic .moved', api.field), say: plus ? 'ほら、増えたね。' : 'ほら、減ったね。', ms: 1700 },
               { at: () => $('.opbox', eq), say: plus ? 'だから、たす。' : 'だから、ひく。', ms: 1700 }];
     }
   });
+}
+
+/** the story as a row of its things: the ones there, then the ones that came
+    (marked) or went (faded, still there to see) */
+function storyPicture(thing, a, b, plus){
+  const row = el('div.shiki-pic', { 'aria-hidden': 'true' });
+  for (let i = 0; i < a; i++){
+    const gone = !plus && i >= a - b;
+    row.append(el('span.item' + (gone ? '.moved.coachgone' : ''), { text: thing.e }));
+  }
+  if (plus){
+    row.append(el('span.shiki-plus', { text: '＋' }));
+    for (let i = 0; i < b; i++) row.append(el('span.item.moved.shiki-came', { text: thing.e }));
+  }
+  return row;
+}
+
+/** the number half of a story sum: the ten-frame, to count (as「しきだけで」has it) */
+function countHint(api, a, b, plus){
+  const frame = Coach.once(() => {
+    const f = el('div.tenframe', { style: { '--cols': 5 } });
+    for (let i = 0; i < 10; i++){
+      const cell = el('div.cell');
+      if (plus){ if (i < a) cell.append(el('div.dot')); else if (i < a + b) cell.append(el('div.dot.b')); }
+      else { if (i < a - b) cell.append(el('div.dot')); else if (i < a) cell.append(el('div.dot.b.coachgone')); }
+      f.append(cell);
+    }
+    api.field.append(el('div.frameset', null, f));
+    return f;
+  });
+  const cnt = Coach.once(() => Coach.countable(api, $$(plus ? '.dot' : '.dot:not(.b)', frame())));
+  return {
+    text: plus ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは へった ぶん。のこりを かぞえよう',
+    say: plus ? '青と赤を、合わせて数えよう。' : '薄い丸は、減った分。残りを、数えよう。',
+    tool(){ cnt(); },
+    walk(){ return cnt().steps(); }
+  };
 }
 
 /** The reverse direction: here is 5−2, which story is it about? A child who can
@@ -797,7 +862,9 @@ function plusOrMinus(api){
 function matchStory(api){
   const plus = chance(.5);
   const a = plus ? ri(2, 6) : ri(4, 9);
-  const b = plus ? ri(1, 10 - a) : ri(1, a - 2);
+  /* the wrong-sign story eats b of the a there are: b over a was「2こ。8こ たべた」,
+     a story that cannot happen, and so no choice at all */
+  const b = plus ? ri(1, Math.min(a, 10 - a)) : ri(1, a - 2);
   const thing = pick(WORD_THINGS);
   let c = b + pick([1, 2]);
   if (!plus && c >= a) c = b - 1 || b + 1;
@@ -807,25 +874,34 @@ function matchStory(api){
                 `${numKana(a)}、${plus ? 'たす' : 'ひく'}、${numKana(b)}のお話は、どれ？`);
   const opEl = el('span.op', { text: plus ? '＋' : '−' });
   api.field.append(el('div.eq', null, String(a), opEl, String(b)));
-  const line = (n, verb) => `${thing.n}が ${thingCountText(thing, a)}。\n${thingCountText(thing, n)} ${verb}`;
+  const said = new Map();
+  const line = (n, verb) => {
+    const t = `${thing.n}が ${thingCountText(thing, a)}。\n${thingCountText(thing, n)} ${verb}`;
+    said.set(t, `${thing.n}が、${thingCountKana(thing, a)}。${thingCountKana(thing, n)}、${verb === 'たべた' ? '食べた' : verb}。`);
+    return t;
+  };
   const right   = plus ? line(b, 'もらった') : line(b, 'たべた');
   const wrongOp = plus ? line(b, 'たべた')   : line(b, 'もらった');
   const wrongN  = plus ? line(c, 'もらった') : line(c, 'たべた');
   api.buildChoices(shuffle([right, wrongOp, wrongN]), right, {
     cls: 'story',
-    speech: v => v.replace(/\n/g, '。'),
+    speech: v => said.get(v) || v.replace(/\n/g, '。'),
     // one sentence per line: a narrow button breaks Japanese wherever it likes,
     // and 「た/べた」 across two lines is not something a six-year-old should have
     // to reassemble before they can answer
     render: v => el('span', null, v.split('\n').map((t, i) => i ? [el('br'), t] : t))
   });
+  /* the ＋ or − pulsing said nothing about the stories; under the sum, what it
+     looks like — so each story can be held up against it */
+  const scene = Coach.once(() => { const p = storyPicture(thing, a, b, plus); api.field.append(p); return p; });
   api.coach({
     text: plus ? '＋ は ふえる おはなし。かずも おなじか みてね' : '− は へる おはなし。かずも おなじか みてね',
     say: plus ? 'たす、は、増えるお話。数も同じか、見てね。' : 'ひく、は、減るお話。数も同じか、見てね。',
-    tool(){ Coach.pulse(opEl); },
+    tool(){ Coach.pulse(opEl); scene(); },
     walk(){
       const flat = s => s.replace(/\s/g, '');
       const btn = $$('.choice', api.choices).find(x => flat(x.textContent) === flat(right));
+      scene();
       return [{ at: opEl, say: plus ? 'たす、だから、増える。' : 'ひく、だから、減る。', ms: 1900 },
               { at: btn, say: `${thingCountKana(thing, b)}、${plus ? 'もらった' : 'たべた'}お話。`, ms: 2000 }];
     }

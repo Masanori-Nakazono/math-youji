@@ -85,14 +85,14 @@ const Move = (() => {
   }
 
   /* ---------------- screen ---------------- */
-  let node, setupEl, playEl, endEl, pipsEl, promptEl, stageEl, dotsEl, controlsEl, padEl, kazuEl, drumEl, buddyEl;
+  let node, setupEl, playEl, endEl, pipsEl, promptEl, stageEl, dotsEl, controlsEl, padEl, kazuEl, drumEl, buddyEl, backGuard;
   let run = null, timers = [], instant = false;
   /* each playing of the beats has a number: a wait left over from a sitting that
      was left (or a replay pressed again) cannot start a second drum over this one */
   let playToken = 0;
   function later(fn, ms){
     if (instant){ if (UI.currentName() === 'move') fn(); return; }
-    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'move') fn(); }, ms);
+    const id = setTimeout(() => { timers = timers.filter(x => x !== id); whenShown(() => { if (UI.currentName() === 'move') fn(); }); }, ms);
     timers.push(id);
   }
   function stop(){ timers.forEach(clearTimeout); timers = []; playToken++; }
@@ -122,10 +122,13 @@ const Move = (() => {
     controlsEl = el('div.mv-controls');
     playEl = el('div.mv-play', { hidden: true }, promptEl, stageEl, controlsEl, padEl);
     endEl = el('div.ss-end.mv-end', { hidden: true });
+    /* ← in the middle of the questions asks first, as the lessons do */
+    const backBtn = el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+      onclick(e){ Sound.sfx.tap(); if (backGuard.press(e, !!run && run.phase !== 'done' && !playEl.hidden)) leave(); } }, '←');
+    backGuard = UI.backAsk(backBtn);
     node = el('div#move', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); leave(); } }, '←'),
+        backBtn,
         el('h2', { text: 'からだで かぞえよう' }), pipsEl,
         speakBtn(() => run && run.q ? (run.phase === 'answer' ? run.q.ask[1] : run.q.before[1])
           : 'たいこに合わせて、体を動かして数えよう。どうやって動く？')),

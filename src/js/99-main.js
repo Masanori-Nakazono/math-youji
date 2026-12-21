@@ -41,8 +41,19 @@
 
   UI.show('title', { replace: true });
 
+  /* An iPad on the home screen sleeps and wakes rather than starting afresh, so the
+     home screen drawn last night was still up in the morning:「きょうの れんしゅう
+     おわり！」,「あと 0かい」and no ball to open, on a day that had not begun. A new day
+     on waking draws it again. */
+  let drawnDay = Store.dayNumber();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) Sound.hush(); else resize();
+    if (document.hidden){ Sound.hush(); drawnDay = Store.dayNumber(); return; }
+    resize();
+    const today = Store.dayNumber();
+    if (today !== drawnDay){
+      drawnDay = today;
+      if (UI.currentName() === 'home') Home.render();
+    }
   });
 
   /* Offline. The app is one self-contained file, so caching it is a few lines —
@@ -59,11 +70,14 @@
       /* A deploy reached the worker only when the app was launched afresh, and an
          iPad on the home screen mostly sleeps and wakes instead, for days. So on
          waking, ask for a newer worker; when one has taken over, the page reloads
-         at a quiet moment — hidden, or on the title or home screen, never in the
-         middle of a lesson or a game. The records are saved as they happen. */
+         at a quiet moment — on the title or home screen, never in the middle of a
+         lesson or a game. Being hidden is not a quiet moment of its own: an iPad
+         put down for a minute in the middle of a lesson came back to the title,
+         the lesson gone (and a game of すごろく used up). The records are saved as
+         they happen. */
       const hadController = !!navigator.serviceWorker.controller;
       let fresh = false;
-      const quiet = () => document.hidden || ['title', 'home'].includes(UI.currentName());
+      const quiet = () => ['title', 'home'].includes(UI.currentName());
       const reloadIfQuiet = () => { if (fresh && quiet()) location.reload(); };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!hadController) return;              // the first install, not an update
@@ -72,7 +86,7 @@
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) return;
         reloadIfQuiet();
-        reg.update().catch(() => {});
+        if (reg && reg.update) reg.update().catch(() => {});
       });
     }).catch(() => {});
   }

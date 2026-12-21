@@ -409,11 +409,12 @@ const Parent = (() => {
       + '「かぞえよう」や「いくつと いくつ」が安定していて、本人が先に進みたがっているなら、'
       + '各遊びの準備がそろうのを待つ必要はありません。開けたあとも入学前の遊びはそのまま残りますし、'
       + '一度開けると閉じられません。' }));
-    let armed = false;
+    let armed = false, armedAt = -Infinity;
     const openBtn = el('button.btn', { text: '1ねんせいの もんだいを いま開く' });
-    openBtn.addEventListener('click', () => {
+    openBtn.addEventListener('click', e => {
+      if (armed && UI.tooSoon(e, armedAt)) return;
       if (!armed){
-        armed = true;
+        armed = true; armedAt = performance.now();
         openBtn.textContent = '開きますか？（もう一度タップ）';
         setTimeout(() => { armed = false; openBtn.textContent = '1ねんせいの もんだいを いま開く'; }, 4000);
         return;
@@ -738,10 +739,14 @@ const Parent = (() => {
     const reset = el('button.btn', { text: justReset ? '消しました' : '記録をすべて消す',
       style: { borderColor: 'var(--oops)', color: 'var(--oops-ink)' } });
     justReset = false;
-    let armed = false;
-    reset.addEventListener('click', () => {
+    /* A double tap used to arm and fire this in one go: months of record gone, and
+       no copy anywhere. The second press now has to be a press of its own, and the
+       record as it was is kept on this device, to be written out below. */
+    let armed = false, armedAt = -Infinity;
+    reset.addEventListener('click', e => {
+      if (armed && UI.tooSoon(e, armedAt)) return;
       if (!armed){
-        armed = true;
+        armed = true; armedAt = performance.now();
         reset.textContent = '本当に消しますか？（もう一度タップ）';
         setTimeout(() => { armed = false; reset.textContent = '記録をすべて消す'; }, 4000);
         return;
@@ -774,7 +779,8 @@ const Parent = (() => {
        get it back out. Now it can be saved as a file and sent to whoever can help. */
     Store.asides().forEach(a => {
       s.append(el('button.btn.btn-ghost', { type: 'button', style: { marginTop: 'calc(var(--u)*.5)' },
-        text: '読み取れなかった記録を書き出す' + (a.name === 'unreadable-2' ? '（2つめ）' : ''),
+        text: a.name === 'before' ? '消す・おきかえる前の記録を書き出す'
+          : '読み取れなかった記録を書き出す' + (a.name === 'unreadable-2' ? '（2つめ）' : ''),
         onclick(){
           const d = new Date();
           const name = 'kazu-no-bouken-' + a.name + '-' + d.getFullYear()
@@ -943,12 +949,29 @@ const Parent = (() => {
     } });
 
     let mode = 'merge';
+    /* 「おきかえる」throws the whole record away, so it waits for a press of its own,
+       and the record as it was is kept to be written out again (Store.asides). */
+    let pendingReplace = null;
+    const replaceBtn = el('button.btn', { type: 'button',
+      style: { borderColor: 'var(--oops)', color: 'var(--oops-ink)', display: 'none' },
+      text: 'いまの記録を捨てて、おきかえる', onclick(){
+        const text = pendingReplace; pendingReplace = null; replaceBtn.style.display = 'none';
+        if (text != null) apply(text, true);
+      } });
     const modeBtn = el('button.btn', { text: '読み込み方：合体する', onclick(){
       mode = mode === 'merge' ? 'replace' : 'merge';
       modeBtn.textContent = '読み込み方：' + (mode === 'merge' ? '合体する' : 'おきかえる');
+      pendingReplace = null; replaceBtn.style.display = 'none';
     } });
 
-    function apply(text){
+    function apply(text, sure){
+      if (mode === 'replace' && !sure){
+        pendingReplace = text; replaceBtn.style.display = '';
+        status.style.color = 'var(--oops-ink)';
+        status.textContent = '「おきかえる」は、いまの★やシールをすべて捨てて、読み込んだ内容にします。'
+          + 'よければ下のボタンを押してください（いまの記録は、設定の欄から書き出せるように残します）。';
+        return;
+      }
       const r = Store.importText(text, mode);
       if (r.ok){ lastBackupMsg = r; restoreSoundSettings(); Home.render(); render(); return; }
       status.textContent = r.msg;
@@ -957,7 +980,7 @@ const Parent = (() => {
 
     s.append(el('div', { style: { display: 'flex', gap: 'calc(var(--u)*.7)', flexWrap: 'wrap' } }, dl, copy, confirmBtn),
              el('div', { style: { display: 'flex', gap: 'calc(var(--u)*.7)', flexWrap: 'wrap', marginTop: 'calc(var(--u)*.6)' } }, pick, paste, modeBtn),
-             file, box, status,
+             file, box, status, replaceBtn,
              el('p', { text: '「合体する」は、いまの記録と読み込んだ記録の良いほうを残します（同じファイルを二度読み込んでも数字は増えません）。「おきかえる」は、いまの記録を捨てて読み込んだ内容にします。' }));
     return s;
   }

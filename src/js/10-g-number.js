@@ -158,9 +158,12 @@ function giveQuestion(api, lo, hi){
   const picked = new Set();
   const basketCount = el('div.n', { text: '0' });
   const basketItems = el('div.items');
-  const basket = el('div.basket', null,
+  /* under the picture, not in its corner: in the corner it sat on top of things
+     to be taken (one or more in nearly every question, worse on an upright iPad and
+     once the hint made it bigger), and a finger on one of those hit the basket */
+  const basket = el('div.basket.below', null,
     el('div.b', { text: '🧺' }), basketItems, basketCount);
-  $('.objfield', api.field).append(basket);
+  api.field.append(basket);
   const doneBtn = el('button.btn.btn-accent', { text: 'できた！' });
   api.choices.append(doneBtn);
   const refresh = () => {

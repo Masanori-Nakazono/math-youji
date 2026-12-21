@@ -357,6 +357,18 @@ const Sound = (() => {
     const job = { opts: o, done: false, timer: null, stop: null, utterance: null };
     current = job;
     playbackStatus = null;
+    /* With the app hidden nothing is said — it went on talking to an empty room
+       (「かずぴょんの番」「きみの番」) — and whatever waits for the end of the line
+       waits for the child to come back. A newer line or a hush ends it as usual. */
+    if (document.hidden && !o.preview){
+      const back = () => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', back);
+        if (live(job)) finish(job);
+      };
+      document.addEventListener('visibilitychange', back);
+      return;
+    }
     // Safari may suspend an already-unlocked context when the app backgrounds.
     // Request resumption here, while a tap may still supply user activation.
     if (naturalVoice()){

@@ -17,6 +17,18 @@ const UI = (() => {
   let opener = null;
   const settling = e => e.detail > 0 && !!opener && performance.now() - shownAt < SETTLE_MS
     && Math.hypot(e.clientX - opener.x, e.clientY - opener.y) < SAME_SPOT_PX;
+  /* The same double tap, on a screen that stays open and draws its next button in
+     place of the one just pressed:「できた！」→「つぎへ」,「つぎの もんだい」→「たしかめる」,
+     「とじる」over the sticker under it,「すてる」→ its second press. The first tap
+     took the button it landed on off the page; a second finger tap this soon, on
+     the same spot, is the other half of that tap and is let go. A tap on a button
+     that is still there (counting the same thing again, a switch) is never touched,
+     and neither is a keyboard or switch press (detail 0). */
+  let lastTap = null;
+  const pressed = t => (t && t.closest && t.closest('button, a, input, label, select, [role="button"], [tabindex]')) || t;
+  const redrawn = e => e.detail > 0 && !!lastTap && performance.now() - lastTap.t < SETTLE_MS
+    && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < SAME_SPOT_PX
+    && !!lastTap.node && !lastTap.node.isConnected;
 
   function init(){
     stage = $('#stage');
@@ -24,6 +36,46 @@ const UI = (() => {
     stage.addEventListener('click', e => {
       if (settling(e)){ e.stopPropagation(); e.preventDefault(); }
     }, true);
+    document.addEventListener('click', e => {
+      if (redrawn(e)){ e.stopPropagation(); e.preventDefault(); return; }
+      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: pressed(e.target) };
+    }, true);
+  }
+  /** ← in the middle of a run of questions, as the lessons and すごろく have it: the
+      first press asks, out loud, and turns the button into 🏠; a second press of its
+      own within a moment goes. `show(on)` puts the question on the screen too.
+      press(e, mid) answers whether to go now; outside the middle it always does. */
+  function backAsk(btn, show){
+    let armed = false, at = -Infinity, timer = 0;
+    const reset = () => {
+      clearTimeout(timer);
+      if (!armed) return;
+      armed = false;
+      btn.textContent = '←'; btn.setAttribute('aria-label', 'もどる'); btn.classList.remove('armed');
+      if (show) show(false);
+    };
+    return {
+      reset,
+      press(e, mid){
+        if (!mid){ reset(); return true; }
+        if (!armed){
+          armed = true; at = performance.now();
+          btn.textContent = '🏠'; btn.setAttribute('aria-label', 'もういちど おすと おわる'); btn.classList.add('armed');
+          if (show) show(true);
+          Sound.say('終わりにする？もう一度押してね。', { delay: 60 });
+          clearTimeout(timer); timer = setTimeout(reset, 2600);
+          return false;
+        }
+        if (tooSoon(e, at)) return false;
+        reset();
+        return true;
+      }
+    };
+  }
+  /** the second press of a「もう一度 押してね」button: a finger tap that comes this soon
+      after the first is the same double tap, not the asked-for second press */
+  function tooSoon(e, since){
+    return !!e && e.detail > 0 && performance.now() - since < SETTLE_MS;
   }
   function register(name, node){
     node.classList.add('screen');
@@ -47,6 +99,8 @@ const UI = (() => {
        right now (window.event is only set while an event is being dispatched) */
     const ev = window.event;
     opener = ev && ev.type === 'click' && ev.detail > 0 ? { x: ev.clientX, y: ev.clientY } : null;
+    // a new screen: the double tap that opened it (if any) is `opener`'s to catch
+    lastTap = null;
     n.classList.remove('enter');
     void n.offsetWidth;
     n.classList.add('enter');
@@ -350,6 +404,6 @@ const UI = (() => {
     return { bindItem, bindTarget, clearSel, select, get selected(){ return selected; } };
   }
 
-  return { init, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
+  return { init, tooSoon, backAsk, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
            fitPlayfield, watchFit };
 })();

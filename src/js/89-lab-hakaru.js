@@ -55,8 +55,8 @@ const LabHakaru = (() => {
         svg('rect', { x: H.x0 - 4, y: H.y - 9, width: H.len + 8, height: 20, fill: 'transparent' }),
         svg('rect', { x: H.x0, y: H.y, width: H.len, height: 5, rx: 1.2, fill: H.color }));
       s.append(svg('rect', { x: 0, y: 66, width: 110, height: 6, fill: 'var(--card-edge)', opacity: .5 }), post, lie, tapeG);
-      post.addEventListener('click', () => lay(V, api));
-      lie.addEventListener('click', () => lay(H, api));
+      tappable(post, () => lay(V, api)); post.setAttribute('aria-label', 'たての ぼう');
+      tappable(lie, () => lay(H, api)); lie.setAttribute('aria-label', 'よこの ぼう');
       api.stage.append(s, el('div.hk-note', { text: 'ぼうを タップすると テープを あてるよ' }));
       api.prompt('たての ぼうと よこの ぼう、どっちが ながい？',
         '縦の棒と、横の棒、どっちが長い？動かせないから、棒をタップして、テープで比べよう。');
@@ -66,7 +66,7 @@ const LabHakaru = (() => {
       ], right, {
         right: (right === 0 ? '縦の棒' : '横の棒') + 'のほうが、長いね！',
         hint(n){
-          if (n === 1){ api.say('テープで比べよう。棒をタップしてね。'); $$('.hk-obj', s).forEach(flash); }
+          if (n === 1){ api.hint('テープで くらべよう。ぼうを タップしてね', 'テープで比べよう。棒をタップしてね。'); $$('.hk-obj', s).forEach(flash); }
           if (n === 2){ api.helped(); lay(V, api, true); api.later(() => lay(H, api, true), 900); }
         }
       });
@@ -78,8 +78,12 @@ const LabHakaru = (() => {
       clear(tapeG);
       const over = tape.len - o.len;
       if (o.id === 'v'){
-        const top = V.y0 - tape.len;
-        tapeG.append(svg('rect', { x: V.x + 7, y: top, width: 4, height: Math.min(tape.len, o.len), fill: 'var(--star)', opacity: .9 }));
+        /* from the ground up, as the tape is laid along the horizontal one from its
+           left end: it used to be drawn from the top of the tape, so it stood off the
+           ground by what stuck out, ends no longer together, and looked as short as
+           the post. The part over the top is red. */
+        const top = V.y0 - tape.len, fit = Math.min(tape.len, o.len);
+        tapeG.append(svg('rect', { x: V.x + 7, y: V.y0 - fit, width: 4, height: fit, fill: 'var(--star)', opacity: .9 }));
         if (over > 0) tapeG.append(svg('rect', { x: V.x + 7, y: top, width: 4, height: over, fill: 'var(--c-red)', class: 'hk-over' }));
         if (over < 0) tapeG.append(svg('rect', { x: V.x - 1, y: V.y0 - o.len, width: 7, height: -over, fill: 'none', stroke: 'var(--c-orange)', 'stroke-width': 1.2, 'stroke-dasharray': '2 1.4', class: 'hk-short' }));
       } else {
@@ -140,10 +144,10 @@ const LabHakaru = (() => {
         right: unit + '、' + koKana(L) + '分！',
         hint(n){
           if (n === 1){
-            if (!laidRight()){ draw(true); api.say('すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
-            else { number(); api.say('並べた' + unit + 'を、一つずつ数えよう。'); }
+            if (!laidRight()){ draw(true); api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            else { number(); api.hint('ならべた ' + unit + 'を ひとつずつ かぞえよう', '並べた' + unit + 'を、一つずつ数えよう。'); }
           }
-          if (n === 2){ api.helped(); showTicks(); api.say('リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }
+          if (n === 2){ api.helped(); showTicks(); api.hint('リボンに ' + unit + ' ひとつぶんずつ せんを ひいたよ', 'リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }
         }
       });
     }
@@ -271,7 +275,7 @@ const LabHakaru = (() => {
       api.pick([{ node: chip(fixed.color), label: 'あお' }, { node: chip(moving.color), label: 'オレンジ' }], right, {
         right: (right ? 'オレンジ' : '青') + 'のほうが、広いね！',
         hint(n){
-          if (n === 1){ api.say('はしをそろえて、重ねてみよう。はみ出したほうが、広いよ。'); flash(mv); }
+          if (n === 1){ api.hint('はしを そろえて かさねて みよう。はみだした ほうが ひろいよ', 'はしをそろえて、重ねてみよう。はみ出したほうが、広いよ。'); flash(mv); }
           if (n === 2){ api.helped(); fit(); }
         }
       });
@@ -312,7 +316,10 @@ const LabHakaru = (() => {
     const A = { w: a[0], h: a[1], color: COLORS[2] }, B = { w: b[0], h: b[1], color: COLORS[3] };
     const right = A.w * A.h > B.w * B.h ? 0 : 1;
     const C = 7, XS = [4, 57];
-    let s, n = 0;
+    /* each sheet counted from 1 on its own, as じんとり counts each side: one count
+       running on from green into purple read「むらさきは 17」 */
+    let s;
+    const counts = { a: 0, b: 0 };
     function render(api){
       s = svg('svg', { viewBox: '0 0 110 62', class: 'hk-svg hk-grid' });
       [[A, XS[0]], [B, XS[1]]].forEach(([S, x0]) => {
@@ -320,7 +327,7 @@ const LabHakaru = (() => {
         for (let r = 0; r < S.h; r++) for (let c = 0; c < S.w; c++){
           const cell = svg('rect', { x: x0 + c * C, y: 6 + r * C, width: C, height: C, fill: S.color, opacity: .75, stroke: 'var(--card)', 'stroke-width': .7, class: 'hk-sq' });
           g.append(cell);
-          cell.addEventListener('click', () => count(cell, x0 + c * C, 6 + r * C));
+          tappable(cell, () => count(cell, x0 + c * C, 6 + r * C, S === A ? 'a' : 'b'));
         }
         s.append(g);
       });
@@ -329,14 +336,14 @@ const LabHakaru = (() => {
       api.pick([{ node: chip(A.color), label: 'みどり' }, { node: chip(B.color), label: 'むらさき' }], right, {
         right: '緑は、ます、' + koKana(A.w * A.h) + '。紫は、' + koKana(B.w * B.h) + '。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
         hint(k){
-          if (k === 1) api.say('ますを、一つずつタップして、数えよう。');
+          if (k === 1) api.hint('ますを ひとつずつ タップして かぞえよう', 'ますを、一つずつタップして、数えよう。');
           if (k === 2){ api.helped(); labels(); }
         }
       });
     }
-    function count(cell, x, y){
+    function count(cell, x, y, sheet){
       if (cell.classList.contains('hk-counted')) return;
-      n++;
+      const n = ++counts[sheet];
       cell.classList.add('hk-counted');
       s.append(svg('text', { x: x + C / 2, y: y + C / 2 + 1.8, 'text-anchor': 'middle', 'font-size': 4.5, 'font-weight': 800, fill: 'var(--card)', 'pointer-events': 'none' }, String(n)));
       Sound.sfx.count(Math.min(10, n - 1));
@@ -379,7 +386,7 @@ const LabHakaru = (() => {
       api.pick([{ node: chip(bottles[0].color), label: 'あお' }, { node: chip(bottles[1].color), label: 'みどり' }], right, {
         right: '青は、コップ、' + haiKana(a) + '。緑は、' + haiKana(b) + '。' + (right ? '緑' : '青') + 'のほうが、多いね！',
         hint(n){
-          if (n === 1){ api.say('背が高いほうが、多いとは限らないよ。同じコップに注いでみよう。'); $$('.hk-pourbtn', api.controls).forEach(flash); }
+          if (n === 1){ api.hint('せが たかい ほうが おおいとは かぎらないよ。おなじ コップに そそいで みよう', '背が高いほうが、多いとは限らないよ。同じコップに注いでみよう。'); $$('.hk-pourbtn', api.controls).forEach(flash); }
           if (n === 2){ api.helped(); [0, 1].forEach(i => { const b = $(`.hk-pourbtn[data-b="${i}"]`, api.controls); if (b && !b.disabled){ b.disabled = true; pour(i, api); } }); }
         }
       });
@@ -436,7 +443,7 @@ const LabHakaru = (() => {
       api.pick([{ node: chip(A.color), label: 'あか' }, { node: chip(B.color), label: 'あお' }], right, {
         right: '赤は、小さい積み木なら、' + koKana(A.len) + '分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
         hint(n){
-          if (n === 1){ api.say('積み木の大きさが、違うよ。数だけでは、比べられないね。'); $$('.hk-u2', s).forEach(flash); }
+          if (n === 1){ api.hint('つみきの おおきさが ちがうよ。かずだけでは くらべられないね', '積み木の大きさが、違うよ。数だけでは、比べられないね。'); $$('.hk-u2', s).forEach(flash); }
           if (n === 2){ api.helped(); redo(); }
         }
       });
@@ -461,7 +468,7 @@ const LabHakaru = (() => {
       for (let i = 0; i < owner.length; i++){
         const r = svg('rect', { x: 2 + (i % COLS) * C, y: 2 + Math.floor(i / COLS) * C, width: C - .8, height: C - .8, rx: 1.4,
           fill: 'var(--card)', stroke: 'var(--card-edge)', 'stroke-width': .6, 'data-i': String(i), class: 'hk-jcell' });
-        r.addEventListener('click', () => take(i));
+        tappable(r, () => take(i));
         s.append(r);
       }
       die = el('div.hk-die');
@@ -515,12 +522,12 @@ const LabHakaru = (() => {
       clear(die);
       const mine = owner.filter(o => o === 1).length, his = owner.length - mine;
       const right = mine > his ? 0 : mine < his ? 1 : 2;
-      $$('.hk-jcell', s).forEach(r => r.addEventListener('click', () => countCell(r)));
+      $$('.hk-jcell', s).forEach(r => tappable(r, () => countCell(r)));
       api0.prompt('ぜんぶ ぬれた！ ひろいのは どっち？', '全部塗れたね。広いのは、どっち？ますを数えて比べよう。');
       api0.pick([{ node: chip('var(--c-orange)'), label: 'きみ' }, { node: chip('var(--c-blue)'), label: 'かずぴょん' }, { label: 'おなじ' }], right, {
         right: 'きみは、' + numKana(mine) + 'ます。かずぴょんは、' + numKana(his) + 'ます。' + (right === 2 ? '同じ広さだね！' : (right ? 'かずぴょん' : 'きみ') + 'のほうが、広いね！'),
         hint(n){
-          if (n === 1) api0.say('ますを、一つずつタップして、数えよう。');
+          if (n === 1) api0.hint('ますを ひとつずつ タップして かぞえよう', 'ますを、一つずつタップして、数えよう。');
           if (n === 2){ api0.helped(); clear(die); die.append(el('span.hk-who', { text: 'きみ ' + mine + 'ます　かずぴょん ' + his + 'ます' })); }
         }
       });

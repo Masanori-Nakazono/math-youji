@@ -128,7 +128,7 @@ const Coach = (() => {
     function fill(cell){
       if (api.locked || cell.firstChild || !cell.isConnected) return;
       cell.classList.remove('hole', 'coachhole');
-      cell.append(el('div.dot.b'));
+      cell.append(el('div.dot.' + (o.dot || 'b')));
       n++;
       Sound.sfx.count(Math.min(n - 1, 10));
       Sound.say(numKana(n), { delay: 0, rate: 1.08 });

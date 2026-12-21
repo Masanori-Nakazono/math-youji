@@ -41,7 +41,7 @@ const LabWakeru = (() => {
     const total = k * each + rest;
     const who = friends(k);
     const plates = Array(k).fill(0);
-    let pile = total, phase = 'deal', board, pileEl, api0, extraEl, guided = false;
+    let pile = total, phase = 'deal', board, pileEl, api0, extraEl, guided = false, dealing = false;
     const cols = each + Math.max(2, rest + 1);        // room on every plate for a share that is too big
 
     function render(api){
@@ -81,15 +81,15 @@ const LabWakeru = (() => {
       if (guided) pulseNext();
     }
     function give(i){
-      if (phase !== 'deal') return;
-      if (!pile){ api0.say('もう、木の実がないよ。'); return; }
+      if (phase !== 'deal' || dealing) return;
+      if (pile <= 0){ api0.say('もう、木の実がないよ。'); return; }
       if (plates[i] >= cols) return;
       plates[i]++; pile--;
       Sound.sfx.count(Math.min(10, plates[i] - 1));
       draw();
     }
     function takeBack(i){
-      if (phase !== 'deal' || !plates[i]) return;
+      if (phase !== 'deal' || dealing || !plates[i]) return;
       plates[i]--; pile++;
       Sound.sfx.tap();
       draw();
@@ -102,19 +102,19 @@ const LabWakeru = (() => {
       if (p){ p.classList.remove('wk-next'); void p.offsetWidth; p.classList.add('wk-next'); }
     }
     function check(){
-      if (phase !== 'deal') return;
+      if (phase !== 'deal' || dealing) return;
       const even = plates.every(n => n === plates[0]);
       if (!even){
         const n = api0.miss();
         draw(true);
-        api0.say('同じに、なってないね。はみ出しているお皿が、あるよ。');
-        if (n >= 2){ api0.helped(); guided = true; pulseNext(); api0.say('一つずつ、順番に配ろう。光っているお皿に、あげてね。', 1400); }
+        api0.hint('おなじに なって ないね。はみだして いる おさらが あるよ', '同じに、なってないね。はみ出しているお皿が、あるよ。');
+        if (n >= 2){ api0.helped(); guided = true; pulseNext(); api0.hint('ひとつずつ じゅんばんに くばろう。ひかって いる おさらに あげてね', '一つずつ、順番に配ろう。光っているお皿に、あげてね。', 1400); }
         if (n >= 3) dealForChild();
         return;
       }
       if (pile >= k){
         const n = api0.miss();
-        api0.say('まだ、みんなに一つずつ、配れるよ。');
+        api0.hint('まだ みんなに ひとつずつ くばれるよ', 'まだ、みんなに一つずつ、配れるよ。');
         if (n >= 2){ api0.helped(); guided = true; pulseNext(); }
         if (n >= 3) dealForChild();
         return;
@@ -132,7 +132,7 @@ const LabWakeru = (() => {
         label: '1ぴき なんこ？',
         right: rest ? null : '一匹、' + koKana(each) + 'ずつ！',
         then: rest ? askRest : null,
-        hint(n){ if (n === 1){ api0.say('一つのお皿の木の実を、数えよう。'); numberRow(0); } }
+        hint(n){ if (n === 1){ api0.hint('ひとつの おさらの きのみを かぞえよう', '一つのお皿の木の実を、数えよう。'); numberRow(0); } }
       });
     }
     function askRest(){
@@ -140,18 +140,24 @@ const LabWakeru = (() => {
       api0.ask(rest, {
         label: 'あまりは いくつ？', max: 5,
         right: koKana(each) + 'ずつ分けて、' + koKana(rest) + '余ったね！',
-        hint(n){ if (n === 1) api0.say('お皿に乗らなかった木の実を、数えよう。'); }
+        hint(n){ if (n === 1) api0.hint('おさらに のらなかった きのみを かぞえよう', 'お皿に乗らなかった木の実を、数えよう。'); }
       });
     }
     function numberRow(i){
       $$('.wk-slot.has', $$('.wk-plate', board)[i]).forEach((sl, j) => sl.append(el('span.ctag', { text: String(j + 1) })));
     }
-    /* after three tries, it is dealt together, one each, round and round */
+    /* after three tries, it is dealt together, one each, round and round. While it is
+       being dealt the plates wait: a plate tapped in the middle of it used to add a
+       berry of its own, and the dealing went on past none left (「のこり −2こ」), so
+       the plates showed 5 and 5 of 8 and counting them right was「ちがう」. */
+
     function dealForChild(){
+      if (dealing) return;
+      dealing = true;
       plates.fill(0); pile = total;
       const step = () => {
-        if (phase !== 'deal') return;
-        if (pile < k && plates.every(n => n === plates[0])){ draw(); return; }
+        if (phase !== 'deal'){ dealing = false; return; }
+        if (pile <= 0 || (pile < k && plates.every(n => n === plates[0]))){ dealing = false; draw(); return; }
         const least = Math.min.apply(null, plates);
         plates[plates.indexOf(least)]++; pile--;
         Sound.sfx.place();
@@ -208,7 +214,7 @@ const LabWakeru = (() => {
     function newBag(){
       if (phase !== 'fill') return;
       const b = filled.length - 1;
-      if (filled[b] < per){ api0.say('まだ、この袋に入るよ。' + koKana(per) + 'ずつだよ。'); return; }
+      if (filled[b] < per){ api0.hint('まだ この ふくろに はいるよ。' + per + 'こずつだよ', 'まだ、この袋に入るよ。' + koKana(per) + 'ずつだよ。'); return; }
       if (!pile) return;
       filled.push(0);
       draw();
@@ -220,7 +226,7 @@ const LabWakeru = (() => {
       api0.ask(bags, {
         label: 'ふくろは いくつ？',
         right: koKana(per) + 'ずつで、袋が' + tsuKana(bags) + '！',
-        hint(n){ if (n === 1){ api0.say('袋を、一つずつ数えよう。'); $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
+        hint(n){ if (n === 1){ api0.hint('ふくろを ひとつずつ かぞえよう', '袋を、一つずつ数えよう。'); $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
       });
     }
     return { kind: 'bags', render, per, bags, get filled(){ return filled.slice(); }, get pile(){ return pile; }, put, newBag,
@@ -251,7 +257,7 @@ const LabWakeru = (() => {
         '同じ木の実を、' + hikiKana(k1) + 'で分けると、' + koKana(total / k1) + 'ずつ。' + hikiKana(k2) + 'で分けると、一匹分は、増える？減る？');
       api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
         then(){ show(k2, true); },
-        hint(n){ if (n === 1){ api.helped(); api.say('配って、確かめてみよう。'); show(k2, false); } }
+        hint(n){ if (n === 1){ api.helped(); api.hint('くばって たしかめて みよう', '配って、確かめてみよう。'); show(k2, false); } }
       });
     }
     /** deal it out again for the new number, to see */

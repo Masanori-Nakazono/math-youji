@@ -311,9 +311,10 @@ const Sugoroku = (() => {
   function later(fn, ms){
     const t = token;
     if (instant){ if (UI.currentName() === 'sugoroku') fn(); return; }
+    // hidden, the game waits: かずぴょん used to take its turn with nobody watching
     const id = setTimeout(() => {
       timers = timers.filter(x => x !== id);
-      if (t === token && UI.currentName() === 'sugoroku') fn();
+      whenShown(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); });
     }, ms);
     timers.push(id);
   }
@@ -327,8 +328,9 @@ const Sugoroku = (() => {
     statusEl = el('div.sg-status', { role: 'status', 'aria-live': 'polite' });
     tipEl = el('div.sg-tip', { hidden: true });
     boardEl = el('div.sg-board');
-    dieEl = el('div.sg-die', { 'aria-hidden': 'true', onclick(){ dieTapped(0); } });
-    die2El = el('div.sg-die.second', { 'aria-hidden': 'true', hidden: true, onclick(){ dieTapped(1); } });
+    // a tab stop (when it can be chosen) that Enter and Space press, as a finger does
+    dieEl = keyPress(el('div.sg-die', { 'aria-hidden': 'true', onclick(){ dieTapped(0); } }));
+    die2El = keyPress(el('div.sg-die.second', { 'aria-hidden': 'true', hidden: true, onclick(){ dieTapped(1); } }));
     cardsEl = el('div.sg-cards', { hidden: true, role: 'group', 'aria-label': 'カード' });
     twinEl = el('div.sg-twins', { hidden: true, role: 'group', 'aria-label': 'めの つかいかた' });
     tenBtn = el('button.btn.sg-ten-btn', { type: 'button', hidden: true, onclick(){ tenTapped(); } },
@@ -815,14 +817,15 @@ const Sugoroku = (() => {
   /* Three boards are kept, and with three the new one is not offered: the chosen board
      can be thrown away to make room. It is the child's own work, so the first tap only
      asks, out loud, and the second within a moment throws it away. */
-  let dropArmed = false, dropTimer = 0;
+  let dropArmed = false, dropTimer = 0, dropArmedAt = -Infinity;
   function dropMadeBtn(){
     const b = madePick();
     const btn = el('button.btn.sg-drop-made' + (dropArmed ? '.armed' : ''), { type: 'button',
-      onclick(){
+      onclick(e){
+        if (dropArmed && UI.tooSoon(e, dropArmedAt)) return;
         Sound.sfx.tap();
         if (!dropArmed){
-          dropArmed = true; renderSetup();
+          dropArmed = true; dropArmedAt = performance.now(); renderSetup();
           Sound.say(madeName(b) + 'を、すてる？すてるなら、もう一度押してね。', { delay: 60 });
           clearTimeout(dropTimer);
           dropTimer = setTimeout(() => { dropArmed = false; if (UI.currentName() === 'sugoroku' && !setupEl.hidden && !game) renderSetup(); }, 3000);
@@ -1055,7 +1058,9 @@ const Sugoroku = (() => {
       el('button.btn.btn-accent.sg-done-btn', { type: 'button', onclick(){ Sound.sfx.tap(); finishMade(); } }, '✅ できた！'),
       el('button.btn.sg-try-btn', { type: 'button', onclick(){ Sound.sfx.tap(); tryMade(); } }, '▶ ためしに あそぶ'),
       el('button.btn.sg-print-btn', { type: 'button', onclick(){ Sound.sfx.tap(); printMade(); } }, '🖨️ かみに いんさつ'),
-      el('button.btn.sg-wipe-btn' + (made.wipe ? '.armed' : ''), { type: 'button', onclick(){ Sound.sfx.tap(); wipeMade(); } },
+      el('button.btn.sg-wipe-btn' + (made.wipe ? '.armed' : ''), { type: 'button', onclick(e){
+        if (made.wipe && UI.tooSoon(e, made.wipeAt || -Infinity)) return;
+        Sound.sfx.tap(); wipeMade(); } },
         made.wipe ? 'ほんとうに ぜんぶ けす？' : '🧹 ぜんぶ けす'));
   }
   /** 「できた」: the board is kept as finished, and can be played now or from the setup */
@@ -1108,7 +1113,7 @@ const Sugoroku = (() => {
   /** everything off the board, after a second tap */
   function wipeMade(){
     if (!made.wipe){
-      made.wipe = true; paintMakeActs();
+      made.wipe = true; made.wipeAt = performance.now(); paintMakeActs();
       setMakeStatus('もう いちど おすと、ぜんぶ きえるよ');
       return Sound.say('もう一度押すと、全部消えるよ。', { delay: 40 });
     }
@@ -1968,7 +1973,8 @@ const Sugoroku = (() => {
       const right = most - least;
       say('そうだね！ ' + face + 'は ' + most + 'かい' + same + '。いちばん すくない めと、いくつ ちがう？',
         'そうだね！' + numKana(face) + 'は、' + kaiKana(most) + '。' + (tops.length > 1 ? '同じ高さの目も、あるね。' : '') + 'いちばん少ない目と、いくつ、ちがう？');
-      const choices = shuffle(Array.from(new Set([right, right + 1, Math.max(0, right - 1), right + 2])).filter(x => x !== right).slice(0, 2).concat(right));
+      // the right one anywhere of the three (it was always in the same place)
+      const choices = shuffle(shuffle(Array.from(new Set([right, right + 1, Math.max(0, right - 1), right + 2])).filter(x => x !== right).slice(0, 2)).concat(right));
       clear(answers).append(...choices.map(n => el('button.btn.sg-judge.sg-tally-n', { type: 'button', dataset: { n: String(n) }, onclick(){ diffAnswered(n); } }, String(n))));
       function diffAnswered(n){
         if (q.step !== 'diff') return;

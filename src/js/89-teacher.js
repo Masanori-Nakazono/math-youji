@@ -177,11 +177,12 @@ const Teacher = (() => {
       drawScene();
       guide(nameOf() + 'を なんびき だす？　＋で ふやそう',
         nameOf() + 'を、何匹出す？プラスのボタンで、増やそう。', q.a > 0);
-      controlsEl.append(
+      // (append writes a null out as the text「null」, so the missing button is filtered away)
+      controlsEl.append(...[
         btn('− ひとつ へらす', () => { if (q.a > 1){ q.a--; step(); } }, 'tc-less'),
         btn('＋ ひとつ ふやす', () => grow('a'), 'btn-accent.tc-more'),
         q.a >= (add ? 1 : 2) ? btn('つぎへ ▶', () => { q.phase = 'second'; q.b = 0; step(); Sound.say(add
-          ? '次は、何匹やってくる？' : '次は、何匹おうちに帰る？', { delay: 60 }); }, 'tc-next') : null);
+          ? '次は、何匹やってくる？' : '次は、何匹おうちに帰る？', { delay: 60 }); }, 'tc-next') : null].filter(Boolean));
       return;
     }
     if (q.phase === 'second'){
@@ -189,10 +190,10 @@ const Teacher = (() => {
       guide(add ? 'なんびき やってくる？' : 'なんびき おうちに かえる？',
         add ? '何匹、やってくる？' : '何匹、おうちに帰る？', true);
       const room = add ? MAX - q.a : q.a - 1;
-      controlsEl.append(
+      controlsEl.append(...[
         btn('← もどる', () => { q.phase = 'first'; q.b = 0; step(); }, 'tc-less'),
         btn(add ? '＋ ひとつ くる' : '＋ ひとつ かえる', () => { if (q.b < room) grow('b'); else full(); }, 'btn-accent.tc-more'),
-        q.b >= 1 ? btn('できた！ もんだいに する ▶', () => ask(), 'tc-next') : null);
+        q.b >= 1 ? btn('できた！ もんだいに する ▶', () => ask(), 'tc-next') : null].filter(Boolean));
       return;
     }
   }
@@ -209,7 +210,8 @@ const Teacher = (() => {
   function storyLine(){
     const t = q.thing, add = q.kind === '+';
     return {
-      text: nameOf() + ' ' + thingCountTag(t, q.a) + '。' + thingCountTag(t, q.b) + (add ? ' やってきた。ぜんぶで いくつ？' : ' かえった。のこりは いくつ？'),
+      // plain text: it is written with textContent, where a tag showed as「<b>3</b>びき」
+      text: nameOf() + ' ' + thingCountText(t, q.a) + '。' + thingCountText(t, q.b) + (add ? ' やってきた。ぜんぶで いくつ？' : ' かえった。のこりは いくつ？'),
       say: nameOf() + 'が、' + thingCountKana(t, q.a) + 'いるよ。' + thingCountKana(t, q.b)
         + (add ? '、やってきたよ。全部で、いくつ？' : '、おうちに帰ったよ。残りは、いくつ？')
     };
@@ -300,6 +302,8 @@ const Teacher = (() => {
     targets.forEach(n => {
       n.classList.add('tc-countable');
       n.setAttribute('role', 'button');
+      n.setAttribute('tabindex', '0');
+      keyPress(n);
       n.addEventListener('click', () => {
         if (!q || q.phase !== 'count' || n.classList.contains('counted')) return;
         q.counted++;

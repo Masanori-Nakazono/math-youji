@@ -147,8 +147,8 @@ const LabTonneru = (() => {
         label: 'いくつ でてくる？',
         then(){ m.send(test, () => api0.done('このトンネルは、' + wordsSay(rule) + 'トンネルだね！'), true); },
         hint(n){
-          if (n === 1){ m.drawLog(true); api0.say('入れた数と、出た数を、並べたよ。端っこを、くらべてみよう。'); }
-          if (n === 2){ api0.helped(); api0.say('入れて、確かめてみよう。'); m.send(test, null, true); }
+          if (n === 1){ m.drawLog(true); api0.hint('いれた かずと でた かずを ならべたよ。はしっこを くらべて みよう', '入れた数と、出た数を、並べたよ。端っこを、くらべてみよう。'); }
+          if (n === 2){ api0.helped(); api0.hint('いれて たしかめて みよう', '入れて、確かめてみよう。'); m.send(test, null, true); }
         }
       });
     }
@@ -187,7 +187,7 @@ const LabTonneru = (() => {
           if (n >= 2) api0.helped();
           /* the child's own number goes in, and what came out is set beside what was wanted */
           const after = out => {
-            if (out != null) api0.say(koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
+            if (out != null) api0.hint(v + 'こ いれると ' + out + 'こ。' + target + 'こに したいね', koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
             m.setOut(target, 'goal');
             if (n >= 2){
               /* the ones the tunnel made: the last few berries of what was wanted */
@@ -197,7 +197,7 @@ const LabTonneru = (() => {
             }
           };
           if (v != null && v + rule >= 0) m.send(v, after, true);
-          else { api0.say('それだと、木の実が、足りなくなっちゃうよ。'); after(null); }
+          else { api0.hint('それだと きのみが たりなく なっちゃうよ', 'それだと、木の実が、足りなくなっちゃうよ。'); after(null); }
         }
       });
     }
@@ -221,8 +221,8 @@ const LabTonneru = (() => {
       api.pick(cards.map(r => ({ label: label(r), aria: words(r) })), cards.indexOf(rule), {
         right: 'このトンネルは、' + wordsSay(rule) + 'トンネル！',
         hint(n){
-          if (n === 1){ m.drawLog(true); api0.say('入れた数と、出た数を、並べたよ。はみ出したところを、見てみよう。'); }
-          if (n === 2){ api0.helped(); api0.say('一つずつ、数えて、くらべよう。'); }
+          if (n === 1){ m.drawLog(true); api0.hint('いれた かずと でた かずを ならべたよ。はみだした ところを みて みよう', '入れた数と、出た数を、並べたよ。はみ出したところを、見てみよう。'); }
+          if (n === 2){ api0.helped(); api0.hint('ひとつずつ かぞえて くらべよう', '一つずつ、数えて、くらべよう。'); }
         }
       });
     }
@@ -250,8 +250,8 @@ const LabTonneru = (() => {
         label: (n + 1) + 'だんめは なんこ？', max: 10,
         then(){ grow(); api0.done('前より、' + koKana(d) + 'ずつ、増えているね！'); },
         hint(c){
-          if (c === 1){ wrap.classList.add('compare'); api0.say('前の段より、いくつ、増えたかな。新しいつみきに、色をつけたよ。'); }
-          if (c === 2){ api0.helped(); const q = $('.tn-step.q', wrap); clear(q).append(col(next, null, true), el('span.tn-steplbl', { text: (n + 1) + 'だんめ' })); api0.say('数えてみよう。'); }
+          if (c === 1){ wrap.classList.add('compare'); api0.hint('まえの だんより いくつ ふえたかな。あたらしい つみきに いろを つけたよ', '前の段より、いくつ、増えたかな。新しいつみきに、色をつけたよ。'); }
+          if (c === 2){ api0.helped(); const q = $('.tn-step.q', wrap); clear(q).append(col(next, null, true), el('span.tn-steplbl', { text: (n + 1) + 'だんめ' })); api0.hint('かぞえて みよう', '数えてみよう。'); }
         }
       });
     }
@@ -278,7 +278,7 @@ const LabTonneru = (() => {
         label: 'さいごは なんこ？',
         then(){ play(() => api0.done('増えて、同じだけ減ると、元に戻るね！')); },
         hint(n){
-          if (n === 1){ api0.say('一つ目のトンネルを、通ってみよう。'); showMid(); }
+          if (n === 1){ api0.hint('ひとつめの トンネルを とおって みよう', '一つ目のトンネルを、通ってみよう。'); showMid(); }
           if (n === 2){ api0.helped(); play(null); }
         }
       });

@@ -76,11 +76,15 @@ const Growth = (() => {
     return out.sort((a, b) => b.misses - a.misses);
   }
   /** [facts sure (the last two right), coloured level stickers] */
+  /* Always the first lap, as thenGames reads it: taken from whichever lap was on
+     show, a month on the second lap set against one on the first read as「39こ ふえた」
+     that nobody had done. */
   function snapshot(){
-    const recent = Store.data.factRecent || {};
+    const r = lap1();
+    const recent = r.factRecent || {};
     const sure = Object.keys(recent).filter(k => /11$/.test(String(recent[k] || ''))).length;
-    const stickers = (Store.data.stickers || []).filter(k => /^[A-Za-z0-9]+:\d+$/.test(k)
-      && Games.byId[k.split(':')[0]] && !Store.isPending(k)).length;
+    const stickers = (r.stickers || []).filter(k => /^[A-Za-z0-9]+:\d+$/.test(k)
+      && Games.byId[k.split(':')[0]] && !(r.pending && r.pending[k])).length;
     return [sure, stickers];
   }
 

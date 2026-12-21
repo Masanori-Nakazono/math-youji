@@ -628,9 +628,11 @@
         const water = sv.querySelectorAll('rect')[1];
         const w = +water.getAttribute('width'), h = +water.getAttribute('height');
         const px = sv.getBoundingClientRect().width / 90;    // viewBox width
-        return { w, h, area: w * h, unitOnScreen: Math.round(12 * px), cells: (w / 12) * (h / 12) };
+        return { w, h, area: w * h, unitOnScreen: Math.round(24 * px), cells: (w / 24) * (h / 24) };
       });
-      if (glass.some(g => g.w % 12 || g.h % 12)) wrong.push('the unit does not divide the juice');
+      if (glass.some(g => g.w % 24 || g.h % 24)) wrong.push('the unit does not divide the juice');
+      // a glass is counted, not counted past twenty: ten squares at most
+      if (glass.some(g => g.cells > 10)) wrong.push('more than ten squares in a glass');
       if (new Set(glass.map(g => g.unitOnScreen)).size > 1) wrong.push('the squares differ between glasses');
       const cells = glass.map(g => g.cells), areas = glass.map(g => g.area);
       const cMax = Math.max.apply(null, cells);
@@ -2615,6 +2617,10 @@
     // the parent page turns that into a plan, and marks where the child is now
     K.Store.reset();
     K.Store.data.createdAt = Date.now() - 40 * 86400000;
+    /* the coming April, whatever today is: from 2027-04-01 a start 40 days back
+       guessed an April already past, and the page rightly said「入学しています」 */
+    const today = new Date();
+    K.Store.setSchoolYear(today.getFullYear() + (today.getMonth() >= 3 ? 1 : 0));
     K.Games.list.filter(g => (g.stage || 'pre') === 'pre').slice(0, 4)
       .forEach(g => g.levels.forEach((lv, i) => {
         K.Store.recordLevel(g.id, i, 2, 6, 8);
@@ -4284,6 +4290,9 @@
       q('#sugoroku .sg-option[data-group="size"][data-value="home"]').click();
       d.chosen = G.options.way === 'home' && G.options.size === 20 && !!q('#sugoroku .sg-option[data-group="dice"]');
       T.instant(true);
+      /* the usual board, whatever the date: from 12/26 to 1/15 the board is the New
+         Year one (🪁🌀 for ⏪⏩), and this used to fail then and hold up every deploy */
+      T.look('plain');
       T.start(20, 'kazu', 'one', '', { way: 'home' });
       d.board = G.state.home && G.state.players.every(p => p.pos === 20) && !q('#sugoroku .sg-sq.goal')
         && /おうち/.test(q('#sugoroku .sg-startpad').textContent) && q('#sugoroku .sg-startpad').tagName === 'BUTTON'
@@ -4334,6 +4343,7 @@
       d.sizeAloneIsTheWayUp = !G.state.home && G.state.players[0].pos === 0;
       d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0 && K.Store.data.stickers.length === 0;
     } finally {
+      T.look('');
       T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
       K.Sound.say = say; K.UI.show('home'); K.Store.reset();
     }

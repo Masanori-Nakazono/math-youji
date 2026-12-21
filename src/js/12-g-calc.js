@@ -139,7 +139,22 @@ function makeTwoWays(api){
                 `${numKana(whole)}を、違う二つのやり方で分けよう。`);
   const made = [], board = el('div.ways-board');
   let accepting = true;
-  api.field.append(board);
+  /* The board was empty until a split had been made: nothing showed what there was
+     to share out, or what pressing「3」would do to it. Now the whole is there as a
+     row of dots from the start, and a split colours it — the first part blue, the
+     rest red, with the two numbers under it. */
+  const dotsRow = el('div.ways-dots', { 'aria-hidden': 'true' });
+  const splitLbl = el('div.ways-split');
+  for (let i = 0; i < whole; i++){
+    dotsRow.append(el('span.wdot'));
+    if (i < whole - 1) dotsRow.append(el('span.wgap', { dataset: { k: String(i + 1) } }));
+  }
+  const paint = k => {
+    $$('.wdot', dotsRow).forEach((d, i) => d.classList.toggle('b', k != null && i >= k));
+    $$('.wgap', dotsRow).forEach(g => g.classList.toggle('on', Number(g.dataset.k) === k));
+    splitLbl.textContent = k != null ? k + ' と ' + (whole - k) : '';
+  };
+  api.field.append(el('div.ways-whole', null, dotsRow, splitLbl), board);
 
   const draw = () => {
     clear(board);
@@ -165,6 +180,7 @@ function makeTwoWays(api){
         }
         made.push(a);
         b.classList.add('correct');
+        paint(a);
         draw();
         Sound.say(`${numKana(a)}と${numKana(whole-a)}。`, { delay: 120 });
         if (made.length >= 2) api.later(() => api.correct({ quiet: true, delay: 900 }), 350);
@@ -180,14 +196,26 @@ function makeTwoWays(api){
     return Array.from({ length: whole - 1 }, (_, i) => i + 1)
       .find(x => !used.has(Math.min(x, whole - x))) || 1;
   };
+  /* the hint: the gaps between the dots can be tapped, so the child moves the cut
+     and sees a split that has not been made yet — rather than only being told one */
+  const cuttable = Coach.once(() => {
+    dotsRow.classList.add('cut');
+    $$('.wgap', dotsRow).forEach(g => tappable(g, () => {
+      if (api.locked) return;
+      const k = Number(g.dataset.k);
+      paint(k); Sound.sfx.tap();
+      Sound.say(`${numKana(k)}と${numKana(whole - k)}。`, { delay: 0 });
+    }));
+  });
   api.coach({
-    text: () => { const a = unused(); return a + ' と ' + (whole - a) + ' に わけることも できるよ'; },
-    say: () => { const a = unused(); return `${numKana(a)}と${numKana(whole - a)}に、分けることもできるよ。`; },
-    tool(){ if (!$('.tenframe', api.field)) api.field.append(el('div.frameset', null, tenFrameNode(whole, 5, { total: whole > 5 ? 10 : 5 }))); },
+    text: () => { const a = unused(); return 'まるの あいだを タップして わけて みよう。' + a + ' と ' + (whole - a) + ' も できるよ'; },
+    say: () => { const a = unused(); return `丸の間を、タップして、分けてみよう。${numKana(a)}と${numKana(whole - a)}に、分けることもできるよ。`; },
+    tool(){ cuttable(); },
     walk(){
       const a = unused();
       const b = $$('.choice', api.choices).find(x => Number(x.textContent) === a);
-      return b ? [{ at: b, say: `${numKana(a)}を押してみよう。`, ms: 1700 }] : [];
+      // the dots split where that button would split them, as the hand points at it
+      return b ? [{ at: b, act(){ cuttable(); paint(a); }, say: `${numKana(a)}を押してみよう。`, ms: 1700 }] : [];
     }
   });
   api.onShow(() => {
@@ -345,7 +373,10 @@ function pairHunt(api){
     });
     row.append(c);
   });
-  api.field.append(el('div.hintline', { text: '1と9、2と8、3と7、4と6、5と5' }));
+  /* The list of every pair was on the board from the start, so the pair could be
+     read off it rather than remembered — at the level that asks for remembering.
+     It is still there, as part of the hint (👀 or the second mistake). */
+  const pairsLine = Coach.once(() => { const l = el('div.hintline', { text: '1と9、2と8、3と7、4と6、5と5' }); api.field.append(l); return l; });
   /* Hold one card, and find its partner by filling a frame from it — the glow on
      one card of the pair is kept, the other is found by counting. */
   const frame = Coach.once(() => {
@@ -359,8 +390,8 @@ function pairHunt(api){
   api.coach({
     text: `${a} と あわせて 10に なる カードは？`,
     say: `${numKana(a)}と合わせて、10になるカードは、どれ？`,
-    tool(){ const one = cardOf(a); if (one) one.classList.add('glow'); frame(); },
-    walk(){ return frame().steps().concat([{ at: cardOf(b), say: `${numKana(a)}と${numKana(b)}で、10。`, ms: 2000 }]); }
+    tool(){ const one = cardOf(a); if (one) one.classList.add('glow'); frame(); pairsLine(); },
+    walk(){ pairsLine(); return frame().steps().concat([{ at: cardOf(b), say: `${numKana(a)}と${numKana(b)}で、10。`, ms: 2000 }]); }
   });
   api.onShow(() => {
     picked.slice().forEach(p => p.click());             // put down whatever is held

@@ -157,7 +157,7 @@ const LabHako = (() => {
         t.say + 'を、' + (t.kind === 'can' ? (lying ? '横にして、' : '立てて、') : '') + '坂に置くと、転がるかな。止まるかな。');
       api.pick([{ label: '🔄 ころがる' }, { label: '✋ とまる' }], rolls ? 0 : 1, {
         then(){ tryIt(() => api0.done(whySay)); },
-        hint(n){ if (n >= 2) api0.helped(); tryIt(() => api0.say(whySay + 'ほんとうは、どっちだったかな。')); }
+        hint(n){ if (n >= 2) api0.helped(); tryIt(() => api0.hint(why + '。ほんとうは どっちだったかな', whySay + 'ほんとうは、どっちだったかな。')); }
       });
     }
     /** put it on the slope and let go; a newer try takes over from one still moving */
@@ -237,7 +237,7 @@ const LabHako = (() => {
           tray.push(id);
           drawTower(); drawTray();
           const n = api0.miss();
-          api0.say('まるいボールの上には、乗らないね。ボールは、どこに置くといいかな。');
+          api0.hint('まるい ボールの うえには のらないね。ボールは どこに おくと いいかな', 'まるいボールの上には、乗らないね。ボールは、どこに置くといいかな。');
           if (n >= 2) api0.helped();
           if (n >= 3) pulse($('.hk3-top', towerG));
         });
@@ -273,7 +273,7 @@ const LabHako = (() => {
       api0.prompt(t.n + 'は どの なかま？', t.say + 'は、どの仲間かな。');
       api0.pick(GROUPS.map(g => ({ label: g.label })), GROUPS.findIndex(g => g.kind === t.kind), {
         then(){ i++; if (i < ids.length) show(); else api0.done('みんな、仲間に分けられたね！'); },
-        hint(n){ api0.say(FEATURE_SAY[t.kind]); if (n >= 2) api0.helped(); }
+        hint(n){ api0.hint(FEATURE[t.kind], FEATURE_SAY[t.kind]); if (n >= 2) api0.helped(); }
       });
     }
     return { kind: 'sort', render, ids, get i(){ return i; },
@@ -375,7 +375,7 @@ const LabHako = (() => {
       const dims = roll ? [rollSize(t).L, rollSize(t).H] : t.kind === 'box' ? [t.w, t.h] : [1, 1];
       api.pick(choices.map(k => ({ node: shapeIcon(k, ...(k === shape ? dims : [1, 1])), label: SHAPE_NAME[k] })), choices.indexOf(shape), {
         then(){ doPress(() => api0.done(SHAPE_SAY[shape] + 'が、写ったね！')); },
-        hint(n){ if (n >= 2) api0.helped(); doPress(() => api0.say('押してみたよ。' + SHAPE_SAY[shape] + 'が、写ったね。')); }
+        hint(n){ if (n >= 2) api0.helped(); doPress(() => api0.hint('おして みたよ。' + SHAPE_NAME[shape] + 'が うつったね', '押してみたよ。' + SHAPE_SAY[shape] + 'が、写ったね。')); }
       });
     }
     function doPress(then){
@@ -405,7 +405,8 @@ const LabHako = (() => {
         hint(n, v){
           if (n >= 2) api0.helped();
           /* the child's choice is pressed beside it: a different shape comes out */
-          if (v != null && choices[v] !== ans) press(api0, sc, choices[v], false, 470, () => api0.say(THINGS[choices[v]].say + 'だと、' + SHAPE_SAY[shapeOf(choices[v])] + 'が、写ったね。形が、ちがうね。'));
+          if (v != null && choices[v] !== ans) press(api0, sc, choices[v], false, 470, () => api0.hint(THINGS[choices[v]].n + 'だと ' + SHAPE_NAME[shapeOf(choices[v])] + 'が うつったね。かたちが ちがうね',
+            THINGS[choices[v]].say + 'だと、' + SHAPE_SAY[shapeOf(choices[v])] + 'が、写ったね。形が、ちがうね。'));
         }
       });
     }
@@ -435,19 +436,21 @@ const LabHako = (() => {
       api.stage.append(el('div.hk3-bagwrap', null, bag, list));
       more = el('button.btn.hk3-more', { type: 'button', onclick(){ Sound.sfx.tap(); next(); } }, '🔍 もう ひとつ きく');
       api.controls.append(more);
-      next(true);
-      api.prompt('ふくろの なかは どれ？', '袋の中に、何か入っているよ。手でさわった、ヒントを聞いて、どれか当てよう。');
+      const firstClue = next(true);
+      api.prompt('ふくろの なかは どれ？', '袋の中に、何か入っているよ。手でさわった、ヒントを聞いて、どれか当てよう。' + firstClue);
       api.pick(kinds.map(k => ({ node: icon(PICTURE[k]), label: THINGS[PICTURE[k]].n })), kinds.indexOf(kind), {
         then(){ open(); },
         hint(n){ if (n >= 2) api0.helped(); next(); }
       });
     }
     function next(first){
-      if (shown >= 3){ if (!first) api0.say('ヒントは、これで全部だよ。'); return; }
+      if (shown >= 3){ if (!first) api0.hint('ヒントは これで ぜんぶだよ', 'ヒントは、これで全部だよ。'); return ''; }
       const [t, say] = CLUES[kind][shown++];
       list.append(el('li', { text: '✋ ' + t }));
-      api0.say(say, first ? 2600 : 60);
       if (shown >= 3) more.disabled = true;
+      if (first) return say;
+      api0.hint('✋ ' + t, say);
+      return say;
     }
     function open(){
       clear(bag);
@@ -509,7 +512,7 @@ const LabHako = (() => {
       ghostG = svg('g', { 'pointer-events': 'none' });
       piecesG = svg('g', { 'pointer-events': 'none' });
       board.append(piecesG, ghostG);
-      $$('.hk3-col', board).forEach(r => r.addEventListener('click', () => drop(Number(r.dataset.c))));
+      $$('.hk3-col', board).forEach(r => tappable(r, () => drop(Number(r.dataset.c))));
       const model = svg('svg', { viewBox: `-6 -6 ${W + 12} ${H + 12}`, class: 'hk3-model' },
         svg('line', { x1: -6, y1: H, x2: W + 6, y2: H, stroke: 'var(--ink)', 'stroke-width': 4 }),
         plan.p.map(([k, x, y]) => pieceSVG(k, x, y)));
@@ -574,7 +577,7 @@ const LabHako = (() => {
       const pmx = Math.min.apply(null, plan.p.map(p => p[1]));
       const sh = Math.max(0, Math.min(COLS - 1, mx)) - pmx;
       plan.p.forEach(([k, x, y]) => { const g = pieceSVG(k, Math.max(0, Math.min(COLS - PIECES[k].w, x + sh)), y, 'hk3-ghost'); ghostG.append(g); });
-      api0.say('お手本を、重ねてみたよ。点線のところを、くらべてみよう。');
+      api0.hint('おてほんを かさねて みたよ。てんせんの ところを くらべて みよう', 'お手本を、重ねてみたよ。点線のところを、くらべてみよう。');
       if (n >= 2){
         api0.helped();
         const need = plan.p.find(([k, x, y]) => !placed.some(p => p[0] === k && p[1] - mx === x - pmx && p[2] === y));

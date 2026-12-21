@@ -102,22 +102,26 @@ function clockSVG(hour, minute, opts){
       stroke: big ? 'var(--ink)' : 'var(--ink-faint)', 'stroke-width': big ? 2.6 : 1.1, 'stroke-linecap': 'round'
     }));
   }
-  if (o.numerals !== false){
-    for (let h = 1; h <= 12; h++){
-      const a = (h / 12) * Math.PI * 2 - Math.PI / 2;
-      g.push(svg('text', {
-        x: cx + Math.cos(a) * (R - 15), y: cy + Math.sin(a) * (R - 15) + 4.4,
-        'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800,
-        'font-family': 'var(--fs-num)'
-      }, String(h)));
-    }
-  }
   const ma = (minute / 60) * Math.PI * 2 - Math.PI / 2;
   const ha = (((hour % 12) + minute / 60) / 12) * Math.PI * 2 - Math.PI / 2;
   g.push(svg('line', { x1: cx, y1: cy, x2: cx + Math.cos(ha) * 21, y2: cy + Math.sin(ha) * 21,
     stroke: 'var(--c-red)', 'stroke-width': 6.2, 'stroke-linecap': 'round', class: 'hand-h' }));
   g.push(svg('line', { x1: cx, y1: cy, x2: cx + Math.cos(ma) * 33, y2: cy + Math.sin(ma) * 33,
     stroke: 'var(--c-blue)', 'stroke-width': 4, 'stroke-linecap': 'round', class: 'hand-m' }));
+  /* The numbers are drawn over the hands, each on a little patch of the face: the
+     long hand went right through the number it pointed at, so「ながい はりは 6を
+     さすよ」hid the 6 at the very moment the child was told to look for it. */
+  if (o.numerals !== false){
+    for (let h = 1; h <= 12; h++){
+      const a = (h / 12) * Math.PI * 2 - Math.PI / 2;
+      g.push(svg('text', {
+        x: cx + Math.cos(a) * (R - 15), y: cy + Math.sin(a) * (R - 15) + 4.4,
+        'text-anchor': 'middle', fill: 'var(--ink)', 'font-size': 12, 'font-weight': 800,
+        'font-family': 'var(--fs-num)', stroke: 'var(--card)', 'stroke-width': 3.2,
+        'stroke-linejoin': 'round', 'paint-order': 'stroke', 'pointer-events': 'none'
+      }, String(h)));
+    }
+  }
   g.push(svg('circle', { cx, cy, r: 3.6, fill: 'var(--ink)' }));
   return svg('svg', { viewBox: '0 0 100 100', class: 'clock' + (o.cls ? ' ' + o.cls : ''), 'aria-hidden': 'true' }, g);
 }

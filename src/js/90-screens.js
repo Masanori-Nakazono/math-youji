@@ -456,10 +456,13 @@ const Home = (() => {
     /* A quiet mark for the adult, on the button only they press. The child sees a
        dot; the parent sees that the records have not been written out in a month.
        Nothing on the child's half of the screen changes, and nothing is spoken. */
-    const due = Store.backupDue();
+    /* ...and the same dot when the records are not being kept at all (a full iPad,
+       a private window): that was said only on the parent page, which nobody had a
+       reason to open. */
+    const due = Store.backupDue() || !Store.persists;
     parentBtn.classList.toggle('due', !!due);
-    parentBtn.setAttribute('title', due
-      ? 'おうちのかたへ（記録の書き出しを おすすめします）' : 'おうちのかたへ');
+    parentBtn.setAttribute('title', !Store.persists ? 'おうちのかたへ（記録が保存できていません）'
+      : due ? 'おうちのかたへ（記録の書き出しを おすすめします）' : 'おうちのかたへ');
     const n = Store.todayCount(), streak = Store.streak();
     const practiceDone = Store.practiceDoneToday();
     const firstRun = Store.round() === 1 && Diagnostic.shouldRun();
@@ -906,7 +909,9 @@ const Result = (() => {
     $$('.bond-news', node).forEach(old => old.parentNode.removeChild(old));
     if (r.bond && r.bond.key){
       const b = Buddy.bond(r.bond.key), info = PokemonStickers.reward(r.bond.key);
-      node.append(el('div.bond-news' + (r.bond.grew ? '.grew' : ''), null,
+      /* in the part that scrolls, so it goes up with the heading it stands beside:
+         left on the screen, it stayed put over the sticker and the words below */
+      inner.append(el('div.bond-news' + (r.bond.grew ? '.grew' : ''), null,
         el('img', { src: info.image, alt: '', draggable: 'false' }),
         Buddy.meter(r.bond.key),
         el('span.bond-text', { text: r.bond.grew ? Buddy.grewLine(r.bond.name, r.bond.grew)[0]
@@ -1017,7 +1022,7 @@ const Result = (() => {
     /* everything under the Pokémon waits its turn; what must be read now does not */
     const held = inner.classList.contains('rewarded');
     const stays = c => c === rewardSlot || c === actions || c.classList.contains('unlocked')
-      || c.classList.contains('enough') || c.classList.contains('result-treasure');
+      || c.classList.contains('enough') || c.classList.contains('result-treasure') || c.classList.contains('bond-news');
     let after = false;
     Array.from(inner.children).forEach(c => {
       if (c === rewardSlot){ after = true; return; }
