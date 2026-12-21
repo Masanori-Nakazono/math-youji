@@ -37,11 +37,11 @@ const LabWakeru = (() => {
   const face = f => f.img ? el('img.wk-mon', { src: f.img, alt: '', draggable: 'false' }) : el('span.wk-emoji', { text: f.e });
 
   /* =============== dealing (だんかい1・2) =============== */
-  function dealQ(k, each, rest){
+  function dealQ(k, each, rest, first){
     const total = k * each + rest;
     const who = friends(k);
     const plates = Array(k).fill(0);
-    let pile = total, phase = 'deal', board, pileEl, api0, extraEl, guided = false, dealing = false;
+    let pile = total, phase = 'deal', board, pileEl, api0, extraEl, guided = false, dealing = false, tipEl = null;
     const cols = each + Math.max(2, rest + 1);        // room on every plate for a share that is too big
 
     function render(api){
@@ -49,11 +49,20 @@ const LabWakeru = (() => {
       board = el('div.wk-board');
       /* the pile keeps the size it started at as it empties: shrinking, it moved
          everything else, and「できた！」jumped 31px under a finger */
-      pileEl = el('div.wk-pile', { style: { minHeight: 'calc(var(--u)*' + (2.5 * Math.ceil(total / 4) + 2.8).toFixed(1) + ')' } });
+      pileEl = el('div.wk-pile', { style: { minHeight: 'calc(var(--u)*' + (3.7 * Math.ceil(total / 4) + 2.8).toFixed(1) + ')' } });
+      /* the pile is what a hand goes to first, and it did nothing: the voice alone said
+         to tap a plate. Now it answers by lighting the plates up. */
+      pileEl.addEventListener('click', () => {
+        if (phase !== 'deal' || dealing) return;
+        api0.hint('おさらを タップすると、ひとつ のるよ', 'お皿をタップすると、一つ、乗るよ。');
+        showPlates();
+      });
+      if (first) tipEl = el('div.wk-tip', { text: '👇 おさらを タップしてね' });
       extraEl = el('div.wk-extra');
-      api.stage.append(el('div.wk-wrap', null, pileEl, board, extraEl));
+      api.stage.append(el('div.wk-wrap', null, pileEl, el('div.wk-side', null, tipEl, board), extraEl));
       api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
       draw();
+      if (first) showPlates();
       api.prompt(total + 'この ' + 'きのみを ' + k + 'ひきに おなじ かずずつ わけよう',
         '木の実が' + koKana(total) + '。' + hikiKana(k) + 'に、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
         + (rest ? '同じにできないぶんは、残しておいてね。' : ''));
@@ -62,7 +71,7 @@ const LabWakeru = (() => {
       clear(board); clear(pileEl);
       const most = Math.max.apply(null, plates), least = Math.min.apply(null, plates);
       plates.forEach((n, i) => {
-        const plate = el('button.wk-plate', { type: 'button', dataset: { i: String(i) }, style: { '--wn': String(cols) },
+        const plate = el('button.wk-plate', { type: 'button', dataset: { i: String(i), repeat: 'plate' + i }, style: { '--wn': String(cols) },
           'aria-label': (i + 1) + 'ばんめの おさら ' + n + 'こ',
           onclick(){ give(i); } });
         for (let j = 0; j < cols; j++){
@@ -72,7 +81,7 @@ const LabWakeru = (() => {
         }
         /* taking one back is its own button: a berry that took it back when touched
            turned a second tap on the same plate into an undo */
-        const undo = el('button.btn.wk-back', { type: 'button', 'aria-label': 'ひとつ もどす', disabled: phase !== 'deal' || !n ? true : null,
+        const undo = el('button.btn.wk-back', { type: 'button', dataset: { repeat: 'back' + i }, 'aria-label': 'ひとつ もどす', disabled: phase !== 'deal' || !n ? true : null,
           onclick(){ takeBack(i); } }, '↩️');
         board.append(el('div.wk-row', null, face(who[i]), plate, undo));
       });
@@ -80,8 +89,12 @@ const LabWakeru = (() => {
       for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
       if (guided) pulseNext();
     }
+    function showPlates(){
+      $$('.wk-plate', board).forEach(p => { p.classList.remove('wk-next'); void p.offsetWidth; p.classList.add('wk-next'); });
+    }
     function give(i){
       if (phase !== 'deal' || dealing) return;
+      if (tipEl) tipEl.style.visibility = 'hidden';
       if (pile <= 0){ api0.say('もう、木の実がないよ。'); return; }
       if (plates[i] >= cols) return;
       plates[i]++; pile--;
@@ -242,17 +255,17 @@ const LabWakeru = (() => {
     const [total, k1, k2] = pick(INVERSE);
     const who = friends(Math.max(k1, k2));
     const right = k2 > k1 ? 1 : 0;                    // 0 ふえる, 1 へる
-    let row2, api0;
+    let row2, faces, api0;
     const shareRow = k => el('div.wk-board', null, ...Array(k).fill(0).map((_, i) => el('div.wk-row', null, face(who[i]),
       el('div.wk-plate.static', { style: { '--wn': String(total / Math.min(k1, k2)) } },
         ...Array(total / k).fill(0).map(() => el('span.wk-slot.has', { text: BERRY }))))));
     function render(api){
       api0 = api;
       row2 = el('div.wk-then');
+      faces = el('div.wk-faces', null, ...who.slice(0, k2).map(face));
       api.stage.append(el('div.wk-inverse', null,
-        el('div.wk-caption', { text: k1 + 'ひきで わけると ' + (total / k1) + 'こずつ' }), shareRow(k1),
-        el('div.wk-caption.q', { text: k2 + 'ひきで わけると、1ぴきぶんは？' }),
-        el('div.wk-faces', null, ...who.slice(0, k2).map(face)), row2));
+        el('div.wk-half', null, el('div.wk-caption', { text: k1 + 'ひきで わけると ' + (total / k1) + 'こずつ' }), shareRow(k1)),
+        el('div.wk-half', null, el('div.wk-caption.q', { text: k2 + 'ひきで わけると、1ぴきぶんは？' }), faces, row2)));
       api.prompt(k1 + 'ひきから ' + k2 + 'ひきに なると、1ぴきぶんは？',
         '同じ木の実を、' + hikiKana(k1) + 'で分けると、' + koKana(total / k1) + 'ずつ。' + hikiKana(k2) + 'で分けると、一匹分は、増える？減る？');
       api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
@@ -263,6 +276,7 @@ const LabWakeru = (() => {
     /** deal it out again for the new number, to see */
     function show(k, finish){
       clear(row2);
+      faces.hidden = true;              // the same friends, each now beside a plate
       row2.append(shareRow(k), el('div.wk-caption', { text: k + 'ひきなら ' + (total / k) + 'こずつ' }));
       if (finish) api0.done(hikiKana(k) + 'なら、' + koKana(total / k) + 'ずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
     }
@@ -276,7 +290,7 @@ const LabWakeru = (() => {
         while (out.length < 5){
           const k = out.length < 2 ? 2 : pick([2, 3, 3]), each = ri(2, k === 2 ? 5 : 4);
           if (seen.has(k + '-' + each) && seen.size < 6) continue;
-          seen.add(k + '-' + each); out.push(dealQ(k, each, 0));
+          seen.add(k + '-' + each); out.push(dealQ(k, each, 0, !out.length));
         }
         return out;
       } },

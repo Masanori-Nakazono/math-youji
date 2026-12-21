@@ -23,12 +23,20 @@ const UI = (() => {
      took the button it landed on off the page; a second finger tap this soon, on
      the same spot, is the other half of that tap and is let go. A tap on a button
      that is still there (counting the same thing again, a switch) is never touched,
-     and neither is a keyboard or switch press (detail 0). */
+     and neither is a keyboard or switch press (detail 0).
+
+     A button whose whole job is to be pressed again and again (＋ one more, a berry
+     on this plate) says so with data-repeat, and pressing the same one again counts
+     however soon it comes: dropped, five quick presses put out three animals, and
+     one press was no longer one thing. Any other button under the finger by then
+     (another plate, 「つぎへ」) is still let go. */
   let lastTap = null;
+  const repeatOf = t => { const b = t && t.closest && t.closest('[data-repeat]'); return b ? b.dataset.repeat : null; };
   const pressed = t => (t && t.closest && t.closest('button, a, input, label, select, [role="button"], [tabindex]')) || t;
   const redrawn = e => e.detail > 0 && !!lastTap && performance.now() - lastTap.t < SETTLE_MS
     && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < SAME_SPOT_PX
-    && !!lastTap.node && !lastTap.node.isConnected;
+    && !!lastTap.node && !lastTap.node.isConnected
+    && !(lastTap.repeat && lastTap.repeat === repeatOf(e.target));
 
   function init(){
     stage = $('#stage');
@@ -38,7 +46,7 @@ const UI = (() => {
     }, true);
     document.addEventListener('click', e => {
       if (redrawn(e)){ e.stopPropagation(); e.preventDefault(); return; }
-      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: pressed(e.target) };
+      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: pressed(e.target), repeat: repeatOf(e.target) };
     }, true);
   }
   /** ← in the middle of a run of questions, as the lessons and すごろく have it: the

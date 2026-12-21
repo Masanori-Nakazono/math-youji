@@ -371,7 +371,7 @@ const Sugoroku = (() => {
     node = el('div#sugoroku', null,
       el('div.topbar', null,
         backBtn = el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ backTapped(); } }, '←'),
+          onclick(e){ backTapped(e); } }, '←'),
         el('h2', { text: 'かずの すごろく' }), leftEl, speakBtn(() => speech())),
       setupEl, playEl, makeEl, endEl);
     /* the hundred board is shown whole or five rows at a time, by the room there is */
@@ -388,7 +388,7 @@ const Sugoroku = (() => {
   /* ← in the middle of a game asks first, as the question screens do: the game was
      taken off the day's count when it started, so a stray tap would cost one.
      On the setup, the end and the editor it goes straight home as before. */
-  let backBtn = null, backArmed = false, backTimer = 0, backWas = '';
+  let backBtn = null, backArmed = false, backAt = -Infinity, backTimer = 0, backWas = '';
   function disarmBack(){
     clearTimeout(backTimer);
     if (backArmed && statusEl.textContent === BACK_ASK) statusEl.textContent = backWas;
@@ -397,10 +397,12 @@ const Sugoroku = (() => {
   }
   const BACK_ASK = 'おわりに する？ もういちど おしてね';
   const midGame = () => !!game && !game.done && !playEl.hidden;
-  function backTapped(){
+  function backTapped(e){
+    // the other half of a double tap is not the「もういちど」that was asked for
+    if (midGame() && backArmed && UI.tooSoon(e, backAt)) return;
     Sound.sfx.tap();
     if (midGame() && !backArmed){
-      backArmed = true; backWas = statusEl.textContent;
+      backArmed = true; backAt = performance.now(); backWas = statusEl.textContent;
       backBtn.textContent = '🏠';
       backBtn.setAttribute('aria-label', 'もういちど おすと おわる');
       backBtn.classList.add('armed');
@@ -1041,7 +1043,7 @@ const Sugoroku = (() => {
       const ok = q.done(made.board);
       questEl.append(el('div.sg-quest' + (ok ? '.done' : ''), { dataset: { quest: q.id }, role: 'button', tabindex: '0',
         onclick(){ Sound.sfx.tap(); Sound.say(q.say + (ok ? 'できてるね！' : ''), { delay: 40 }); } },
-        el('b', { text: ok ? '✓' : 'おだい' }), el('span', { text: q.text })));
+        el('b', { text: ok ? '✓' : 'おだい' }), el('span', { text: q.text }), el('span.sg-questsay', { text: '🔊', 'aria-hidden': 'true' })));
     });
   }
   function paintMakeActs(){

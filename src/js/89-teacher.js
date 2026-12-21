@@ -167,7 +167,8 @@ const Teacher = (() => {
     return scene;
   }
 
-  const btn = (label, fn, cls) => el('button.btn' + (cls ? '.' + cls : ''), { type: 'button',
+  const btn = (label, fn, cls, repeat) => el('button.btn' + (cls ? '.' + cls : ''), { type: 'button',
+    dataset: repeat ? { repeat } : {},
     onclick(){ Sound.sfx.tap(); fn(); } }, label);
 
   function step(){
@@ -179,8 +180,8 @@ const Teacher = (() => {
         nameOf() + 'を、何匹出す？プラスのボタンで、増やそう。', q.a > 0);
       // (append writes a null out as the text「null」, so the missing button is filtered away)
       controlsEl.append(...[
-        btn('− ひとつ へらす', () => { if (q.a > 1){ q.a--; step(); } }, 'tc-less'),
-        btn('＋ ひとつ ふやす', () => grow('a'), 'btn-accent.tc-more'),
+        btn('− ひとつ へらす', () => { if (q.a > 1){ q.a--; step(); } }, 'tc-less', 'less'),
+        btn('＋ ひとつ ふやす', () => grow('a'), 'btn-accent.tc-more', 'more-a'),
         q.a >= (add ? 1 : 2) ? btn('つぎへ ▶', () => { q.phase = 'second'; q.b = 0; step(); Sound.say(add
           ? '次は、何匹やってくる？' : '次は、何匹おうちに帰る？', { delay: 60 }); }, 'tc-next') : null].filter(Boolean));
       return;
@@ -192,7 +193,7 @@ const Teacher = (() => {
       const room = add ? MAX - q.a : q.a - 1;
       controlsEl.append(...[
         btn('← もどる', () => { q.phase = 'first'; q.b = 0; step(); }, 'tc-less'),
-        btn(add ? '＋ ひとつ くる' : '＋ ひとつ かえる', () => { if (q.b < room) grow('b'); else full(); }, 'btn-accent.tc-more'),
+        btn(add ? '＋ ひとつ くる' : '＋ ひとつ かえる', () => { if (q.b < room) grow('b'); else full(); }, 'btn-accent.tc-more', 'more-b'),
         q.b >= 1 ? btn('できた！ もんだいに する ▶', () => ask(), 'tc-next') : null].filter(Boolean));
       return;
     }

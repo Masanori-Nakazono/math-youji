@@ -424,7 +424,7 @@ const Home = (() => {
         Sound.say(Levels.speech(), { delay: 120 });
       }
     },
-      el('div.ico', { text: g.ico }),
+      el('div.ico' + (/[➕➖🔗🧮]/u.test(g.ico) ? '.inky' : ''), { text: g.ico }),
       el('div.nm', { text: g.name }),
       st,
       collected ? el('div.collectmark', {
@@ -442,7 +442,7 @@ const Home = (() => {
         G1Preparation.open(g);
       }
     },
-      el('div.ico', { text: g.ico }),
+      el('div.ico' + (/[➕➖🔗🧮]/u.test(g.ico) ? '.inky' : ''), { text: g.ico }),
       el('div.nm', { text: g.name }),
       el('div.lockhint', { text: Progress.pathProgress(g).got + '／' + Progress.pathProgress(g).total }),
       el('div.lockmark', { text: '🔒' }));

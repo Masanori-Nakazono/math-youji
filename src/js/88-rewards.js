@@ -613,7 +613,7 @@ const StickerWorld = (() => {
     const next = SCENERY.find(s => friends < s.at);
     hint.textContent = feeding ? '🍓　きのみを あげたい ポケモンを タップしてね'
       : keys.length
-      ? (selected ? '🌟　しまの おきたい ばしょを タップしてね。おいた シールは ゆびで うごかせるよ' : '下の シールや たからものを えらんで、しまに おこう')
+      ? (selected ? '🌟　しまの おきたい ばしょを タップしてね。おいた シールは ゆびで うごかせるよ' : 'したの シールや たからものを えらんで、しまに おこう')
         + (next ? '　･　ポケモンが あと ' + (next.at - friends) + 'ひきで ' + next.e + ' が ふえるよ' : '')
       : 'さいしょの シールを もらったら、ここに おけるよ';
   }

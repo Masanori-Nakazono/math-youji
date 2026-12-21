@@ -19,7 +19,7 @@ const TransferAdventure = (() => {
     { title: 'とんでいく おはなし', kind: 'sub', icon: '🦋', thing: '🦋', unit: 'ひき',
       get reward(){ return stickerFor('transfer:5'); }, goal: 'ひきざんの おはなしを つくろう' }
   ];
-  let node, body, heading, back, speech = '', run = null, question = null, exitArmed = false;
+  let node, body, heading, back, speech = '', run = null, question = null, exitArmed = false, exitAt = -Infinity;
   const key = id => 'transfer:' + id;
   const missionFor = k => /^transfer:[0-5]$/.test(k) ? missions[Number(k.split(':')[1])] : null;
 
@@ -82,9 +82,11 @@ const TransferAdventure = (() => {
     heading = el('h2');
     back = el('button.btn.btn-ghost.btn-round', { type: 'button', text: '←' });
     back.setAttribute('aria-label', 'もどる');
-    back.addEventListener('click', () => {
+    back.addEventListener('click', e => {
+      // the other half of a double tap is not the「もういちど」that was asked for
+      if (run && exitArmed && UI.tooSoon(e, exitAt)) return;
       if (run && !exitArmed){
-        exitArmed = true;
+        exitArmed = true; exitAt = performance.now();
         let note = $('.transfer-exit', body);
         if (!note){ note = el('p.transfer-exit', { role: 'status' }); body.prepend(note); }
         note.textContent = 'ここで おわる？ ← を もういちど おすと もどるよ（つぎは１もんめから）';
@@ -164,7 +166,7 @@ const TransferAdventure = (() => {
       const plates = el('div.transfer-plates');
       [q.left, q.total - q.left].forEach((n, side) => {
         const items = el('div.transfer-items', null, Array.from({ length: n }, () => el('button.transfer-piece', {
-          type: 'button', text: m.thing, 'aria-label': (side === 0 ? 'くまさん' : 'うさぎさん') + 'に １つ うつす',
+          type: 'button', text: m.thing, dataset: { repeat: 'piece' + side }, 'aria-label': (side === 0 ? 'くまさん' : 'うさぎさん') + 'に １つ うつす',
           onclick(){ if (q.done) return; exitArmed = false; q.left += side === 0 ? -1 : 1; Sound.sfx.tap(); renderQuestion(); }
         })));
         plates.append(el('div.transfer-plate', null,
@@ -195,9 +197,9 @@ const TransferAdventure = (() => {
   }
   function controls(max){
     return el('div.transfer-controls', null,
-      el('button.btn.btn-ghost', { type: 'button', text: '−１', 'aria-label': '１つ もどす', disabled: question.value === 0,
+      el('button.btn.btn-ghost', { type: 'button', text: '−１', dataset: { repeat: 'less' }, 'aria-label': '１つ もどす', disabled: question.value === 0,
         onclick(){ if (question.done) return; exitArmed = false; question.value--; renderQuestion(); } }),
-      el('button.btn.btn-ghost', { type: 'button', text: '＋１', 'aria-label': '１つ うごかす', disabled: question.value >= max,
+      el('button.btn.btn-ghost', { type: 'button', text: '＋１', dataset: { repeat: 'more' }, 'aria-label': '１つ うごかす', disabled: question.value >= max,
         onclick(){ if (question.done) return; exitArmed = false; question.value++; renderQuestion(); } }));
   }
   function hint(){

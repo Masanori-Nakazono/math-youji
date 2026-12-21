@@ -350,7 +350,7 @@ const LabHakaru = (() => {
       Sound.say(numKana(n), { delay: 0, rate: 1.08 });
     }
     function labels(){
-      [[A, XS[0]], [B, XS[1]]].forEach(([S, x0]) => s.append(svg('text', { x: x0 + S.w * C / 2, y: 6 + S.h * C + 7, 'text-anchor': 'middle', 'font-size': 6, 'font-weight': 800, class: 'hk-total' }, S.w * S.h + 'ます')));
+      [[A, XS[0]], [B, XS[1]]].forEach(([S, x0]) => s.append(svg('text', { x: x0 + S.w * C / 2, y: 6 + S.h * C + 7, 'text-anchor': 'middle', 'font-size': 6, 'font-weight': 800, fill: 'var(--ink)', class: 'hk-total' }, S.w * S.h + 'ます')));
     }
     return { kind: 'grid', render, right, solve(){ Labs._test.choose(right); } };
   }
@@ -452,7 +452,7 @@ const LabHakaru = (() => {
     function redo(){
       clear(redoneG);
       for (let i = 0; i < A.len; i++) redoneG.append(svg('rect', { x: 8 + i * UU + .3, y: 4 + UU + 3.5, width: UU - .6, height: 4, rx: .8, fill: 'color-mix(in srgb, var(--c-orange) 55%, var(--card))', stroke: 'var(--ink)', 'stroke-width': .4 }));
-      redoneG.append(svg('text', { x: 8, y: 4 + UU + 13, 'font-size': 5, 'font-weight': 800 }, 'ちいさい つみきなら ' + A.len + 'こぶん'));
+      redoneG.append(svg('text', { x: 8, y: 4 + UU + 13, 'font-size': 5, 'font-weight': 800, fill: 'var(--ink)' }, 'ちいさい つみきなら ' + A.len + 'こぶん'));
     }
     return { kind: 'trap', render, right, solve(){ Labs._test.choose(right); } };
   }

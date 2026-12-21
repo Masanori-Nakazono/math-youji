@@ -182,7 +182,7 @@ function conserveNumber(api){
   api.item('conserve:' + n, n + 'こを ひろげても おなじ');
   api.setPrompt('よく みていてね。ならびかたを かえるよ', 'よく見ていてね。並び方を変えるよ。');
   const row = el('div.conserve-row');
-  for (let i = 0; i < n; i++) row.append(el('span', { text: thing.e }));
+  for (let i = 0; i < n; i++) row.append(el('span', { text: thing.e, style: { '--k': String(i - (n - 1) / 2) } }));
   api.field.append(row);
   api.later(() => {
     row.classList.add('spread');
@@ -444,7 +444,7 @@ function lengthCompare(api, aligned){
         // ragged starts: going by which bar reaches furthest right is the error
         // this level is about, and it is not the same as「ながさ」
         const furthest = !aligned && longest && (off + L) >= Math.max.apply(null, ends);
-        api.wrong(row, furthest ? 'looks' : null);
+        api.wrong(row, furthest ? 'edge' : null);
       }
     });
     wrap.append(row);
@@ -482,13 +482,14 @@ function lengthCompare(api, aligned){
 }
 
 function vesselSVG(w, h, fill, color){
-  const W = 90, H = 130;
+  const W = 90, H = 140;
   const x = (W - w) / 2;
   const waterH = h * fill;
-  return svg('svg', { viewBox: `0 0 ${W} ${H}`, width: 'calc(var(--u)*11)', height: 'calc(var(--u)*16)' },
-    svg('rect', { x, y: H - h - 6, width: w, height: h, rx: 4, fill: 'var(--card)', stroke: 'var(--ink)', 'stroke-width': 3 }),
+  return svg('svg', { viewBox: `0 0 ${W} ${H}`, width: 'calc(var(--u)*11)', height: 'calc(var(--u)*17.1)' },
+    // the glass stands a little higher than what is in it: filled to the brim, the juice was drawn over the rim
+    svg('rect', { x, y: H - h - 16, width: w, height: h + 10, rx: 4, fill: 'var(--card)', stroke: 'var(--ink)', 'stroke-width': 3 }),
     svg('rect', { x: x + 3, y: H - waterH - 9, width: w - 6, height: waterH, rx: 3, fill: color, opacity: .85 }),
-    svg('rect', { x, y: H - h - 6, width: w, height: h, rx: 4, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 3 }));
+    svg('rect', { x, y: H - h - 16, width: w, height: h + 10, rx: 4, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 3 }));
 }
 
 /* A shared unit for every glass in the question.
@@ -558,7 +559,7 @@ function capacityCompare(api){
         v.classList.add('wrong');
         api.later(() => v.classList.remove('wrong'), 460);
         // 「せが たかい ＝ おおい」 — the hintline warns about it; this records it
-        api.wrong(v, (more && s.rows === tallest) ? 'looks' : null);
+        api.wrong(v, (more && s.rows === tallest) ? 'tall' : null);
       }
     });
     wrap.append(v);

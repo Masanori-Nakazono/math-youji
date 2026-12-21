@@ -275,6 +275,34 @@ function scatter(n, minD, tries){
   return pts;
 }
 
+/** The same scatter for a box of W × H px and things `size` px across, compared as they
+    are on the screen: in [0..1]² a wide, low board looks as roomy upright as across,
+    and two fish could lie on each other and be counted as one. Of a few tries, the
+    one whose closest pair is furthest apart. { pts, gap: that distance in px } */
+function scatterIn(n, W, H, size){
+  let best = null;
+  const mx = Math.min(.3, Math.max(.06, size * .62 / W)), my = Math.min(.3, Math.max(.08, size * .62 / H));
+  const want = Math.max(size * 1.1, .8 * Math.sqrt(W * H * (1 - 2 * mx) * (1 - 2 * my) / Math.max(1, n)));
+  for (let k = 0; k < 24; k++){
+    const pts = [];
+    let gap = Infinity;
+    for (let i = 0; i < n; i++){
+      let far = null, farD = -1;
+      for (let t = 0; t < 40; t++){
+        const p = [mx + Math.random() * (1 - 2 * mx), my + Math.random() * (1 - 2 * my)];
+        let d = Infinity;
+        for (const q of pts) d = Math.min(d, dist(p[0] * W, p[1] * H, q[0] * W, q[1] * H));
+        if (d > farD){ farD = d; far = p; }
+        if (d > want) break;
+      }
+      pts.push(far); gap = Math.min(gap, farD);
+    }
+    if (!best || gap > best.gap) best = { pts, gap };
+    if (best.gap >= size * 1.05) break;
+  }
+  return best;
+}
+
 /** points evenly on a horizontal line (for level-1 counting) */
 function lineup(n, y){
   const pts = [], yy = y == null ? .5 : y;

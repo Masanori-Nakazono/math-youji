@@ -194,7 +194,7 @@ for (const change of [
   assert.deepEqual(raw(S), beforeInvalid, 'malformed nested data is rejected atomically');
 }
 for (const change of [
-  d => { d.roundTwo.stars = null; }, d => { d.roundTwo = []; },
+  d => { d.roundTwo = []; }, d => { d.roundTwo.roundTwo = {}; },
   d => { d.roundSchema = 9; }, d => { d.selectedRound = 99; }
 ]){
   const damaged = clone(original.data); change(damaged);
@@ -202,5 +202,14 @@ for (const change of [
   assert.equal(recovered.round(), 1);
   assert.equal(recovered.roundData(1).stars['count:0'], 3);
   assert.equal(recovered.roundData(1).reviewRecords['r2:0'].independent, 8);
+}
+{
+  // one broken field in lap 2 costs that field: the rest of the lap, and the child's place in it, stay
+  const damaged = clone(original.data); damaged.roundTwo.stars = null; damaged.roundTwo.stickers.push(9);
+  const recovered = load(damaged).store;
+  assert.equal(recovered.round(), damaged.selectedRound);
+  assert.deepEqual(raw(recovered).roundTwo.stars, {});
+  assert.deepEqual(raw(recovered).roundTwo.stickers, original.data.roundTwo.stickers);
+  assert.equal(recovered.roundData(1).stars['count:0'], 3);
 }
 passed('bad backup fields are atomic; damaged raw second-lap data recovers safely without losing lap 1');

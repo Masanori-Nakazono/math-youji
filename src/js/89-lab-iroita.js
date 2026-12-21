@@ -169,7 +169,7 @@ const LabIroita = (() => {
       clear(trayEl);
       if (sel >= tray.length) sel = Math.max(0, tray.length - 1);
       tray.forEach((t, i) => trayEl.append(el('button.btn.ir-trayp' + (i === sel ? '.selected' : ''), {
-        type: 'button', dataset: { i: String(i), o: t.o }, 'aria-label': 'いろいた' + (i === sel ? '　もういちど タップで まわる' : ''),
+        type: 'button', dataset: Object.assign({ i: String(i), o: t.o }, i === sel ? { repeat: 'turn' + i } : {}), 'aria-label': 'いろいた' + (i === sel ? '　もういちど タップで まわる' : ''),
         onclick(){
           if (i === sel){ t.o = turn(t.o); Sound.sfx.tap(); }
           else { sel = i; Sound.sfx.tap(); }

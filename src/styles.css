@@ -396,7 +396,7 @@ body::before{
   position: absolute;
   padding: calc(var(--u)*.8);          /* hit area, not visual size */
   display: flex; align-items: center; justify-content: center;
-  font-size: calc(var(--u)*5);
+  font-size: calc(var(--u)*5*var(--os, 1));      /* --os: see keepApart */
   line-height: 1;
   cursor: pointer;
   transform: translate(-50%,-50%);
@@ -1851,6 +1851,16 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
   font-size: calc(var(--u)*2.1); line-height: 1;
 }
 
+/* the plates to choose from: what is counted was the smallest thing on the screen
+   (25px beside a numeral of 200). Three across the width there is. */
+.plate.fixed.pickset{ --pw: min(calc(var(--u)*25), calc((100vw - var(--u)*9)/3)); width: var(--pw); height: calc(var(--u)*13); }
+.pickset .slots .slot{ font-size: calc((var(--pw) - var(--u)*2.5)/5*.76); }
+/* an upright iPad has height to spare: one under the other, and bigger still */
+@media (orientation: portrait){
+  .choices:has(> .pickset){ flex-direction: column; align-items: center; flex-wrap: nowrap; }
+  .plate.fixed.pickset{ --pw: min(calc(var(--u)*32), calc(100vw - var(--u)*6)); height: calc(var(--u)*15.5); }
+}
+
 /* measurement hints */
 .mrow.nexthint{ border-color: var(--accent); box-shadow: 0 0 0 calc(var(--u)*.24) color-mix(in srgb, var(--accent) 45%, transparent); }
 .measure.lined .mrow{ border-left: calc(var(--u)*.4) solid var(--accent); }
@@ -2151,7 +2161,10 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 
 /* ---------- constructive reasoning activities ---------- */
 .conserve-row{
-  width:min(100%, calc(var(--u)*46));
+  /* as wide as the things need once they are spread, from the start: the box was
+     measured with them close together, so spreading pushed the two at the ends out
+     of sight — 8 became 6 in the one question that says the number stays the same */
+  width:max-content; flex:0 0 auto;
   display:flex; justify-content:center; align-items:center;
   gap:calc(var(--u)*.25);
   min-height:calc(var(--u)*9);
@@ -2162,10 +2175,13 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 /* the things in the row, not every span inside them: the count marks are spans
    too, and took the things' size — a mark twice the fish it counted */
 .conserve-row > span{
-  position:relative; font-size:calc(var(--u)*4); line-height:1;
-  transition:margin .6s cubic-bezier(.2,.8,.3,1), transform .6s;
+  position:relative; font-size:calc(var(--u)*4); line-height:1; flex:0 0 auto;
+  margin:0 calc(var(--u)*.65);
+  /* close together is the moved state (--k: places from the middle), spread is home */
+  transform:translateX(calc(var(--u)*-1.3*var(--k, 0)));
+  transition:transform .6s cubic-bezier(.2,.8,.3,1);
 }
-.conserve-row.spread > span{ margin:0 calc(var(--u)*.65); transform:rotate(8deg) }
+.conserve-row.spread > span{ transform:rotate(8deg) }
 .conserve-row .tag{
   position:absolute; right:-.3em; top:-.45em;
   width:1.35em; height:1.35em; display:grid; place-items:center;
@@ -2630,6 +2646,14 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .rarity-5 .pokemon-rarity{ background:#f4d7eb; color:#733c71; }
 .pokemon-sticker.unearned{ border-style:dashed; background:var(--paper-2); box-shadow:none; color:var(--ink); }
 .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0); opacity:.17; }
+/* a black shape on navy was nothing at all: at night the one still to meet is light,
+   and so are the signs that are drawn in dark grey */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0) invert(1); opacity:.3; }
+  :root:not([data-theme="light"]) .ico.inky{ filter: invert(.85); }
+}
+:root[data-theme="dark"] .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0) invert(1); opacity:.3; }
+:root[data-theme="dark"] .ico.inky{ filter: invert(.85); }
 .pokemon-sticker.unearned .pokemon-name,.pokemon-sticker.unearned .pokemon-rarity{ opacity:.65; }
 .pokemon-legend{ grid-column:1/-1; display:flex; flex-direction:column; gap:6px; background:var(--card); padding:14px 18px; border-radius:18px; font-size:clamp(12px,calc(var(--u)*1.05),18px); line-height:1.6; }
 .pokemon-legend b{ font-size:1.2em; }
@@ -2799,9 +2823,16 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-order.vertical .review-object-choice{min-width:70px;min-height:68px;}
 .review-order.horizontal .review-order-items{flex-wrap:nowrap;}
 /* a column too tall for the screen: labels beside it, and animals sized to the room */
-.review-scene:has(.review-order.vertical.tight){padding-top:8px;padding-bottom:8px;}
-.review-body:has(.review-order.vertical.tight) .review-prompt{margin-top:6px;margin-bottom:8px;}
-.review-body:has(.review-order.vertical.tight) .review-feedback{min-height:0;margin-top:6px;margin-bottom:0;}
+.review-scene:has(.review-order.vertical.tight){padding-top:4px;padding-bottom:4px;}
+.review-body:has(.review-order.vertical.tight) .review-prompt{margin-top:2px;margin-bottom:4px;line-height:1.4;}
+.review-order.vertical.tight .review-order-items{gap:3px;}
+.review-body:has(.review-order.vertical.tight){padding-top:8px;padding-bottom:0;}
+/* one line at the foot: what is said beside the buttons, so the column keeps the height */
+.review-body:has(.review-order.vertical.tight) .review-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:6px 0;}
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-actions{grid-column:2;grid-row:1/3;margin-top:0;flex-wrap:nowrap;}
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback{grid-column:1;min-height:0;font-size:17px;line-height:1.4;}
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback:not(:empty)+.review-hint p{display:none;}
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-hint{grid-column:1;margin-top:0;padding:4px 10px;font-size:15px;}
 .review-order.vertical.tight{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr auto;column-gap:10px;justify-content:center;align-items:start;}
 .review-order.vertical.tight>.review-direction:first-child{grid-column:1;grid-row:1;}
 .review-order.vertical.tight>.review-order-items{grid-column:2;grid-row:1/4;}
@@ -2851,6 +2882,14 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
    to say it was there */
 .review-actions{position:sticky;bottom:0;z-index:3;padding:10px 0 12px;
   background:linear-gradient(to bottom, transparent, var(--paper) 14px);}
+.review-foot{position:sticky;bottom:0;z-index:3;padding:10px 0 12px;
+  background:linear-gradient(to bottom, transparent, var(--paper) 14px);}
+.review-foot .review-actions{position:static;padding:0;margin-top:6px;background:none;}
+.review-foot .review-feedback{margin:0;}
+.review-foot .review-feedback:empty+.review-hint{margin-top:-32px;}
+.review-foot .review-hint{margin-top:4px;padding:6px 14px;display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.5;}
+.review-foot .review-hint p{flex:1;margin:0;font-weight:800;}
+.review-foot .review-hint .btn{flex:0 0 auto;min-height:64px;}
 .review-actions .btn{font-size:18px;min-height:64px;white-space:normal;}
 .review-hint{background:var(--paper-2);border:2px dashed var(--c-blue);border-radius:16px;margin-top:18px;padding:16px;font-size:18px;line-height:1.8;}
 .review-hint .btn{font-size:18px;}
@@ -2911,6 +2950,35 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
   .review-two-scenes .review-action-arrow{transform:rotate(-90deg);line-height:1;}
 }
 .review-lesson-slot.pending .pokemon-image{filter:grayscale(1);}
+/* a question too tall for the screen (an iPad on its side): see fitQuestion */
+.review-body.tight{padding-top:8px;padding-bottom:0;--rv-art:46px;}
+.review-body.tighter{--rv-art:36px;}
+.review-body.tight .review-prompt{margin-top:4px;margin-bottom:6px;line-height:1.4;}
+.review-body.tight .review-scene{padding:8px 14px;}
+.review-body.tight .review-scene p{margin-top:4px;font-size:17px;line-height:1.5;}
+.review-body.tight .review-scene .review-art{width:var(--rv-art);height:var(--rv-art);flex-basis:var(--rv-art);}
+.review-body.tight .review-tray{padding:4px 10px;border-radius:14px;}
+.review-body.tight .review-scene .review-objects{grid-template-columns:repeat(5,var(--rv-art));gap:4px;padding:4px 0;min-height:var(--rv-art);}
+.review-body.tight .review-tray .review-objects:empty{min-height:var(--rv-art);margin-top:4px;}
+.review-body.tight .review-two-scenes .review-objects{display:grid;}
+.review-body.tight .review-total{font-size:22px!important;margin:0 0 4px!important;}
+.review-body.tight .review-part-whole{margin-top:4px;}
+.review-body.tight .review-hidden{min-height:70px;padding:4px;}
+.review-body.tight .review-equation-row{margin-top:6px;}
+.review-body.tight .review-field,.review-body.tight .review-operator{min-width:64px;min-height:64px;padding:2px;}
+.review-body.tight .review-answer{margin-top:4px;font-size:26px;line-height:1.4;}
+.review-body.tight .review-keypad{margin-top:8px;}
+.review-body.tight .review-foot{padding:4px 0 8px;}
+@media(min-width:901px){
+  /* two rows to compare (はじめに／とる, うえ／した): each on one line with its name
+     beside it, one under the other as before, a little room after the fifth */
+  .review-body.tight :is(.review-compare,.review-scene:is([data-type="take"],[data-type="subEquation"]))>.review-tray{
+    display:flex;align-items:center;gap:14px;max-width:820px;margin:4px auto;}
+  .review-body.tight :is(.review-compare,.review-scene:is([data-type="take"],[data-type="subEquation"]))>.review-tray .review-tray-label{flex:0 0 130px;}
+  .review-body.tight :is(.review-compare,.review-scene:is([data-type="take"],[data-type="subEquation"]))>.review-tray .review-objects{
+    display:flex;flex-wrap:nowrap;justify-content:flex-start;flex:1;}
+  .review-body.tight :is(.review-compare,.review-scene:is([data-type="take"],[data-type="subEquation"]))>.review-tray .review-art:nth-child(6){margin-left:14px;}
+}
 @media(max-width:900px){
   .review-pair-columns{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);gap:8px;}
   .review-pair-target,.review-pair-object{min-width:0;width:100%;gap:4px;}
@@ -3639,7 +3707,11 @@ button.sticker:active{ transform: scale(.96); }
 }
 .home-kazu > svg{ flex: 0 0 auto; width: calc(var(--u)*4.2); height: calc(var(--u)*4.2); }
 /* the name of the app keeps its one line; かずぴょん takes what is left over */
-@media (min-width: 601px){ .home-head .logo{ flex: 0 0 auto; white-space: nowrap; } }
+@media (min-width: 601px){
+  .home-head .logo{ flex: 0 0 auto; white-space: nowrap; }
+  /* round is round: with three figures of stars they were pressed to 40px wide */
+  .home-head .btn-round, .home-head .starcount{ flex: 0 0 auto; }
+}
 /* An upright iPad has no room for the name, かずぴょん, the stars and five round
    buttons on one line: the buttons were squeezed to 29–38px wide, with 👤 (the
    parents' page) right against 🏡. Under 960px the buttons take a second line at
@@ -4191,7 +4263,8 @@ button.sticker:active{ transform: scale(.96); }
 .sg-made-none{ font-size: calc(var(--u)*1.1); color: var(--ink-soft); }
 .sg-quests{ flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.4); max-width: min(98%, calc(var(--u)*86)); }
 .sg-quest{ display: flex; align-items: center; gap: calc(var(--u)*.4); padding: calc(var(--u)*.25) calc(var(--u)*.7);
-  border: calc(var(--u)*.15) dashed var(--card-edge); border-radius: calc(var(--u)*.8); font-size: calc(var(--u)*1.05); cursor: pointer; }
+  min-height: 44px; border: calc(var(--u)*.15) dashed var(--card-edge); border-radius: calc(var(--u)*.8); font-size: calc(var(--u)*1.2); cursor: pointer; }
+.sg-questsay{ flex: 0 0 auto; }
 .sg-quest b{ flex: 0 0 auto; font-size: calc(var(--u)*.95); color: var(--c-purple); }
 .sg-quest.done{ border-style: solid; border-color: #1f7a4a; background: color-mix(in srgb, #1f7a4a 12%, var(--card)); }
 .sg-quest.done b{ color: #1f7a4a; font-size: calc(var(--u)*1.3); }
@@ -4854,6 +4927,19 @@ button.sticker:active{ transform: scale(.96); }
 #lab .wk-bag{ grid-template-columns: repeat(var(--wn), calc(var(--u)*4)); }
 #lab .wk-bag .wk-slot{ width: calc(var(--u)*4); height: calc(var(--u)*4); font-size: calc(var(--u)*2.8); }
 #lab .wk-pilebtn .wk-berry{ font-size: calc(var(--u)*2.8); }
+/* and so has the dealing: 27px berries stood in the middle of an empty screen */
+#lab .wk-wrap > .wk-pile:not(.wk-pilebtn){ grid-template-columns: repeat(4, calc(var(--u)*3.8)); cursor: pointer; }
+#lab .wk-wrap > .wk-pile:not(.wk-pilebtn) .wk-berry, #lab .wk-extra .wk-berry{ font-size: calc(var(--u)*3.2); }
+#lab .wk-side .wk-plate{ grid-template-columns: repeat(var(--wn), calc(var(--u)*4.4)); }
+#lab .wk-side .wk-slot{ width: calc(var(--u)*4.4); height: calc(var(--u)*4.4); font-size: calc(var(--u)*3.2); }
+.wk-side{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); }
+.wk-tip{ font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-text); }
+/* before and after, side by side where there is width: under each other, the plates
+   the hint deals out again were below the edge */
+.wk-half{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); }
+@media (orientation: landscape) and (min-width: 700px){
+  .wk-inverse{ flex-direction: row; align-items: flex-start; justify-content: center; gap: calc(var(--u)*5); width: 100%; }
+}
 
 /* ---- あたらしい あそびの ポケモン: on the だんかい card, at the end, in the book ---- */
 .lab-mon{ position: relative; display: inline-flex; }

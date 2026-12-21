@@ -72,6 +72,30 @@ function thingFace(thing){
   return thing.img ? el('img.obj-mon', { src: thing.img, alt: '', draggable: 'false' }) : thing.e;
 }
 
+/* Once the board has its real size (before it is first painted) the things are placed
+   for that size; after that they stay where the child saw them. If the room is too
+   small for them all to stand clear of each other, they are drawn a little smaller. */
+function keepApart(field, objs, pts){
+  let placed = false;
+  const settle = () => {
+    const W = field.clientWidth, H = field.clientHeight;
+    if (!field.isConnected || W < 60 || H < 60 || !objs.length) return;
+    const now = parseFloat(field.style.getPropertyValue('--os')) || 1;
+    const size = parseFloat(getComputedStyle(objs[0]).fontSize) / now * 1.15;
+    if (!placed){
+      placed = true;
+      pts = scatterIn(objs.length, W, H, size).pts;
+      pts.forEach((p, i) => { objs[i].style.left = (p[0] * 100) + '%'; objs[i].style.top = (p[1] * 100) + '%'; });
+    }
+    let gap = Infinity;
+    pts.forEach((p, i) => { for (let j = 0; j < i; j++) gap = Math.min(gap, dist(p[0] * W, p[1] * H, pts[j][0] * W, pts[j][1] * H)); });
+    const os = Math.max(.6, Math.min(1, gap / (size * .95)));
+    if (Math.abs(os - now) > .01) field.style.setProperty('--os', os.toFixed(3));
+  };
+  const ro = new ResizeObserver(settle);
+  ro.observe(field); ro.observe(objs[0]);
+}
+
 function makeCountField(api, count, thing, layout){
   const field = el('div.objfield');
   const pts = layout === 'line' ? lineup(count, .5) : scatter(count);
@@ -84,6 +108,7 @@ function makeCountField(api, count, thing, layout){
     field.append(o);
   });
   api.field.append(field);
+  if (layout !== 'line' && window.ResizeObserver) keepApart(field, objs, pts);
   return objs;
 }
 
@@ -397,7 +422,7 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
   const opts = shuffle([n].concat(distractors(n, 2, Math.max(1, lo - 1), Math.min(12, hi + 2), 2)));
   clear(api.choices);
   opts.forEach(v => {
-    const plate = el('div.plate.fixed', null, groupNode(v, thing));
+    const plate = el('div.plate.fixed.pickset', null, groupNode(v, thing));
     plate.dataset.count = v;
     tappable(plate, () => {
       if (api.locked) return;

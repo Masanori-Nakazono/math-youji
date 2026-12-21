@@ -742,16 +742,22 @@ const Parent = (() => {
     /* A double tap used to arm and fire this in one go: months of record gone, and
        no copy anywhere. The second press now has to be a press of its own, and the
        record as it was is kept on this device, to be written out below. */
-    let armed = false, armedAt = -Infinity;
+    let armed = false, armedAt = -Infinity, disarm = 0;
     reset.addEventListener('click', e => {
       if (armed && UI.tooSoon(e, armedAt)) return;
       if (!armed){
         armed = true; armedAt = performance.now();
         reset.textContent = '本当に消しますか？（もう一度タップ）';
-        setTimeout(() => { armed = false; reset.textContent = '記録をすべて消す'; }, 4000);
+        clearTimeout(disarm);
+        disarm = setTimeout(() => { armed = false; reset.textContent = '記録をすべて消す'; }, 4000);
         return;
       }
-      Store.reset();
+      if (!Store.reset()){
+        clearTimeout(disarm);          // this has to stay up to be read
+        reset.textContent = '端末の空きが足りず、控えを残せないため消していません。先に記録を書き出してください';
+        armed = false;
+        return;
+      }
       restoreSoundSettings();
       justReset = true;      // render() replaces this button, so the message goes on the new one
       Home.render();
@@ -765,6 +771,10 @@ const Parent = (() => {
       storageNote.push('この端末に残っていた記録が読み取れなかったため、新しい記録で始めています。'
         + '読み取れなかった記録は消さずに端末内に残してあります（下のボタンでファイルに書き出せます）。'
         + '書き出したファイルがあれば、バックアップの欄から読み込んで戻せます。');
+    }
+    if (Store.mended){
+      storageNote.push('この端末の記録の一部がこわれていたため、その部分だけを除いて開きました。ほかの記録はそのままです。'
+        + 'こわれる前の記録も、端末に空きがあれば残してあります（下のボタンでファイルに書き出せます）。');
     }
     if (Store.storage === 'unavailable'){
       storageNote.push('この開き方では記録が保存できません（ファイルを直接開いた場合やプライベートブラウズでは、iPad 側がデータの保存を許可しません）。Safari で開いてから 共有 → ホーム画面に追加 し、そのアイコンから起動してください。');

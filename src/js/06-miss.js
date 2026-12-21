@@ -43,6 +43,12 @@ const MISS_KINDS = {
            parent: '長針がさす数字を「何時」として読んでいます' },
   looks: { child: 'おおきさ じゃなくて、かずを かぞえて みよう',
            parent: '数ではなく、見た目の大きさで選んでいます' },
+  /* The two that `looks` was borrowed for. Its「かずを かぞえて」is about how many;
+     said over two glasses of juice it sent the child looking for things to count. */
+  tall:  { child: 'たかさだけ じゃなくて、ふとさも みてみよう',
+           parent: 'かさを、入れものの高さだけで選んでいます' },
+  edge:  { child: 'みぎの はし だけ じゃなくて、はじまりも みてみよう',
+           parent: '長さを、始まりのずれを見ずに、端の位置だけで選んでいます' },
   taught:{ child: null,
            parent: '自力では届かず、答えを見せて終えた回があります' },
   far:   { child: null,
@@ -57,7 +63,7 @@ const missChild  = (t, countable) => {
 const missParent = t => (MISS_KINDS[t] && MISS_KINDS[t].parent) || null;
 /* `far` and `taught` are true, but neither is a *misconception*: naming them in a
    list headed「つまずきの型」would put noise where a parent looks for a lever. */
-const MISS_DIAGNOSTIC = ['up', 'down', 'part', 'whole', 'opp', 'rev', 'hand', 'looks'];
+const MISS_DIAGNOSTIC = ['up', 'down', 'part', 'whole', 'opp', 'rev', 'hand', 'looks', 'tall', 'edge'];
 
 /** Name the mistake, or null when nothing can be said honestly.
     `answer` is what buildChoices / buildPad was told is right; `given` is what the

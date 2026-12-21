@@ -164,7 +164,7 @@ const Store = (() => {
                     saving off for ever on that device, and「消す」and「読み込む」
                     reported success while writing nothing. Now the bytes are set
                     aside under their own key and a fresh record starts. */
-  let record = blank(), avail = true, ok = true, unreadable = false;
+  let record = blank(), avail = true, ok = true, unreadable = false, mended = false;
   const round = () => record.selectedRound === 2 && record.roundTwoReached && record.roundTwo ? 2 : 1;
   const active = () => round() === 2 ? record.roundTwo : record;
   /* A stable facade also survives import/reset replacing the persisted root.
@@ -190,12 +190,24 @@ const Store = (() => {
   /* The record as it was just before「記録をすべて消す」or「おきかえる」: one copy, the
      latest, so a slip on the parent page can still be written out and read back. */
   const BEFORE = KEY + '.before';
-  function keepBefore(){
+  /* → is it safe to go on: false when there was a record and no copy of it could be
+     made (a full device). `clearing`: the record is about to be wiped, so its own
+     room may be used for the copy; if even that fails it is put back as it was. */
+  function keepBefore(clearing){
+    if (!avail) return true;                     // nothing on this device to lose
     try{
       const has = Object.keys(record.stars || {}).length || (record.stickers || []).length
         || (record.roundTwo && Object.keys(record.roundTwo.stars || {}).length);
-      if (has) localStorage.setItem(BEFORE, JSON.stringify(record));
+      if (!has) return true;
+      const copy = JSON.stringify(record);
+      try{ localStorage.setItem(BEFORE, copy); return true; }catch(e){}
+      if (!clearing) return false;
+      const saved = localStorage.getItem(KEY);
+      localStorage.removeItem(KEY);
+      try{ localStorage.setItem(BEFORE, copy); return true; }
+      catch(e){ if (saved !== null) localStorage.setItem(KEY, saved); }
     }catch(e){}
+    return false;
   }
   let startupRaw = null;
   /* the saved text as this tab last read or wrote it (see `behind` below) */
@@ -685,14 +697,52 @@ const Store = (() => {
   /* Startup must tolerate a damaged second-lap record without discarding the
      original top-level history. MISS_KINDS loads later, so only its key lookup
      is deferred here; miss tallies still require safe keys and numeric counts. */
+  /* One field with something broken in it: everything in it that is sound is kept.
+     A list loses the broken items, a map the broken keys, the island the stickers that
+     stand nowhere; only a field with nothing sound left goes back to empty. */
+  function mendField(k, v, empty, localOnly){
+    const good = x => !!normalizeData({ [k]: x }, localOnly, true);
+    const keys = (o, test) => {
+      const kept = {};
+      if (isRecord(o)) for (const e of Object.keys(o)) if (test(e, o[e])) kept[e] = o[e];
+      return kept;
+    };
+    let kept = empty;
+    if (Array.isArray(v)) kept = v.filter(e => good([e]));
+    else if (k === 'stickerWorld' && isRecord(v)){
+      const w = typeof v.background === 'string' ? v.background : empty.background;
+      kept = { background: w, items: keys(v.items, (e, p) => good({ background: w, items: { [e]: p } })) };
+      if (v.seen !== undefined && good({ background: w, items: {}, seen: v.seen })) kept.seen = v.seen;
+    } else if (k === 'growth' && isRecord(v)){
+      kept = { marks: (Array.isArray(v.marks) ? v.marks : []).filter(m => good({ marks: [m] })),
+        months: keys(v.months, (e, m) => good({ months: { [e]: m } })), news: good({ news: v.news }) ? v.news || 0 : 0 };
+    } else if (isRecord(v) && isRecord(empty)) kept = keys(v, (e, x) => good({ [e]: x }));
+    return good(kept) ? kept : empty;
+  }
+  /** the bytes as they were, set aside; only then is the mended record written over them */
+  function keepMended(){
+    mended = true;
+    try{ setAside(startupRaw); }catch(e){ return; }
+    save();
+  }
   if (record.roundTwo){
-    const normalized = normalizeData(record.roundTwo, true, true);
-    if (normalized) record.roundTwo = normalized;
-    else {
-      record.roundTwo = null; record.selectedRound = 1;
-      if (startupRaw){ try{ setAside(startupRaw); }catch(e){} }
-      save();
-    }
+    let normalized = normalizeData(record.roundTwo, true, true);
+    if (!normalized && startupRaw){
+      const lap = record.roundTwo, fresh = blankProgress(), out = {};
+      // a lap inside a lap is a broken shape, not a broken entry: that is still refused
+      const whole = blank();
+      if (isRecord(lap) && !Object.keys(lap).some(k => !LOCAL_FIELDS.has(k) && Object.hasOwn(whole, k))){
+        for (const k of Object.keys(fresh)){
+          if (lap[k] === undefined) continue;
+          out[k] = normalizeData({ [k]: lap[k] }, true, true) ? lap[k] : mendField(k, lap[k], fresh[k], true);
+        }
+        normalized = normalizeData(out, true, true);
+      }
+      if (!normalized) record.selectedRound = 1;
+      record.roundTwo = normalized;
+      keepMended();
+    } else if (normalized) record.roundTwo = normalized;
+    else { record.roundTwo = null; record.selectedRound = 1; save(); }
   }
   /* The check above looks at each field's shape only. One bad entry deep inside a
      field (a `pending` of null, a number among the facts) stopped Home from drawing,
@@ -708,14 +758,9 @@ const Store = (() => {
       for (const k of Object.keys(fresh)){
         if (k === 'roundTwo' || record[k] === undefined || normalizeData({ [k]: record[k] }, false, true)) continue;
         bent = true;
-        const v = record[k];
-        if (isRecord(v) && isRecord(fresh[k])){
-          const kept = {};
-          for (const e of Object.keys(v)) if (normalizeData({ [k]: { [e]: v[e] } }, false, true)) kept[e] = v[e];
-          record[k] = normalizeData({ [k]: kept }, false, true) ? kept : fresh[k];
-        } else record[k] = fresh[k];
+        record[k] = mendField(k, record[k], fresh[k], false);
       }
-      if (bent){ try{ setAside(startupRaw); }catch(e){} save(); }
+      if (bent) keepMended();
     }
   }catch(e){}
   if (record.selectedRound === 2 && record.roundTwoReached && !record.roundTwo)
@@ -940,7 +985,8 @@ const Store = (() => {
     const levelsIn = data => Object.keys(data.stars || {}).length
       + Object.keys(data.roundTwo && data.roundTwo.stars || {}).length;
     const before = levelsIn(record);
-    if (mode === 'replace') keepBefore();
+    if (mode === 'replace' && !keepBefore()) return { ok: false,
+      msg: '端末の空きが足りず、いまの記録の控えを残せないため、おきかえませんでした。「合体する」なら、いまの記録を残したまま読み込めます。' };
     const next = mode === 'replace' ? normalized : mergeInto(record, normalized);
     record = next;
     writeNow();
@@ -1208,6 +1254,8 @@ const Store = (() => {
     get storage(){ return !avail ? 'unavailable' : ok ? 'ok' : 'failed'; },
     /** the record on this device would not parse; its bytes were kept aside */
     get unreadable(){ return unreadable; },
+    /** something broken in the record was left out on opening; the original was kept aside */
+    get mended(){ return mended; },
     /** records set aside because they could not be read as they were: [{ name, text }] */
     asides(){
       const out = [];
@@ -1609,6 +1657,7 @@ const Store = (() => {
     /** What to call this child. Kept short: it is spoken and it goes in a heading. */
     get name(){ return mem.name || ''; },
     setName(v){ mem.name = String(v || '').trim().slice(0, 12); save(); },
-    reset(){ keepBefore(); record = blank(); save(); }
+    /** false (and nothing wiped) when no copy of the record could be kept */
+    reset(){ if (!keepBefore(true)) return false; record = blank(); save(); return true; }
   };
 })();
