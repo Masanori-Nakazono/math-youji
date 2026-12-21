@@ -65,7 +65,18 @@ for (const [key, slot] of Object.entries(manifest.labSlots)){
       || ![1, 2].includes(slot.rarity)) throw new Error('Invalid lab Pokémon: ' + key);
   labIds.add(slot.id);
 }
-if (slotIds.size + freshSeen.size + labIds.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
+// 期間限定シール: three per event, found nowhere else
+const eventIds = new Set();
+const eventKeys = Object.keys(manifest.eventSlots || {});
+if (eventKeys.length !== 66 || eventKeys.some(k => !/^event:[a-z0-9]{1,16}:[0-2]$/.test(k)
+    || ![0, 1, 2].every(i => Object.hasOwn(manifest.eventSlots, k.slice(0, -1) + i)))) throw new Error('Invalid event slots');
+for (const [key, slot] of Object.entries(manifest.eventSlots)){
+  const p = manifest.pokemon[slot.id];
+  if (!p || p.legendary || p.mythical || slotIds.has(slot.id) || freshSeen.has(slot.id) || labIds.has(slot.id)
+      || eventIds.has(slot.id) || ![1, 2].includes(slot.rarity)) throw new Error('Invalid event Pokémon: ' + key);
+  eventIds.add(slot.id);
+}
+if (slotIds.size + freshSeen.size + labIds.size + eventIds.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
 const marker ='/*__POKEMON_MANIFEST__*/ { pokemon: {}, slots: {}, dailyPool: [] }';
 const script = fs.readFileSync(input, 'utf8');
 if (!script.includes(marker)) throw new Error('Missing Pokémon manifest marker');

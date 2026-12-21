@@ -58,6 +58,9 @@ jobs:
           node tools/test-review-fixes-3.cjs
           node tools/test-review-fixes-4.cjs
 
+      - name: Verify the year's events and their limited stickers
+        run: node tools/test-events.cjs
+
       - name: Verify island treasure chests and saved keepsakes
         run: node tools/test-treasures.cjs
 

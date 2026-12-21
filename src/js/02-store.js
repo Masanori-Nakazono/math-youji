@@ -82,6 +82,10 @@ const Store = (() => {
        the island reads it (the season's decoration stays there); like the island,
        no learning record does. It belongs to the child across both laps. */
     seasons: {},
+    /* 期間限定シール: 'event:xmas:2026:0' -> the day it was given. The sticker itself is
+       on the first lap's shelf, whichever lap is showing; the day is what makes it one
+       a day for each event. */
+    eventDays: {},
     /* あたらしい あそび (はかる・いろいた・わける): 'hakaru0' -> times its first だんかい
        was finished, 'hakaru0c' -> the most of its five done alone on the first go.
        Only the album and the parent page read it; nothing graded does. It belongs to
@@ -344,6 +348,8 @@ const Store = (() => {
   /* a new game's Pokémon: kept on the first lap's shelf whichever lap is showing,
      like the games' own record */
   const LAB_STICKER = /^lab:(hakaru|iroita|wakeru|hako|michi|tonneru):[0-2]$/;
+  /* a limited sticker: the event, the year it was won in, and which of its three */
+  const EVENT_STICKER = /^event:[a-z0-9]{1,16}:20\d\d:[0-2]$/;
   const GROWTH_MAX = 120, HANAMARU_MAX = 120;
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   /* only choices the setup offers; anything else falls back to the first board */
@@ -554,6 +560,14 @@ const Store = (() => {
       for (const k of Object.keys(data.seasons).slice(0, 40)){
         if (!safeKey(k) || !/^[a-z0-9]{1,16}$/.test(k) || !isCount(data.seasons[k])) return null;
         out.seasons[k] = Math.min(SEASON_MAX, Math.floor(data.seasons[k]));
+      }
+    }
+    if (data.eventDays !== undefined){
+      if (!isRecord(data.eventDays)) return null;
+      out.eventDays = {};
+      for (const k of Object.keys(data.eventDays).slice(0, 3000)){
+        if (!EVENT_STICKER.test(k) || !isCount(data.eventDays[k])) return null;
+        out.eventDays[k] = Math.floor(data.eventDays[k]);
       }
     }
     if (data.labs !== undefined){
@@ -915,6 +929,11 @@ const Store = (() => {
     out.seasons = {};
     for (const src of [add.seasons || {}, base.seasons || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.seasons[k] = maxNum(out.seasons[k], src[k]);
+    // the same sticker from two copies was given once, on the earlier day
+    out.eventDays = {};
+    for (const src of [add.eventDays || {}, base.eventDays || {}])
+      for (const k of Object.keys(src)) if (EVENT_STICKER.test(k))
+        out.eventDays[k] = Object.hasOwn(out.eventDays, k) ? Math.min(out.eventDays[k], src[k]) : src[k];
     // max, never sum, like the seasons
     out.labs = {};
     for (const src of [add.labs || {}, base.labs || {}])
@@ -1134,6 +1153,32 @@ const Store = (() => {
       record.seasons[id] = Math.min(SEASON_MAX, (Object.hasOwn(record.seasons, id) ? record.seasons[id] || 0 : 0) + 1);
       save();
       return record.seasons[id];
+    },
+    /* ---- 期間限定シール ---- */
+    /** the day this record began, counted like the calendar's days */
+    firstDay: () => dayOf(isCount(record.createdAt) && record.createdAt > 0 ? record.createdAt : Date.now()),
+    /** one event's limited stickers won in one year: which of the three (0–2) */
+    eventStickers(id, year){ return [0, 1, 2].filter(i => record.stickers.indexOf('event:' + id + ':' + year + ':' + i) >= 0); },
+    /** every year this event's nth sticker was won, oldest first */
+    eventStickerYears(id, i){
+      return record.stickers.filter(k => EVENT_STICKER.test(k)).map(k => k.split(':'))
+        .filter(p => p[1] === id && p[3] === String(i)).map(p => Number(p[2])).sort((a, b) => a - b);
+    },
+    /** was one of this event's stickers already given on that day? */
+    eventGivenOn(id, year, day){
+      const days = isRecord(record.eventDays) ? record.eventDays : {};
+      return [0, 1, 2].some(i => days['event:' + id + ':' + year + ':' + i] === day);
+    },
+    /** the next of the three, if today's is not taken yet; its key, or '' */
+    giveEventSticker(id, year, day){
+      const have = this.eventStickers(id, year), i = [0, 1, 2].find(n => have.indexOf(n) < 0);
+      const k = 'event:' + id + ':' + year + ':' + i;
+      if (i === undefined || !EVENT_STICKER.test(k) || this.eventGivenOn(id, year, day)) return '';
+      if (!isRecord(record.eventDays)) record.eventDays = {};
+      record.stickers.push(k);
+      record.eventDays[k] = day;
+      save();
+      return k;
     },
     /* ---- あたらしい あそび ---- */
     lab(k){ const s = record.labs; return s && Object.hasOwn(s, k) && s[k] > 0 ? s[k] : 0; },

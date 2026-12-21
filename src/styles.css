@@ -4580,7 +4580,7 @@ button.sticker:active{ transform: scale(.96); }
 #season{ gap: calc(var(--u)*.6); }
 .season-card{ background: color-mix(in srgb, var(--c-red) 10%, var(--card)); border-color: var(--c-red); }
 .ss-list[hidden], .ss-play[hidden], .ss-end[hidden]{ display: none !important; }
-.ss-list{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: calc(var(--u)*1); }
+.ss-list{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: calc(var(--u)*1); }
 .ss-season{
   width: calc(var(--u)*15); min-height: calc(var(--u)*12);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.3);
@@ -5120,3 +5120,103 @@ button.sg-chase-note{ display: flex; align-items: center; gap: calc(var(--u)*.5)
   border-radius: calc(var(--u)*.8); min-height: var(--tap); }
 button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .sg-note-ear{ flex: none; }
+
+/* ===========================================================
+   きせつの イベント — what is on, until when, what is next; and the limited stickers
+   =========================================================== */
+.fest-art{ display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+.fest-art svg{ display: block; width: 100%; height: 100%; }
+
+.event-panel-home{ grid-column: 1 / -1; padding: calc(var(--u)*.4); display: grid; gap: calc(var(--u)*.4); }
+.event-live{ display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: calc(var(--u)*.4); }
+.event-live .season-card{ min-width: 0; font: inherit; color: var(--ink); border: calc(var(--u)*.2) solid var(--ev-a); border-radius: calc(var(--u)*1);
+  background: color-mix(in srgb, var(--ev-a) 13%, var(--card)); }
+.event-live .season-card .icon{ flex: 0 0 auto; font-size: calc(var(--u)*2.9); line-height: 1; }
+.event-live .season-card .arrow{ margin-left: 0; }
+.event-live .ev-tally{ margin-left: auto; }
+.ev-until{ display: flex; flex-wrap: wrap; align-items: center; gap: .2em .5em; }
+.adventure-card small.ev-until{ color: var(--ink); font-weight: 800; }
+.ev-left{ display: inline-block; padding: .05em .55em; border-radius: 99px; background: var(--paper-2); color: var(--ink); font-weight: 800; white-space: nowrap; }
+.ev-left.soon{ background: #ffd9a8; color: #6b3500; }
+.ev-tally{ display: inline-flex; gap: calc(var(--u)*.3); flex: 0 0 auto; }
+.ev-dot{ width: calc(var(--u)*1.2); height: calc(var(--u)*1.2); box-sizing: border-box; border-radius: 50%; border: calc(var(--u)*.16) dashed var(--ink-soft); }
+.ev-dot.on{ border-style: solid; border-color: #a87400; background: #ffce3d; }
+.event-next{ width: 100%; min-height: var(--tap); display: flex; align-items: center; gap: calc(var(--u)*.5); padding: calc(var(--u)*.2) calc(var(--u)*.7);
+  border: 0; border-radius: calc(var(--u)*1); background: var(--paper-2); color: var(--ink); font: inherit; font-size: calc(var(--u)*1.15); text-align: left; cursor: pointer; }
+.event-next .ev-cal{ font-size: calc(var(--u)*1.8); }
+.event-next .ev-next-text{ display: flex; flex-wrap: wrap; align-items: center; gap: .1em .45em; min-width: 0; }
+.event-next .ev-left{ background: var(--card); }
+.event-next .arrow{ margin-left: auto; }
+.ev-mini{ font-size: 1.35em; line-height: 1; }
+
+.ss-list .ev-head{ flex: 0 0 100%; margin: calc(var(--u)*.3) 0 0; font-size: calc(var(--u)*1.5); text-align: left; }
+.ss-list .ss-season{ position: relative; width: calc(var(--u)*19); min-height: calc(var(--u)*14); padding: calc(var(--u)*.8); }
+.ss-list .ss-season.now{ border-color: var(--ev-a); background: color-mix(in srgb, var(--ev-a) 14%, var(--card)); }
+.ss-list .ss-season.next{ border-color: var(--ev-a); border-style: dashed; }
+.ss-list .ss-season.later{ opacity: 1; }
+.ss-list .ss-season.later .ss-season-icon{ opacity: .6; }
+.ev-day{ font-size: calc(var(--u)*1.05); font-weight: 800; }
+.ev-about{ font-size: calc(var(--u)*1.05); line-height: 1.45; text-align: center; word-break: keep-all; overflow-wrap: anywhere; color: var(--ink-soft); }
+.ss-season .ev-until{ justify-content: center; color: var(--ink); }
+.ss-season .ev-play{ color: var(--ink); }
+.ev-place{ position: absolute; top: calc(var(--u)*.5); right: calc(var(--u)*.5); padding: .1em .6em; border-radius: 99px; background: #2c4f9e; color: #fff; font-size: calc(var(--u)*.95); font-weight: 800; }
+.ev-title-icon{ font-size: 1.15em; }
+
+.ev-reward{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.6); font-size: calc(var(--u)*1.7); }
+.ev-reward .pokemon-sticker{ --pokemon-size: calc(var(--u)*14); }
+.ev-reward.came .pokemon-sticker{ animation: pop .6s cubic-bezier(.2,.9,.3,1.6); }
+.ev-news{ max-width: 92%; }
+.world-season.many{ font-size: calc(var(--u)*3.4); }
+
+/* the frame: a patterned band, a plain panel for the Pokémon, two hangings and a ribbon */
+.pokemon-sticker.event-sticker{
+  --s: var(--pokemon-size); position: relative; padding: calc(var(--s)*.075); gap: 0; border: calc(var(--s)*.016) solid color-mix(in srgb, var(--ev-a) 78%, #000);
+  border-radius: calc(var(--s)*.13); background-color: var(--ev-a);
+}
+.event-sticker.pat-stripe{ background-image: repeating-linear-gradient(45deg, var(--ev-b) 0 calc(var(--s)*.045), transparent 0 calc(var(--s)*.09), var(--ev-c) 0 calc(var(--s)*.135), transparent 0 calc(var(--s)*.18)); }
+.event-sticker.pat-check{ background-image: conic-gradient(var(--ev-b) 25%, transparent 0 50%, var(--ev-b) 0 75%, transparent 0); background-size: calc(var(--s)*.1) calc(var(--s)*.1); }
+.event-sticker.pat-dot{ background-image: radial-gradient(circle, var(--ev-b) 32%, transparent 36%); background-size: calc(var(--s)*.085) calc(var(--s)*.085); }
+.event-sticker.pat-star{ background-image: radial-gradient(circle, var(--ev-c) 22%, transparent 26%), radial-gradient(circle, var(--ev-b) 14%, transparent 18%);
+  background-size: calc(var(--s)*.15) calc(var(--s)*.15); background-position: 0 0, calc(var(--s)*.075) calc(var(--s)*.075); }
+.event-sticker.pat-wave{ background-image: radial-gradient(circle at 50% 100%, var(--ev-a) 0 18%, var(--ev-b) 19% 30%, var(--ev-a) 31% 46%, var(--ev-b) 47% 58%, transparent 59%); background-size: calc(var(--s)*.12) calc(var(--s)*.06); }
+.event-sticker.event-gold{ border-color: #b98500; box-shadow: 0 0 0 calc(var(--s)*.022) #ffd34d, 0 calc(var(--s)*.03) calc(var(--s)*.07) #7a5a0055; }
+.event-panel{ display: flex; flex-direction: column; align-items: center; width: 100%; box-sizing: border-box; padding: calc(var(--s)*.03) calc(var(--s)*.02) calc(var(--s)*.05);
+  border-radius: calc(var(--s)*.08); background: radial-gradient(circle at 50% 38%, #fff 35%, var(--ev-b)); }
+.event-gold .event-panel{ background: radial-gradient(circle at 50% 38%, #fff 30%, #ffeeb0); }
+.event-orn{ position: absolute; font-size: calc(var(--s)*.2); line-height: 1; pointer-events: none; }
+.event-orn.o1{ left: calc(var(--s)*-.035); top: calc(var(--s)*-.04); transform: rotate(-12deg); }
+.event-orn.o2{ right: calc(var(--s)*-.035); top: calc(var(--s)*-.04); transform: rotate(12deg); }
+.event-ribbon{ position: relative; display: flex; align-items: baseline; justify-content: center; gap: .35em; max-width: 108%; margin: calc(var(--s)*-.035) calc(var(--s)*-.05) 0;
+  padding: .12em .6em; border-radius: calc(var(--s)*.03); background: color-mix(in srgb, var(--ev-a) 62%, #000); color: #fff; font-size: calc(var(--s)*.098); font-weight: 900; line-height: 1.35; white-space: nowrap; }
+.event-ribbon b{ font-family: var(--fs-num); }
+.event-gold .event-ribbon{ background: #8a5f00; }
+.event-sticker.unearned{ background: var(--paper-2); border-style: dashed; border-color: var(--ev-a); box-shadow: none; }
+.event-sticker.unearned .event-panel{ background: none; }
+.event-sticker.unearned .event-orn{ opacity: .5; }
+.shelf .strip .event-ribbon, .world-palette-sticker .event-ribbon{ display: none; }
+
+.event-collection .ev-rows{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-top: 12px; }
+.ev-row{ padding: 10px; border: 2px solid var(--card-edge); border-radius: 18px; }
+.ev-row.now{ border-color: var(--ev-a); background: color-mix(in srgb, var(--ev-a) 10%, var(--card)); }
+.ev-row-head{ display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 16px; }
+.ev-row-head small{ margin-left: auto; font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+.ev-row-stickers{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+.event-dates{ margin: 8px 0 0; padding-left: 1.3em; line-height: 1.8; }
+@media (max-width: 600px){
+  .event-live{ grid-template-columns: minmax(0, 1fr); }
+  .home-quests .event-live .adventure-card b{ font-size: 15px; }
+  .home-quests .event-live .adventure-card small{ font-size: 12px; white-space: normal; }
+  .home-quests .event-next{ font-size: 13px; }
+  .ss-list .ss-season{ width: min(100%, 300px); min-height: 0; }
+  .ss-season b{ font-size: 18px; }
+  .ss-season small, .ev-day, .ev-about, .ev-place{ font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce){ .ev-reward.came .pokemon-sticker{ animation: none; } }
+.event-live .season-card:nth-child(odd):last-child{ grid-column: 1 / -1; }
+.event-sticker .pokemon-name{ font-size: clamp(9px, calc(var(--s)*.115), 22px); word-break: keep-all; }
+.event-collection{ grid-column: 1/-1; padding: 18px; margin: 8px 0 24px; border: 2px solid #9fc7a0; border-radius: 24px; background: var(--card); }
+.event-collection h3{ font-size: 22px; }
+.event-collection p{ font-size: 15px; color: var(--ink-soft); }
+.ev-collectible{ justify-self: center; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.ev-collectible .pokemon-sticker{ --pokemon-size: 96px; }
+@media (max-width: 760px){ .ev-collectible .pokemon-sticker{ --pokemon-size: 84px; } }

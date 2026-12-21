@@ -500,7 +500,7 @@ const StickerWorld = (() => {
     return Store.ownedStickerKeys().filter(k => {
       const base = k.replace(/^lap2:/,'');
       return /^[a-z0-9]+:\d+(?::g)?$/.test(base) || /^(daily|focus|adventure|treasure):/.test(base)
-        || /^lab:[a-z]+:[0-2]$/.test(base);
+        || /^lab:[a-z]+:[0-2]$/.test(base) || /^event:[a-z0-9]+:\d{4}:[0-2]$/.test(base);
     });
   }
   const isTreasure = k => k.replace(/^lap2:/,'').startsWith('treasure:');
@@ -550,7 +550,7 @@ const StickerWorld = (() => {
           onclick(){ Sound.sfx.tap(); IslandJobs.open(); } }, '⛵️ しまの おしごと'),
         // every season — now, before (to play again) and later (with its month)
         el('button.btn.world-season-open', { type: 'button',
-          onclick(){ Sound.sfx.tap(); Seasons.openList('island'); } }, '🗓️ きせつ')),
+          onclick(){ Sound.sfx.tap(); Seasons.openList('island'); } }, '🗓️ きせつの イベント')),
       board, hint, palette);
     return UI.register('sticker-world', node);
   }
@@ -583,8 +583,10 @@ const StickerWorld = (() => {
       el('span.berry', { text: '🍓', 'aria-hidden': 'true' }),
       el('b', { text: '×' + berries })));
     /* a finished season's decoration stays where it was put up */
-    Seasons.decorations().forEach(d => board.append(el('span.world-season', {
-      text: d.e, title: d.name, dataset: { season: d.id }, 'aria-label': d.name,
+    const decos = Seasons.decorations();
+    // a whole year of them is over twenty: past a few they are drawn smaller, so the Pokémon keep their room
+    decos.forEach(d => board.append(pic('span.world-season' + (decos.length > 6 ? '.many' : ''), d.e, {
+      title: d.name, dataset: { season: d.id }, 'aria-label': d.name,
       style: { left: d.x + '%', top: d.y + '%' } })));
     if (Store.islandJob('boat') && Store.islandJob('boat').completed)
       board.append(el('span.world-job.boat', { text: '⛵️', title: 'つくった ふね' }));

@@ -6280,13 +6280,13 @@
     K.Sound.say = finishSpeech;
     const Z = K.Seasons, T = Z._test, d = {};
     try{
-      T.at('2026-11-20T10:00:00'); K.Home.render();
-      d.noneInNovember = !Z.current() && !q('#home .season-card');
+      T.at('2026-11-25T10:00:00'); K.Home.render();
+      d.noneInNovember = !Z.current() && !q('#home .season-card') && /クリスマス/.test(q('#home .event-next').textContent);
       T.at('2027-01-03T10:00:00');
       d.newYearAcrossTheYear = Z.current() && Z.current().id === 'newyear';
       T.at('2027-02-02T10:00:00');
       d.setsubun = Z.current() && Z.current().id === 'setsubun';
-      T.at('2026-12-08T10:00:00'); K.Home.render();
+      T.at('2026-12-18T10:00:00'); K.Home.render();
       d.card = !!q('#home .season-card[data-season="xmas"]');
 
       T.instant(true);
@@ -6309,7 +6309,7 @@
 
       // 節分's beans are taken into the ます one at a time; the wrong number is not accepted
       T.at('2027-01-25T10:00:00');
-      Z.start('setsubun');
+      Z.start('setsubun');               // a few days before its event: the questions, and no sticker
       T.wrong();
       d.beansCounted = Z.state.i === 0 && Z.state.wrong === 1;
       for (let i = 0; i < 5; i++) T.answer();
@@ -6323,11 +6323,11 @@
       K.Store.importText(backup);
       d.mergeDoesNotDouble = K.Store.season('xmas') === 1;
       d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0
-        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.length === 0;
+        && Object.keys(K.Store.data.facts).length === 0 && K.Store.data.stickers.join() === 'event:xmas:2026:0';
     } finally {
       T.instant(false); T.at(null); T.stop(); K.Sound.say = say; K.UI.show('home'); K.Store.reset();
     }
-    check('きせつの ぼうけん comes with its season, can be played later from the island, and leaves only its decoration',
+    check('きせつの ぼうけん comes with its season, can be played later from the island, and leaves its decoration and its limited sticker',
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 

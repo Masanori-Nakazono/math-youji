@@ -207,9 +207,9 @@ const Home = (() => {
     const sugo = $('.sugoroku-card', questsEl);
     if (sugo && Store.sugorokuLeft() && Store.todayCount() >= 8) picks.push({ key: 'sugoroku', target: sugo,
       text: 'すごろくで あそぼう！ サイコロを ふって すすむよ', say: 'すごろくで遊ぼう！サイコロを振って、進むよ。' });
-    const seasonCard = $('.season-card', questsEl), seasonNow = Seasons.current();
-    if (seasonCard && seasonNow && !Store.season(seasonNow.id)) picks.push({ key: 'season:' + seasonNow.id, target: seasonCard,
-      text: seasonNow.name + 'の ぼうけんが はじまったよ！', say: seasonNow.name + 'の冒険が、始まったよ！' });
+    const seasonNow = Seasons.waiting(), seasonCard = seasonNow && $('.season-card[data-season="' + seasonNow.id + '"]', questsEl);
+    if (seasonCard) picks.push({ key: 'season:' + seasonNow.id, target: seasonCard,
+      text: seasonNow.name + 'の イベントだよ！', say: seasonNow.name + 'の、限定シールが、もらえるよ！' });
     const teach = $('.teacher-card', questsEl);
     if (teach && Store.todayCount() >= 8) picks.push({ key: 'teacher', target: teach,
       text: 'こんどは きみが せんせい！ もんだいを だして みて', say: '今度は、きみが先生！問題を、出してみて。' });
@@ -357,7 +357,7 @@ const Home = (() => {
       .filter(b => b && !b.hidden).map(b => ($('.t', b) || {}).textContent).filter(Boolean);
     const balls = Session.dueChecks().length ? 'ボールが待っているよ。ボールを押して、開けにいこう。' : '';
     const spot = Session.canSpot() ? '虫眼鏡のボタンは、かずぴょんの間違い探しだよ。' : '';
-    const sugo = ($('.season-card', questsEl) ? Seasons.current().name + 'の冒険も、あるよ。' : '')
+    const sugo = Seasons.homeSpeech()
       + ($('.sugoroku-card', questsEl) ? 'サイコロのボタンは、すごろくだよ。' : '')
       + ($('.teacher-card', questsEl) ? '先生のボタンは、きみが問題を出す遊びだよ。' : '');
     return 'いまは'+Store.round()+'周目だよ。地図も本も、この周の記録で遊べるよ。' + balls + '上のボタンから選んでね。' + names.join('、') + '。' + spot + sugo + '下の地図から、好きな遊びも選べるよ。';
@@ -1080,7 +1080,7 @@ const Book = (() => {
   }
   function showDetail(key){
     build();
-    const labInfo = Labs.stickerInfo(key);
+    const labInfo = Labs.stickerInfo(key) || Seasons.stickerInfo(key);
     if (labInfo) return showLabDetail(key, labInfo);
     const name = stickerFor(key), has = Store.hasSticker(key), waiting = has && Store.isPending(key);
     const m = /^([a-z0-9]+):(\d+)(:g)?$/i.exec(key);
@@ -1152,7 +1152,7 @@ const Book = (() => {
   function showLabDetail(key, info){
     const name = stickerFor(key), out = info.state === 'out';
     const where = '「' + info.name + '」の だんかい' + (info.step + 1);
-    const whereSay = info.name + 'の、段階' + numKana(info.step + 1);
+    const whereSay = info.name + 'の、段階' + numKana((info.step || 0) + 1);
     let text, say, buddyBtn = null;
     if (out){
       text = name + 'は なかまだよ！';
@@ -1167,8 +1167,8 @@ const Book = (() => {
         el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
         el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
     } else {
-      text = name + 'は ' + where + 'で あえるよ';
-      say = name + 'は、' + whereSay + 'で、会えるよ。';
+      text = info.text || name + 'は ' + where + 'で あえるよ';
+      say = info.say || name + 'は、' + whereSay + 'で、会えるよ。';
     }
     detailSpeech = say;
     clear(detailEl);
@@ -1181,7 +1181,7 @@ const Book = (() => {
         out ? el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); StickerWorld.open(key); } },
             el('span.bi', { text: '🏡', 'aria-hidden': 'true' }), el('span.bl', { text: 'しまに おく' }))
           : el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); info.open(); } },
-            el('span.bi', { text: '▶', 'aria-hidden': 'true' }), el('span.bl', { text: 'あいに いく' })),
+            el('span.bi', { text: '▶', 'aria-hidden': 'true' }), el('span.bl', { text: info.go || 'あいに いく' })),
         buddyBtn,
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(detailSpeech, { delay: 40 }); } },
           el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
@@ -1237,6 +1237,7 @@ const Book = (() => {
     const specialCollection = TransferAdventure.collection();
     notes.push(Treasures.collection());
     if (specialCollection) notes.push(specialCollection);
+    notes.push(Seasons.collection());
     notes.push(Labs.collection());
     notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
       count, missing, preparation, PokemonStickers.legend(), Rounds.collection());

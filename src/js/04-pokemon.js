@@ -30,12 +30,21 @@ const PokemonStickers = (() => {
     const n = Math.round((day - start) / 864e5), len = pool.length;
     return pool[(((n * 3 + DAILY_KINDS[m[1]]) % len) + len) % len];
   }
+  /** 'event:xmas:2026:0' -> its slot, event and year; null for any other sticker */
+  function eventOf(key){
+    const m = /^event:([a-z0-9]+):(\d{4}):([0-2])$/.exec(String(baseKey(key))), slots = POKEMON_MANIFEST.eventSlots;
+    const slot = m && slots && slots['event:' + m[1] + ':' + m[3]];
+    return slot ? { slot, id: m[1], year: Number(m[2]), n: Number(m[3]) } : null;
+  }
   function reward(key, round){
     /* あたらしい あそび: one evolution line per game, the same Pokémon in either lap —
        the games keep one record for both laps, so their stickers do too */
     const lab = POKEMON_MANIFEST.labSlots && Object.hasOwn(POKEMON_MANIFEST.labSlots, baseKey(key))
       ? POKEMON_MANIFEST.labSlots[baseKey(key)] : null;
     if (lab) return Object.assign({}, POKEMON_MANIFEST.pokemon[lab.id], { key, rarity: lab.rarity, round: 1 });
+    /* 期間限定シール: the event's own three, the same in either lap; the year is on the frame */
+    const ev = eventOf(key);
+    if (ev) return Object.assign({}, POKEMON_MANIFEST.pokemon[ev.slot.id], { key, rarity: ev.slot.rarity, round: 1, event: ev });
     const secondRound = isSecondRound(key, round), base = baseKey(key);
     const slots = secondRound ? POKEMON_MANIFEST.roundTwoSlots : POKEMON_MANIFEST.slots;
     const fixed = Object.hasOwn(slots, base) ? slots[base] : null;
@@ -51,6 +60,7 @@ const PokemonStickers = (() => {
     return Object.assign({}, POKEMON_MANIFEST.pokemon[id], { key, rarity: 1, round: secondRound ? 2 : 1 });
   }
   function label(r){
+    if (r.event) return 'きかん げんてい';
     return r.rarity === 5 ? (r.mythical ? 'まぼろし' : 'とくべつな でんせつ') : LABELS[r.rarity];
   }
   function artwork(key, options){
@@ -67,7 +77,31 @@ const PokemonStickers = (() => {
     card.append(el('img.pokemon-image', { src: r.image, alt: '', width: 256, height: 256, decoding: 'async', draggable: 'false' }));
     if (opts.name !== false) card.append(el('span.pokemon-name', { text: r.name }));
     if (opts.rarity !== false) card.append(el('span.pokemon-rarity', { text: label(r) }));
+    if (r.event) frameEvent(card, r.event, opts);
     return card;
+  }
+  /* The frame of a limited sticker: the event's colours and pattern round the edge, its
+     things hanging on two corners, and a ribbon with its name and the year. The third
+     of the three has a gold edge. */
+  function frameEvent(card, ev, opts){
+    const s = EventCalendar.byId[ev.id];
+    if (!s) return;
+    card.classList.add('event-sticker', 'pat-' + s.pat);
+    if (ev.n === 2) card.classList.add('event-gold');
+    card.dataset.event = ev.id;
+    ['--ev-a', '--ev-b', '--ev-c'].forEach((v, i) => card.style.setProperty(v, s.c[i]));
+    const name = (s.ribbon || s.name) + ' ' + ev.year;
+    card.setAttribute('aria-label', card.getAttribute('aria-label') + '　' + name);
+    card.title += '　' + name;
+    const picture = $('.pokemon-image', card), panel = el('span.event-panel');
+    picture.replaceWith(panel); panel.append(picture);
+    const label = $('.pokemon-name', card);
+    if (label) panel.append(label);
+    const r = $('.pokemon-rarity', card);
+    if (r) r.remove();
+    card.append(pic('span.event-orn.o1', s.orn[0], { 'aria-hidden': 'true' }), pic('span.event-orn.o2', s.orn[1], { 'aria-hidden': 'true' }));
+    if (opts.name !== false) card.append(el('span.event-ribbon', { 'aria-hidden': 'true' },
+      el('span', { text: s.ribbon || s.name }), el('b', { text: String(ev.year) })));
   }
   function keyForName(name){
     const first = Object.keys(POKEMON_MANIFEST.slots).find(k => reward(k, 1).name === name);

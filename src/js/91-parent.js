@@ -1025,6 +1025,7 @@ const Parent = (() => {
       ...[TransferAdventure.parentSummary()].filter(Boolean),
       ...[TextbookReview.parentSummary()].filter(Boolean),
       Labs.parentSummary(),
+      Seasons.parentSummary(),
       backupSection(),
       settingsSection(),
       el('details.more', null,

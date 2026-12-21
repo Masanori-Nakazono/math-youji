@@ -219,7 +219,7 @@ const Sugoroku = (() => {
   const brisk = () => game.chase || game.collect || game.hide || game.river;
   const rowOf = n => n <= 0 ? 0 : Math.floor((n - 1) / 10);
   /** お正月 now, on the seasons' calendar */
-  const nyNow = () => { const s = typeof Seasons !== 'undefined' && Seasons.current(); return !!s && s.id === 'newyear'; };
+  const nyNow = () => { return typeof Seasons !== 'undefined' && Seasons.isLive('newyear'); };
   /** the New Year board: on by itself at お正月, unless the child chose the usual one */
   const nyOn = () => nyNow() && opts.look !== 'plain';
   const nyGreeting = () => {
