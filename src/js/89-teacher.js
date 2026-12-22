@@ -61,10 +61,12 @@ const Teacher = (() => {
   let instant = false;          // test seam: the story and かずぴょん's thinking at once
   function later(fn, ms){
     if (instant){ if (UI.currentName() === 'teacher') fn(); return; }
-    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'teacher') fn(); }, ms);
+    // put down in the middle, the story waits, as the other games do
+    const mine = turn, id = setTimeout(() => { timers = timers.filter(x => x !== id); whenShown(() => { if (mine === turn && UI.currentName() === 'teacher') fn(); }); }, ms);
     timers.push(id);
   }
-  function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
+  let turn = 0;
+  function stopTimers(){ turn++; timers.forEach(clearTimeout); timers = []; }
 
   /* ---------------- screen ---------------- */
   function build(){

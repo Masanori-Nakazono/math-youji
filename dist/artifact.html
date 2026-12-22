@@ -224,7 +224,8 @@ body::before{
   .album-intro, p:not([class*="adult"]),
   /* the story cards, the notes under a board and the sentence answers had been left
      out:「あげまし／た」「いく／つ？」「5と／5」 */
-  .storycard .tx, .storycard .qx, .hintline, .choice.story){
+  .storycard .tx, .storycard .qx, .hintline, .choice.story,
+  .book-detail-text, .ss-end-title, .ss-end-news, .ev-reward b, .event-live .season-card :is(b, small)){
   word-break: keep-all; overflow-wrap: anywhere;
 }
 
@@ -4602,7 +4603,7 @@ button.sticker:active{ transform: scale(.96); }
 .ss-pips .pip.done{ background: var(--good); }
 
 .ss-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.8); }
-.ss-prompt{ font-size: calc(var(--u)*1.8); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.ss-prompt{ font-size: max(20px, calc(var(--u)*1.8)); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
 .ss-board{ flex: 1 1 auto; min-height: 0; width: min(96%, calc(var(--u)*70)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*1); }
 .ss-item{ position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--u)*3.6); line-height: 1; }
 .ss-rows{ display: grid; gap: calc(var(--u)*.45); }
@@ -4622,7 +4623,7 @@ button.sticker:active{ transform: scale(.96); }
 .ss-cell .ss-item{ font-size: calc(var(--u)*3.2); }
 .ss-pairs{ display: grid; gap: calc(var(--u)*.6); }
 .ss-pairrow{ display: grid; grid-template-columns: repeat(var(--pn), calc(var(--u)*4.6)); justify-items: center; }
-.ss-item.over{ filter: drop-shadow(0 0 calc(var(--u)*.3) var(--c-orange)); }
+.ss-pairs.shown .ss-item.over{ filter: drop-shadow(0 0 calc(var(--u)*.3) var(--c-orange)); }
 .ss-train{ display: flex; gap: calc(var(--u)*.5); align-items: center; }
 .ss-q.box{ min-width: calc(var(--u)*5); height: calc(var(--u)*5); display: grid; place-items: center;
   font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*3);
@@ -4641,19 +4642,23 @@ button.sticker:active{ transform: scale(.96); }
 .ss-bean{ font: inherit; font-size: calc(var(--u)*3); background: none; border: 0; padding: calc(var(--u)*.15); cursor: pointer; }
 .ss-countable{ cursor: pointer; }
 .ss-counted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
-.ss-unit{ animation: coachPulse .9s ease-in-out 3; }
+/* the part that repeats, and the same again beside it. The ring stays: the pulse alone was
+   over in three seconds, and never came where movement is turned down */
+.ss-unit{ border-radius: calc(var(--u)*.9); animation: coachPulse .9s ease-in-out 3; }
+.ss-unit.once{ background: color-mix(in srgb, var(--c-orange) 26%, transparent); outline: calc(var(--u)*.28) solid var(--c-orange); }
+.ss-unit.again{ background: color-mix(in srgb, var(--c-blue) 20%, transparent); outline: calc(var(--u)*.28) dashed var(--c-blue); }
 .ss-eq{ font-size: calc(var(--u)*3.2); }
 .ss-choices{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*1); justify-content: center; flex-wrap: wrap; min-height: calc(var(--u)*7); }
 .ss-choice{ min-width: calc(var(--u)*8.4); }
 .ss-choices .ss-choice.pic{ font-size: calc(var(--u)*4.2); line-height: 1; }
 .ss-choice.wrong{ animation: shake .42s; }
 .ss-choice.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
-.ss-done{ font-size: calc(var(--u)*1.8); padding: calc(var(--u)*.6) calc(var(--u)*2.4); }
+.ss-done{ font-size: max(20px, calc(var(--u)*1.8)); padding: calc(var(--u)*.6) calc(var(--u)*2.4); }
 .ss-done.wrong{ animation: shake .42s; }
 .ss-end{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.9); text-align: center; }
 .ss-end-deco{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
-.ss-end-title{ font-size: calc(var(--u)*2.1); font-weight: 900; }
-.ss-end-news{ font-size: calc(var(--u)*1.35); font-weight: 800; }
+.ss-end-title{ font-size: max(22px, calc(var(--u)*2.1)); font-weight: 900; }
+.ss-end-news{ font-size: max(16px, calc(var(--u)*1.35)); font-weight: 800; }
 .ss-end-actions{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
 .world-season{ position: absolute; z-index: 0; transform: translate(-50%, -50%); font-size: calc(var(--u)*5.2); line-height: 1; pointer-events: none; }
 @media (prefers-reduced-motion: reduce){ .ss-unit, .ss-choice.ss-point, .ss-end-deco{ animation: none; } }
@@ -5165,6 +5170,17 @@ button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, t
 .ev-about{ font-size: calc(var(--u)*1.05); line-height: 1.45; text-align: center; word-break: keep-all; overflow-wrap: anywhere; color: var(--ink-soft); }
 .ss-season .ev-until{ justify-content: center; color: var(--ink); }
 .ss-season .ev-play{ color: var(--ink); }
+/* the day itself */
+.ev-today, .adventure-card small.ev-today, .ss-season small.ev-today{ justify-self: start; padding: .1em .6em; border-radius: 99px; background: #ffe08a; color: #5a3a00; font-weight: 800; }
+@media (min-width: 901px){
+  .event-live.three .season-card{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .event-live.three :is(.icon, .copy){ grid-row: 1 / 3; }
+  .event-live.three .ev-tally{ grid-area: 1 / 3; align-self: end; }
+  .event-live.three .arrow{ grid-area: 2 / 3; align-self: start; justify-self: end; }
+}
+.event-live .season-card.its-day{ box-shadow: 0 0 0 calc(var(--u)*.2) #ffce3d; }
+.event-live .season-card :is(b, small){ white-space: normal; }
+.ev-book-link{ grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2em .7em; min-height: var(--tap); font-size: max(16px, calc(var(--u)*1.4)); }
 .ev-place{ position: absolute; top: calc(var(--u)*.5); right: calc(var(--u)*.5); padding: .1em .6em; border-radius: 99px; background: #2c4f9e; color: #fff; font-size: calc(var(--u)*.95); font-weight: 800; }
 .ev-title-icon{ font-size: 1.15em; }
 
@@ -5208,6 +5224,8 @@ button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, t
 .ev-row-head small{ margin-left: auto; font-size: 13px; font-weight: 800; color: var(--ink-soft); }
 .ev-row-stickers{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
 .event-dates{ margin: 8px 0 0; padding-left: 1.3em; line-height: 1.8; }
+/* three events at once (どんたく week) stay in one row, so the map is not pushed down */
+@media (max-width: 900px){ .event-live{ --n: 2 !important; } }
 @media (max-width: 600px){
   .event-live{ grid-template-columns: minmax(0, 1fr); }
   .home-quests .event-live .adventure-card b{ font-size: 15px; }
@@ -5218,7 +5236,7 @@ button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, t
   .ss-season small, .ev-day, .ev-about, .ev-place{ font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce){ .ev-reward.came .pokemon-sticker{ animation: none; } }
-.event-live .season-card:nth-child(odd):last-child{ grid-column: 1 / -1; }
+@media (max-width: 900px){ .event-live .season-card:nth-child(odd):last-child{ grid-column: 1 / -1; } }
 .event-sticker .pokemon-name{ font-size: clamp(9px, calc(var(--s)*.115), 22px); word-break: keep-all; }
 .event-collection{ grid-column: 1/-1; padding: 18px; margin: 8px 0 24px; border: 2px solid #9fc7a0; border-radius: 24px; background: var(--card); }
 .event-collection h3{ font-size: 22px; }
@@ -7300,8 +7318,14 @@ const Store = (() => {
       if (record.roundTwoReached) return false;
       record.roundTwoReached = true; save(); return true;
     },
-    worldKey: base => typeof base === 'string' && !base.startsWith('lap2:') && round() === 2
+    /* the event and new-game Pokémon belong to no lap: one of each, in the first record.
+       With the second lap showing, 「しまに おく」 looked for a lap2:event:… nobody has */
+    worldKey: base => typeof base === 'string' && !/^(lap2|event|lab):/.test(base) && round() === 2
       ? 'lap2:' + base : base,
+    /** 「あつめたよ」, the same number on the home screen and in the book: this lap's stickers and
+        chest rewards, and the event and new-game ones that go with either lap */
+    stickerCount: () => mem.stickers.length + mem.treasures.length
+      + (round() === 2 ? record.stickers.filter(k => /^(event|lab):/.test(k)).length : 0),
     ownedStickerKeys, hasOwnedSticker,
     /** the chosen companion's sticker key, or '' — also '' once it is no longer owned */
     buddy: () => record.buddy && canBeBuddy(record.buddy) ? record.buddy : '',
@@ -8067,6 +8091,16 @@ const DIGIT_STROKES = (() => {
    may be 'art:yama' instead of '🎄', `pic()` puts the drawing in. */
 const FestivalArt = (() => {
   const svg = body => '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + body + '</svg>';
+  /** a clock with its four numbers, a thick short hand and a rim of its own colour */
+  function clockFace(h, rim){
+    const t = h * Math.PI / 6, x = (32 + 10 * Math.sin(t)).toFixed(1), y = (32 - 10 * Math.cos(t)).toFixed(1);
+    const num = (n, nx, ny) => '<text x="' + nx + '" y="' + ny + '">' + n + '</text>';
+    return '<circle cx="32" cy="32" r="28" fill="#fffdf6" stroke="' + rim + '" stroke-width="5"/>'
+      + '<g fill="#25233a" font-family="system-ui,sans-serif" font-size="11" font-weight="800" text-anchor="middle">'
+      + num(12, 32, 16.5) + num(3, 53, 36) + num(6, 32, 55) + num(9, 11, 36) + '</g>'
+      + '<path d="M32 32V19.5" stroke="#25233a" stroke-width="2.6" stroke-linecap="round"/>'
+      + '<path d="M32 32L' + x + ' ' + y + '" stroke="' + rim + '" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="32" r="3.4" fill="#25233a"/>';
+  }
   const ART = {
     /* a 舁き山笠: the carrying poles, the red-draped stand, rocks and waves, a warrior, a flag */
     yama: { name: 'やまかさ', body:
@@ -8095,12 +8129,57 @@ const FestivalArt = (() => {
       '<circle cx="32" cy="34" r="25" fill="#c98f5a"/><circle cx="32" cy="31" r="25" fill="#fff6e4" stroke="#b9773f" stroke-width="2"/>'
       + '<g fill="#e4574f"><circle cx="32" cy="20" r="6"/><circle cx="42" cy="27.5" r="6"/><circle cx="38" cy="39" r="6"/><circle cx="26" cy="39" r="6"/><circle cx="22" cy="27.5" r="6"/></g>'
       + '<circle cx="32" cy="30.5" r="5" fill="#ffd34d"/>' },
-    /* 放生会: the glass toy that goes ぺこん・ぽこん */
+    /* 放生会: the glass toy that goes ぺこん・ぽこん — a long thin pipe and a round, painted,
+       flat-bottomed bulb. Drawn aslant, as it is held to the mouth: upright it was a flask */
     chanpon: { name: 'ちゃんぽん', body:
-      '<path d="M28.5 4h7l1.500 27c11 3 17 11 17 20 0 5-3 8-6 8H16c-3 0-6-3-6-8 0-9 6-17 17-20z" fill="#cfeefb" stroke="#4a94b8" stroke-width="2" stroke-linejoin="round"/>'
-      + '<path d="M12 49c5-4 9 3 13 0s9 3 13 0 9 3 14 0" fill="none" stroke="#e4574f" stroke-width="3"/>'
-      + '<circle cx="25" cy="40" r="3" fill="#f2b21c"/><circle cx="39" cy="40" r="3" fill="#6aa84f"/><path d="M32 8v20" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>'
-      + '<path d="M28 4h8" stroke="#e4574f" stroke-width="3.4" stroke-linecap="round"/>' }
+      '<g transform="rotate(38 32 32)"><path d="M29.8-5h4.4v30h-4.4z" fill="#e6f7ff" stroke="#4a94b8" stroke-width="1.8"/>'
+      + '<path d="M28.5-5h7" stroke="#e4574f" stroke-width="3.6" stroke-linecap="round"/>'
+      + '<path d="M29.8 24c-1 3-16 5-16 18 0 9 6 15 10 16h16.4c4-1 10-7 10-16 0-13-15-15-16-18z" fill="#cfeefb" stroke="#4a94b8" stroke-width="2" stroke-linejoin="round"/>'
+      + '<path d="M22.5 58h19" stroke="#2f7396" stroke-width="3" stroke-linecap="round"/>'
+      + '<g fill="#e4574f"><circle cx="32" cy="35.5" r="3.7"/><circle cx="37" cy="39.3" r="3.7"/><circle cx="35" cy="45" r="3.7"/><circle cx="29" cy="45" r="3.7"/><circle cx="27" cy="39.3" r="3.7"/></g><circle cx="32" cy="41" r="3" fill="#ffd34d"/>'
+      + '<path d="M18 38c1-4 3-6 6-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>' },
+
+    /* ---- one of each, to be counted ----
+       An emoji can hold several of the thing it stands for: 🫘 is three beans, 🎏 two carp,
+       🍡 three dumplings, 🥒 a cucumber cut in slices. Putting two 🫘 in the ます showed six
+       beans and was not「6こ」. Where the child counts, one picture is one thing. */
+    mame: { name: 'まめ', body:
+      '<ellipse cx="32" cy="34" rx="21" ry="18" fill="#e8c27a" stroke="#9a6a24" stroke-width="2.6"/>'
+      + '<path d="M20 30c3-6 9-8 14-8" stroke="#fff3d2" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M42 41c3-1 5-4 5-7" stroke="#9a6a24" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+    koi: { name: 'こいのぼり', body:
+      '<path d="M7 22c14-7 30-5 40 2l12-8c-3 7-3 25 0 32l-12-8c-10 7-26 9-40 2z" fill="#2f79c9" stroke="#174a80" stroke-width="2.2" stroke-linejoin="round"/>'
+      + '<ellipse cx="8" cy="32" rx="3.6" ry="10" fill="#fff" stroke="#174a80" stroke-width="2"/><circle cx="18.5" cy="28" r="5" fill="#fff"/><circle cx="18.5" cy="28" r="2.5" fill="#1b1b2a"/>'
+      + '<path d="M28 21q6 11 0 22M36 22q5 10 0 20M44 25q4 7 0 14" stroke="#bfe0ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>' },
+    dango: { name: 'おだんご', body:
+      '<circle cx="32" cy="33" r="22" fill="#fffaf0" stroke="#b98c55" stroke-width="2.6"/><path d="M14 40a20 20 0 0 0 36 0c-8 8-28 8-36 0z" fill="#ecd9bb"/>' },
+    /* 端午: the rice cake in its oak leaf (🍡, a skewer, stood in for it) */
+    kashiwa: { name: 'かしわもち', body:
+      '<path d="M6 42c2 11 13 15 26 15s24-4 26-15z" fill="#fffdf8" stroke="#a88455" stroke-width="2.4" stroke-linejoin="round"/>'
+      + '<path d="M3 43q0-7 5-9 0-8 7-10 2-8 10-8 7-6 14 0 8 0 10 8 7 2 7 10 5 2 5 9-14 7-29 7T3 43z" fill="#6da24a" stroke="#3c6a26" stroke-width="2.4" stroke-linejoin="round"/>'
+      + '<path d="M32 15v34M32 27l-10-5M32 27l10-5M32 38l-17-8M32 38l17-8" stroke="#3c6a26" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    /* 夜店: a goldfish (🐟 is a blue one) */
+    kingyo: { name: 'きんぎょ', body:
+      '<path d="M40 32c6-12 13-16 20-15-4 6-4 9-2 15-2 6-2 9 2 15-7 1-14-3-20-15z" fill="#ff9a4d" stroke="#b5361c" stroke-width="2" stroke-linejoin="round"/>'
+      + '<path d="M22 18c4-8 12-8 16-5l-3 9M24 46c2 7 8 9 13 7l-4-9" fill="#ff9a4d" stroke="#b5361c" stroke-width="2" stroke-linejoin="round"/>'
+      + '<ellipse cx="25" cy="32" rx="20" ry="15" fill="#f0542d" stroke="#b5361c" stroke-width="2.2"/><circle cx="14.5" cy="28" r="4.2" fill="#fff"/><circle cx="14" cy="28" r="2.2" fill="#1b1b2a"/>'
+      + '<path d="M24 24q6 8 0 16M33 24q5 8 0 16" stroke="#ffc49a" stroke-width="2.4" fill="none" stroke-linecap="round"/>' },
+    kyuri: { name: 'きゅうり', body:
+      '<g transform="rotate(-38 32 32)"><rect x="3" y="22" width="58" height="20" rx="10" fill="#4f9a3f" stroke="#2b5f22" stroke-width="2.4"/>'
+      + '<path d="M12 28h30M20 35.5h32" stroke="#8fcb76" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="7 5"/></g>' },
+
+    /* balls of one colour. ⚫ and ⚪ came out as letters in the colour of the text: small
+       rings by day, and the black one white by night */
+    aka: { name: 'あか', body: '<circle cx="32" cy="32" r="26" fill="#d7352b" stroke="#8f1d17" stroke-width="2.6"/><path d="M17 26c2-6 7-9 12-10" stroke="#ff9d92" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+    ao: { name: 'あお', body: '<circle cx="32" cy="32" r="26" fill="#2f79c9" stroke="#174a80" stroke-width="2.6"/><path d="M17 26c2-6 7-9 12-10" stroke="#a5d1ff" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+    kuro: { name: 'くろ', body: '<circle cx="32" cy="32" r="26" fill="#17161d" stroke="#a9a7b5" stroke-width="2.6"/><path d="M17 26c2-6 7-9 12-10" stroke="#6b6978" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+    shiro: { name: 'しろ', body: '<circle cx="32" cy="32" r="26" fill="#fff" stroke="#77748a" stroke-width="3"/><path d="M15 39c4 9 13 13 22 12" stroke="#d5d3df" stroke-width="4" fill="none" stroke-linecap="round"/>' },
+
+    /* ときの きねんび: on 🕐🕒🕕 the hands are thin grey lines on a face with no numbers */
+    toki1: { name: '1じの とけい', body: clockFace(1, '#d7352b') },
+    toki3: { name: '3じの とけい', body: clockFace(3, '#2f79c9') },
+    toki6: { name: '6じの とけい', body: clockFace(6, '#2f8a4a') },
+    toki9: { name: '9じの とけい', body: clockFace(9, '#e08a00') },
+    toki12: { name: '12じの とけい', body: clockFace(12, '#7a4fb0') }
   };
   const idOf = e => typeof e === 'string' && e.startsWith('art:') && Object.hasOwn(ART, e.slice(4)) ? e.slice(4) : null;
   /** a picture as a node: the drawing for 'art:…', plain text for an emoji */
@@ -15256,7 +15335,8 @@ const EventCalendar = (() => {
   /* `day(y)`: the event's own first and last day in year y. `on(y)`: only where a week
      either side is not the sensible time — the New Year keeps the dates its すごろく board
      has always had, クリスマス ends with the old year, and getting ready for school is
-     itself a season. `c`: the sticker frame's colours; `pat`: its pattern; `orn`: what
+     itself a season. `the(i, n)`: what its own day is called, the i-th of n, where that is
+     not simply its name ('' = a time of year, or a day this app picked). `c`: the sticker frame's colours; `pat`: its pattern; `orn`: what
      hangs on its corners; `about`: a line for the child about what the day is. */
   const LIST = [
     { id: 'newyear', name: 'おしょうがつ', icon: '🎍', day: () => [[1, 1], [1, 7]], on: y => [[y - 1, 12, 26], [y, 1, 15]],
@@ -15271,10 +15351,10 @@ const EventCalendar = (() => {
     { id: 'hina', name: 'ひなまつり', icon: '🎎', day: () => [[3, 3]],
       deco: { e: '🎎', name: 'おひなさま', x: 44, y: 84 }, c: ['#ee8fae', '#fff', '#8cc77f'], pat: 'stripe', orn: ['🎎', '🌸'],
       about: 'こどもが げんきに おおきく なるように ねがう ひ' },
-    { id: 'school', name: '1ねんせいの じゅんび', ribbon: 'にゅうがく', icon: '🎒', day: () => [[4, 1], [4, 10]], on: y => [[y, 3, 10], [y, 4, 10]],
+    { id: 'school', name: '1ねんせいの じゅんび', ribbon: 'にゅうがく', icon: '🎒', day: () => [[4, 1], [4, 10]], on: y => [[y, 3, 10], [y, 4, 10]], the: () => '',
       deco: { e: '🎒', name: 'ランドセル', x: 10, y: 66 }, c: ['#3b7fc4', '#fff6d8', '#f2b21c'], pat: 'dot', orn: ['🎒', '✏️'],
       about: 'もうすぐ しょうがっこう。わくわくの じゅんび' },
-    { id: 'ohanami', name: 'おはなみ', icon: '🌸', day: () => [[3, 25], [4, 5]],
+    { id: 'ohanami', name: 'おはなみ', icon: '🌸', day: () => [[3, 25], [4, 5]], the: () => '',
       deco: { e: '🌸', name: 'さくら', x: 34, y: 58 }, c: ['#f4a9c0', '#fff5f8', '#a56a43'], pat: 'dot', orn: ['🌸', '🍡'],
       about: 'さくらの はなを みんなで たのしむ とき' },
     { id: 'dontaku', name: 'どんたく', icon: 'art:shamoji', day: () => [[5, 3], [5, 4]], place: 'ふくおか',
@@ -15292,13 +15372,13 @@ const EventCalendar = (() => {
     { id: 'chichi', name: 'ちちの ひ', icon: '👔', day: y => [nth(y, 6, 0, 3)],
       deco: { e: '👔', name: 'ネクタイの シャツ', x: 94, y: 88 }, c: ['#e2b01e', '#fffbe6', '#2f79c9'], pat: 'stripe', orn: ['👔', '🌻'],
       about: 'おうちの ひとに「いつも ありがとう」を つたえる ひ' },
-    { id: 'yamakasa', name: 'やまかさ', icon: 'art:yama', day: () => [[7, 1], [7, 15]], place: 'ふくおか',
+    { id: 'yamakasa', name: 'やまかさ', icon: 'art:yama', day: () => [[7, 1], [7, 15]], the: (i, n) => i === n - 1 ? 'おいやまの ひ' : 'やまかさ', place: 'ふくおか',
       deco: { e: 'art:yama', name: 'やまかさ', x: 38, y: 70 }, c: ['#2c4f9e', '#fff', '#d7352b'], pat: 'wave', orn: ['art:yama', 'art:happi'],
       about: 'はかたの おまつり。「オイサ！」と おおきな やまを かついで はしるよ' },
     { id: 'tanabata', name: 'たなばた', icon: '🎋', day: () => [[7, 7]],
       deco: { e: '🎋', name: 'ささかざり', x: 4, y: 52 }, c: ['#2b3f80', '#eef1ff', '#f7d14a'], pat: 'star', orn: ['🎋', '⭐'],
       about: 'たんざくに ねがいごとを かいて ささに かざる ひ' },
-    { id: 'natsu', name: 'なつまつり', icon: '🏮', day: () => [[8, 1]],
+    { id: 'natsu', name: 'なつまつり', icon: '🏮', day: () => [[8, 1]], the: () => '',
       deco: { e: '🏮', name: 'ちょうちん', x: 74, y: 38 }, c: ['#e5533d', '#fff2d6', '#2b3f80'], pat: 'stripe', orn: ['🏮', '🎆'],
       about: 'よみせや はなびを たのしむ なつの おまつり' },
     { id: 'obon', name: 'おぼん', icon: '🍉', day: () => [[8, 13], [8, 16]],
@@ -15322,7 +15402,7 @@ const EventCalendar = (() => {
     { id: 'shichigosan', name: 'しちごさん', icon: '👘', day: () => [[11, 15]],
       deco: { e: '👘', name: 'はれぎ', x: 14, y: 78 }, c: ['#c23a4b', '#fff7e2', '#e2b01e'], pat: 'wave', orn: ['👘', '🍬'],
       about: '3さい・5さい・7さいに おおきく なったのを おいわいする ひ' },
-    { id: 'xmas', name: 'クリスマス', icon: '🎄', day: () => [[12, 24], [12, 25]], on: y => [[y, 12, 17], [y, 12, 31]],
+    { id: 'xmas', name: 'クリスマス', icon: '🎄', day: () => [[12, 24], [12, 25]], on: y => [[y, 12, 17], [y, 12, 31]], the: i => i ? 'クリスマス' : 'クリスマス イブ',
       deco: { e: '🎄', name: 'クリスマスツリー', x: 71, y: 50 }, c: ['#2f8a4a', '#fff', '#d7352b'], pat: 'stripe', orn: ['🎄', '🎁'],
       about: 'ツリーを かざって プレゼントを おくる ひ' }
   ];
@@ -15358,9 +15438,15 @@ const EventCalendar = (() => {
   const leftText = (o, t) => o.end === t ? 'きょうまで' : o.end === t + 1 ? 'あしたまで' : 'あと ' + (o.end - t) + 'にち';
   /** how long until one begins */
   const untilText = (o, t) => o.start === t + 1 ? 'あしたから' : 'あと ' + (o.start - t) + 'にち';
+  /** what day t itself is, in words, when it is one of the event's own days; else '' */
+  function dayName(o, t){
+    if (t < o.first || t > o.last) return '';
+    const s = byId[o.id];
+    return s.the ? s.the(t - o.first, o.last - o.first + 1) : s.name;
+  }
   const leftSay = (o, t) => text(o.end) + 'まで。' + (o.end === t ? '今日が、最後の日だよ。' : o.end === t + 1 ? 'あしたで、おしまいだよ。' : 'あと、' + (o.end - t) + 'にち、だよ。');
 
-  return { LIST, byId, occurrence, live, next, latest, allLive, upcoming, dayOf, partsOf, text, span, leftText, untilText, leftSay };
+  return { LIST, byId, occurrence, live, next, latest, allLive, upcoming, dayOf, partsOf, text, span, dayName, leftText, untilText, leftSay };
 })();
 
 /* ---- 88-rewards.js ---- */
@@ -20818,6 +20904,20 @@ const Seasons = (() => {
     const t = today(), o = C.latest(s, t), p = C.partsOf(t);
     return !!o && (o.start >= C.dayOf(p.m >= 4 ? p.y : p.y - 1, 4, 1) || o.end >= Store.firstDay());
   }
+  /** today being an event's own day, or the last one it is on, with its sticker still to be had:
+      worth saying before anything else on the home screen. A festival of many days is said on its first and last */
+  function special(){
+    const t = today(), can = C.allLive(t).filter(o => canWin(o, t));
+    const own = can.find(o => C.dayName(o, t) && (o.last - o.first <= 1 || t === o.first || t === o.last));
+    if (own){
+      const n = C.dayName(own, t);
+      return { id: own.id, text: 'きょうは ' + n + 'だよ！', say: '今日は、' + n + 'だよ！イベントで、遊ぼう。限定シールが、もらえるよ。' };
+    }
+    const end = can.find(o => o.end === t), s = end && byId[end.id];
+    return s ? { id: s.id, text: 'きょうまで！ ' + s.name + 'の イベント', say: s.name + 'のイベントは、今日が最後の日だよ。限定シールが、もらえるよ。' } : null;
+  }
+  /** 「きょうは こどもの ひ！」, on the card */
+  const dayChip = (o, t) => { const n = C.dayName(o, t); return n ? el('small.ev-today', { text: '🎉 きょうは ' + n + '！' }) : null; };
   const iconOf = s => FestivalArt.node(s.icon);
   /** three small marks: this turn's stickers, won or not */
   function tally(o){
@@ -20883,12 +20983,15 @@ const Seasons = (() => {
     /** one each: how many are over */
     pair(o){
       const b = r(o.b[0], o.b[1]), a = b + r(1, o.d || 3);
+      /* the ones left over are not marked until they are asked about: lit from the
+         start, they could be counted without pairing anything */
       const board = el('div.ss-pairs', { style: { '--pn': String(a) } });
       const top = el('div.ss-pairrow'), bot = el('div.ss-pairrow');
       for (let i = 0; i < a; i++) top.append(pic('span.ss-item' + (i >= b ? '.over' : ''), o.eTop));
       for (let i = 0; i < b; i++) bot.append(pic('span.ss-item.b', o.eBot));
       board.append(top, bot);
       return { board, text: o.text, say: o.say, ans: a - b, choices: numberChoices(a - b, 0, 8),
+               show: () => board.classList.add('shown'),
                countables: () => $$('.ss-item.over', board), hint: ['ペアに ならない ぶんを かぞえよう', '上と下をペアにして、ペアにならない分を、数えよう。'] };
     },
     /** a box of ten and some more */
@@ -20915,7 +21018,7 @@ const Seasons = (() => {
       const board = el('div.ss-train', null, ...seq.map(e => pic('span.ss-item', e)), el('span.ss-q.box', { text: '?' }));
       const others = o.pool.filter(e => e !== ans);
       return { board, text: o.text, say: o.say, ans, choices: shuffle([ans].concat(others.slice(0, 2))), pictures: true,
-               pattern: () => $$('.ss-item', board).slice(0, unit.length),
+               pattern: () => { const x = $$('.ss-item', board), n = unit.length; return [x.slice(0, n), x.slice(n, 2 * n)]; },
                hint: ['おなじ ならびが くりかえして いるよ', '同じ並びが、繰り返しているよ。よく見てね。'] };
     },
     /** the Nth one */
@@ -20963,7 +21066,7 @@ const Seasons = (() => {
     newyear: [
       k('dice', { text: 'すごろくの サイコロ。ぜんぶで いくつ？', say: 'すごろくのサイコロ。全部で、いくつ？' }),
       k('count', { e: '🪁', lo: 5, hi: 9, text: 'たこは いくつ？', say: '凧は、いくつ？' }),
-      k('sub', { e: '🍡', a: [5, 9], b: [1, 4], text: (a, b) => 'おだんごが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
+      k('sub', { e: 'art:dango', a: [5, 9], b: [1, 4], text: (a, b) => 'おだんごが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
         say: (a, b) => 'お団子が、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
       k('teen', { e: '🍊', lo: 1, hi: 6, text: n => 'みかん 10この はこと ' + n + 'こ。ぜんぶで？',
         say: n => 'みかん十個の箱と、' + koKana(n) + '。全部で、いくつ？' }),
@@ -20971,10 +21074,10 @@ const Seasons = (() => {
         say: n => '左から、' + banmeKana(n) + 'は、どれ？' })
     ],
     setsubun: [
-      k('take', { e: '🫘', n: 6, boxLabel: 'ます', text: 'まめを 6こ ますに いれよう', say: '豆を、六個、ますに入れよう。入れたら、できたを押してね。' }),
-      k('pair', { eTop: '🫘', eBot: '👹', b: [2, 4], text: 'おにに まめを 1こずつ。まめは いくつ あまる？',
+      k('take', { e: 'art:mame', n: 6, boxLabel: 'ます', text: 'まめを 6こ ますに いれよう', say: '豆を、六個、ますに入れよう。入れたら、できたを押してね。' }),
+      k('pair', { eTop: 'art:mame', eBot: '👹', b: [2, 4], text: 'おにに まめを 1こずつ。まめは いくつ あまる？',
         say: '鬼に、豆を一つずつ。豆は、いくつ余る？' }),
-      k('sub', { e: '🫘', a: [6, 9], b: [2, 4], text: (a, b) => 'まめが ' + a + 'こ。' + b + 'こ なげたよ。のこりは？',
+      k('sub', { e: 'art:mame', a: [6, 9], b: [2, 4], text: (a, b) => 'まめが ' + a + 'こ。' + b + 'こ なげたよ。のこりは？',
         say: (a, b) => '豆が、' + koKana(a) + '。' + koKana(b) + '、投げたよ。残りは、いくつ？' }),
       k('count', { e: '👹', lo: 5, hi: 10, text: 'おには なんびき？', say: '鬼は、何匹？' }),
       k('add', { e: '🐟', a: [2, 5], b: [2, 4], text: (a, b) => 'いわしが ' + a + 'ひきと ' + b + 'ひき。ぜんぶで？',
@@ -21015,7 +21118,7 @@ const Seasons = (() => {
     ],
     ohanami: [
       k('count', { e: '🌸', lo: 7, hi: 10, text: 'さくらは いくつ？', say: '桜は、いくつ？' }),
-      k('sub', { e: '🍡', a: [6, 10], b: [2, 4], text: (a, b) => 'おだんごが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
+      k('sub', { e: 'art:dango', a: [6, 10], b: [2, 4], text: (a, b) => 'おだんごが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
         say: (a, b) => 'お団子が、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
       k('pattern', { unit: ['🌸', '🌸', '🍃'], pool: ['🌸', '🍃', '🌼'], text: 'ならびかたを みて。つぎは どれ？', say: '並び方を、よく見て。次は、どれ？' }),
       k('pair', { eTop: '🍱', eBot: '🧒', b: [3, 5], text: 'ひとりに 1つずつ。おべんとうは いくつ あまる？', say: '一人に、一つずつ。お弁当は、いくつ余る？' }),
@@ -21033,12 +21136,12 @@ const Seasons = (() => {
     ],
     kodomo: [
       k('ordinal', { down: true, items: ['🎏', '🐟', '🐠', '🐡', '🐳', '🎐'], text: n => 'うえから ' + n + 'ばんめは どれ？', say: n => '上から、' + banmeKana(n) + 'は、どれ？' }),
-      k('make10', { e: '🎏', lo: 4, hi: 9, text: n => 'こいのぼりが ' + n + 'ひき。あと いくつで 10ぴき？',
+      k('make10', { e: 'art:koi', lo: 4, hi: 9, text: n => 'こいのぼりが ' + n + 'ひき。あと いくつで 10ぴき？',
         say: n => '鯉のぼりが、' + hikiKana(n) + '。あと、いくつで、じゅっぴき？' }),
-      k('sub', { e: '🍡', a: [8, 12], b: [2, 5], text: (a, b) => 'かしわもちが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
+      k('sub', { e: 'art:kashiwa', a: [8, 12], b: [2, 5], text: (a, b) => 'かしわもちが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
         say: (a, b) => 'かしわ餅が、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
-      k('pattern', { unit: ['🔴', '🔵', '⚫'], pool: ['🔴', '🔵', '⚫'], text: 'こいのぼりの いろ。つぎは どれ？', say: '鯉のぼりの色。次は、どれ？' }),
-      k('count', { e: '🎏', lo: 8, hi: 13, text: 'こいのぼりは なんびき？', say: '鯉のぼりは、何匹？' })
+      k('pattern', { unit: ['art:aka', 'art:ao', 'art:kuro'], pool: ['art:aka', 'art:ao', 'art:kuro'], text: 'こいのぼりの いろ。つぎは どれ？', say: '鯉のぼりの色。次は、どれ？' }),
+      k('count', { e: 'art:koi', lo: 8, hi: 13, text: 'こいのぼりは なんびき？', say: '鯉のぼりは、何匹？' })
     ],
     haha: [
       k('make10', { e: '🌹', lo: 4, hi: 9, text: n => 'はなを 10ぽん あげたいな。いま ' + n + 'ほん。あと いくつ？',
@@ -21050,8 +21153,8 @@ const Seasons = (() => {
       k('count', { e: '🍓', lo: 9, hi: 13, text: 'ケーキの いちごは いくつ？', say: 'ケーキの、いちごは、いくつ？' })
     ],
     toki: [
-      k('ordinal', { items: ['🕐', '🕒', '🕕', '🕘', '🕛'], text: n => 'ひだりから ' + n + 'ばんめの とけいは どれ？', say: n => '左から、' + banmeKana(n) + 'の時計は、どれ？' }),
-      k('pattern', { unit: ['🕛', '🕒', '🕕'], pool: ['🕛', '🕒', '🕕'], text: 'とけいの ならび。つぎは どれ？', say: '時計の並び。次は、どれ？' }),
+      k('ordinal', { items: ['art:toki1', 'art:toki3', 'art:toki6', 'art:toki9', 'art:toki12'], text: n => 'ひだりから ' + n + 'ばんめの とけいは どれ？', say: n => '左から、' + banmeKana(n) + 'の時計は、どれ？' }),
+      k('pattern', { unit: ['art:toki12', 'art:toki3', 'art:toki6'], pool: ['art:toki12', 'art:toki3', 'art:toki6'], text: 'とけいの ならび。つぎは どれ？', say: '時計の並び。次は、どれ？' }),
       k('count', { e: '⏰', lo: 8, hi: 12, text: 'めざましどけいは いくつ？', say: '目覚まし時計は、いくつ？' }),
       k('sub', { e: '⏰', a: [8, 12], b: [2, 5], text: (a, b) => 'とけいが ' + a + 'こ なって いるよ。' + b + 'こ とめたよ。のこりは？',
         say: (a, b) => '時計が、' + koKana(a) + '、鳴っているよ。' + koKana(b) + '、止めたよ。残りは、いくつ？' }),
@@ -21067,7 +21170,7 @@ const Seasons = (() => {
       k('count', { e: '👔', lo: 8, hi: 12, text: 'シャツは いくつ？', say: 'シャツは、いくつ？' })
     ],
     yamakasa: [
-      k('count', { e: 'art:yama', lo: 7, hi: 7, text: 'やまを かつぐ ながれが ならんだよ。いくつ？', say: '山を担ぐ、流れが、並んだよ。いくつ？' }),
+      k('count', { e: 'art:yama', lo: 7, hi: 7, text: 'おまつりの やまが ならんだよ。やまは いくつ？', say: 'お祭りの、山が、並んだよ。山は、いくつ？' }),
       k('add', { e: 'art:happi', a: [5, 8], b: [3, 6], text: (a, b) => a + 'にんで やまを かつぐよ。' + b + 'にん こうたいで きたよ。ぜんぶで？',
         say: (a, b) => a + 'にんで、山を担ぐよ。交代の人が、' + b + 'にん、来たよ。全部で、何人？' }),
       k('make10', { e: '🪣', lo: 3, hi: 8, text: n => 'みずの バケツを 10こ ならべるよ。いま ' + n + 'こ。あと いくつ？',
@@ -21085,7 +21188,7 @@ const Seasons = (() => {
       k('ordinal', { items: ['⭐', '🌙', '🎋', '☁️', '🌠', '👘'], text: n => 'よぞらだよ。ひだりから ' + n + 'ばんめは どれ？', say: n => '夜空だよ。左から、' + banmeKana(n) + 'は、どれ？' })
     ],
     natsu: [
-      k('take', { e: '🐟', n: 7, boxLabel: 'おわん', item: 'きんぎょ', text: 'きんぎょを 7ひき すくおう', say: '金魚を、ななひき、お椀にすくおう。すくったら、できたを押してね。',
+      k('take', { e: 'art:kingyo', n: 7, boxLabel: 'おわん', item: 'きんぎょ', text: 'きんぎょを 7ひき すくおう', say: '金魚を、ななひき、お椀にすくおう。すくったら、できたを押してね。',
         hint: ['すくった きんぎょを かぞえて みよう', 'すくった金魚を、数えてみよう。'] }),
       k('count', { e: '🎆', lo: 8, hi: 12, text: 'はなびは いくつ あがった？', say: '花火は、いくつ上がった？' }),
       k('sub', { e: '🍧', a: [9, 13], b: [3, 5], text: (a, b) => 'かきごおりが ' + a + 'こ。' + b + 'こ うれたよ。のこりは？',
@@ -21097,10 +21200,10 @@ const Seasons = (() => {
       k('sub', { e: '🍉', a: [9, 13], b: [3, 6], text: (a, b) => 'すいかが ' + a + 'こ。' + b + 'こ たべたよ。のこりは？',
         say: (a, b) => 'すいかが、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
       k('count', { e: '🏮', lo: 9, hi: 14, text: 'ちょうちんは いくつ？', say: 'ちょうちんは、いくつ？' }),
-      k('add', { e1: '🍆', e2: '🥒', a: [4, 7], b: [3, 6], text: (a, b) => 'なすが ' + a + 'こ、きゅうりが ' + b + 'こ。ぜんぶで？',
+      k('add', { e1: '🍆', e2: 'art:kyuri', a: [4, 7], b: [3, 6], text: (a, b) => 'なすが ' + a + 'こ、きゅうりが ' + b + 'こ。ぜんぶで？',
         say: (a, b) => 'ナスが、' + koKana(a) + '、きゅうりが、' + koKana(b) + '。全部で、いくつ？' }),
       k('pattern', { unit: ['🏮', '🌻', '🌻'], pool: ['🏮', '🌻', '🍉'], text: 'かざりの ならび。つぎは どれ？', say: '飾りの並び。次は、どれ？' }),
-      k('pair', { eTop: '🍡', eBot: '🍵', b: [4, 6], text: 'おちゃと おだんごを 1つずつ。おだんごは いくつ あまる？', say: 'お茶と、お団子を、一つずつ。お団子は、いくつ余る？' })
+      k('pair', { eTop: 'art:dango', eBot: '🍵', b: [4, 6], text: 'おちゃと おだんごを 1つずつ。おだんごは いくつ あまる？', say: 'お茶と、お団子を、一つずつ。お団子は、いくつ余る？' })
     ],
     houjouya: [
       k('sub', { e: '🐟', a: [8, 12], b: [3, 5], text: (a, b) => 'さかなが ' + a + 'ひき。' + b + 'ひき かわに にがしたよ。のこりは？',
@@ -21114,16 +21217,16 @@ const Seasons = (() => {
         say: (a, b) => 'はとが、' + hikiKana(a) + '、かめが、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     tsukimi: [
-      k('count', { e: '🍡', lo: 15, hi: 15, text: 'じゅうごやの おだんごは いくつ？', say: 'じゅうごやの、お団子は、いくつ？' }),
+      k('count', { e: 'art:dango', lo: 15, hi: 15, text: 'じゅうごやの おだんごは いくつ？', say: 'じゅうごやの、お団子は、いくつ？' }),
       k('make10', { e: '🌾', lo: 2, hi: 8, text: n => 'すすきを 10ぽん かざるよ。いま ' + n + 'ほん。あと いくつ？', say: n => 'すすきを、十本飾るよ。今、' + honKana(n) + '。あと、いくつ？' }),
       k('pattern', { unit: ['🌑', '🌓', '🌕'], pool: ['🌑', '🌓', '🌕'], text: 'つきの かたち。つぎは どれ？', say: '月の形。次は、どれ？' }),
       k('add', { e: '🐇', a: [5, 8], b: [3, 6], text: (a, b) => 'うさぎが ' + a + 'ひき。' + b + 'ひき きたよ。ぜんぶで？',
         say: (a, b) => 'うさぎが、' + hikiKana(a) + '。' + hikiKana(b) + '、来たよ。全部で、何匹？' }),
-      k('pair', { eTop: '🍡', eBot: '🐇', b: [4, 6], text: 'うさぎに 1こずつ。おだんごは いくつ あまる？', say: 'うさぎに、一つずつ。お団子は、いくつ余る？' })
+      k('pair', { eTop: 'art:dango', eBot: '🐇', b: [4, 6], text: 'うさぎに 1こずつ。おだんごは いくつ あまる？', say: 'うさぎに、一つずつ。お団子は、いくつ余る？' })
     ],
     keirou: [
       k('teen', { e: '💌', lo: 2, hi: 9, text: n => 'てがみを 10まいと ' + n + 'まい かいたよ。ぜんぶで？', say: n => '手紙を、10まいと、' + numKana(n) + 'まい、書いたよ。全部で、何枚？' }),
-      k('pair', { eTop: '🍵', eBot: '🍡', b: [4, 6], text: 'おちゃと おだんごを 1つずつ。おちゃは いくつ あまる？', say: 'お茶と、お団子を、一つずつ。お茶は、いくつ余る？' }),
+      k('pair', { eTop: '🍵', eBot: 'art:dango', b: [4, 6], text: 'おちゃと おだんごを 1つずつ。おちゃは いくつ あまる？', say: 'お茶と、お団子を、一つずつ。お茶は、いくつ余る？' }),
       k('count', { e: '💐', lo: 9, hi: 14, text: 'はなたばは いくつ？', say: '花束は、いくつ？' }),
       k('add', { e1: '👴', e2: '👵', a: [4, 7], b: [4, 6], text: (a, b) => 'おじいちゃんが ' + a + 'にん、おばあちゃんが ' + b + 'にん。ぜんぶで？',
         say: (a, b) => 'おじいちゃんが、' + a + 'にん、おばあちゃんが、' + b + 'にん。全部で、何人？' }),
@@ -21131,9 +21234,9 @@ const Seasons = (() => {
     ],
     undokai: [
       k('ordinal', { items: ['🐰', '🐻', '🐱', '🐶', '🐼', '🐸'], text: n => 'かけっこの じゅんばん。ひだりから ' + n + 'ばんめは どれ？', say: n => 'かけっこの順番だよ。左から、' + banmeKana(n) + 'は、どれ？' }),
-      k('add', { e1: '🔴', e2: '⚪', a: [6, 9], b: [3, 6], text: (a, b) => 'あかい たまが ' + a + 'こ、しろい たまが ' + b + 'こ。ぜんぶで？',
+      k('add', { e1: 'art:aka', e2: 'art:shiro', a: [6, 9], b: [3, 6], text: (a, b) => 'あかい たまが ' + a + 'こ、しろい たまが ' + b + 'こ。ぜんぶで？',
         say: (a, b) => '赤い玉が、' + koKana(a) + '、白い玉が、' + koKana(b) + '。全部で、いくつ？' }),
-      k('pair', { eTop: '🔴', eBot: '⚪', b: [4, 7], text: 'たまいれ。あかは しろより いくつ おおい？', say: '玉入れだよ。赤は、白より、いくつ多い？' }),
+      k('pair', { eTop: 'art:aka', eBot: 'art:shiro', b: [4, 7], text: 'たまいれ。あかは しろより いくつ おおい？', say: '玉入れだよ。赤は、白より、いくつ多い？' }),
       k('sub', { e: '🏃', a: [10, 14], b: [3, 6], text: (a, b) => a + 'にん はしって いるよ。' + b + 'にん ゴールしたよ。のこりは？',
         say: (a, b) => a + 'にん、走っているよ。' + b + 'にん、ゴールしたよ。残りは、何人？' }),
       k('teen', { e: '🏅', lo: 3, hi: 9, text: n => 'メダルが 10こと ' + n + 'こ。ぜんぶで？', say: n => 'メダルが、十個と、' + koKana(n) + '。全部で、いくつ？' })
@@ -21163,19 +21266,22 @@ const Seasons = (() => {
     const have = Store.eventStickers(o.id, o.year).length;
     return have >= 3 ? 'げんてい シール 3まい そろったよ！'
       : Store.eventGivenOn(o.id, o.year, t) ? (o.end > t ? 'きょうの シール ゲット！ また あした' : 'きょうの シール ゲット！')
+      : o.end === t ? 'さいごの ひ！ 5もんで シール 1まい'
       : '5もんで げんてい シール 1まい';
   }
   /** what is on, until when, and what comes next — always there, whatever the day */
   function homeCard(){
     const t = today(), on = C.allLive(t), up = C.upcoming(t);
     const box = el('section.home-quest.event-panel-home', { 'aria-label': 'きせつの イベント' });
-    if (on.length) box.append(el('div.event-live', { style: { '--n': String(Math.min(on.length, 2)) } }, on.map(o => {
+    if (on.length) box.append(el('div.event-live' + (on.length === 3 ? '.three' : ''), { style: { '--n': String(on.length === 3 ? 3 : Math.min(on.length, 2)) } }, on.map(o => {
       const s = byId[o.id];
-      return el('button.adventure-card.season-card', { type: 'button', dataset: { season: s.id }, style: { '--ev-a': s.c[0] },
-        'aria-label': s.name + 'の ぼうけん。' + C.text(o.end) + 'まで。' + C.leftText(o, t) + '。' + newsOf(o, t),
-        onclick(){ Sound.sfx.tap(); start(s.id); } },
+      const dn = C.dayName(o, t);
+      return el('button.adventure-card.season-card' + (dn ? '.its-day' : ''), { type: 'button', dataset: { season: s.id }, style: { '--ev-a': s.c[0] },
+        'aria-label': s.name + 'の ぼうけん。' + (dn ? 'きょうは ' + dn + '。' : '') + C.text(o.end) + 'まで。' + C.leftText(o, t) + '。' + newsOf(o, t),
+        // left on the screen past midnight, a card may be for an event that is over
+        onclick(){ Sound.sfx.tap(); if (today() !== t && !isLive(s.id)) Home.render(); else start(s.id); } },
         el('span.icon', { 'aria-hidden': 'true' }, iconOf(s)),
-        el('span.copy', null, el('b', { text: s.name + 'の ぼうけん' }),
+        el('span.copy', null, el('b', { text: s.name + 'の ぼうけん' }), dayChip(o, t),
           el('small.ev-until', null, C.text(o.end) + 'まで', el('span.ev-left' + (o.end - t <= 2 ? '.soon' : ''), { text: C.leftText(o, t) })),
           el('small', { text: newsOf(o, t) })),
         tally(o), el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
@@ -21195,7 +21301,7 @@ const Seasons = (() => {
   /** the same, for 🔊 on the home screen */
   function homeSpeech(){
     const t = today(), on = C.allLive(t), up = C.upcoming(t);
-    return on.map(o => '今、' + byId[o.id].name + 'のイベントだよ。' + C.leftSay(o, t)).join('')
+    return on.map(o => (C.dayName(o, t) ? '今日は、' + C.dayName(o, t) + 'だよ！' : '') + '今、' + byId[o.id].name + 'のイベントだよ。' + C.leftSay(o, t)).join('')
       + (up ? '次のイベントは、' + byId[up.id].name + '。' + C.text(up.start) + 'からだよ。' : '');
   }
   /** the decorations of finished seasons, for the island to draw */
@@ -21236,7 +21342,7 @@ const Seasons = (() => {
     node = el('div#season', null,
       el('div.topbar', null,
         backBtn,
-        titleEl, pipsEl, speakBtn(() => run && run.q ? run.q.say : listSpeech())),
+        titleEl, pipsEl, speakBtn(() => run && run.q ? run.q.say : run && run.endSay ? run.endSay : listSpeech())),
       listEl, playEl, endEl);
     return UI.register('season', node);
   }
@@ -21249,6 +21355,13 @@ const Seasons = (() => {
   }
 
   const listSpeech = () => '季節のイベントだよ。' + homeSpeech() + '遊びたいイベントを、選んでね。';
+  /** the iPad woke, or a card was pressed, on another day than the list was drawn: draw it again */
+  let listDay = null;
+  function newDay(){
+    if (UI.currentName() !== 'season' || !listEl || listEl.hidden || listDay === today()) return false;
+    openList(run && run.from);
+    return true;
+  }
   /** the year's events: what is on (and until when), the next one, then the rest in order */
   function openList(from){
     build(); stop(); run = { from: from || 'home' };
@@ -21256,7 +21369,7 @@ const Seasons = (() => {
     clear(pipsEl);
     listEl.hidden = false; playEl.hidden = true; endEl.hidden = true;
     clear(listEl); listEl.scrollTop = 0;
-    const t = today(), on = C.allLive(t);
+    const t = listDay = today(), on = C.allLive(t);
     const later = LIST.filter(s => !on.some(o => o.id === s.id)).map(s => C.next(s, t)).sort((a, b) => a.start - b.start || a.end - b.end);
     const card = (o, kind) => {
       const s = byId[o.id], can = kind === 'now' || open(s), have = Store.eventStickers(o.id, o.year).length;
@@ -21264,10 +21377,10 @@ const Seasons = (() => {
         type: 'button', disabled: !can, dataset: { season: s.id }, style: { '--ev-a': s.c[0] },
         'aria-label': s.name + '。' + s.about + '。' + (kind === 'now' ? C.text(o.end) + 'まで。' + C.leftText(o, t) + '。げんてい シール ' + have + 'まい' : C.text(o.start) + 'から')
           + (can && kind !== 'now' ? '。もんだいは いま あそべるよ' : ''),
-        onclick(){ Sound.sfx.tap(); start(s.id, run.from); } },
+        onclick(){ Sound.sfx.tap(); if (!newDay()) start(s.id, run.from); } },
         s.place ? el('span.ev-place', { text: s.place }) : null,
         el('span.ss-season-icon', { 'aria-hidden': 'true' }, iconOf(s)),
-        el('b', { text: s.name }),
+        el('b', { text: s.name }), kind === 'now' ? dayChip(o, t) : null,
         el('span.ev-day', { text: C.span(o.first, o.last) }),
         el('span.ev-about', { text: s.about }),
         kind === 'now' ? el('small.ev-until', null, C.text(o.end) + 'まで', el('span.ev-left' + (o.end - t <= 2 ? '.soon' : ''), { text: C.leftText(o, t) }))
@@ -21337,6 +21450,7 @@ const Seasons = (() => {
   function right(btn){
     const q = run.q;
     q.solved = true;
+    if (q.show) q.show();
     Sound.sfx.correct();
     if (btn) btn.classList.add('correct');
     const box = $('.ss-q', boardEl);
@@ -21362,8 +21476,9 @@ const Seasons = (() => {
     if (q.take){ showHint(text || q.hint[0]); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
     showHint(q.hint[0]);
     if (run.wrong === 1){
+      if (q.show) q.show();
       if (q.countables) makeCountable(q.countables(), q.countFrom || 0);
-      if (q.pattern) q.pattern().forEach(n => { n.classList.remove('ss-unit'); void n.offsetWidth; n.classList.add('ss-unit'); });
+      if (q.pattern) q.pattern().forEach((group, i) => group.forEach(n => n.classList.add('ss-unit', i ? 'again' : 'once')));
     }
     /* after a few, the right one is pointed at — never pressed for the child */
     if (run.wrong >= 3){
@@ -21407,6 +21522,13 @@ const Seasons = (() => {
     playEl.hidden = true; endEl.hidden = false;
     $$('.pip', pipsEl).forEach(p => { p.classList.remove('now'); p.classList.add('done'); });
     /* the limited sticker: for finishing, one a day, while the event is on */
+    /* 「もういちど」begun last night with that day's sticker already won, and finished this
+       morning, is today's: it was refused as yesterday's. So is one begun the evening before
+       the event opened. */
+    const nowDay = today();
+    if (nowDay > run.day && (!run.turn || (nowDay <= run.turn.end && Store.eventGivenOn(s.id, run.turn.year, run.day)))){
+      run.turn = run.turn || C.live(s, nowDay); run.day = nowDay;
+    }
     const o = run.turn, key = o ? Store.giveEventSticker(s.id, o.year, run.day) : '';
     const mon = key ? PokemonStickers.reward(key) : null, have = o ? Store.eventStickers(s.id, o.year).length : 0;
     const more = o && o.end > run.day;
@@ -21438,8 +21560,9 @@ const Seasons = (() => {
     UI.confetti(key ? 80 : 40);
     Sound.sfx.finish();
     if (key) setTimeout(() => Sound.sfx.star(2), instant ? 0 : 900);
-    Sound.say((key ? mon.name + 'の、限定シールを、もらったよ！' : '') + (firstTime ? '島に、' + s.deco.name + 'を、飾ったよ！' : key ? '' : '五問、できたね！')
-      + newsSay + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+    run.endSay = (key ? mon.name + 'の、限定シールを、もらったよ！' : '') + (firstTime ? '島に、' + s.deco.name + 'を、飾ったよ！' : key ? '' : '五問、できたね！')
+      + newsSay + (berry ? '木の実を、一つもらったよ。' : '');
+    Sound.say(run.endSay, { delay: 300 });
   }
 
   /* ---------------- the sticker book and the parent page ---------------- */
@@ -21450,6 +21573,15 @@ const Seasons = (() => {
     const r = /^event:/.test(String(key)) ? PokemonStickers.reward(key) : null, s = r && r.event && byId[r.event.id];
     if (!s) return null;
     const t = today(), o = turnOf(s, t), on = C.live(s, t), out = Store.hasOwnedSticker(key);
+    /* today's sticker already won: five more questions would bring nothing, so it does not
+       send the child off to them */
+    if (on && !out && !canWin(on, t)){
+      const again = on.end > t;
+      return { state: 'none', name: s.name, step: r.event.n,
+        text: 'きょうの シールは もう もらったよ。' + (again ? 'また あした「' + s.name + '」で あえるよ。' + C.text(on.end) + 'まで' : 'つぎは らいねん あえるよ'),
+        say: '今日のシールは、もう、もらったよ。' + (again ? 'また明日、会えるよ。' + C.leftSay(on, t) : '次は、来年会えるよ。'),
+        go: 'イベントを みる', open: () => openList('home') };
+    }
     return { state: out ? 'out' : 'none', name: s.name, step: r.event.n,
       text: on ? 'いま やって いる「' + s.name + '」の イベントで あえるよ。' + C.text(on.end) + 'まで' : '「' + s.name + '」の イベントで あえるよ。つぎは ' + C.text(o.start) + 'から',
       say: on ? '今やっている、' + s.name + 'のイベントで、会えるよ。' + C.leftSay(on, t) : s.name + 'のイベントで、会えるよ。次は、' + C.text(o.start) + 'からだよ。',
@@ -21463,7 +21595,7 @@ const Seasons = (() => {
       const on = C.live(s, t);
       return el('div.ev-row' + (on ? '.now' : ''), { dataset: { event: s.id }, style: { '--ev-a': s.c[0] } },
         el('div.ev-row-head', null, el('span.ev-mini', { 'aria-hidden': 'true' }, iconOf(s)), el('b', { text: s.name }),
-          el('small', { text: on ? 'いま！ ' + C.text(on.end) + 'まで' : C.text(o.start) + 'から' })),
+          el('small', { text: on ? (Store.eventGivenOn(on.id, on.year, t) ? 'きょうは もらったよ　' : 'いま！ ') + C.text(on.end) + 'まで' : C.text(o.start) + 'から' })),
         el('div.ev-row-stickers', null, [0, 1, 2].map(i => {
           const years = Store.eventStickerYears(s.id, i), out = years.length > 0;
           if (out) got++;
@@ -21478,6 +21610,15 @@ const Seasons = (() => {
       el('h3', { text: '🗓️ きせつの げんてい シール　' + got + '／' + (LIST.length * 3) }),
       el('p', { text: 'イベントの あいだに 5もん やると 1にち 1まい もらえるよ。まにあわなくても らいねん また あえるよ。' }),
       el('div.ev-rows', null, rows));
+  }
+  /** the way to them from the top of the book, where they are two screens down */
+  function collectionLink(){
+    const got = LIST.reduce((n, s) => n + [0, 1, 2].filter(i => Store.eventStickerYears(s.id, i).length).length, 0);
+    return el('button.btn.ev-book-link', { type: 'button', onclick(e){
+      Sound.sfx.tap();
+      const box = e.currentTarget.closest('.book'), to = $('.event-collection', box);
+      if (to) box.scrollTop += to.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    } }, el('span', { text: '🗓️', 'aria-hidden': 'true' }), el('b', { text: 'きせつの げんてい シール' }), el('span', { text: got + '／' + (LIST.length * 3) + 'まい' }), el('span', { text: '▼', 'aria-hidden': 'true' }));
   }
   function parentSummary(){
     const t = today(), num = n => { const p = C.partsOf(n); return p.m + '/' + p.d; };
@@ -21495,7 +21636,7 @@ const Seasons = (() => {
   }
 
   return {
-    LIST, current, isLive, waiting, open, homeCard, homeSpeech, collection, stickerInfo, parentSummary, decorations, openList, start, build,
+    LIST, current, isLive, waiting, special, newDay, collectionLink, open, homeCard, homeSpeech, collection, stickerInfo, parentSummary, decorations, openList, start, build,
     /** today, on the same clock as the seasons (a test can fix it) */
     date: () => now(),
     get state(){ return run && run.s ? { id: run.s.id, i: run.i, wrong: run.wrong, ans: run.q ? run.q.ans : null,
@@ -26206,10 +26347,12 @@ const Teacher = (() => {
   let instant = false;          // test seam: the story and かずぴょん's thinking at once
   function later(fn, ms){
     if (instant){ if (UI.currentName() === 'teacher') fn(); return; }
-    const id = setTimeout(() => { timers = timers.filter(x => x !== id); if (UI.currentName() === 'teacher') fn(); }, ms);
+    // put down in the middle, the story waits, as the other games do
+    const mine = turn, id = setTimeout(() => { timers = timers.filter(x => x !== id); whenShown(() => { if (mine === turn && UI.currentName() === 'teacher') fn(); }); }, ms);
     timers.push(id);
   }
-  function stopTimers(){ timers.forEach(clearTimeout); timers = []; }
+  let turn = 0;
+  function stopTimers(){ turn++; timers.forEach(clearTimeout); timers = []; }
 
   /* ---------------- screen ---------------- */
   function build(){
@@ -27008,6 +27151,9 @@ const Home = (() => {
     const first = shown(recommendEl) && /はじめの ぼうけん/.test(recommendEl.textContent);
     if (first) return { key: 'first', target: recommendEl,
       text: 'はじめの ぼうけんに いこう！', say: '初めの冒険に、行こう！' };
+    /* its own day, or its last, comes once a year: said before the day's usual turn-about */
+    const day = Seasons.special(), dayCard = day && $('.season-card[data-season="' + day.id + '"]', questsEl);
+    if (dayCard) return { key: 'special:' + day.id + '@' + Store.dayNumber(), target: dayCard, text: day.text, say: day.say };
     const picks = [];
     if (shown(dailyEl) && !Store.practiceDoneToday()) picks.push({ key: 'daily', target: dailyEl,
       text: 'きょうの れんしゅうが まってるよ', say: '今日の練習が、待ってるよ。' });
@@ -27266,8 +27412,10 @@ const Home = (() => {
       el('div.lockmark', { text: '🔒' }));
   }
 
+  let drawnDay = null;                    // the day the screen was last drawn on
   function render(){
     build();
+    drawnDay = Store.dayNumber();
     clear(roundsEl); roundsEl.append(Rounds.switcher());
     renderBuddy();
     starEl.textContent = String(Store.totalStars());
@@ -27399,7 +27547,7 @@ const Home = (() => {
       + (openCount < classroom.length ? '　じゅんびを みよう' : '　ぜんぶ ひらいたよ') });
     shelfEl.append(
       el('span.bk', { text: '📖' }),
-      el('div.lbl', null, 'シール ' + got.length + 'まい', sub),
+      el('div.lbl', null, 'シール ' + Store.stickerCount() + 'まい', sub),
       strip);
 
     /* how many banners share the row decides how much of each one fits: with three
@@ -27430,6 +27578,7 @@ const Home = (() => {
     renderGreeting();
   }
   return { build, render,
+    get drawnDay(){ return drawnDay; },
     /** what かずぴょん has to say right now, and the card it points at */
     get greeting(){ return greeting ? { key: greeting.key, text: greeting.text, target: greeting.target } : null; },
     greetNow };
@@ -28040,6 +28189,7 @@ const Book = (() => {
     build();
     headEl.textContent = '📖　' + (Store.name ? Store.name + 'の シールブック' : 'シールブック');
     clear(grid);
+    grid.append(Seasons.collectionLink());
     /* The book opens on the Pokémon. It used to open on two and a half screens of
        rules, preparation buttons and collection notes, with the first sticker a
        thousand pixels down a 380px window. Nothing has gone: the notes follow the
@@ -28059,10 +28209,8 @@ const Book = (() => {
     notes.push(Labs.collection());
     notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
       count, missing, preparation, PokemonStickers.legend(), Rounds.collection());
-    let got = Store.data.treasures.length + Store.data.stickers.filter(k => TransferAdventure.missionFor(k) || TextbookReview.rewardKeys().includes(k)).length;
     const drawSlots = keys => keys.forEach(key => {
       const has = Store.hasSticker(key);
-      if (has) got++;
       grid.append(el('button.sticker' + (has ? (key.endsWith(':g') ? '.got.gold' : '.got') : '')
           + (has && Store.isPending(key) ? '.pending' : '')
           + (has && Store.buddy() === Store.worldKey(key) ? '.is-buddy' : ''),
@@ -28074,7 +28222,6 @@ const Book = (() => {
     const pre = Progress.preStickers();
     drawSlots(Progress.slots('pre'));
     Store.data.stickers.filter(k => k.indexOf('daily:') === 0 || k.indexOf('focus:') === 0 || k.indexOf('adventure:') === 0).forEach(k => {
-      got++;
       const isAdventureMemento = k.indexOf('adventure:') === 0;
       grid.append(el('button.sticker.got' + (isAdventureMemento ? '.adventure' : '.gold')
           + (Store.buddy() === Store.worldKey(k) ? '.is-buddy' : ''),
@@ -28129,7 +28276,7 @@ const Book = (() => {
     notes.forEach(n => grid.append(n));
     const left = Math.max(0, pre.total - pre.got);
     const waiting = Progress.pendingCount('pre');
-    count.innerHTML = `<b>${got}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
+    count.innerHTML = `<b>${Store.stickerCount()}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
       + (waiting ? `<br>ボールの なか ${waiting}ひき（べつの ひに また できたら でてくるよ）` : '')
       + (left
         ? `<br>にゅうがくまえの シールは <b>${pre.got}／${pre.total}レベル</b>。1ねんせいは あそびごとに じゅんびが できると ひらくよ`
@@ -29240,16 +29387,13 @@ const Parent = (() => {
   /* An iPad on the home screen sleeps and wakes rather than starting afresh, so the
      home screen drawn last night was still up in the morning:「きょうの れんしゅう
      おわり！」,「あと 0かい」and no ball to open, on a day that had not begun. A new day
-     on waking draws it again. */
-  let drawnDay = Store.dayNumber();
+     on waking draws it again. What counts is the day the screen was drawn, not the day
+     it was put down: left on past midnight and closed then, it was yesterday's all morning. */
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden){ Sound.hush(); drawnDay = Store.dayNumber(); return; }
+    if (document.hidden){ Sound.hush(); return; }
     resize();
-    const today = Store.dayNumber();
-    if (today !== drawnDay){
-      drawnDay = today;
-      if (UI.currentName() === 'home') Home.render();
-    }
+    if (UI.currentName() === 'home'){ if (Home.drawnDay !== Store.dayNumber()) Home.render(); }
+    else Seasons.newDay();
   });
 
   /* Offline. The app is one self-contained file, so caching it is a few lines —

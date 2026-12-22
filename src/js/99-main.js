@@ -44,16 +44,13 @@
   /* An iPad on the home screen sleeps and wakes rather than starting afresh, so the
      home screen drawn last night was still up in the morning:「きょうの れんしゅう
      おわり！」,「あと 0かい」and no ball to open, on a day that had not begun. A new day
-     on waking draws it again. */
-  let drawnDay = Store.dayNumber();
+     on waking draws it again. What counts is the day the screen was drawn, not the day
+     it was put down: left on past midnight and closed then, it was yesterday's all morning. */
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden){ Sound.hush(); drawnDay = Store.dayNumber(); return; }
+    if (document.hidden){ Sound.hush(); return; }
     resize();
-    const today = Store.dayNumber();
-    if (today !== drawnDay){
-      drawnDay = today;
-      if (UI.currentName() === 'home') Home.render();
-    }
+    if (UI.currentName() === 'home'){ if (Home.drawnDay !== Store.dayNumber()) Home.render(); }
+    else Seasons.newDay();
   });
 
   /* Offline. The app is one self-contained file, so caching it is a few lines —

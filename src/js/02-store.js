@@ -1121,8 +1121,14 @@ const Store = (() => {
       if (record.roundTwoReached) return false;
       record.roundTwoReached = true; save(); return true;
     },
-    worldKey: base => typeof base === 'string' && !base.startsWith('lap2:') && round() === 2
+    /* the event and new-game Pokémon belong to no lap: one of each, in the first record.
+       With the second lap showing, 「しまに おく」 looked for a lap2:event:… nobody has */
+    worldKey: base => typeof base === 'string' && !/^(lap2|event|lab):/.test(base) && round() === 2
       ? 'lap2:' + base : base,
+    /** 「あつめたよ」, the same number on the home screen and in the book: this lap's stickers and
+        chest rewards, and the event and new-game ones that go with either lap */
+    stickerCount: () => mem.stickers.length + mem.treasures.length
+      + (round() === 2 ? record.stickers.filter(k => /^(event|lab):/.test(k)).length : 0),
     ownedStickerKeys, hasOwnedSticker,
     /** the chosen companion's sticker key, or '' — also '' once it is no longer owned */
     buddy: () => record.buddy && canBeBuddy(record.buddy) ? record.buddy : '',

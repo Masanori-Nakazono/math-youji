@@ -190,6 +190,9 @@ const Home = (() => {
     const first = shown(recommendEl) && /はじめの ぼうけん/.test(recommendEl.textContent);
     if (first) return { key: 'first', target: recommendEl,
       text: 'はじめの ぼうけんに いこう！', say: '初めの冒険に、行こう！' };
+    /* its own day, or its last, comes once a year: said before the day's usual turn-about */
+    const day = Seasons.special(), dayCard = day && $('.season-card[data-season="' + day.id + '"]', questsEl);
+    if (dayCard) return { key: 'special:' + day.id + '@' + Store.dayNumber(), target: dayCard, text: day.text, say: day.say };
     const picks = [];
     if (shown(dailyEl) && !Store.practiceDoneToday()) picks.push({ key: 'daily', target: dailyEl,
       text: 'きょうの れんしゅうが まってるよ', say: '今日の練習が、待ってるよ。' });
@@ -448,8 +451,10 @@ const Home = (() => {
       el('div.lockmark', { text: '🔒' }));
   }
 
+  let drawnDay = null;                    // the day the screen was last drawn on
   function render(){
     build();
+    drawnDay = Store.dayNumber();
     clear(roundsEl); roundsEl.append(Rounds.switcher());
     renderBuddy();
     starEl.textContent = String(Store.totalStars());
@@ -581,7 +586,7 @@ const Home = (() => {
       + (openCount < classroom.length ? '　じゅんびを みよう' : '　ぜんぶ ひらいたよ') });
     shelfEl.append(
       el('span.bk', { text: '📖' }),
-      el('div.lbl', null, 'シール ' + got.length + 'まい', sub),
+      el('div.lbl', null, 'シール ' + Store.stickerCount() + 'まい', sub),
       strip);
 
     /* how many banners share the row decides how much of each one fits: with three
@@ -612,6 +617,7 @@ const Home = (() => {
     renderGreeting();
   }
   return { build, render,
+    get drawnDay(){ return drawnDay; },
     /** what かずぴょん has to say right now, and the card it points at */
     get greeting(){ return greeting ? { key: greeting.key, text: greeting.text, target: greeting.target } : null; },
     greetNow };
@@ -1222,6 +1228,7 @@ const Book = (() => {
     build();
     headEl.textContent = '📖　' + (Store.name ? Store.name + 'の シールブック' : 'シールブック');
     clear(grid);
+    grid.append(Seasons.collectionLink());
     /* The book opens on the Pokémon. It used to open on two and a half screens of
        rules, preparation buttons and collection notes, with the first sticker a
        thousand pixels down a 380px window. Nothing has gone: the notes follow the
@@ -1241,10 +1248,8 @@ const Book = (() => {
     notes.push(Labs.collection());
     notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
       count, missing, preparation, PokemonStickers.legend(), Rounds.collection());
-    let got = Store.data.treasures.length + Store.data.stickers.filter(k => TransferAdventure.missionFor(k) || TextbookReview.rewardKeys().includes(k)).length;
     const drawSlots = keys => keys.forEach(key => {
       const has = Store.hasSticker(key);
-      if (has) got++;
       grid.append(el('button.sticker' + (has ? (key.endsWith(':g') ? '.got.gold' : '.got') : '')
           + (has && Store.isPending(key) ? '.pending' : '')
           + (has && Store.buddy() === Store.worldKey(key) ? '.is-buddy' : ''),
@@ -1256,7 +1261,6 @@ const Book = (() => {
     const pre = Progress.preStickers();
     drawSlots(Progress.slots('pre'));
     Store.data.stickers.filter(k => k.indexOf('daily:') === 0 || k.indexOf('focus:') === 0 || k.indexOf('adventure:') === 0).forEach(k => {
-      got++;
       const isAdventureMemento = k.indexOf('adventure:') === 0;
       grid.append(el('button.sticker.got' + (isAdventureMemento ? '.adventure' : '.gold')
           + (Store.buddy() === Store.worldKey(k) ? '.is-buddy' : ''),
@@ -1311,7 +1315,7 @@ const Book = (() => {
     notes.forEach(n => grid.append(n));
     const left = Math.max(0, pre.total - pre.got);
     const waiting = Progress.pendingCount('pre');
-    count.innerHTML = `<b>${got}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
+    count.innerHTML = `<b>${Store.stickerCount()}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
       + (waiting ? `<br>ボールの なか ${waiting}ひき（べつの ひに また できたら でてくるよ）` : '')
       + (left
         ? `<br>にゅうがくまえの シールは <b>${pre.got}／${pre.total}レベル</b>。1ねんせいは あそびごとに じゅんびが できると ひらくよ`

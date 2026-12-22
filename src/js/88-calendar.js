@@ -29,7 +29,8 @@ const EventCalendar = (() => {
   /* `day(y)`: the event's own first and last day in year y. `on(y)`: only where a week
      either side is not the sensible time — the New Year keeps the dates its すごろく board
      has always had, クリスマス ends with the old year, and getting ready for school is
-     itself a season. `c`: the sticker frame's colours; `pat`: its pattern; `orn`: what
+     itself a season. `the(i, n)`: what its own day is called, the i-th of n, where that is
+     not simply its name ('' = a time of year, or a day this app picked). `c`: the sticker frame's colours; `pat`: its pattern; `orn`: what
      hangs on its corners; `about`: a line for the child about what the day is. */
   const LIST = [
     { id: 'newyear', name: 'おしょうがつ', icon: '🎍', day: () => [[1, 1], [1, 7]], on: y => [[y - 1, 12, 26], [y, 1, 15]],
@@ -44,10 +45,10 @@ const EventCalendar = (() => {
     { id: 'hina', name: 'ひなまつり', icon: '🎎', day: () => [[3, 3]],
       deco: { e: '🎎', name: 'おひなさま', x: 44, y: 84 }, c: ['#ee8fae', '#fff', '#8cc77f'], pat: 'stripe', orn: ['🎎', '🌸'],
       about: 'こどもが げんきに おおきく なるように ねがう ひ' },
-    { id: 'school', name: '1ねんせいの じゅんび', ribbon: 'にゅうがく', icon: '🎒', day: () => [[4, 1], [4, 10]], on: y => [[y, 3, 10], [y, 4, 10]],
+    { id: 'school', name: '1ねんせいの じゅんび', ribbon: 'にゅうがく', icon: '🎒', day: () => [[4, 1], [4, 10]], on: y => [[y, 3, 10], [y, 4, 10]], the: () => '',
       deco: { e: '🎒', name: 'ランドセル', x: 10, y: 66 }, c: ['#3b7fc4', '#fff6d8', '#f2b21c'], pat: 'dot', orn: ['🎒', '✏️'],
       about: 'もうすぐ しょうがっこう。わくわくの じゅんび' },
-    { id: 'ohanami', name: 'おはなみ', icon: '🌸', day: () => [[3, 25], [4, 5]],
+    { id: 'ohanami', name: 'おはなみ', icon: '🌸', day: () => [[3, 25], [4, 5]], the: () => '',
       deco: { e: '🌸', name: 'さくら', x: 34, y: 58 }, c: ['#f4a9c0', '#fff5f8', '#a56a43'], pat: 'dot', orn: ['🌸', '🍡'],
       about: 'さくらの はなを みんなで たのしむ とき' },
     { id: 'dontaku', name: 'どんたく', icon: 'art:shamoji', day: () => [[5, 3], [5, 4]], place: 'ふくおか',
@@ -65,13 +66,13 @@ const EventCalendar = (() => {
     { id: 'chichi', name: 'ちちの ひ', icon: '👔', day: y => [nth(y, 6, 0, 3)],
       deco: { e: '👔', name: 'ネクタイの シャツ', x: 94, y: 88 }, c: ['#e2b01e', '#fffbe6', '#2f79c9'], pat: 'stripe', orn: ['👔', '🌻'],
       about: 'おうちの ひとに「いつも ありがとう」を つたえる ひ' },
-    { id: 'yamakasa', name: 'やまかさ', icon: 'art:yama', day: () => [[7, 1], [7, 15]], place: 'ふくおか',
+    { id: 'yamakasa', name: 'やまかさ', icon: 'art:yama', day: () => [[7, 1], [7, 15]], the: (i, n) => i === n - 1 ? 'おいやまの ひ' : 'やまかさ', place: 'ふくおか',
       deco: { e: 'art:yama', name: 'やまかさ', x: 38, y: 70 }, c: ['#2c4f9e', '#fff', '#d7352b'], pat: 'wave', orn: ['art:yama', 'art:happi'],
       about: 'はかたの おまつり。「オイサ！」と おおきな やまを かついで はしるよ' },
     { id: 'tanabata', name: 'たなばた', icon: '🎋', day: () => [[7, 7]],
       deco: { e: '🎋', name: 'ささかざり', x: 4, y: 52 }, c: ['#2b3f80', '#eef1ff', '#f7d14a'], pat: 'star', orn: ['🎋', '⭐'],
       about: 'たんざくに ねがいごとを かいて ささに かざる ひ' },
-    { id: 'natsu', name: 'なつまつり', icon: '🏮', day: () => [[8, 1]],
+    { id: 'natsu', name: 'なつまつり', icon: '🏮', day: () => [[8, 1]], the: () => '',
       deco: { e: '🏮', name: 'ちょうちん', x: 74, y: 38 }, c: ['#e5533d', '#fff2d6', '#2b3f80'], pat: 'stripe', orn: ['🏮', '🎆'],
       about: 'よみせや はなびを たのしむ なつの おまつり' },
     { id: 'obon', name: 'おぼん', icon: '🍉', day: () => [[8, 13], [8, 16]],
@@ -95,7 +96,7 @@ const EventCalendar = (() => {
     { id: 'shichigosan', name: 'しちごさん', icon: '👘', day: () => [[11, 15]],
       deco: { e: '👘', name: 'はれぎ', x: 14, y: 78 }, c: ['#c23a4b', '#fff7e2', '#e2b01e'], pat: 'wave', orn: ['👘', '🍬'],
       about: '3さい・5さい・7さいに おおきく なったのを おいわいする ひ' },
-    { id: 'xmas', name: 'クリスマス', icon: '🎄', day: () => [[12, 24], [12, 25]], on: y => [[y, 12, 17], [y, 12, 31]],
+    { id: 'xmas', name: 'クリスマス', icon: '🎄', day: () => [[12, 24], [12, 25]], on: y => [[y, 12, 17], [y, 12, 31]], the: i => i ? 'クリスマス' : 'クリスマス イブ',
       deco: { e: '🎄', name: 'クリスマスツリー', x: 71, y: 50 }, c: ['#2f8a4a', '#fff', '#d7352b'], pat: 'stripe', orn: ['🎄', '🎁'],
       about: 'ツリーを かざって プレゼントを おくる ひ' }
   ];
@@ -131,7 +132,13 @@ const EventCalendar = (() => {
   const leftText = (o, t) => o.end === t ? 'きょうまで' : o.end === t + 1 ? 'あしたまで' : 'あと ' + (o.end - t) + 'にち';
   /** how long until one begins */
   const untilText = (o, t) => o.start === t + 1 ? 'あしたから' : 'あと ' + (o.start - t) + 'にち';
+  /** what day t itself is, in words, when it is one of the event's own days; else '' */
+  function dayName(o, t){
+    if (t < o.first || t > o.last) return '';
+    const s = byId[o.id];
+    return s.the ? s.the(t - o.first, o.last - o.first + 1) : s.name;
+  }
   const leftSay = (o, t) => text(o.end) + 'まで。' + (o.end === t ? '今日が、最後の日だよ。' : o.end === t + 1 ? 'あしたで、おしまいだよ。' : 'あと、' + (o.end - t) + 'にち、だよ。');
 
-  return { LIST, byId, occurrence, live, next, latest, allLive, upcoming, dayOf, partsOf, text, span, leftText, untilText, leftSay };
+  return { LIST, byId, occurrence, live, next, latest, allLive, upcoming, dayOf, partsOf, text, span, dayName, leftText, untilText, leftSay };
 })();
