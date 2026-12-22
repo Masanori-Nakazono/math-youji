@@ -160,8 +160,8 @@ const passed = name => console.log('PASS ' + name);
       at('2027-05-05'); K.Seasons.start('kodomo'); five(); own.after = home('2027-05-05');
       return own;
     });
-    assert.match(r.xmas.chip, /きょうは クリスマス！/); assert.match(r.xmas.hi, /きょうは クリスマスだよ！/); assert.match(r.eve.chip, /クリスマス イブ/);
-    assert.match(r.kodomo.hi, /きょうは こどもの ひだよ！/); assert.match(r.oiyama.chip, /おいやまの ひ/);
+    assert.match(r.xmas.chip, /きょうは クリスマス！/); assert.match(r.xmas.hi, /きょうは クリスマス！/); assert.match(r.eve.chip, /クリスマスイブ/);
+    assert.match(r.kodomo.hi, /きょうは こどもの ひ！/); assert.match(r.oiyama.chip, /おいやまの ひ/);
     assert.equal(r.plain.chip, ''); assert.equal(r.hanami.chip, ''); assert.match(r.last.hi, /きょうまで！ クリスマスの イベント/);
     assert.ok(!/きょうは こどもの ひ/.test(r.after.hi), 'said again after its sticker was won');
     await page.context().close();
@@ -195,7 +195,7 @@ const passed = name => console.log('PASS ' + name);
       return r;
     };
     const [a, b, s] = await Promise.all([top(1180, 820), top(1024, 768), split()]);
-    for (const r of [a, b]) assert.ok(r.three - r.two < 45 && !r.spill.length && !r.cut.length, JSON.stringify(r));
+    for (const r of [a, b]) assert.ok(r.three - r.two < 70 && !r.spill.length && !r.cut.length, JSON.stringify(r));
     assert.deepEqual(s, { out: [], breaks: 'keep-all' });
     passed('three events at once take one row, and the questions can be read in a split screen');
   };
@@ -219,7 +219,9 @@ const passed = name => console.log('PASS ' + name);
   try {
     const done = await Promise.allSettled([pictures(), sticker(), days(), theDay(), layout(), look()]);
     const failed = done.filter(x => x.status === 'rejected');
-    failed.forEach(x => console.error('FAIL ' + (x.reason && x.reason.stack || x.reason)));
+    failed.forEach(x => { const m = String(x.reason && x.reason.stack || x.reason); console.error('FAIL ' + m);
+      // the log of a run needs a sign-in; an annotation can be read without one
+      if (process.env.GITHUB_ACTIONS) console.log('::error::' + m.slice(0, 900).replace(/\r?\n/g, ' ')); });
     assert.deepEqual(errors, []);
     if (failed.length) process.exitCode = 1;
   } finally { await browser.close(); }

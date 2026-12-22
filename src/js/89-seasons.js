@@ -56,7 +56,7 @@ const Seasons = (() => {
     const own = can.find(o => C.dayName(o, t) && (o.last - o.first <= 1 || t === o.first || t === o.last));
     if (own){
       const n = C.dayName(own, t);
-      return { id: own.id, text: 'きょうは ' + n + 'だよ！', say: '今日は、' + n + 'だよ！イベントで、遊ぼう。限定シールが、もらえるよ。' };
+      return { id: own.id, /* two short lines, whatever the font */ text: 'きょうは ' + n + '！', say: '今日は、' + n + 'だよ！イベントで、遊ぼう。限定シールが、もらえるよ。' };
     }
     const end = can.find(o => o.end === t), s = end && byId[end.id];
     return s ? { id: s.id, text: 'きょうまで！ ' + s.name + 'の イベント', say: s.name + 'のイベントは、今日が最後の日だよ。限定シールが、もらえるよ。' } : null;

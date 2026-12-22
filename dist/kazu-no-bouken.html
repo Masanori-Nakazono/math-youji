@@ -15418,7 +15418,7 @@ const EventCalendar = (() => {
     { id: 'shichigosan', name: 'しちごさん', icon: '👘', day: () => [[11, 15]],
       deco: { e: '👘', name: 'はれぎ', x: 14, y: 78 }, c: ['#c23a4b', '#fff7e2', '#e2b01e'], pat: 'wave', orn: ['👘', '🍬'],
       about: '3さい・5さい・7さいに おおきく なったのを おいわいする ひ' },
-    { id: 'xmas', name: 'クリスマス', icon: '🎄', day: () => [[12, 24], [12, 25]], on: y => [[y, 12, 17], [y, 12, 31]], the: i => i ? 'クリスマス' : 'クリスマス イブ',
+    { id: 'xmas', name: 'クリスマス', icon: '🎄', day: () => [[12, 24], [12, 25]], on: y => [[y, 12, 17], [y, 12, 31]], the: i => i ? 'クリスマス' : 'クリスマスイブ',
       deco: { e: '🎄', name: 'クリスマスツリー', x: 71, y: 50 }, c: ['#2f8a4a', '#fff', '#d7352b'], pat: 'stripe', orn: ['🎄', '🎁'],
       about: 'ツリーを かざって プレゼントを おくる ひ' }
   ];
@@ -20927,7 +20927,7 @@ const Seasons = (() => {
     const own = can.find(o => C.dayName(o, t) && (o.last - o.first <= 1 || t === o.first || t === o.last));
     if (own){
       const n = C.dayName(own, t);
-      return { id: own.id, text: 'きょうは ' + n + 'だよ！', say: '今日は、' + n + 'だよ！イベントで、遊ぼう。限定シールが、もらえるよ。' };
+      return { id: own.id, /* two short lines, whatever the font */ text: 'きょうは ' + n + '！', say: '今日は、' + n + 'だよ！イベントで、遊ぼう。限定シールが、もらえるよ。' };
     }
     const end = can.find(o => o.end === t), s = end && byId[end.id];
     return s ? { id: s.id, text: 'きょうまで！ ' + s.name + 'の イベント', say: s.name + 'のイベントは、今日が最後の日だよ。限定シールが、もらえるよ。' } : null;
