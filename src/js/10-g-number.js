@@ -540,7 +540,9 @@ function lineFill(api, lo, hi, gaps){
 
   let qi = 0;
   function askNext(){
-    nums.forEach(v => cells[v].classList.remove('now'));
+    // the next hole: the neighbours lit for the last one are not this one's
+    if (qi) api.newPart();
+    nums.forEach(v => cells[v].classList.remove('now', 'near'));
     const target = holes[qi];
     cells[target].classList.add('now');
     api.setPrompt('ひかって いる ところに はいる かずは？', '光っているところに入る数は？');
@@ -692,7 +694,7 @@ function traceQuestion(api, digits){
       'stroke-width': 2, 'stroke-linecap': 'round' }));
   });
 
-  let si = 0, progress = 0, drawing = false;
+  let si = 0, progress = 0, drawing = false, finger = null;
   let strays = 0, nudged = false, idleTimer = null;
   const TOL = 15, START_TOL = 22;
 
@@ -743,12 +745,18 @@ function traceQuestion(api, digits){
   function onDown(e){
     const p = pt(e); if (!p || si >= strokes.length) return;
     const st = strokes[si];
-    const near = dist(p[0], p[1], st[progress ? Math.min(progress, st.length - 1) : 0][0],
-                                  st[progress ? Math.min(progress, st.length - 1) : 0][1]);
+    // a palm that comes down beside the finger is not a second pencil
+    if (drawing && e.pointerId !== finger) return;
+    /* A finger lifted halfway may start again from the red dot (what the voice asks
+       for), from where the line stops, or anywhere on what is already drawn. Only the
+       line's end used to be taken, so going back to the dot did nothing at all. */
+    const upTo = Math.min(progress, st.length - 1);
+    let near = Infinity;
+    for (let i = 0; i <= upTo; i++) near = Math.min(near, dist(p[0], p[1], st[i][0], st[i][1]));
     if (near <= START_TOL){
-      drawing = true;
+      drawing = true; finger = e.pointerId;
       clearTimeout(idleTimer);
-      box.setPointerCapture && box.setPointerCapture(e.pointerId);
+      try{ if (box.setPointerCapture) box.setPointerCapture(e.pointerId); }catch(err){}
       e.preventDefault();
     } else {
       // Starting outside the dot is a motor-control slip, not evidence that the
@@ -766,7 +774,7 @@ function traceQuestion(api, digits){
     }
   }
   function onMove(e){
-    if (!drawing || si >= strokes.length) return;
+    if (!drawing || e.pointerId !== finger || si >= strokes.length) return;
     e.preventDefault();
     const p = pt(e); if (!p) return;
     const st = strokes[si];
@@ -795,7 +803,7 @@ function traceQuestion(api, digits){
       Sound.say('次の線も、なぞってね。', { delay: 150 });
     }
   }
-  function onUp(){ drawing = false; }
+  function onUp(e){ if (e.pointerId === finger){ drawing = false; finger = null; } }
 
   box.addEventListener('pointerdown', onDown);
   box.addEventListener('pointermove', onMove);

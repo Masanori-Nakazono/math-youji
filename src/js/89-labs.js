@@ -193,7 +193,7 @@ const Labs = (() => {
   function start(s){
     stop();
     const st = lab.steps[s];
-    run = { step: s, qs: st.make(), i: 0, q: null, misses: 0, helped: false, clean: 0,
+    run = { step: s, qs: st.make(), i: 0, q: null, misses: 0, part: 0, helped: false, clean: 0,
             phase: 'play', say: '', bond: Store.buddy() || '' };
     titleEl.textContent = lab.ico + '　' + lab.name;
     menuEl.hidden = true; endEl.hidden = true; playEl.hidden = false;
@@ -208,7 +208,7 @@ const Labs = (() => {
   function ask(){
     stop();
     run.q = run.qs[run.i];
-    run.misses = 0; run.helped = false; run.phase = 'play'; run.hint = '';
+    run.misses = 0; run.part = 0; run.helped = false; run.phase = 'play'; run.hint = '';
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     clear(stageEl); clear(controlsEl); clear(padEl);
     showHint(null);
@@ -240,16 +240,19 @@ const Labs = (() => {
       if (run) run.hint = say || text;
       Sound.say(say || text, { delay: delay == null ? 60 : delay });
     },
-    /** a mistake that is not a key or a choice (a gap left, a share uneven) */
+    /** a mistake that is not a key or a choice (a gap left, a share uneven).
+        → how many in this part of the question. A question of two or three parts (share
+        out, then count) starts its hints again with each: mistakes in the sharing used to
+        carry over, and the counting began past its own hint, or with the answer lit up. */
     miss(){
       if (!run) return 0;
-      run.misses++;
+      run.misses++; run.part++;
       Sound.sfx.wrong();
       /* The lessons answer a mistake with the 💡 strip; here it was a line of grey
          under the board, or nothing on screen at all. The question's own hint is
          still what the board shows and the voice says. */
       showHint('よく みて、もういちど やってみよう');
-      return run.misses;
+      return run.part;
     },
     /** a hint or a demonstration was used: the question is not "alone" */
     helped(){ if (run) run.helped = true; },
@@ -258,6 +261,7 @@ const Labs = (() => {
     /** the 0〜max keys; `ans` right finishes (or runs `then`); a miss runs `hint(n)` */
     ask(ans, opts){
       const o = opts || {};
+      if (run) run.part = 0;
       clear(padEl);
       const max = o.max == null ? 10 : o.max, min = o.min || 0;
       for (let v = min; v <= max; v++) padEl.append(el('button.btn.tc-key.lab-key', { type: 'button',
@@ -268,6 +272,7 @@ const Labs = (() => {
     /** pictures or words to choose from: [{label, node, say}], `right` the index */
     pick(choices, right, opts){
       const o = opts || {};
+      if (run) run.part = 0;
       clear(padEl);
       const row = el('div.lab-choices');
       choices.forEach((c, i) => row.append(el('button.btn.lab-choice' + (c.node ? '.pic' : ''), {

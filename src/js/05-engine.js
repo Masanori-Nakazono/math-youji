@@ -1158,7 +1158,12 @@ const Session = (() => {
       newPart(){
         if (stale()) return;
         if (hintShown){ hintShown = false; hintAfter = wrongThisQ + 1; }
-        walked = false; endWalk(); hintSpeech = '';
+        walked = false; hintSpeech = '';
+        /* the first-time demonstration walks from part to part by itself: stopping its
+           hand here left the pairs unmade and the lesson standing still */
+        if (demoRunning) return;
+        endWalk();
+        if (!quitArmed) clearFeedback();     // the 💡 line was about the part before
       },
       coach(c){
         if (stale() || !c) return;
@@ -1585,7 +1590,9 @@ const Session = (() => {
     // A pictured answer has no spoken name in its emoji. The highlighted choice
     // supplies the reference; do not let TTS say an incomplete「答えは、だよ」.
     const spoken = spokenAnswerLabel(answerText);
-    Sound.say(spoken != null ? `答えは、${spoken}だよ。` : 'こうすると、できるよ。', { delay: 150 });
+    /* an answer that is a whole little story (「…もらった」) is read after「これだよ」 */
+    const story = spoken != null && /た$/.test(spoken);
+    Sound.say(story ? `答えは、これだよ。${spoken}。` : spoken != null ? `答えは、${spoken}だよ。` : 'こうすると、できるよ。', { delay: 150 });
     if (answerBtn && answerBtn.isConnected && !answerBtn.disabled){
       const button = answerBtn;
       button.classList.add('showme');

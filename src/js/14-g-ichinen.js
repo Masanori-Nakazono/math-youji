@@ -73,6 +73,8 @@ function collectSame(api){
   }));
 
   function ask(){
+    objs.forEach(o => o.classList.remove('glow'));
+    api.newPart();
     api.setPrompt(`あつめた <b>${target.lbl}</b> は ぜんぶで いくつ？`,
                   `集めた${target.lbl}は、全部でいくつ？`);
     api.buildChoices(shuffle([n].concat(distractors(n, 2, 1, n + 3))), n);
@@ -232,6 +234,7 @@ function ownGroup(api){
     b.addEventListener('click', () => {
       if (api.locked || chosen) return;
       chosen = k;
+      api.newPart();                    // 「どれでも いいよ」 was about choosing
       Sound.sfx.tap();
       clear(api.choices);
       const cat = CATS[k];
@@ -324,6 +327,7 @@ function pairUp(api, na, nb, onSettled, opts){
       if (!x.classList.contains('paired')) x.classList.add('leftover');
     }));
     if (marked){ marked.classList.remove('marked'); marked = null; }
+    api.newPart();                      // 「うえを 1つ タップ」 was about pairing
     onSettled(made);
   }
 

@@ -70,7 +70,7 @@ const Parent = (() => {
     gateNode = el('div#gate', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); clearTimeout(waitTimer); waitTimer = null; UI.show('home', { replace: true }); } }, '←'),
+          onclick(){ Sound.sfx.tap(); clearTimeout(waitTimer); waitTimer = null; Home.render(); UI.show('home', { replace: true }); } }, '←'),
         el('h2', { text: 'おうちの かたへ' })),
       el('div.gate', null,
         el('div.hint', { text: 'おとなの かた だけが すすめます。けいさんの こたえを ' + GATE_RUN + 'もん つづけて えらんで ください。' }),
@@ -872,7 +872,7 @@ const Parent = (() => {
         'iPadOS が自動的に消すことがあります。' }));
     }
 
-    const status = el('p', { style: { fontWeight: 800, color: lastBackupMsg && lastBackupMsg.ok && lastBackupMsg.saved !== false ? 'var(--good-ink)' : 'var(--oops-ink)' },
+    const status = el('p.backup-status', { role: 'status', tabindex: '-1', style: { fontWeight: 800, color: lastBackupMsg && lastBackupMsg.ok && lastBackupMsg.saved !== false ? 'var(--good-ink)' : 'var(--oops-ink)' },
       text: lastBackupMsg ? lastBackupMsg.msg : '' });
     lastBackupMsg = null;
     const stamp = () => {
@@ -983,7 +983,14 @@ const Parent = (() => {
         return;
       }
       const r = Store.importText(text, mode);
-      if (r.ok){ lastBackupMsg = r; restoreSoundSettings(); Home.render(); render(); return; }
+      if (r.ok){
+        lastBackupMsg = r; restoreSoundSettings(); Home.render(); render();
+        /* the sheet has just been drawn again from the top, and the one line that says
+           whether it worked is far down it */
+        const told = $('.backup-status', sheetInner);
+        if (told){ told.scrollIntoView({ block: 'center' }); told.focus({ preventScroll: true }); }
+        return;
+      }
       status.textContent = r.msg;
       status.style.color = 'var(--oops-ink)';
     }

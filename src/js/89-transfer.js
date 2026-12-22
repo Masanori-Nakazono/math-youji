@@ -72,6 +72,9 @@ const TransferAdventure = (() => {
         + '問（' + (r.independent + r.revised + r.supported) + '問中）' })));
   }
   function say(text){ speech = text; Sound.say(text, { delay: 80 }); }
+  // said during a question without taking the question's place under 🔊
+  function tell(text){ Sound.say(text, { delay: 80 }); }
+  const replay = () => run && question && !question.done ? prompt() + (question.hint || '') : speech;
   function button(text, fn, className){
     return el('button.btn.' + (className || 'btn-ghost'), { type: 'button', text,
       onclick(){ exitArmed = false; Sound.sfx.tap(); fn(); } });
@@ -90,11 +93,11 @@ const TransferAdventure = (() => {
         let note = $('.transfer-exit', body);
         if (!note){ note = el('p.transfer-exit', { role: 'status' }); body.prepend(note); }
         note.textContent = 'ここで おわる？ ← を もういちど おすと もどるよ（つぎは１もんめから）';
-        say('ここでおわる？ もどるをもう一度押すと、つぎは１問目からだよ。');
+        tell('ここでおわる？ もどるをもう一度押すと、つぎは１問目からだよ。');
       } else if (run){ run = null; menu(); }
       else { Home.render(); UI.show('home', { replace: true }); }
     });
-    node = el('div#transfer', null, el('div.topbar', null, back, heading, speakBtn(() => speech)), body);
+    node = el('div#transfer', null, el('div.topbar', null, back, heading, speakBtn(replay)), body);
     UI.register('transfer', node);
   }
   function menu(){
@@ -126,17 +129,22 @@ const TransferAdventure = (() => {
     const m = missions[run.id];
     const total = ri(6, 10), a = ri(2, total - 2);
     question = { total, a, b: total - a, value: 0, phase: 0, left: 0, previous: null,
-      supported: false, mistakes: 0, done: false, subject: m.thing };
+      supported: false, mistakes: 0, done: false, hint: '', subject: m.thing };
     if (m.kind === 'split') question.left = total;
     if (m.kind === 'sub') { question.a = total; question.b = ri(2, total - 2); }
     exitArmed = false;
     renderQuestion(); say(prompt());
   }
+  /** 「3びき」「6ぽん」「4こ」: this adventure's things, counted */
+  function amount(n){
+    const unit = missions[run.id].unit;
+    return unit === 'ひき' ? hikiText(n) : unit === 'ほん' ? honText(n) : n + unit;
+  }
   function prompt(){
     const m = missions[run.id], q = question;
-    if (m.kind === 'fill') return (run.id === 1 ? 'バスに ' + q.a + 'ひき のっているよ。' : 'おやつが ' + q.a + 'こ あるよ。')
-      + q.total + m.unit + 'に なるように、' + (run.id === 1 ? 'のせてね。' : 'もってこよう。');
-    if (m.kind === 'split') return q.total + m.unit + 'を、ふたりに わけよう。' + (q.previous === null
+    if (m.kind === 'fill') return (run.id === 1 ? 'バスに ' + hikiText(q.a) + ' のっているよ。' : 'おやつが ' + q.a + 'こ あるよ。')
+      + amount(q.total) + 'に なるように、' + (run.id === 1 ? 'のせてね。' : 'もってこよう。');
+    if (m.kind === 'split') return amount(q.total) + 'を、ふたりに わけよう。' + (q.previous === null
       ? 'どちらにも １ついじょう あげてね。' : 'こんどは ちがう わけかた！ おさらに のったものを タップして うごかそう。');
     return q.a + (m.kind === 'add' ? ' ＋ ' : ' − ') + q.b + ' の おはなしを つくろう。'
       + (q.phase === 0 ? 'はじめに いる かずを ならべてね。'
@@ -146,7 +154,8 @@ const TransferAdventure = (() => {
     return Array.from({ length: n }, () => el('span.transfer-object', { text: symbol, 'aria-hidden': 'true' }));
   }
   function feedback(text){
-    $('.transfer-feedback', body).textContent = text; say(text);
+    $('.transfer-feedback', body).textContent = text;
+    if (question && !question.done) tell(text); else say(text);
   }
   function renderQuestion(){
     const focusLabel = body.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
@@ -157,10 +166,10 @@ const TransferAdventure = (() => {
       el('h3.transfer-prompt', { text: prompt() }));
     const scene = el('div.transfer-scene');
     if (m.kind === 'fill'){
-      scene.append(el('p', { text: 'ぜんぶで ' + q.total + m.unit + 'に しよう' }),
-        el('div.transfer-items', { 'aria-label': 'はじめから ' + q.a + m.unit + '、もってきた ' + q.value + m.unit },
+      scene.append(el('p', { text: 'ぜんぶで ' + amount(q.total) + 'に しよう' }),
+        el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、もってきた ' + amount(q.value) },
           objects(q.a, m.thing), objects(q.value, m.thing).map(n => { n.classList.add('brought'); return n; })),
-        el('p', { text: 'もってきた：' + q.value + m.unit }), controls(q.total));
+        el('p', { text: 'もってきた：' + amount(q.value) }), controls(q.total));
     } else if (m.kind === 'split'){
       if (q.previous !== null) scene.append(el('p.transfer-memory', { text: 'さっきは ' + q.previous + ' と ' + (q.total - q.previous) + '。いれかえるだけではない わけかたに しよう。' }));
       const plates = el('div.transfer-plates');
@@ -170,7 +179,7 @@ const TransferAdventure = (() => {
           onclick(){ if (q.done) return; exitArmed = false; q.left += side === 0 ? -1 : 1; Sound.sfx.tap(); renderQuestion(); }
         })));
         plates.append(el('div.transfer-plate', null,
-          el('strong', { text: (side === 0 ? '🐰 うさぎさん' : '🐻 くまさん') + '　' + n + m.unit }), items));
+          el('strong', { text: (side === 0 ? '🐰 うさぎさん' : '🐻 くまさん') + '　' + amount(n) }), items));
       });
       scene.append(plates, el('p', { text: 'うごかしたいものを タップしてね' }));
     } else {
@@ -187,9 +196,11 @@ const TransferAdventure = (() => {
       scene.append(el('p', { text: (q.phase ? (m.kind === 'add' ? 'あそびにきた：' : 'とんでいった：') : 'はじめに：') + q.value }),
         controls(!q.phase ? 10 : m.kind === 'sub' ? q.a : 10 - q.a));
     }
-    body.append(scene, el('p.transfer-feedback', { role: 'status', 'aria-live': 'polite' }),
+    body.append(scene, el('p.transfer-feedback', { role: 'status', 'aria-live': 'polite', text: q.hint }),
       el('div.transfer-actions', null, button('👀 ヒント', hint),
         button('できた！ たしかめる', check, 'btn-accent.transfer-check')));
+    // the hint stays while it is being followed: the first thing touched used to take it away
+    if (q.hint) showExample();
     if (focusLabel){
       const replacement = $$('button', body).find(b => b.getAttribute('aria-label') === focusLabel && !b.disabled);
       if (replacement) replacement.focus({ preventScroll: true });
@@ -212,7 +223,11 @@ const TransferAdventure = (() => {
       : 'どちらも からっぽに せず、さっきと ちがう かずに してみよう。';
     else text = !q.phase ? 'しきの はじめの ' + q.a + ' が、さいしょに いる かずだよ。'
       : (m.kind === 'add' ? '＋は あそびにくる かず。' : '−は とんでいく かず。') + q.b + ' かい、＋１を おしてみよう。';
+    q.hint = text;
     feedback(text);
+    showExample();
+  }
+  function showExample(){
     if (!$('.transfer-example', body)) $('.transfer-actions', body).append(button('いっしょに つくる', example, 'btn-ghost.transfer-example'));
   }
   function example(){
@@ -241,16 +256,16 @@ const TransferAdventure = (() => {
         : q.left === 0 || q.left === q.total ? 'ふたりとも １ついじょう もらえるように してみよう。'
           : 'それは さっきと おなじ くみあわせだね。べつの かずに わけてみよう。';
       if (correct && q.previous === null){
-        q.previous = q.left; renderQuestion(); feedback('ひとつ できたね！ こんどは べつの わけかたを つくろう。'); return;
+        q.previous = q.left; q.hint = ''; renderQuestion(); feedback('ひとつ できたね！ こんどは べつの わけかたを つくろう。'); return;
       }
     } else {
       correct = q.value === (q.phase ? q.b : q.a);
-      const unit = ['🦆', '🐤', '🐦'].includes(q.subject) ? 'わ' : 'ひき';
-      message = correct ? 'はじめに ' + q.a + unit + ' いて、' + q.b + unit
+      const some = n => ['🦆', '🐤', '🐦'].includes(q.subject) ? n + 'わ' : hikiText(n);
+      message = correct ? 'はじめに ' + some(q.a) + ' いて、' + some(q.b)
         + (m.kind === 'add' ? ' あそびにきたよ。' : ' とんでいったよ。')
         + q.a + (m.kind === 'add' ? ' ＋ ' : ' − ') + q.b + ' ＝ ' + (m.kind === 'add' ? q.a + q.b : q.a - q.b)
         + '。おはなしが できたね！' : 'しきの ' + (q.phase ? 'ふたつめ' : 'はじめ') + 'の かずを みて、うごかしてみよう。';
-      if (correct && !q.phase){ q.phase = 1; q.value = 0; renderQuestion(); say(prompt()); return; }
+      if (correct && !q.phase){ q.phase = 1; q.value = 0; q.hint = ''; renderQuestion(); say(prompt()); return; }
     }
     if (!correct){
       q.mistakes++; feedback(message);

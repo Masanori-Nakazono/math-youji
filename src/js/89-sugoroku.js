@@ -1748,7 +1748,7 @@ const Sugoroku = (() => {
         el('span.sg-piece', null, p.make()),
         game.twin ? el('span.sg-piece.second', null, p.make2()) : null,
         el('span.sg-pname', { text: p.label }),
-        p.parade.length ? el('span.sg-parade', { 'aria-label': p.parade.length + 'ひき ついてきた' },
+        p.parade.length ? el('span.sg-parade', { 'aria-label': hikiText(p.parade.length) + ' ついてきた' },
           ...p.parade.map(x => pokeArt(x, 'sg-follower'))) : null,
         game.finish.includes(i) ? el('span.sg-rank', { text: game.river ? 'ゴール' : (game.finish.indexOf(i) + 1) + (game.home ? 'ばんに おうち' : 'ばん ゴール') }) : null
       ].filter(Boolean))));
@@ -1954,7 +1954,8 @@ const Sugoroku = (() => {
     const section = el('div.sg-tally-end', null, el('div.sg-end-news', { text: '📊 サイコロしらべ　' + t.reduce((a, b) => a + b, 0) + 'かい ふったよ' }), box, ask, answers);
     const say = (text, spoken) => { ask.textContent = text; Sound.say(spoken, { delay: 60 }); };
     drawTally(box, true);
-    say('いちばん たくさん でた めは どれ？ さわってね', 'いちばん、たくさん出た目は、どれ？触ってね。');
+    // said at the end of what end() says: on its own here, that speech cut it off
+    ask.textContent = 'いちばん たくさん でた めは どれ？ さわってね';
     tallyTapped = face => {
       const q = g.tallyQ;
       if (!q || q.step !== 'most') return;
@@ -4394,7 +4395,6 @@ const Sugoroku = (() => {
     if (came) next(); else flee(next);
   }
 
-  const hikiText = n => n + (COUNTERS.hiki.end[n] || 'ひき');
   /** who brought how many: the counting, and then the comparing */
   function paradeSummary(){
     const g = game;
@@ -4475,30 +4475,31 @@ const Sugoroku = (() => {
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; renderSetup(); } }, '⚙️ えらびなおす'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
     ].filter(Boolean));
+    const tallyAsk = tallyCount() ? 'いちばん、たくさん出た目は、どれ？触ってね。' : '';
     if (game.chase){
       const [a, b] = game.players.map(p => p.parade.length);
       Sound.say((caught ? (a && b ? hikiKana(a) + 'と、' + hikiKana(b) + '。合わせて、' : '') + hikiKana(caught) + '、つかまえたね！'
         : 'おにごっこ、おしまい。ポケモンは、逃げるのが上手だったね。')
-        + (hello ? hello.say : '') + '楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+        + (hello ? hello.say : '') + '楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : '') + tallyAsk, { delay: 300 });
       UI.confetti(36);
       return;
     }
     if (game.hide){
       Sound.say((caught ? hikiKana(caught) + '、見つけたね！' : 'かくれんぼ、おしまい。仲間は、隠れるのが上手だったね。')
-        + (hello ? hello.say : '') + '楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+        + (hello ? hello.say : '') + '楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : '') + tallyAsk, { delay: 300 });
       UI.confetti(36);
       return;
     }
     if (game.treasure){
       Sound.say('宝探し、おしまい！宝箱を、' + tsuKana(chests.games) + '、開けたね。' + (hello ? hello.say : '') + '楽しかったね。'
-        + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+        + (berry ? '木の実を、一つもらったよ。' : '') + tallyAsk, { delay: 300 });
       chests = { games: 0, by: [0, 0], behind: 0 };
       UI.confetti(36);
       return;
     }
     if (game.collect){
       Sound.say('ゴール！' + child.label + 'のくりは、' + totalKana(child) + game.players[1].label + 'は、' + totalKana(game.players[1])
-        + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+        + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + (berry ? '木の実を、一つもらったよ。' : '') + tallyAsk, { delay: 300 });
       UI.confetti(36);
       return;
     }
@@ -4509,7 +4510,7 @@ const Sugoroku = (() => {
     const fruitLine = game.pat ? patternEndSay() + (patUp ? '次は、もっと難しい模様だよ。' : '') : '';
     const inside = game.boxes ? '箱の中は、' + [0, 1, 2].map(b => BOXES[b].say + 'が、' + kindOf(game.inBox[b]).say).join('、') + '。' : '';
     Sound.say((game.home ? 'おうちに着いたね！' : 'ゴール！') + places + inside + fruitLine + (game.size === 100 ? '十が、十こで、百！' : '')
-      + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + brought + (berry ? '木の実を、一つもらったよ。' : ''), { delay: 300 });
+      + (hello ? '初日の出だよ。' + hello.say : '') + '楽しかったね。' + brought + (berry ? '木の実を、一つもらったよ。' : '') + tallyAsk, { delay: 300 });
     UI.confetti(36);
   }
   const grewText = (name, hearts) => Buddy.grewLine(name, hearts)[0];

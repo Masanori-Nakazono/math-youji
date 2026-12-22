@@ -6,7 +6,9 @@
  */
 'use strict';
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const http = require('http');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
@@ -37,10 +39,16 @@ const recording = String.raw`
   Sound.hush = () => {};
   window.speechAudit = { lines: auditLines, record: auditRecord };
 `;
-const app = '(function(){\n' + files.map(f => {
+const source = '(function(){\n' + files.map(f => {
   const source = fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
   return f === '99-main.js' ? recording + '\n' + source + '\nSound.sfxOn = false;\n' : source;
 }).join('\n') + '\n})();';
+// the page needs its Pokémon to start, as in build.sh
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kazu-audit-'));
+fs.writeFileSync(path.join(tmp, 'in.js'), source);
+execFileSync(process.execPath, [path.join(__dirname, 'bundle-pokemon.cjs'), path.join(tmp, 'in.js'), path.join(tmp, 'out.js')]);
+const app = fs.readFileSync(path.join(tmp, 'out.js'), 'utf8');
+fs.rmSync(tmp, { recursive: true, force: true });
 const html = '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
   + fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8')
   + '<style>html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style>'

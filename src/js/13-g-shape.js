@@ -552,7 +552,16 @@ function patternQuestion(api, unitKind, blanks){
   api.coach({
     text: unit.length + 'つずつ おなじ ならびが くりかえして いるよ',
     say: `${tsuKana(unit.length)}ずつ、同じ並びが、繰り返しているよ。`,
-    tool(){ cars.forEach((c, i) => { if (Math.floor(i / unit.length) % 2 === 0) c.classList.add('unitmark'); }); },
+    /* each group in a colour of its own and set apart from the next, and it stays: a faint
+       tint on every other group could not be told from the plain cars */
+    tool(){
+      cars.forEach((c, i) => {
+        c.classList.add('unitmark', Math.floor(i / unit.length) % 2 ? 'again' : 'once');
+        if (i && i % unit.length === 0) c.classList.add('unitstart');
+      });
+      // classes only: the board's fitting does not see that by itself
+      api.refit();
+    },
     // the hand reads the train aloud in its rhythm and stops at the gap
     walk(){
       const at = holes[hi];
@@ -751,7 +760,7 @@ function setClock(api, hand){
       minuteHand.setAttribute('y2', (50 + Math.sin(ma) * 33).toFixed(2));
       hourHand.setAttribute('x2', (50 + Math.cos(ha) * 21).toFixed(2));
       hourHand.setAttribute('y2', (50 + Math.sin(ha) * 21).toFixed(2));
-      readout.textContent = cur === 30 ? targetHour + 'じはん' : 'ながい はりは ' + cur + 'ふん';
+      readout.textContent = cur === 30 ? targetHour + 'じはん' : 'ながい はりは ' + cur + (cur && cur % 10 === 0 ? 'ぷん' : 'ふん');
       holder.setAttribute('aria-label', readout.textContent + '。ながい はりを うごかす とけい');
     } else {
       // rebuilding the SVG would destroy the node that received pointerdown
@@ -763,7 +772,8 @@ function setClock(api, hand){
     }
   }
 
-  let down = false;
+  /* the finger that has the hand: a palm resting on the clock used to pull it away */
+  let down = null;
   function setFrom(e){
     const r = clock.getBoundingClientRect();
     if (!r.width) return;
@@ -782,16 +792,17 @@ function setClock(api, hand){
     if (v !== cur){ cur = v; Sound.sfx.tap(); paint(); }
   }
   clock.addEventListener('pointerdown', e => {
-    if (api.locked) return;
-    down = true;
+    if (api.locked || down !== null) return;
+    down = e.pointerId;
     e.preventDefault();
     try{ if (clock.setPointerCapture) clock.setPointerCapture(e.pointerId); }catch(err){}
     setFrom(e);
   });
-  clock.addEventListener('pointermove', e => { if (down && !api.locked){ e.preventDefault(); setFrom(e); } });
-  const release = () => { down = false; };
+  clock.addEventListener('pointermove', e => { if (down === e.pointerId && !api.locked){ e.preventDefault(); setFrom(e); } });
+  const release = e => { if (e.pointerId === down) down = null; };
   clock.addEventListener('pointerup', release);
   clock.addEventListener('pointercancel', release);
+  clock.addEventListener('lostpointercapture', release);
   paint();
 
   const check = el('button.btn.btn-accent', { text: 'これで いい？',

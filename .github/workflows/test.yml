@@ -58,6 +58,7 @@ jobs:
           node tools/test-review-fixes-3.cjs
           node tools/test-review-fixes-4.cjs
           node tools/test-review-fixes-5.cjs
+          node tools/test-review-fixes-6.cjs
 
       - name: Verify the year's events and their limited stickers
         run: node tools/test-events.cjs

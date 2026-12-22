@@ -52,7 +52,8 @@ const passed = name => console.log('PASS ' + name);
       passed('three, two and four quick presses are three, two and four');
 
       // the page's clock stands still between the two, however busy the machine is
-      const back = async sel => { await page.clock.pauseAt(await ev(() => Date.now() + 500));
+      const back = async sel => { for (let ms = 500; ; ms *= 2){ try{ await page.clock.pauseAt(await ev(() => Date.now()) + ms); break; }
+        catch(e){ if (ms > 8000 || !/past/.test(e.message)) throw e; } }   // slow to answer: aim further ahead
         await tap(sel); await go(150); await tap(sel); await page.clock.resume(); await go(200); };
       await back('#transfer .topbar button');
       assert.equal(await ev(() => !!document.querySelector('.transfer-map')), false, 'a double tap on ← left the adventure');

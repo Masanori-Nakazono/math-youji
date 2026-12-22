@@ -573,6 +573,8 @@ body::before{
 .dailies > .daily .mascot{ width: calc(var(--u)*4.4); height: calc(var(--u)*4.4); }
 .dailies > .daily .go{ font-size: calc(var(--u)*2); }
 .dailies > .daily .ico{ font-size: calc(var(--u)*3); }
+/* 「きょうの れんしゅう おわり！」is longer than half an upright iPad */
+.dailies > .daily.done .t{ white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }
 /* three or four banners at once: the picture is how a child who cannot read yet
    tells them apart, so it stays; the small print under the name goes instead */
 .dailies.n3 > .daily .t,
@@ -750,6 +752,7 @@ body::before{
   font:inherit; font-size:calc(var(--u)*1.35); font-weight:800; cursor:pointer; }
 
 #island-jobs{ gap:calc(var(--u)*.7); align-items:center; }
+#island-jobs > .topbar{ align-self:stretch; }
 .job-scenes{ display:flex; justify-content:center; flex-wrap:wrap; gap:calc(var(--u)*.7); }
 .job-scene.selected{ border-color:var(--accent); background:color-mix(in srgb,var(--accent) 20%,var(--card)); }
 .job-prompt{ text-align:center; font-size:calc(var(--u)*1.55); font-weight:800; }
@@ -1512,6 +1515,16 @@ body::before{
   white-space: nowrap;
 }
 .dirmark svg{ width: calc(var(--u)*3); height: calc(var(--u)*1.6); }
+.queuerow{ flex-wrap: nowrap; }
+/* Split View: the last animal was off the edge with nothing to say so, and the one beside
+   it looked like the end of the line. All of them share the width; the marker goes above
+   the end that is counted from. */
+@media (max-width: 680px){
+  .queuerow{ flex-direction: column; align-items: flex-start; width: 100%; }
+  .queuerow.fromright{ flex-direction: column-reverse; align-items: flex-end; }
+  .queuerow .queue{ width: 100%; gap: calc(var(--u)*.35); padding: calc(var(--u)*.6) 0; }
+  .queuerow .qi{ flex: 0 1 calc(var(--u)*7); min-width: 0; min-height: 44px; height: min(calc(var(--u)*8), calc((100vw - 40px)/var(--n, 8)*1.35)); font-size: min(calc(var(--u)*4), calc((100vw - 40px)/var(--n, 8)*.62)); }
+}
 
 /* grid variant */
 .qgrid{
@@ -1900,7 +1913,11 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 .bin .hold .item svg{ width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); display: block; }
 
 .car.now{ border-color: var(--accent); box-shadow: 0 0 0 calc(var(--u)*.26) color-mix(in srgb, var(--accent) 45%, transparent); }
-.car.unitmark{ background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.car.unitmark.once{ background: color-mix(in srgb, var(--c-orange) 30%, var(--card)); }
+.car.unitmark.again{ background: color-mix(in srgb, var(--c-blue) 24%, var(--card)); }
+.car.unitmark.once:not(.blank){ border-color: var(--c-orange); }
+.car.unitmark.again:not(.blank){ border-color: var(--c-blue); border-style: dashed; }
+.car.unitstart{ margin-left: calc(var(--u)*1.1); }
 
 .clock text.goal{ fill: var(--accent); font-size: 15px; }
 
@@ -2105,6 +2122,11 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
     justify-content: center; justify-items: center;
     gap: max(16px, calc(var(--u)*1.2));
   }
+}
+/* the narrowest Split View: six keys and their gaps, all of them on the screen */
+@media (max-width: 430px){
+  .choices.pad{ gap: 10px 8px; }
+  .choices.pad .choice.padkey{ min-width: 0; width: min(calc(var(--u)*5.6 + 8px), calc((100vw - 76px)/6)); padding-inline: 0; }
 }
 .choice.padkey{
   /* the keypad is now the way the answer is given, so it gets real estate:
@@ -2469,15 +2491,18 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 .plate .row.lined{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*3.1)); justify-items: center; justify-content: start; gap: calc(var(--u)*.35);
   max-width: none !important; border-left: calc(var(--u)*.4) solid var(--accent); padding-left: calc(var(--u)*.5); }
 /* three plates: side by side, tops level, every row from its plate's start line */
-.row.lined-side{ align-items: flex-start; }
-.row.lined-side > .plate{ align-items: flex-start; min-height: 0; padding: calc(var(--u)*.6); }
+.row.lined-side{ align-items: flex-start; flex-wrap: nowrap; gap: calc(var(--u)*.9) !important; }
+.row.lined-side > .plate{ align-items: flex-start; min-height: 0; min-width: 0 !important; padding: calc(var(--u)*.6); }
+/* narrower than the two: with columns as wide as theirs the third plate fell to a second line */
+.row.lined-side .row.lined{ grid-template-columns: repeat(5, calc(var(--u)*2.4)); gap: calc(var(--u)*.25); }
 /* lined up: one plate under another, every row from the same start line */
 .row.lined-up{ flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: calc(var(--u)*.7); }
 .row.lined-up > .plate{ justify-content: flex-start; min-height: 0; min-width: calc(var(--u)*24) !important;
   padding: calc(var(--u)*.6) calc(var(--u)*1.2); }
 /* what does not pair up in「ちがいは いくつ」 */
 .item.coachleft{ outline: calc(var(--u)*.2) dashed var(--accent); outline-offset: calc(var(--u)*.1); border-radius: .3em; }
-.swatch{ width: calc(var(--u)*3); height: calc(var(--u)*3); }
+/* the corners are what it is there to show: big enough to count them */
+.swatch{ width: calc(var(--u)*7); height: calc(var(--u)*7); }
 polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 @keyframes polyPulse{ 50%{ stroke: var(--accent); stroke-width: 2.6px; } }
 .dot .ctag{ font-size: calc(var(--u)*1.1); }
@@ -2668,8 +2693,10 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .sticker-mission-prize .pokemon-sticker{ --pokemon-size:calc(var(--u)*15); }
 .newsticker .e{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
 .newsticker .e .pokemon-sticker{ --pokemon-size:clamp(110px,calc(var(--u)*10),190px); }
+/* the stars stop short of the Pokémon on the corner, which sat on the third */
+.levelcard.gold{ padding-right:max(calc(var(--u)*5.2),66px); }
 .levelcard .goldmark{ width:auto; height:auto; top:calc(var(--u)*-.6); right:calc(var(--u)*-.4); border-radius:12px; }
-.levelcard .goldmark .pokemon-sticker{ --pokemon-size:calc(var(--u)*4.4); border:0; padding:2px; gap:0; border-radius:10px; }
+.levelcard .goldmark .pokemon-sticker{ --pokemon-size:max(calc(var(--u)*4.4),62px); border:0; padding:2px; gap:0; border-radius:10px; }
 .levelcard .goldmark .pokemon-image{ height:calc(var(--u)*2.6); }
 .world-palette-sticker,.world-palette-treasure{ width:calc(var(--u)*8); padding:3px; }
 .world-palette-sticker .pokemon-sticker{ --pokemon-size:calc(var(--u)*7.2); width:100%; padding:2px; }
@@ -2735,6 +2762,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .home-rounds .round-choice-icon{font-size:24px;}
 .home-rounds .round-choice-progress{font-size:12px;}
 .round-collection{grid-column:1/-1;border:2px solid var(--c-blue);border-radius:20px;padding:18px;background:var(--card);color:var(--ink);}
+.round-collection.pointed{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 60%,transparent);}
 .round-collection h3{font-size:22px;margin:0 0 10px;}
 .round-collection p{font-size:15px;line-height:1.8;}
 .review-tools{display:flex;gap:10px;flex-wrap:wrap;}
@@ -2852,7 +2880,18 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-block{width:38px;height:38px;border-radius:7px;background:#E9C26C;border:2px solid #8B723C;box-shadow:inset 0 -4px #C39F50;}
 .review-hidden{width:230px;min-height:112px;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--paper-2);border:2px dashed var(--ink-soft);border-radius:16px;box-sizing:border-box;}
 .review-hidden>span{font-size:54px;font-weight:900;}
-.review-sequence{display:flex;gap:16px;justify-content:center;margin-bottom:24px;}
+.review-sequence{display:flex;gap:16px;justify-content:center;align-items:flex-end;margin-bottom:10px;}
+.review-stair{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.review-stair-blocks{display:flex;flex-direction:column-reverse;gap:3px;width:48px;--stair:18px;}
+.review-stair-blocks i{display:block;box-sizing:border-box;height:var(--stair);border-radius:4px;background:#E9C26C;border:2px solid #8B723C;}
+.review-stair-blocks i.over{background:#A4B5D6;border-color:#56688C;}
+.review-stair-blocks i.ghost{background:transparent;border:2px dashed var(--accent);}
+.review-stair.gap span{border-color:var(--accent);}
+.review-body.tight .review-stair-blocks{--stair:14px;gap:2px;}
+.review-body.tight .review-sequence span{padding:4px 12px;font-size:34px;}
+.review-object-choice{position:relative;}
+.review-start{position:absolute;top:-10px;left:-10px;min-width:30px;height:30px;line-height:30px;border-radius:50%;background:var(--c-blue);color:#fff;font-size:18px;text-align:center;}
+.review-lap{font-weight:900;font-size:21px!important;color:var(--ink);}
 .review-sequence span{font-family:var(--fs-num);font-size:42px;min-width:70px;padding:12px;background:var(--paper-2);border:2px solid var(--card-edge);border-radius:10px;}
 .review-two-scenes{display:flex;gap:14px;justify-content:center;align-items:center;}
 .review-two-scenes .review-tray{flex:1;}
@@ -4138,6 +4177,8 @@ button.sticker:active{ transform: scale(.96); }
   box-shadow: 0 0 0 calc(var(--u)*.2) color-mix(in srgb, var(--c-green) 40%, transparent); }
 .sg-chase-note{ font-size: calc(var(--u)*1.4); font-weight: 800; margin-top: calc(var(--u)*.6); }
 /* with an adult's piece to pick as well, the goal game's setup needs every row a little shorter */
+/* Split View, standing up: half the screen was empty while the choices were 24px high */
+@media (max-width: 680px) and (min-height: 820px){ .sg-setup{ --u: 10.5px; } }
 .sg-setup.tight{ gap: calc(var(--u)*.3); }
 .sg-setup.tight .sg-question{ margin-top: 0; font-size: calc(var(--u)*1.4); }
 .sg-setup.tight .sg-question.small{ font-size: calc(var(--u)*1.2); }
@@ -4411,6 +4452,8 @@ button.sticker:active{ transform: scale(.96); }
 
 /* ---- six ways to play: two rows of three ---- */
 .sg-play-tabs{ display: grid; grid-template-columns: repeat(4, auto); gap: calc(var(--u)*.5) calc(var(--u)*.7); }
+@media (max-width: 680px) and (min-height: 820px){ .sg-play-tabs{ grid-template-columns: repeat(3, auto); } }
+@media (max-width: 430px) and (min-height: 820px){ .sg-play-tabs{ grid-template-columns: repeat(2, auto); } }
 
 /* ---- a square that can be chosen, or might be stopped on ---- */
 .sg-sq.reach{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--card)); animation: sgNext 1.1s ease-in-out infinite; }
@@ -4490,7 +4533,7 @@ button.sticker:active{ transform: scale(.96); }
 .sg-box-seen{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.2); max-width: calc(var(--u)*11);
   min-height: calc(var(--u)*2.2); align-items: center; }
 .sg-box-seen small{ font-size: calc(var(--u)*.95); opacity: .6; }
-.sg-box-guess{ font-size: calc(var(--u)*1.1); min-height: calc(var(--u)*2.6); padding: calc(var(--u)*.2) calc(var(--u)*.7); white-space: nowrap; }
+.sg-box-guess{ font-size: calc(var(--u)*1.1); min-height: max(46px, calc(var(--u)*2.6)); padding: calc(var(--u)*.2) calc(var(--u)*.7); white-space: nowrap; }
 .sg-box-answer{ display: inline-flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.25); white-space: nowrap; }
 .sg-boxq[hidden]{ display: none !important; }
 .sg-end-boxes{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.8); }
@@ -4552,7 +4595,7 @@ button.sticker:active{ transform: scale(.96); }
 .tc-face{ display: inline-flex; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
 .tc-face svg{ width: 100%; height: 100%; }
 .tc-sign{ font-family: var(--fs-num); font-size: calc(var(--u)*2.6); line-height: 1; color: var(--c-red); }
-.tc-adult{ font-size: calc(var(--u)*1); color: var(--ink-soft); max-width: calc(var(--u)*46); }
+.tc-adult{ font-size: max(12px, calc(var(--u)*1)); color: var(--ink-soft); max-width: calc(var(--u)*46); }
 .tc-go{ font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.6) calc(var(--u)*3); margin-top: calc(var(--u)*.5); min-height: var(--tap); }
 
 .tc-work{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.7); }
@@ -4632,7 +4675,7 @@ button.sticker:active{ transform: scale(.96); }
 .ss-box{ position: relative; min-width: calc(var(--u)*20); min-height: calc(var(--u)*10); display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
   gap: calc(var(--u)*.4); padding: calc(var(--u)*1.6) calc(var(--u)*.8) calc(var(--u)*.6);
   background: color-mix(in srgb, #b9864a 30%, var(--card)); border: calc(var(--u)*.3) solid #8a5a2b; border-radius: calc(var(--u)*.6); }
-.ss-boxlabel{ position: absolute; top: calc(var(--u)*.2); left: 0; right: 0; text-align: center; font-weight: 800; font-size: calc(var(--u)*1); color: #6b4423; }
+.ss-boxlabel{ position: absolute; top: calc(var(--u)*.2); left: 0; right: 0; text-align: center; font-weight: 800; font-size: calc(var(--u)*1.2); color: var(--ink); }
 .ss-bean{ font: inherit; font-size: calc(var(--u)*3); background: none; border: 0; padding: calc(var(--u)*.15); cursor: pointer; }
 .ss-countable{ cursor: pointer; }
 .ss-counted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
@@ -5030,6 +5073,8 @@ g.mc-pulse, g.mc-ref.mc-pulse{ animation: mcGlow .9s ease-in-out 3; }
 .mc-gridwrap{ flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; }
 .mc-grid{ height: 100%; max-height: calc(var(--u)*46); width: auto; max-width: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
 .mc-cell{ cursor: pointer; }
+/* the pin stands on a square: a tap on it is a tap on the square */
+.mc-pin{ pointer-events: none; }
 .mc-cell.mc-pulse{ animation: mcGlow .9s ease-in-out 3; }
 .mc-walker{ transition: transform .3s ease-in-out; }
 .mc-walker.bump{ animation: mcBump .45s; }

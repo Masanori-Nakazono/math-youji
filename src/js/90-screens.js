@@ -230,7 +230,7 @@ const Home = (() => {
     /* a Pokémon is out of its ball and none has been brought along yet: the
        companion is chosen in the book, and nothing on this screen said so */
     if (!Store.buddy() && Store.islandFriends() > 0) picks.push({ key: 'buddy', target: bookBtn,
-      text: 'シールブックで あいぼうを えらぼう。いっしょに もんだいに いけるよ',
+      text: 'シールブックで あいぼうを えらぼう！',
       say: 'シールブックで、あいぼうを選ぼう。一緒に、問題に行けるよ。' });
     if (!picks.length) return { key: 'map', target: $('.gamecard:not(.locked)', worldsEl),
       text: 'すきな あそびを えらんでね', say: '好きな遊びを、選んでね。' };
@@ -517,7 +517,7 @@ const Home = (() => {
       el('div.grow', null,
         el('div.t', { text: practiceDone ? 'きょうの れんしゅう おわり！' : 'きょうの れんしゅう' }),
         el('div.s', { text: practiceDone
-          ? `きょうは ${n}もん がんばったね　･　${streak}にち れんぞく`
+          ? `${n}もん がんばったね　･　${streak}にち れんぞく`
           : 'あそんだ もんだいから 10もん でるよ' })),
       el('div.go', { text: practiceDone ? '🎉' : '▶' }));
 
@@ -752,6 +752,9 @@ const Result = (() => {
     const drill = aimed.length > 0 && r.mode !== 'diagnostic' && r.mode !== 'focus' && r.mode !== 'adventure' && !ballVisit;
     const lead = drill && !(canNext && r.stars >= 2) && !(r.mode === 'level' && r.stars === 0);
     const supportedRetry = r.mode === 'level' && r.stars === 0 && r.game.intro !== false;
+    /* enough for today: the bright button below is the way home, so the heading and the
+       voice must not send the child round again after a run that earned nothing */
+    const enough = r.mode !== 'diagnostic' && !r.unlockedG1 && Store.todayCount() >= DAY_ENOUGH;
     const msg = r.mode === 'diagnostic' ? 'さいしょの ぼうけん クリア！'
               : r.mode === 'adventure' ? 'ぼうけん かんせい！'
               : ballVisit ? (ballOut ? 'ボールが あいた！' : 'ボールは また あした')
@@ -759,6 +762,7 @@ const Result = (() => {
               : r.stars === 3 ? 'パーフェクト！'
               : r.stars === 2 ? 'よく できました！'
               : r.stars === 1 ? 'クリア！'
+              : enough ? 'よく がんばったね！'
               : supportedRetry ? 'やりかたを みてみよう'
               : lead ? 'おしい！ とっくん してみよう'
               : 'おしい！ もう いちど やってみよう';
@@ -775,6 +779,7 @@ const Result = (() => {
                  : r.stars === 3 ? 'パーフェクト！'
                  : r.stars === 2 ? 'よくできました！'
                  : r.stars === 1 ? 'クリア！'
+                 : enough ? 'よく頑張ったね！'
                  : supportedRetry ? '一緒に一つやってみよう。'
                  : lead ? '惜しい！特訓してみよう。'
                  : '惜しい！もう一度やってみよう。');
@@ -1012,7 +1017,7 @@ const Result = (() => {
        とっくん's「もういちど」went round for as long as the child kept pressing it.
        Once today holds that much, this screen says it is enough and the bright
        button is the way home. Nothing is locked; the other buttons still work. */
-    if (r.mode !== 'diagnostic' && !r.unlockedG1 && Store.todayCount() >= DAY_ENOUGH){
+    if (enough){
       inner.append(el('div.enough', null,
         el('span.mk', { text: '🌙', 'aria-hidden': 'true' }), 'きょうは ここまで で じゅうぶん！ また あした あそぼう'));
       $$('.btn', actions).forEach(b => b.classList.remove('btn-accent', 'primary'));
@@ -1207,7 +1212,7 @@ const Book = (() => {
     node = el('div#book', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); UI.show('home', { replace: true }); } }, '←'),
+          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
         headEl = el('h2'), speakBtn(() => speech())),
       grid,
       detailEl = el('div.book-detail', { hidden: true,
@@ -1316,7 +1321,7 @@ const Book = (() => {
     const left = Math.max(0, pre.total - pre.got);
     const waiting = Progress.pendingCount('pre');
     count.innerHTML = `<b>${Store.stickerCount()}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
-      + (waiting ? `<br>ボールの なか ${waiting}ひき（べつの ひに また できたら でてくるよ）` : '')
+      + (waiting ? `<br>ボールの なか ${hikiText(waiting)}（べつの ひに また できたら でてくるよ）` : '')
       + (left
         ? `<br>にゅうがくまえの シールは <b>${pre.got}／${pre.total}レベル</b>。1ねんせいは あそびごとに じゅんびが できると ひらくよ`
         : '<br><b>にゅうがくまえの シールを ぜんぶ あつめたね！</b>');

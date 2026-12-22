@@ -169,6 +169,9 @@ const COUNTERS = {
     say: range(0, 10).map(n => numKana(n) + 'わ')
   }
 };
+/** how the counter is written after n: 3びき, 6ぴき, and past ten by the last digit (20ぴき) */
+const countEnd = (c, n) => COUNTERS[c].end[n <= 10 ? n : n % 10 || 10];
+const hikiText = n => n + countEnd('hiki', n), honText = n => n + countEnd('hon', n);
 const hikiKana = n => countKana(COUNTERS.hiki.say, n, 'ひき');
 const honKana  = n => countKana(COUNTERS.hon.say, n, 'ほん');
 function thingCounter(thing){ return COUNTERS[(thing && thing.counter) || 'ko'] || COUNTERS.ko; }

@@ -20,7 +20,8 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json'
 };
-const SUITE_TIMEOUT_MS = 5 * 60 * 1000;
+// about 2 minutes on a quiet machine; a busy one took over 5
+const SUITE_TIMEOUT_MS = 15 * 60 * 1000;
 
 const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));

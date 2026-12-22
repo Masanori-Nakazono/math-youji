@@ -216,6 +216,13 @@ const Store = (() => {
   let startupRaw = null;
   /* the saved text as this tab last read or wrote it (see `behind` below) */
   let seenRaw = null;
+  /* When this device's record was last cleared or replaced ('' for never), under a key of
+     its own: it is about the tabs open here, not part of the record or its backups. Two
+     tabs with the same era hold the same record, and what each added can be put together;
+     a tab still holding the one that was cleared must never write it back. */
+  const ERA = KEY + '.era';
+  const eraNow = () => { try{ return localStorage.getItem(ERA) || ''; }catch(e){ return ''; } };
+  let era = eraNow();
 
   try{
     const raw = localStorage.getItem(KEY);
@@ -273,13 +280,38 @@ const Store = (() => {
      or switched away from, put its stale copy over the stickers and stars just won
      in the other tab. A tab now writes only what it has itself changed. */
   let lastJson = null;
+  /* this tab has just cleared or replaced the record on purpose: that write stands */
+  let mine = false;
+  /** Another tab saved since this one last looked (two windows side by side on an iPad):
+      writing this copy over it lost everything won over there. → false when what this
+      tab holds is a record that has since been cleared or replaced. */
+  function takeIn(){
+    let raw = null, other = null;
+    try{ raw = localStorage.getItem(KEY); }catch(e){ return true; }
+    if (mine || raw === null || raw === seenRaw) return true;
+    try{ other = normalizeData(JSON.parse(raw)); }catch(e){}
+    if (!other) return true;                     // not a record this version can read
+    if (eraNow() !== era) return false;
+    record = mergeInto(record, other);
+    return true;
+  }
   function writeNow(){
     if (!avail) return;
     clearTimeout(pending); pending = null;
     let json;
     try{ json = JSON.stringify(record); }catch(e){ return; }
     if (ok && json === lastJson) return;
-    try{ localStorage.setItem(KEY, json); ok = true; lastJson = json; seenRaw = json; }
+    if (!takeIn()){
+      behind = true;
+      if (!document.hidden && !leaving) location.reload();
+      return;
+    }
+    try{ json = JSON.stringify(record); }catch(e){ return; }
+    try{
+      localStorage.setItem(KEY, json);
+      if (mine){ era = String(Date.now()); localStorage.setItem(ERA, era); }
+      ok = true; mine = false; lastJson = json; seenRaw = json;
+    }
     catch(e){ ok = false; }          // quota or private mode: the next save tries again
   }
   function save(){
@@ -288,7 +320,8 @@ const Store = (() => {
     pending = setTimeout(writeNow, 120);
   }
   // the app is usually closed straight after finishing a level; don't lose that write
-  addEventListener('pagehide', writeNow);
+  let leaving = false;
+  addEventListener('pagehide', () => { leaving = true; writeNow(); leaving = false; });
   addEventListener('visibilitychange', () => { if (document.hidden) writeNow(); });
   /* Another tab of the app saved. This tab's copy is now behind, and the next thing
      the child did here would write the old stars back over the new ones — so when
@@ -1008,6 +1041,7 @@ const Store = (() => {
       msg: '端末の空きが足りず、いまの記録の控えを残せないため、おきかえませんでした。「合体する」なら、いまの記録を残したまま読み込めます。' };
     const next = mode === 'replace' ? normalized : mergeInto(record, normalized);
     record = next;
+    if (mode === 'replace') mine = true;
     writeNow();
     const after = levelsIn(record);
     const stickerCount = record.stickers.length + (record.roundTwo ? record.roundTwo.stickers.length : 0);
@@ -1709,6 +1743,6 @@ const Store = (() => {
     get name(){ return mem.name || ''; },
     setName(v){ mem.name = String(v || '').trim().slice(0, 12); save(); },
     /** false (and nothing wiped) when no copy of the record could be kept */
-    reset(){ if (!keepBefore(true)) return false; record = blank(); save(); return true; }
+    reset(){ if (!keepBefore(true)) return false; record = blank(); mine = true; save(); return true; }
   };
 })();

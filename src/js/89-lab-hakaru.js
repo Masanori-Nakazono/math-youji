@@ -157,9 +157,13 @@ const LabHakaru = (() => {
         : svg('rect', { x: x + .2, y: y + .2, width: U - .4, height: U - .4, rx: 1, fill: inPile ? 'var(--card)' : 'color-mix(in srgb, var(--c-orange) 55%, var(--card))', stroke: 'var(--ink)', 'stroke-width': .6 });
     }
     /* ---- dragging ---- */
-    let dragged = false;
+    let dragged = false, holding = false;
     function grab(e, index){
       e.preventDefault();
+      // one finger carries: a palm on the glass used to move the block, or let it go
+      if (holding) return;
+      holding = true;
+      const finger = e.pointerId;
       dragged = false;
       const p0 = svgPoint(s, e);
       const startX = index == null ? p0.x - U / 2 : blocks[index];
@@ -169,11 +173,14 @@ const LabHakaru = (() => {
       if (index != null){ blocks.splice(index, 1); draw(); }
       s.append(ghost);
       const move = ev => {
+        if (ev.pointerId !== finger) return;
         const p = svgPoint(s, ev);
         if (Math.abs(p.x - p0.x) + Math.abs(p.y - p0.y) > 2) dragged = true;
         ghost.setAttribute('transform', `translate(${p.x - off} ${p.y - U / 2})`);
       };
       const up = ev => {
+        if (ev.pointerId !== finger) return;
+        holding = false;
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', up);
@@ -260,7 +267,7 @@ const LabHakaru = (() => {
     fixed.color = COLORS[1]; moving.color = COLORS[4];
     const right = movingBig ? 1 : 0;                      // 0 = あお (fixed), 1 = オレンジ (moving)
     const C = 9, FX = 8, FY = 8;
-    let s, mv, pos = { x: 62, y: 10 }, rot = false;
+    let s, mv, pos = { x: 62, y: 10 }, rot = false, holding = false;
     function render(api){
       s = svg('svg', { viewBox: '0 0 110 60', class: 'hk-svg hk-sheets' });
       s.style.touchAction = 'none';
@@ -289,9 +296,14 @@ const LabHakaru = (() => {
     }
     function drag(e){
       e.preventDefault();
+      if (holding) return;
+      holding = true;
+      const finger = e.pointerId;
       const p0 = svgPoint(s, e), o = { x: p0.x - pos.x, y: p0.y - pos.y };
-      const move = ev => { const p = svgPoint(s, ev); pos = { x: p.x - o.x, y: p.y - o.y }; paint(); };
-      const up = () => {
+      const move = ev => { if (ev.pointerId !== finger) return; const p = svgPoint(s, ev); pos = { x: p.x - o.x, y: p.y - o.y }; paint(); };
+      const up = ev => {
+        if (ev.pointerId !== finger) return;
+        holding = false;
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         // corner to corner, when it is close: putting the ends together is the method
         if (Math.abs(pos.x - FX) < 5 && Math.abs(pos.y - FY) < 5){ pos = { x: FX, y: FY }; paint(); Sound.sfx.place(); }

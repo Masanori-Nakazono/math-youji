@@ -282,8 +282,8 @@ const ProgressAlbum = (() => {
 
 const IslandJobs = (() => {
   const SCENES = {
-    boat: { icon: '⛵️', item: '🐥', label: 'ふねに のせる', unit: 'ひき' },
-    snack: { icon: '🧺', item: '🍎', label: 'おやつを つめる', unit: 'こ' }
+    boat: { icon: '⛵️', item: '🐥', label: 'ふねに のせる', count: hikiText },
+    snack: { icon: '🧺', item: '🍎', label: 'おやつを つめる', count: n => n + 'こ' }
   };
   let node, sceneButtons, prompt, slots, actions, message, scene = 'boat';
   function build(){
@@ -307,7 +307,7 @@ const IslandJobs = (() => {
     if (!j) return '島のお仕事を選んでね。';
     if (j.done) return j.start + 'と' + (j.size - j.start) + 'で' + j.size + '。できた場面が島に残ったよ。';
     if (j.placed === j.size - j.start) return 'いくつ増やしたかな。新しく置いたものを数えてね。';
-    return tsuKana(j.size) + 'の場所に、' + j.start + s.unit + 'いるよ。空いているところに一つずつ置こう。';
+    return tsuKana(j.size) + 'の場所に、' + s.count(j.start) + 'いるよ。空いているところに一つずつ置こう。';
   }
   const action = (label, fn, accent) => el('button.btn' + (accent ? '.btn-accent' : ''),
     { type: 'button', onclick(){ Sound.sfx.tap(); fn(); } }, label);
@@ -318,7 +318,7 @@ const IslandJobs = (() => {
       Object.keys(SCENES)[i] === scene));
     prompt.textContent = j.done ? s.icon + '　' + s.label + '　かんせい！'
       : j.placed === j.size - j.start ? 'あたらしく いくつ いれたかな？'
-      : s.icon + '　' + j.size + 'この ばしょに ' + j.start + s.unit + '。あいた ところに いれよう';
+      : s.icon + '　' + j.size + 'この ばしょに ' + s.count(j.start) + '。あいた ところに いれよう';
     clear(slots);
     for (let i = 0; i < j.size; i++){
       const next = !j.done && i === j.start + j.placed && j.placed < j.size - j.start;
@@ -344,7 +344,7 @@ const IslandJobs = (() => {
     } else {
       const answer = j.size - j.start;
       const options = [answer, answer - 1, answer + 1].filter(x => x >= 1 && x <= 10).sort((a, b) => a - b);
-      options.forEach(n => actions.append(action(n + s.unit, () => {
+      options.forEach(n => actions.append(action(s.count(n), () => {
         if (n !== answer){
           message.textContent = 'あたらしく いれた ' + s.item + ' を かぞえてみよう';
           Sound.say('新しく入れたものを数えてみよう。', { delay: 100 });
@@ -616,7 +616,7 @@ const StickerWorld = (() => {
     hint.textContent = feeding ? '🍓　きのみを あげたい ポケモンを タップしてね'
       : keys.length
       ? (selected ? '🌟　しまの おきたい ばしょを タップしてね。おいた シールは ゆびで うごかせるよ' : 'したの シールや たからものを えらんで、しまに おこう')
-        + (next ? '　･　ポケモンが あと ' + (next.at - friends) + 'ひきで ' + next.e + ' が ふえるよ' : '')
+        + (next ? '　･　ポケモンが あと ' + hikiText(next.at - friends) + 'で ' + next.e + ' が ふえるよ' : '')
       : 'さいしょの シールを もらったら、ここに おけるよ';
   }
   function open(item){

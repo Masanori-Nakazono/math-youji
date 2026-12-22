@@ -63,7 +63,7 @@ const LabWakeru = (() => {
       api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
       draw();
       if (first) showPlates();
-      api.prompt(total + 'この ' + 'きのみを ' + k + 'ひきに おなじ かずずつ わけよう',
+      api.prompt(total + 'この ' + 'きのみを ' + hikiText(k) + 'に おなじ かずずつ わけよう',
         '木の実が' + koKana(total) + '。' + hikiKana(k) + 'に、同じ数ずつ分けよう。お皿をタップすると、一つずつ置けるよ。戻すときは、矢印のボタンだよ。'
         + (rest ? '同じにできないぶんは、残しておいてね。' : ''));
     }
@@ -85,8 +85,12 @@ const LabWakeru = (() => {
           onclick(){ takeBack(i); } }, '↩️');
         board.append(el('div.wk-row', null, face(who[i]), plate, undo));
       });
-      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ' }));
-      for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
+      /* once the share is even, what is left over is shown as「あまり」and nowhere else:
+         drawn here as well it was twice as many, under「のこり 2こ」, the answer */
+      if (phase === 'deal' || !rest){
+        pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ' }));
+        for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
+      }
       if (guided) pulseNext();
     }
     function showPlates(){
@@ -194,7 +198,7 @@ const LabWakeru = (() => {
   function bagQ(per, bags){
     const total = per * bags;
     const filled = [0];
-    let pile = total, phase = 'fill', area, pileEl, api0;
+    let pile = total, phase = 'fill', area, pileEl, api0, early = false;
     function render(api){
       api0 = api;
       area = el('div.wk-bags');
@@ -218,16 +222,19 @@ const LabWakeru = (() => {
     function put(){
       if (phase !== 'fill' || !pile) return;
       const b = filled.length - 1;
-      if (filled[b] >= per){ api0.say('この袋は、いっぱいだよ。新しい袋を出そう。'); flashBtn(); return; }
+      if (filled[b] >= per){ full(); flashBtn(); return; }
       filled[b]++; pile--;
       Sound.sfx.count(Math.min(10, filled[b] - 1));
       draw();
       if (!pile) ask();
+      // 「まだ はいるよ」is no longer so
+      else if (early && filled[b] >= per){ early = false; full(); }
     }
+    const full = () => api0.hint('この ふくろは いっぱい。あたらしい ふくろを だそう', 'この袋は、いっぱいだよ。新しい袋を出そう。');
     function newBag(){
       if (phase !== 'fill') return;
       const b = filled.length - 1;
-      if (filled[b] < per){ api0.hint('まだ この ふくろに はいるよ。' + per + 'こずつだよ', 'まだ、この袋に入るよ。' + koKana(per) + 'ずつだよ。'); return; }
+      if (filled[b] < per){ early = true; api0.hint('まだ この ふくろに はいるよ。' + per + 'こずつだよ', 'まだ、この袋に入るよ。' + koKana(per) + 'ずつだよ。'); return; }
       if (!pile) return;
       filled.push(0);
       draw();
@@ -264,9 +271,9 @@ const LabWakeru = (() => {
       row2 = el('div.wk-then');
       faces = el('div.wk-faces', null, ...who.slice(0, k2).map(face));
       api.stage.append(el('div.wk-inverse', null,
-        el('div.wk-half', null, el('div.wk-caption', { text: k1 + 'ひきで わけると ' + (total / k1) + 'こずつ' }), shareRow(k1)),
-        el('div.wk-half', null, el('div.wk-caption.q', { text: k2 + 'ひきで わけると、1ぴきぶんは？' }), faces, row2)));
-      api.prompt(k1 + 'ひきから ' + k2 + 'ひきに なると、1ぴきぶんは？',
+        el('div.wk-half', null, el('div.wk-caption', { text: hikiText(k1) + 'で わけると ' + (total / k1) + 'こずつ' }), shareRow(k1)),
+        el('div.wk-half', null, el('div.wk-caption.q', { text: hikiText(k2) + 'で わけると、1ぴきぶんは？' }), faces, row2)));
+      api.prompt(hikiText(k1) + 'から ' + hikiText(k2) + 'に なると、1ぴきぶんは？',
         '同じ木の実を、' + hikiKana(k1) + 'で分けると、' + koKana(total / k1) + 'ずつ。' + hikiKana(k2) + 'で分けると、一匹分は、増える？減る？');
       api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
         then(){ show(k2, true); },
@@ -277,7 +284,7 @@ const LabWakeru = (() => {
     function show(k, finish){
       clear(row2);
       faces.hidden = true;              // the same friends, each now beside a plate
-      row2.append(shareRow(k), el('div.wk-caption', { text: k + 'ひきなら ' + (total / k) + 'こずつ' }));
+      row2.append(shareRow(k), el('div.wk-caption', { text: hikiText(k) + 'なら ' + (total / k) + 'こずつ' }));
       if (finish) api0.done(hikiKana(k) + 'なら、' + koKana(total / k) + 'ずつ。' + (k > k1 ? '分ける数が増えると、一匹分は、減るね！' : '分ける数が減ると、一匹分は、増えるね！'));
     }
     return { kind: 'inverse', render, right, total, k1, k2, solve(){ Labs._test.choose(right); } };

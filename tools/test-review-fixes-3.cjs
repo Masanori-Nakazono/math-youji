@@ -78,7 +78,8 @@ const hide = (page, h) => page.evaluate(h => {
         const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
       /* the page's clock also runs by itself: on a busy machine the 150 ms became more
          than 400, two real presses, and the test failed for it. It stands still here. */
-      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+      for (let ms = 500; ; ms *= 2){ try{ await page.clock.pauseAt(await page.evaluate(() => Date.now()) + ms); break; }
+        catch(e){ if (ms > 8000 || !/past/.test(e.message)) throw e; } }   // slow to answer: aim further ahead
       await page.touchscreen.tap(p[0], p[1]); await go(150); await page.touchscreen.tap(p[0], p[1]);
       await page.clock.resume();
     };

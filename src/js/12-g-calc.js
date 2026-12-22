@@ -184,7 +184,8 @@ function makeTwoWays(api){
         draw();
         Sound.say(`${numKana(a)}と${numKana(whole-a)}。`, { delay: 120 });
         if (made.length >= 2) api.later(() => api.correct({ quiet: true, delay: 900 }), 350);
-        else api.later(build, 350);
+        // the split a hint named has now been made: the next hint names another
+        else api.later(() => { api.newPart(); build(); }, 350);
       });
       api.choices.append(b);
     }
@@ -272,6 +273,17 @@ function fillToTen(api){
           const add = 10 - start;
           api.setPrompt(`${numTag(start)} に <b>いくつ たした？</b>`,
                         `${numKana(start)}に、いくつ足した？`);
+          /* this half had nothing to help with: the frame's「あと 0こ」came back. What
+             was added is on the board in red, to be counted. */
+          api.newPart();
+          readout.textContent = 'いま 10こ';
+          const added = Coach.once(() => Coach.countable(api, $$('.dot.b', f)));
+          api.coach({
+            text: 'あかい まるが たした かず。タップして かぞえよう',
+            say: '赤い丸が、足した数だよ。タップして、数えよう。',
+            tool(){ added(); },
+            walk(){ return added().steps(); }
+          });
           api.buildChoices(shuffle([add].concat(distractors(add, 2, 1, 9))), add, {
             correctOpts: { delay: 900 }
           });

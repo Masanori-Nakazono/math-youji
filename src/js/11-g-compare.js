@@ -73,7 +73,7 @@ function platesCompare(api, opts){
     $$('.plate', wrap).forEach(p => {
       const g = $('.row', p);
       g.classList.add('lined');
-      $$('.item', g).forEach(it => { it.style.fontSize = 'calc(var(--u)*2.6)'; });
+      $$('.item', g).forEach(it => { it.style.fontSize = 'calc(var(--u)*' + (counts.length === 2 ? 2.6 : 2.1) + ')'; });
     });
     // only classes and sizes changed, which the board's fitting does not see by itself
     api.refit();
@@ -231,7 +231,7 @@ function ordinalRow(api, n, dir, target){
   api.setPrompt(`${label}から ${numTag(target)}ばんめ の どうぶつを タップ`,
                 `${label}から${banmeKana(target)}の動物をタップ。`);
   const idxWanted = (dir === 'front' || dir === 'left') ? target - 1 : n - target;
-  const q = el('div.queue');
+  const q = el('div.queue', { style: { '--n': String(n) } });
   const mirror = n - 1 - idxWanted;      // the same 「◯ばんめ」 counted from the other end
   critters.forEach((c, i) => {
     const item = el('div.qi', { text: c });
@@ -252,7 +252,7 @@ function ordinalRow(api, n, dir, target){
   const marker = fromLeft
     ? el('div.dirmark', null, label + 'から', arrowSVG('right'))
     : el('div.dirmark', null, arrowSVG('left'), label + 'から');
-  api.field.append(el('div.row', { style: { flexWrap: 'nowrap', gap: 'calc(var(--u)*.6)', maxWidth: '100%' } },
+  api.field.append(el('div.row.queuerow' + (fromLeft ? '' : '.fromright'), { style: { gap: 'calc(var(--u)*.6)', maxWidth: '100%' } },
     fromLeft ? marker : null, q, fromLeft ? null : marker));
   /* It used to number every animal from the end being counted from, which put the
      asked-for number on the right animal. Now only the start is marked; the counting
@@ -276,10 +276,10 @@ function ordinalVsCount(api, n){
   const countMode = chance(.5);
   api.item('ovc:' + (countMode ? 'ko' : 'me') + ':' + k, k + (countMode ? 'こ（ぜんぶ）' : 'ばんめ（ひとり）'));
   api.setPrompt(countMode
-      ? `まえから ${numTag(k)}<b>こ</b> タップ　（${k}ひき ぜんぶ）`
+      ? `まえから ${numTag(k)}<b>こ</b> タップ　（${hikiText(k)} ぜんぶ）`
       : `まえから ${numTag(k)}<b>ばんめ</b> だけ タップ`,
     countMode ? `前から${koKana(k)}、タップしてね。` : `前から${banmeKana(k)}だけタップしてね。`);
-  const q = el('div.queue');
+  const q = el('div.queue', { style: { '--n': String(n) } });
   const marked = new Set();
   critters.forEach((c, i) => {
     const item = el('div.qi', { text: c });
@@ -313,10 +313,10 @@ function ordinalVsCount(api, n){
     if (!countMode){ if (items[k - 1]) items[k - 1].click(); return; }
     items.forEach((x, i) => { if (i < k && !x.classList.contains('marked')) x.click(); });
   });
-  api.field.append(el('div.row', { style: { flexWrap: 'nowrap', gap: 'calc(var(--u)*.6)', maxWidth: '100%' } },
+  api.field.append(el('div.row.queuerow', { style: { gap: 'calc(var(--u)*.6)', maxWidth: '100%' } },
     el('div.dirmark', null, 'まえ', arrowSVG('right')), q));
   api.coach({
-    text: countMode ? `「${k}こ」は まえから ${k}ひき ぜんぶ` : `「${k}ばんめ」は その 1ぴき だけ`,
+    text: countMode ? `「${k}こ」は まえから ${hikiText(k)} ぜんぶ` : `「${k}ばんめ」は その 1ぴき だけ`,
     say: countMode ? `${koKana(k)}は、前から${k}匹、全部だよ。` : `${banmeKana(k)}は、その一匹だけだよ。`,
     tool(){ Coach.tag($$('.qi', q)[0], 1, 'alt'); Coach.pulse($('.dirmark', api.field)); },
     walk(){

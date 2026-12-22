@@ -22,6 +22,9 @@ const Rounds = (() => {
   function go(round){
     if (!select(round)){
       Book.open();
+      // what is still needed is written far down the book: go there
+      const how = $('#book .round-collection');
+      if (how){ how.scrollIntoView({ block: 'center' }); how.classList.add('pointed'); }
       Sound.say('２周目は、本の復習まで、１周目のシール156枚が全部そろうと開くよ。', {delay:180});
       return;
     }
