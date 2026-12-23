@@ -247,7 +247,9 @@ function whenShown(fn){
     it is meant to be one): a keyboard or a switch presses it as a finger does */
 function keyPress(node){
   node.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && node.getAttribute('role') === 'button'){ e.preventDefault(); node.click(); }
+    if ((e.key === 'Enter' || e.key === ' ') && node.getAttribute('role') === 'button'){ e.preventDefault();
+      // a shape in a drawing has no click() of its own
+      if (node.click) node.click(); else node.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
   });
   return node;
 }

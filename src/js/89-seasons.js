@@ -681,6 +681,10 @@ const Seasons = (() => {
     const next = C.next(s, run.day);
     let news, newsSay;
     if (key && have === 3){ news = 'げんてい シールが 3まい そろったよ！'; newsSay = '限定シールが、3まい、そろったよ！'; }
+    else if (key && more && o.end - run.day < 3 - have){            // fewer days than stickers: only the next one is promised
+      news = 'また あした あそぶと もう 1まい もらえるよ　' + C.text(o.end) + 'まで';
+      newsSay = 'また明日遊ぶと、もう一まい、もらえるよ。';
+    }
     else if (key && more){ news = 'また べつの ひに あそぶと つぎの シールが もらえるよ（あと ' + (3 - have) + 'まい）　' + C.text(o.end) + 'まで';
       newsSay = 'また別の日に遊ぶと、次のシールが、もらえるよ。'; }
     else if (key){ news = 'きょうで おしまい。つづきは また らいねん！'; newsSay = 'イベントは、今日でおしまい。続きは、また来年ね。'; }
@@ -722,10 +726,11 @@ const Seasons = (() => {
     /* today's sticker already won: five more questions would bring nothing, so it does not
        send the child off to them */
     if (on && !out && !canWin(on, t)){
-      const again = on.end > t;
+      /* one a day, in order: this one tomorrow, or after the ones before it, or no longer this year */
+      const wait = r.event.n - Store.eventStickers(on.id, on.year).length + 1, again = on.end >= t + wait;
       return { state: 'none', name: s.name, step: r.event.n,
-        text: 'きょうの シールは もう もらったよ。' + (again ? 'また あした「' + s.name + '」で あえるよ。' + C.text(on.end) + 'まで' : 'つぎは らいねん あえるよ'),
-        say: '今日のシールは、もう、もらったよ。' + (again ? 'また明日、会えるよ。' + C.leftSay(on, t) : '次は、来年会えるよ。'),
+        text: 'きょうの シールは もう もらったよ。' + (again ? (wait > 1 ? 'まえの シールの つぎに ' : 'また あした ') + '「' + s.name + '」で あえるよ。' + C.text(on.end) + 'まで' : 'この シールは らいねん あえるよ'),
+        say: '今日のシールは、もう、もらったよ。' + (again ? (wait > 1 ? '前のシールの次に、会えるよ。' : 'また明日、会えるよ。') + C.leftSay(on, t) : 'このシールは、来年会えるよ。'),
         go: 'イベントを みる', open: () => openList('home') };
     }
     return { state: out ? 'out' : 'none', name: s.name, step: r.event.n,

@@ -116,7 +116,11 @@ const PokemonStickers = (() => {
       el('span', { text: 'きんを ぜんぶ あつめる → でんせつ　／　ぜんぶ クリアして ぼうけん → とくべつな でんせつ・まぼろし' }),
       el('span', { text: '２しゅうめ → あたらしい ポケモン156しゅるい。あおい「２しゅうめ」が めじるし。まとめは きんの ふち。' }));
   }
-  return { reward, label, artwork, keyForName, isSecondRound, legend, manifest: POKEMON_MANIFEST };
+  /** the Pokémon of a sticker on the child's own shelf, under its full key ('lap2:' for the
+      second lap's). Which lap is on show has nothing to do with it: read from there, a
+      companion from the first lap turned into another Pokémon the day lap 2 began. */
+  const owned = key => reward(key, String(key).startsWith('lap2:') ? 2 : 1);
+  return { reward, owned, label, artwork, keyForName, isSecondRound, legend, manifest: POKEMON_MANIFEST };
 })();
 
 /* ---------- the companion ----------
@@ -129,7 +133,7 @@ const Buddy = (() => {
   function info(){
     const key = Store.buddy();
     if (!key) return null;
-    const r = PokemonStickers.reward(key);
+    const r = PokemonStickers.owned(key);
     return r && r.image ? { key, name: r.name, image: r.image } : null;
   }
   /** an <img> of the companion, or null when none is chosen */

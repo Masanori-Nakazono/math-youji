@@ -219,7 +219,8 @@ body::before{
   /* the story cards, the notes under a board and the sentence answers had been left
      out:「あげまし／た」「いく／つ？」「5と／5」 */
   .storycard .tx, .storycard .qx, .hintline, .choice.story,
-  .bond-text, .wk-pilelabel, .sg-lesson-btn, .sticker-mission-detail, .sticker-mission-detail *,
+  .bond-text, .wk-pilelabel, .sg-lesson-btn, .sg-question, .sg-chase-note, .sg-status, .tc-adult,
+  .transfer-card-goal, .transfer-card-status, .transfer-home strong, .transfer-home small, .transfer-collectible span, .sticker-mission-detail, .sticker-mission-detail *,
   .book-detail-text, .ss-end-title, .ss-end-news, .ev-reward b, .event-live .season-card :is(b, small)){
   word-break: keep-all; overflow-wrap: anywhere;
 }
@@ -257,9 +258,10 @@ body::before{
 .screen h1:focus,
 .screen h2:focus,
 .screen [role="heading"]:focus{ outline: none; }
-.screen h1:focus-visible,
-.screen h2:focus-visible,
-.screen [role="heading"]:focus-visible{
+/* `.keys` is on the root once a key has been pressed (99-main.js) */
+.keys .screen h1:focus-visible,
+.keys .screen h2:focus-visible,
+.keys .screen [role="heading"]:focus-visible{
   outline: calc(var(--u)*.28) solid var(--ring);
   outline-offset: calc(var(--u)*.2);
 }
@@ -423,7 +425,7 @@ body::before{
 }
 .obj.picked{ filter: drop-shadow(0 0 calc(var(--u)*.55) var(--accent)); }
 .obj.picked::after{
-  content:""; position:absolute; inset:-12%;
+  content:""; position:absolute; inset:6%;      /* inside its own place: wider, it ran into the next one */
   border: calc(var(--u)*.26) dashed var(--accent);
   border-radius: 50%;
 }
@@ -449,7 +451,7 @@ body::before{
 .plate.wrong{ border-color: var(--oops); background: var(--oops-soft); animation: shake .42s; }
 
 /* ---------- mascot ---------- */
-.mascot{ width: calc(var(--u)*7); height: calc(var(--u)*7); flex: 0 0 auto; }
+.mascot{ width: calc(var(--u)*7); height: calc(var(--u)*7); flex: 0 0 auto; overflow: visible; }
 .mascot.talk{ animation: floatY 1.8s ease-in-out infinite; }
 .mascot.cheer{ animation: wiggle .5s ease-in-out 3; }
 
@@ -2508,7 +2510,7 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 /* On a picture the mark is sized from the picture, a corner of it: from the page's
    unit it was larger than an animal in a scene that had been shrunk to fit, and hid
    the very thing it counted. */
-.actor > .ctag, .conserve-row > span > .ctag{ font-size: .34em; }
+.actor > .ctag, .conserve-row > span > .ctag, .countrows .item > .ctag, .plate .row.lined .item > .ctag{ font-size: .34em; }
 /* A row of small pictures (a graph, the pairs): over the picture, not on it, and no wider
    than its place, so what is being counted can still be seen under its number. */
 .chartboard .mrow .item{ position: relative; }
@@ -2724,7 +2726,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .pokemon-sticker.rarity-4{ border-color:#ad8cdd; background:linear-gradient(135deg,#f2deff,#fff5c1,#e2e9ff); box-shadow:0 3px 0 #b79ac8; }
 .rarity-4 .pokemon-rarity{ background:#e4d2fa; color:#633d89; }
 .pokemon-sticker.rarity-5{ border-color:#bc83bc; background:linear-gradient(135deg,#fff1ab,#d0f8ea,#d2e8ff,#f7d2ea); box-shadow:0 3px 0 #ad87aa,0 6px 16px #9475ab28; }
-.rarity-5 .pokemon-rarity{ background:#f4d7eb; color:#733c71; }
+.rarity-5 .pokemon-rarity{ background:#f4d7eb; color:#733c71; word-break:keep-all; }
 .pokemon-sticker.unearned{ border-style:dashed; background:var(--paper-2); box-shadow:none; color:var(--ink); }
 .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0); opacity:.17; }
 /* a black shape on navy was nothing at all: at night the one still to meet is light,
@@ -2763,8 +2765,8 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .treasure-keepsake .pokemon-sticker{ --pokemon-size:calc(var(--u)*8); }
 .treasure-showcase .pokemon-sticker{ --pokemon-size:calc(var(--u)*18); width:100%; }
 /* Preserve the special collection's hooks, with the same Pokémon card in every view. */
-.pokemon-sticker.transfer-sticker{ --pokemon-size:var(--medal-size); height:auto; border-radius:18px; transform:none; padding:5px; isolation:auto; color:var(--ink); }
-.pokemon-sticker.transfer-sticker.unearned{ filter:none; opacity:1; }
+.pokemon-sticker.transfer-sticker{ --pokemon-size:var(--medal-size); height:auto; border-radius:18px; transform:none; padding:5px; isolation:auto; color:#2E2A3F; }      /* its card is pale in the dark too */
+.pokemon-sticker.transfer-sticker.unearned{ color:var(--ink); filter:none; opacity:1; }
 .transfer-collectible .pokemon-sticker{ --medal-size:110px; }
 .transfer-home .pokemon-sticker{ --medal-size:64px; }
 .home-quests .pokemon-rarity{display:none;}
@@ -3991,7 +3993,7 @@ button.sticker:active{ transform: scale(.96); }
   border: calc(var(--u)*.2) dashed var(--card-edge); border-radius: var(--wob-b);
   background: var(--paper-2);
 }
-.sg-label{ position: absolute; top: calc(var(--u)*.25); left: 0; right: 0; text-align: center;
+.sg-label{ white-space: nowrap; position: absolute; top: calc(var(--u)*.25); left: 0; right: 0; text-align: center;
   font-size: calc(var(--u)*.95); font-weight: 800; color: var(--ink-soft); }
 .sg-grid{ flex: 0 0 auto; display: grid; grid-template-columns: repeat(10, var(--sg-side, calc(var(--u)*6))); gap: var(--sg-gap); }
 .sg-sq{
@@ -4485,7 +4487,7 @@ button.sticker:active{ transform: scale(.96); }
 /* ---- ふたごの コマ: two pieces each, and the ways to share the dice ---- */
 .sg-twins[hidden]{ display: none !important; }
 .sg-twins{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.45); justify-content: center; max-width: calc(var(--u)*44); }
-.sg-twin-opt{ display: flex; align-items: center; gap: calc(var(--u)*.5); padding: calc(var(--u)*.3) calc(var(--u)*.6);
+.sg-twin-opt{ min-height: 44px; display: flex; align-items: center; gap: calc(var(--u)*.5); padding: calc(var(--u)*.3) calc(var(--u)*.6);
   background: var(--card); border: calc(var(--u)*.2) solid var(--card-edge); border-radius: calc(var(--u)*.9); cursor: pointer; font: inherit; color: var(--ink); }
 .sg-twin-opt:disabled{ cursor: default; }
 .sg-twin-opt.pickable{ border-color: color-mix(in srgb, var(--accent) 55%, var(--card-edge)); }
@@ -4840,7 +4842,7 @@ button.sticker:active{ transform: scale(.96); }
 .mv-pad:has(> .mv-key){ display: grid; grid-template-columns: repeat(6, max(60px, calc(var(--u)*4.6))); grid-auto-rows: max(60px, calc(var(--u)*4.4)); gap: max(10px, calc(var(--u)*.7)); justify-content: center; align-content: center; }
 .mv-pad > .mv-key{ min-height: max(60px, calc(var(--u)*4.4)); padding: 0; white-space: nowrap; }
 .mv-key.wrong{ animation: shake .42s; }
-.mv-key.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
+.mv-key.correct{ color: var(--ink); background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
 .mv-key.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce){ .mv-hit, .mv-key.ss-point{ animation: none; } }
 
@@ -4980,7 +4982,7 @@ button.sticker:active{ transform: scale(.96); }
 .lab-controls > .btn{ font-size: calc(var(--u)*1.4); min-height: var(--tap); padding: calc(var(--u)*.4) calc(var(--u)*1.2); }
 .lab-pad{ flex: 0 0 auto; min-height: calc(var(--u)*4.4); align-items: center; }
 .lab-key.wrong, .lab-choice.wrong{ animation: shake .42s; }
-.lab-key.correct, .lab-choice.correct{ background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
+.lab-key.correct, .lab-choice.correct{ color: var(--ink); background: color-mix(in srgb, var(--good) 30%, var(--card)); border-color: var(--good); }
 .lab-key.ss-point, .lab-choice.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
 .lab-choices{ display: flex; gap: calc(var(--u)*1); justify-content: center; flex-wrap: wrap; }
 .lab-choice{ min-width: calc(var(--u)*9); min-height: calc(var(--u)*5); display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--u)*.5); font-size: calc(var(--u)*1.5); }
@@ -5057,7 +5059,7 @@ button.sticker:active{ transform: scale(.96); }
 .wk-inverse .wk-mon{ width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
 .wk-inverse .wk-emoji{ font-size: calc(var(--u)*2.6); width: calc(var(--u)*3.4); }
 .wk-caption{ font-weight: 800; font-size: calc(var(--u)*1.3); }
-.wk-caption.q{ color: var(--accent); }
+.wk-caption.q{ color: var(--ink); }
 .wk-then{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.4); }
 .hk-left{ font-size: calc(var(--u)*1.3); color: var(--accent); min-height: 1.4em; }
 .wk-faces{ display: flex; gap: calc(var(--u)*.5); }
@@ -5245,7 +5247,7 @@ g.mc-pulse, g.mc-ref.mc-pulse{ animation: mcGlow .9s ease-in-out 3; }
    as a switch and not as one more card to choose. The old ✓ stays in the markup for
    what reads it, but the knob is what shows. */
 #sugoroku .sg-switch{
-  display: inline-flex; align-items: center; gap: calc(var(--u)*.35);
+  min-height: 44px; display: inline-flex; align-items: center; gap: calc(var(--u)*.35);
   border-style: dashed; border-color: var(--card-edge); background: var(--card);
 }
 #sugoroku .sg-switch.selected{ border-style: solid; border-color: var(--c-green);
@@ -5477,6 +5479,7 @@ button.three-slot{
 .three-over .dot{ opacity: .55; width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); }
 /* three cards share the width there is: from --u alone the outer two left the window */
 @media (max-width: 680px){
+  .sg-play.cards .sg-dice{ width: 100%; max-width: 100%; min-width: 0; }
   .sg-cards{ width: 100%; box-sizing: border-box; padding: 0 6px; gap: 6px; justify-content: center; }
   .sg-card, .sg-card.back{ flex: 1 1 0; min-width: 0; max-width: calc(var(--u)*17); }
   .sg-card-frame{ width: 100%; box-sizing: border-box; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; }
@@ -5491,5 +5494,20 @@ button.three-slot{
 @media (max-width: 900px){
   .book .sticker .pokemon-sticker{ padding-inline: 1px; }
   .book .pokemon-rarity{ padding-inline: 1px; white-space: nowrap; }
+  /* 「とくべつな でんせつ」is the one label too long for a line: at its gap, not cut off */
+  .book .rarity-5 .pokemon-rarity{ white-space: normal; word-break: keep-all; }
   .book .pokemon-name{ letter-spacing: -.02em; }
 }
+/* 20までのかず: the loose ones in rows of five from one edge, so 9 is 5 and 4 */
+.row.fives{ display: grid; grid-template-columns: repeat(5, auto); justify-content: start; justify-items: center; }
+/* ちがいは いくつ: a row holds what it has to, ten at most, in the width there is */
+.countrows{ width: min(100%, calc(var(--u)*(var(--cn, 10)*3.25 + 2.6))); }
+.countrows .mrow{ cursor: default; }
+.countrows .row.pairline{ flex: 1 1 0; min-width: 0; container-type: inline-size; gap: calc(var(--u)*.25); }
+.countrows .item{ position: relative; --pw: min(calc(var(--u)*3), calc((100cqw - var(--u)*.25*(var(--cn, 10) - 1))/var(--cn, 10)));
+  flex: 0 0 auto; width: var(--pw); text-align: center; font-size: calc(var(--pw)*.78); }
+/* in the dark a spider or an ant was black on black */
+@media (prefers-color-scheme: dark){
+  :where(:root:not([data-theme="light"]) :is(.chartboard .item, .objfield .obj)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
+}
+:where(:root[data-theme="dark"] :is(.chartboard .item, .objfield .obj)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }

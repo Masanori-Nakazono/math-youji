@@ -149,7 +149,7 @@ const Labs = (() => {
   }
   /** from a question: to the だんかい list; from the list: home */
   function back(){
-    if (run && run.phase !== 'end'){ stop(); run = null; renderMenu(); return; }
+    if (run && run.phase !== 'end'){ stop(); Sound.hush(); run = null; renderMenu(); return; }
     leave();
   }
   function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
@@ -293,7 +293,9 @@ const Labs = (() => {
       const img = $('img', buddyEl);
       if (img) Buddy.hop(img);
       if (sayText) Sound.say(sayText, { delay: 60 });
-      later(() => { run.i++; if (run.i < N) ask(); else finish(); }, sayText ? 2200 : 1500);
+      /* the line says what the question was for; the next one waits for its end */
+      const mine = token, next = () => { if (mine !== token || !run) return; run.i++; if (run.i < N) ask(); else finish(); };
+      later(() => { if (instant || !sayText) next(); else Sound.afterSpeech(next); }, sayText ? 2200 : 1500);
     }
   };
   /** `v` is the key or choice pressed: a hint can try the child's own wrong answer */

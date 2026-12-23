@@ -33,7 +33,7 @@ const Teacher = (() => {
     const order = (buddy ? [buddy] : []).concat(keys.slice().reverse().filter(k => k !== buddy));
     const out = [];
     for (const k of order){
-      const r = PokemonStickers.reward(k);
+      const r = PokemonStickers.owned(k);
       if (r && r.image && !out.some(x => x.name === r.name)) out.push({ key: k, name: r.name, img: r.image });
       if (out.length >= 6) break;
     }

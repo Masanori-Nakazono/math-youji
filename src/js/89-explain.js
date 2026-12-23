@@ -39,6 +39,7 @@ const Explain = (() => {
   function pickFact(r){
     if (!r || !['level', 'daily', 'focus', 'adventure'].includes(r.mode)) return null;
     for (const x of r.shaky || []){
+      if (x.taught) continue;                  // shown the answer: not one the child worked out
       const from = Store.factOrigin(x.key);
       const m = from && /^([^:]+):(\d+)$/.exec(from);
       const g = m && Games.byId[m[1]], li = m ? Number(m[2]) : -1;

@@ -134,7 +134,7 @@ const KEY = 'kazu-no-bouken.v1';
       return out;
     });
     assert.equal(r.before, 0); assert.equal(r.one, 1); assert.equal(r.again, 1); assert.equal(r.after, r.dots); assert.equal(r.locked, false);
-    assert.match(r.zero, /とって みよう/); assert.doesNotMatch(r.zero, /0/);
+    assert.match(r.zero, /とって みよう/); assert.doesNotMatch(r.zero, /(^|[^0-9])0/);
     assert.equal(r.sum, '7＋8＋?＝10'); assert.equal(r.over, 5); assert.ok(r.tall >= 48, 'a number to take back is ' + r.tall);
     assert.equal(r.back, '7＋?＋?＝10'); assert.equal(r.filled, 7); assert.equal(r.first, '1＋?＋?＝10');
     assert.equal(r.shown, '5＋2＋?＝10'); assert.equal(r.mistakes, 0); assert.equal(r.done, true); assert.equal(r.mistakes2, 0);

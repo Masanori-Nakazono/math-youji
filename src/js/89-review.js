@@ -118,7 +118,7 @@ const TextbookReview = (() => {
         if(!$('.review-exit',body)) body.prepend(el('p.review-exit',{role:'status',text:'ここで おわる？ ← を もういちど おすと もどるよ（つぎは１もんめから）'}));
         tell('ここでおわる？ もどるをもう一度押すと、つぎは１問目からだよ。');return;
       }
-      if(run || $('.review-result',body)){run=null;menu();}else{Home.render();UI.show('home',{replace:true});}
+      if(run || $('.review-result',body)){run=null;Sound.hush();menu();}else{Home.render();UI.show('home',{replace:true});}
     }});
     node=el('div#review',null,el('div.topbar',null,exitBtn,heading,speakBtn(replay)),body);
     UI.register('review',node);

@@ -61,8 +61,7 @@ function collectSame(api){
     if (o.dataset.hit !== '1'){
       o.classList.add('notmine');
       api.later(() => o.classList.remove('notmine'), 460);
-      api.wrong(o);
-      Sound.say(`それは${target.lbl}の仲間じゃないね。`, { delay: 260 });
+      if (!api.wrong(o)) Sound.say(`それは${target.lbl}の仲間じゃないね。`, { delay: 260 });
       return;
     }
     done++;
@@ -168,7 +167,8 @@ function groupChart(api){
     api.coach({
       text: `${target.cat.lbl}の れつを かぞえよう`,
       say: `${target.cat.lbl}の列を、数えよう。`,
-      tool(){ cnt(); },
+      // room for the numbers is made above the row, and the board has to be fitted again
+      tool(){ cnt(); api.refit(); },
       walk(){ return cnt().steps(); }
     });
   } else {
@@ -251,8 +251,7 @@ function ownGroup(api){
     if (o.dataset.cat !== chosen){
       o.classList.add('notmine');
       api.later(() => o.classList.remove('notmine'), 460);
-      api.wrong(o);
-      Sound.say(`それは${CATS[chosen].lbl}の仲間じゃないね。`, { delay: 260 });
+      if (!api.wrong(o)) Sound.say(`それは${CATS[chosen].lbl}の仲間じゃないね。`, { delay: 260 });
       return;
     }
     done++;

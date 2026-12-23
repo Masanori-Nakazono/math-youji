@@ -138,6 +138,9 @@ const LabWakeru = (() => {
       }
       phase = 'ask';
       guided = false;
+      // the sharing is over: its orange「できた！」stayed above the numbers and did nothing
+      const doneBtn = $('.wk-done', api0.controls);
+      if (doneBtn) doneBtn.remove();
       draw();
       if (rest){
         clear(extraEl);
@@ -171,6 +174,7 @@ const LabWakeru = (() => {
     function dealForChild(){
       if (dealing) return;
       dealing = true;
+      if (tipEl) tipEl.style.visibility = 'hidden';
       plates.fill(0); pile = total;
       const step = () => {
         if (phase !== 'deal'){ dealing = false; return; }
@@ -216,7 +220,7 @@ const LabWakeru = (() => {
         for (let j = 0; j < per; j++) bag.append(el('span.wk-slot' + (j < n ? '.has' : ''), { text: j < n ? BERRY : '' }));
         area.append(bag);
       });
-      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ （タップ）' }));
+      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ' + (pile ? ' （タップ）' : '') }));
       for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
     }
     function put(){
@@ -242,6 +246,8 @@ const LabWakeru = (() => {
     function flashBtn(){ const b = $('.wk-newbag', api0.controls); if (b){ b.classList.remove('wk-next'); void b.offsetWidth; b.classList.add('wk-next'); } }
     function ask(){
       phase = 'ask';
+      const bagBtn = $('.wk-newbag', api0.controls);
+      if (bagBtn) bagBtn.remove();
       api0.prompt('ふくろは いくつ できた？', '袋は、いくつ、できたかな。');
       api0.ask(bags, {
         label: 'ふくろは いくつ？',

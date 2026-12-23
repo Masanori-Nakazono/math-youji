@@ -294,11 +294,24 @@ const Store = (() => {
     if (!other) return true;                     // not a record this version can read
     if (eraNow() !== era) return false;
     const plays = playsOfBoth(other.sugorokuPlays);
+    choicesOfBoth(other);
     record = mergeInto(record, other);
     record.sugorokuPlays = plays;
     // it is in this record now: should the write fail, the next try must not count it in again
     seenRaw = raw;
     return true;
+  }
+  /* A choice (the name, the voice, the companion…) is whoever's changed it last: one this
+     window has not touched since it last looked is taken from the other. It put back its
+     own old ones, and the name just corrected over there was wrong again. */
+  function choicesOfBoth(theirs){
+    let seen = null;
+    try{ seen = JSON.parse(seenRaw); }catch(e){}
+    if (!isRecord(seen)) return;
+    for (const k of ['name', 'sfx', 'voice', 'voiceId', 'buddy', 'schoolYear'])
+      if (k in seen && JSON.stringify(record[k]) === JSON.stringify(seen[k])) record[k] = theirs[k];
+    const bg = r => isRecord(r) && isRecord(r.stickerWorld) ? r.stickerWorld.background : undefined;
+    if (bg(record) !== undefined && bg(record) === bg(seen) && bg(theirs)) record.stickerWorld.background = bg(theirs);
   }
   /* Games of すごろく go down as well as up, so neither copy's number is the right one:
      the larger gave back games already played, the smaller lost one just earned. What
@@ -385,6 +398,8 @@ const Store = (() => {
   const FILE_TAG = 'kazu-no-bouken';
 
   function exportText(){
+    // what another window has saved belongs in the file too
+    if (avail && changedElsewhere()) takeIn();
     return JSON.stringify({ app: FILE_TAG, v: 1, savedAt: new Date().toISOString(), data: record }, null, 2);
   }
 
@@ -400,7 +415,9 @@ const Store = (() => {
   const LAB_STICKER = /^lab:(hakaru|iroita|wakeru|hako|michi|tonneru):[0-2]$/;
   /* a limited sticker: the event, the year it was won in, and which of its three */
   const EVENT_STICKER = /^event:[a-z0-9]{1,16}:20\d\d:[0-2]$/;
-  const GROWTH_MAX = 120, HANAMARU_MAX = 120;
+  /* A mark is taken off nowhere else, and one pushed out by a full post came straight back
+     as today's news. There are some 700 different questions to have one for. */
+  const GROWTH_MAX = 1000, HANAMARU_MAX = 120;
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   /* only choices the setup offers; anything else falls back to the first board */
   const cleanSugoroku = v => {
@@ -1064,7 +1081,15 @@ const Store = (() => {
     const before = levelsIn(record);
     if (mode === 'replace' && !keepBefore()) return { ok: false,
       msg: '端末の空きが足りず、いまの記録の控えを残せないため、おきかえませんでした。「合体する」なら、いまの記録を残したまま読み込めます。' };
+    /* A new device has chosen nothing yet: joined to a copy, its untouched settings won over
+       the family's own — the voice, the sounds, the island, the lap they were on. */
+    const unused = !levelsIn(record) && !record.stickers.length && !record.treasures.length;
     const next = mode === 'replace' ? normalized : mergeInto(record, normalized);
+    if (unused && mode !== 'replace'){
+      for (const k of ['sfx', 'voice', 'voiceId']) next[k] = normalized[k];
+      if (normalized.stickerWorld && normalized.stickerWorld.background) next.stickerWorld.background = normalized.stickerWorld.background;
+      if (normalized.selectedRound === 2 && next.roundTwoReached && next.roundTwo) next.selectedRound = 2;
+    }
     record = next;
     if (mode === 'replace') mine = true;
     writeNow();
@@ -1577,6 +1602,8 @@ const Store = (() => {
     },
     streak(){
       let n = 0; const d = new Date();
+      // before today's first question the run is still yesterday's, not broken
+      if (!(dailyTotal(todayKey()) > 0)) d.setDate(d.getDate() - 1);
       for (;;){
         const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         if (dailyTotal(k) > 0) n++; else break;

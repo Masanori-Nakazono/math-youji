@@ -155,7 +155,7 @@ const LabIroita = (() => {
     }
     function drawLines(pieces){
       clear(lineG);
-      pieces.forEach(p => lineG.append(svg('polygon', { points: piecePoints(p), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .6, 'stroke-dasharray': '1.6 1.1', class: 'ir-line' })));
+      pieces.forEach(p => lineG.append(svg('polygon', { points: piecePoints(p), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .6, 'stroke-dasharray': '1.6 1.1', 'stroke-linejoin': 'round', class: 'ir-line' })));
     }
     function draw(){
       clear(boardG);
@@ -245,7 +245,7 @@ const LabIroita = (() => {
       if (!one){ if (n === 2) api0.hint('おいた いろいたを ひとつ とって みよう', '置いた色板を、一つ取ってみよう。'); return; }
       if (n === 2){
         api0.helped();
-        if (mode === 'shadow'){ lineG.append(svg('polygon', { points: piecePoints(one), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .7, 'stroke-dasharray': '1.6 1.1', class: 'ir-line' })); api0.hint('せんを 1ぽん かいたよ。ここに はまる むきを さがそう', '線を一本、描いたよ。ここに、はまる向きを探そう。'); }
+        if (mode === 'shadow'){ lineG.append(svg('polygon', { points: piecePoints(one), fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': .7, 'stroke-dasharray': '1.6 1.1', 'stroke-linejoin': 'round', class: 'ir-line' })); api0.hint('せんを 1ぽん かいたよ。ここに はまる むきを さがそう', '線を一本、描いたよ。ここに、はまる向きを探そう。'); }
         else { ghostG.append(svg('polygon', { points: piecePoints(one), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' })); api0.hint('この むきで ここに おいて みよう', 'この向きで、ここに置いてみよう。'); }
       } else if (n === 4){
         clear(ghostG);
@@ -274,6 +274,9 @@ const LabIroita = (() => {
     }
     function finish(){
       finished = true;
+      // the shape is what is counted now: put back to the start, it could not be mended any more
+      const again = $('.ir-reset', api0.controls);
+      if (again) again.remove();
       clear(ghostG);
       if (mode !== 'move'){ api0.done(shape.say + 'が、できた！'); return; }
       Sound.sfx.correct();

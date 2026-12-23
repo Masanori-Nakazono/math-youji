@@ -37,7 +37,7 @@ const LabMichi = (() => {
     if (b) return { img: b.image, name: b.name };
     if (typeof Store !== 'undefined'){
       const keys = Store.ownedStickerKeys().filter(k => Store.canBeBuddy(k));
-      if (keys.length){ const r = PokemonStickers.reward(pick(keys)); if (r && r.image) return { img: r.image, name: r.name }; }
+      if (keys.length){ const r = PokemonStickers.owned(pick(keys)); if (r && r.image) return { img: r.image, name: r.name }; }
     }
     return { e: '🐥', name: 'ひよこ' };
   }
@@ -57,7 +57,7 @@ const LabMichi = (() => {
           svg('rect', { x: 95, y: 170, width: 110, height: 80, rx: 6, fill: 'var(--c-orange)', stroke: 'var(--ink)', 'stroke-width': 3 }),
           svg('path', { d: 'M95 170 L120 150 L230 150 L205 170 Z', fill: '#ffd59a', stroke: 'var(--ink)', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
           svg('path', { d: 'M205 170 L230 150 L230 230 L205 250 Z', fill: '#d9883a', stroke: 'var(--ink)', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
-          svg('text', { x: 150, y: 218, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: 'var(--ink)' }, 'はこ')));
+          svg('text', { x: 150, y: 218, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: '#2E2A3F' }, 'はこ')));
         s.append(svg('g', { class: 'mc-ref', 'data-ref': 'desk' },
           svg('rect', { x: 345, y: 148, width: 170, height: 22, rx: 4, fill: '#b98552', stroke: 'var(--ink)', 'stroke-width': 3 }),
           svg('rect', { x: 356, y: 170, width: 12, height: 80, fill: '#9c6b3c', stroke: 'var(--ink)', 'stroke-width': 2.5 }),
@@ -149,7 +149,7 @@ const LabMichi = (() => {
       Sound.sfx.place();
       if (okSpot(sp)){ api0.done(ask.say + '！ぴったりだね。'); return; }
       const n = api0.miss();
-      api0.say('いまは、' + sp.say + 'に、いるね。' + ask.say + 'に、動かそう。', 300);
+      api0.hint('いまは ' + sp.d + '。' + ask.t + 'に うごかそう', 'いまは、' + sp.say + 'に、いるね。' + ask.say + 'に、動かそう。', 300);
       if (n >= 2){ api0.helped(); refsOf().forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
       if (n >= 3) scene.spots.forEach((p, j) => { if (okSpot(p)) pulse($('.mc-spot[data-i="' + j + '"]', s)); });
     }
@@ -393,7 +393,7 @@ const LabMichi = (() => {
       const strip = el('div.mc-strip.read');
       drawStrip(strip, plan.prog);
       api.stage.append(el('div.mc-gridwrap', null, g.s), strip);
-      api.prompt('この カードで すすむと どこに つく？', 'このカードの通りに進むと、どこに着くかな。着くところを、タップしてね。');
+      api.prompt('この カードで すすむと どこに つく？（マスを タップ）', 'このカードの通りに進むと、どこに着くかな。着くところを、タップしてね。');
     }
     function tap(x, y){
       if (busy || !api0.playing) return;

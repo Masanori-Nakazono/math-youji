@@ -768,7 +768,8 @@ const Session = (() => {
       clearTimeout(quitTimer);
       quitTimer = setTimeout(() => {
         disarmQuit();
-        clearFeedback();
+        // the hint the question had covered comes back
+        if (hintShown && !locked && !taught) hintAgain(); else clearFeedback();
       }, 2600);
       return;
     }
@@ -1184,7 +1185,9 @@ const Session = (() => {
           against the answer, or a tag a generator supplies for something the item
           key cannot say ('looks', 'rev'). Optional — omitting it only costs the
           diagnosis, never the behaviour. */
-      wrong(target, given){ if (!stale()) onWrong(target, given); },
+      /* true when the engine has already spoken its help: a line of the game's own on
+         top of it would cut that help off, and the child would only see it written */
+      wrong(target, given){ return stale() ? true : onWrong(target, given) === true; },
       /** delayed work that dies with the question */
       later(fn, ms){ return later(fn, ms); },
       get locked(){ return locked; },
@@ -1366,6 +1369,8 @@ const Session = (() => {
       an earlier draw — we accept the one that is on screen when we stop. */
   function drawQuestion(step){
     const tries = step.want ? FOCUS_TRIES : mode === 'spot' ? SPOT_TRIES : TRIES;
+    const before = curItem;                      // the question just answered
+    let more = 12;
     for (let t = 0; t < tries; t++){
       killTimers();
       resetSurface();
@@ -1394,7 +1399,9 @@ const Session = (() => {
         continue;
       }
       if (t === tries - 1){
-        // the bag is empty (every fact has come up already): start a fresh pass
+        // the bag is empty (every fact has come up already): start a fresh pass, though
+        // not with the one just answered — the same screen again looks like no progress
+        if (curItem === before && more-- > 0){ t--; continue; }
         if (usedItems.has(curItem)) usedItems.clear();
         usedItems.add(curItem);
         return;
@@ -1544,8 +1551,11 @@ const Session = (() => {
   /* When the hand has shown the way,「やりかたを みせるね」stayed on the strip as if
      something were still to come, and the hint the child could work from was gone.
      It goes back to the hint. */
-  function hintAgain(){
+  function hintAgain(walkedFor){
     if (locked || taught) return;
+    /* the walk itself moved the question on (ぱっと みて: it pressed「みる」): the next
+       part's hint has not been given yet, so it must not say it is showing anything */
+    if (walkedFor && walkedFor !== coach && !hintShown){ clearFeedback(); return; }
     let text = null;
     try{ text = coach ? val(coach.text) : null; }catch(e){}
     if (text) showFeedback('hint', text);
@@ -1671,7 +1681,8 @@ const Session = (() => {
       Sound.say('やり方を見せるね。よく見ててね。', { delay: 200 });
       /* nothing for the hand to do here: the words that were helping come back, and are
          read again, rather than「みせるね」with nothing after it */
-      if (!runWalk(hintAgain, 1300)){ hintAgain(); Sound.say(hintSpeech || lastSpeech, { delay: 40 }); }
+      const shownFor = coach;
+      if (!runWalk(() => hintAgain(shownFor), 1300)){ hintAgain(); Sound.say(hintSpeech || lastSpeech, { delay: 40 }); }
       return;
     }
     Sound.say(hintSpeech || lastSpeech, { delay: 40 });
@@ -1697,9 +1708,15 @@ const Session = (() => {
     press();
   }
 
+  let missedEl = null, missedAt = 0;
   function onWrong(target, given){
     // once the answer is being shown, taps on the old surface are not attempts
-    if (locked || taught) return;
+    if (locked || taught) return true;
+    /* the second half of a double tap is the same answer, not another mistake: it
+       skipped「もういちど」and turned a slip put right into one that needed help */
+    const now = performance.now(), ev = window.event;
+    if (target && target === missedEl && now - missedAt < 400 && ev && ev.isTrusted) return true;
+    missedEl = target || null; missedAt = now;
     /* an answer means the child is still playing: stand the ← down, or its timer
        clears the bubble 2.6 s later and takes this mistake's hint with it */
     disarmQuit();
@@ -1726,9 +1743,9 @@ const Session = (() => {
       later(() => target.classList.remove('wrong'), 460);
     }
 
-    if (wrongThisQ === hintAfter && !hintShown){ hint(); return; }
-    if (wrongThisQ >= hintAfter + TEACH_AFTER){ teach(); return; }
-    if (wrongThisQ === hintAfter + STRONG_AFTER){ strongHint(); return; }
+    if (wrongThisQ === hintAfter && !hintShown){ hint(); return true; }
+    if (wrongThisQ >= hintAfter + TEACH_AFTER){ teach(); return true; }
+    if (wrongThisQ === hintAfter + STRONG_AFTER){ strongHint(); return true; }
     if (wrongThisQ > hintAfter){
       /* between the rungs: still say something new. With a tool on the board the
          something is「use it」, said again; without one, one more choice goes grey. */
@@ -1740,7 +1757,7 @@ const Session = (() => {
         showFeedback('hint', 'まだ ちがうね。よく みて みよう');
       }
       if (wrongThisQ > hintAfter + STRONG_AFTER) offerTeach();
-      return;
+      return true;
     }
     /* Before the hint: name the mistake if we can read it. 「1つ多く数えた」 and
        「見えている方を言った」 need different words, and the generic line said neither. */
@@ -1800,7 +1817,7 @@ const Session = (() => {
         Store.noteFact(curItem, clean, curLabel, g.id + ':' + plan[idx].levelIndex, timed,
                        taughtQ ? 'taught' : missType);
         if (!clean && !shaky.some(x => x.key === curItem)){
-          shaky.push({ key: curItem, label: curLabel || plan[idx].game.name });
+          shaky.push({ key: curItem, label: curLabel || plan[idx].game.name, taught: taughtQ });
         }
       }
     }
@@ -1971,6 +1988,7 @@ const Session = (() => {
          into a reward loop of identical short sessions. */
       const key = 'adventure:' + Store.todayKey();
       if (Store.addSticker(key)) newStickers.push({ key, emoji: stickerFor(key), adventure: true });
+      Store.countToday(total);                 // no marks are kept, but the questions were answered
     } else if (mode === 'diagnostic'){
       const recommended = Diagnostic.recommendFrom(sessionOutcomes);
       Store.recordDiagnostic(sessionOutcomes, recommended);

@@ -173,8 +173,7 @@ function makeTwoWays(api){
         accepting = false;                    // a double tap is one construction
         const same = made.some(x => Math.min(x, whole - x) === Math.min(a, whole - a));
         if (same){
-          api.wrong(b);
-          Sound.say('同じ分け方だね。違う分け方も作ってみよう。', { delay: 250 });
+          if (!api.wrong(b)) Sound.say('同じ分け方だね。違う分け方も作ってみよう。', { delay: 250 });
           api.later(() => { accepting = true; }, 360);
           return;
         }
@@ -377,8 +376,7 @@ function pairHunt(api){
         if (sum === 10){ picked.forEach(p => p.classList.add('correct')); api.correct(); }
         else {
           picked.forEach(p => { p.classList.add('wrong'); p.style.borderColor = ''; api.later(() => p.classList.remove('wrong'), 460); });
-          api.wrong();
-          Sound.say(`合わせて${numKana(sum)}になったよ。`, { delay: 320 });
+          if (!api.wrong()) Sound.say(`合わせて${numKana(sum)}になったよ。`, { delay: 320 });
           picked.length = 0;
         }
       }
@@ -468,8 +466,7 @@ function threeMakeTen(api){
         b.classList.add('correct');
         api.correct({ delay: 1400 });
       } else {
-        api.wrong(b);
-        Sound.say(`合わせると${numKana(sum)}だね。10になるように変えてみよう。`, { delay: 280 });
+        if (!api.wrong(b)) Sound.say(`合わせると${numKana(sum)}だね。10になるように変えてみよう。`, { delay: 280 });
         api.later(() => { picked.length = 0; accepting = true; redraw(); }, 650);
       }
     });
@@ -724,11 +721,11 @@ function differenceQ(api, max, pad){
      cap is a pencil icon beside a bar; here the row *is* the objects, and a cap drawn
      from the same emoji at the same size is simply one more of them — 「10 − 8」 sat
      under eleven balloons and nine bunches of grapes. The row says what it is. */
-  const board = el('div.measure.countrows');
+  const board = el('div.measure.countrows', { style: { '--cn': String(Math.max(a, b)) } });
   [[t1, a], [t2, b]].forEach(([t, n]) => {
     const row = el('div.mrow', { style: { cursor: 'default' } });
-    const g = el('div.row.pairline', { style: { gap: 'calc(var(--u)*.25)' } });
-    for (let i = 0; i < n; i++) g.append(el('span.item', { text: t.e, style: { fontSize: 'calc(var(--u)*2.4)' } }));
+    const g = el('div.row.pairline');            // ten to a row at most: the size is in the stylesheet
+    for (let i = 0; i < n; i++) g.append(el('span.item', { text: t.e }));
     row.append(g);
     board.append(row);
   });

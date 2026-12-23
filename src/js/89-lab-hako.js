@@ -76,7 +76,10 @@ const LabHako = (() => {
       if (o.lying === 'end'){
         /* lying down, its end towards us: a wheel */
         const r = rx, L = h * .55, dx = L * .7, dy = -L * .5;
-        g.append(svg('path', Object.assign({ d: `M${-r * .7},${-r - r * .7} L${-r * .7 + dx},${-r - r * .7 + dy} L${r * .7 + dx},${-r + r * .7 + dy} L${r * .7},${-r + r * .7} Z`, fill: darker(t.c) }, ST)),
+        /* its sides leave the front circle where they touch it, and the far end is the same
+           circle: drawn as a square it had two corners, on the thing that rolls for having none */
+        const k = r / Math.hypot(dx, dy), px = dy * k, py = -dx * k;
+        g.append(svg('path', Object.assign({ d: `M${px},${-r + py} L${px + dx},${-r + py + dy} A${r} ${r} 0 0 1 ${-px + dx},${-r - py + dy} L${-px},${-r - py} Z`, fill: darker(t.c) }, ST)),
           svg('circle', Object.assign({ cx: 0, cy: -r, r, fill: t.c }, ST)));
         deco.append(svg('line', { x1: 0, y1: -r * 1.8, x2: 0, y2: -r * .2, stroke: 'var(--ink)', 'stroke-width': 3, opacity: .55 }),
           svg('circle', { cx: 0, cy: -r, r: t.hole ? r * .32 : r * .12, fill: t.hole ? '#d8cdb8' : 'var(--ink)', opacity: .7 }));

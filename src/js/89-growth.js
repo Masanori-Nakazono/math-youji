@@ -38,8 +38,7 @@ const Growth = (() => {
   function startDay(){
     const dg = lap1().diagnostic;
     if (dg && Number.isFinite(dg.completedDay)) return dg.completedDay;
-    const made = Store.data.createdAt || Date.now();
-    return Store.dayNumber() - Math.max(0, Math.floor((Date.now() - made) / 86400000));
+    return Store.firstDay();                   // the calendar's day, whatever the hour it is looked at
   }
 
   /* ---------------- what can go on the post ---------------- */

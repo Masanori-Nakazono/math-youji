@@ -111,7 +111,8 @@ const TransferAdventure = (() => {
       dataset: { mission: i }, onclick(){ start(i); }
     }, artwork(key(i)), el('span.transfer-card-title', { text: m.title }),
       el('span.transfer-card-goal', { text: m.goal }),
-      el('span.transfer-card-status', { text: Store.hasSticker(key(i)) ? '✓ シール ゲット！　もういちど ▶' : '５もんちゅう ４もんで シール ▶' }))));
+      el('span.transfer-card-status', null, ...(Store.hasSticker(key(i)) ? ['✓ シール ゲット！', 'もういちど ▶'] : ['５もんちゅう', '４もんで シール ▶'])
+        .flatMap((t, k) => [k ? ' ' : null, el('span', { text: t })])))));
     body.append(cards);
     say('できることを使ってみよう。好きな冒険をえらんでね。５問のうち４問を、ヒントなしで初めから正しくできると、特別なシールがもらえるよ。');
   }
@@ -318,6 +319,7 @@ const TransferAdventure = (() => {
     if (fresh) UI.confetti(45);
     say(fresh ? m.reward + 'の、特別なシールをもらったよ！自分の島に飾れるよ。'
       : passed ? '５問中' + record.independent + '問、じぶんでできたね！'
+        : owned ? '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。'
         : '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。４問できたらシールがもらえるよ。');
   }
   return { open, homeCard, collection, artwork, missionFor, parentSummary, unlocked, progress };

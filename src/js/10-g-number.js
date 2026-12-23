@@ -230,9 +230,9 @@ function giveQuestion(api, lo, hi){
     if (picked.size === target){ doneBtn.classList.add('choice', 'correct'); api.correct(); }
     else {
       // one too many / one too few is a counting slip, not "does not know 7"
-      api.wrong(doneBtn, picked.size === target + 1 ? 'up'
+      const helping = api.wrong(doneBtn, picked.size === target + 1 ? 'up'
                        : picked.size === target - 1 ? 'down' : null);
-      Sound.say(picked.size > target ? 'ちょっと多いみたい。' : 'ちょっと足りないみたい。', { delay: 300 });
+      if (!helping) Sound.say(picked.size > target ? 'ちょっと多いみたい。' : 'ちょっと足りないみたい。', { delay: 300 });
     }
   });
   api.coach({
@@ -516,7 +516,7 @@ function teenQuestion(api){            // 11-20 with a filled ten-frame + loose 
   api.setPrompt('ぜんぶで いくつ？', '全部でいくつ？');
   const box = el('div.frameset');
   box.append(tenFrameNode(10, 5));
-  const rest = el('div.row', { style: { maxWidth: 'calc(var(--u)*22)' } });
+  const rest = el('div.row.fives');              // five to a row, like the frame beside it
   for (let i = 0; i < n - 10; i++) rest.append(el('span.item', { text: thing.e, style: { fontSize: 'calc(var(--u)*3.2)' } }));
   box.append(rest);
   api.field.append(box, el('div.hintline', { text: '10の わくが いっぱい ＋ のこり' }));
@@ -731,7 +731,7 @@ function traceQuestion(api, digits){
   }
   function showGuide(){
     if ($('.trace-ghost', box) || si >= strokes.length) return;
-    gMark.append(svg('path', { d: toPath(strokes[si]), class: 'trace-ghost', stroke: 'var(--accent)',
+    gMark.prepend(svg('path', { d: toPath(strokes[si]), class: 'trace-ghost', stroke: 'var(--accent)',
       'stroke-width': 3, 'stroke-dasharray': '4 4', fill: 'none', opacity: .9 }));
   }
 
@@ -833,7 +833,7 @@ function traceQuestion(api, digits){
   box.addEventListener('pointercancel', onUp);
   box.addEventListener('pointerleave', onUp);
 
-  api.onHint(showGuide);
+  api.coach({ tool: showGuide, text: 'あかい まるから、せんの うえを なぞろう', say: '赤い丸から、線の上を、なぞろう。' });
   box.addEventListener('pointerdown', () => { if (nudged) clearTimeout(idleTimer); });
   startMark();
   redraw();

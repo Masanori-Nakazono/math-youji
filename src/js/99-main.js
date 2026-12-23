@@ -22,6 +22,10 @@
     }
   }
   window.addEventListener('resize', resize);
+  /* The heading a new screen moves the focus to shows its ring to somebody using keys only.
+     `:focus-visible` alone also draws it before the first touch, round the title. */
+  document.addEventListener('keydown', () => document.documentElement.classList.add('keys'), true);
+  document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'), true);
   window.addEventListener('orientationchange', () => setTimeout(resize, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
   resize();
@@ -72,12 +76,13 @@
          put down for a minute in the middle of a lesson came back to the title,
          the lesson gone (and a game of すごろく used up). The records are saved as
          they happen. */
-      const hadController = !!navigator.serviceWorker.controller;
+      let hadController = !!navigator.serviceWorker.controller;
       let fresh = false;
       const quiet = () => ['title', 'home'].includes(UI.currentName());
       const reloadIfQuiet = () => { if (fresh && quiet()) location.reload(); };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController) return;              // the first install, not an update
+        // the first install is not an update; whatever comes after it, in this same run, is
+        if (!hadController){ hadController = true; return; }
         fresh = true; reloadIfQuiet();
       });
       document.addEventListener('visibilitychange', () => {

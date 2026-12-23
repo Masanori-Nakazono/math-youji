@@ -187,7 +187,8 @@ const LabTonneru = (() => {
           if (n >= 2) api0.helped();
           /* the child's own number goes in, and what came out is set beside what was wanted */
           const after = out => {
-            if (out != null) api0.hint(v + 'こ いれると ' + out + 'こ。' + target + 'こに したいね', koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
+            if (out != null) api0.hint(v + 'こ いれると ' + out + 'こ。' + target + 'こに したいね'
+              + (n < 2 ? '' : rule > 0 ? '。ひかって いる ' + rule + 'こは ふえた ぶんだよ' : '。トンネルで ' + (-rule) + 'こ へるよ'), koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
             m.setOut(target, 'goal');
             if (n >= 2){
               /* the ones the tunnel made: the last few berries of what was wanted */

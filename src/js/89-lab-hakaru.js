@@ -121,7 +121,8 @@ const LabHakaru = (() => {
     function render(api){
       s = svg('svg', { viewBox: `0 0 ${W} 64`, class: 'hk-svg hk-units' });
       blockG = svg('g'); markG = svg('g'); ticksG = svg('g');
-      const pile = svg('g', { class: 'hk-pile' });
+      const pile = svg('g', { class: 'hk-pile', role: 'button', tabindex: '0', 'aria-label': (ball ? 'ボール' : 'つみき') + 'を ひとつ ならべる' });
+      keyPress(pile);
       for (let i = 2; i >= 0; i--) pile.append(unitShape(X0 + i * 2.2, 46 - i * 1.4, true));
       pile.append(svg('text', { x: X0 + 16, y: 53, 'font-size': 3.6, 'font-weight': 800, fill: 'var(--ink-soft)' }, ball ? '← ボール' : '← つみき'));
       s.append(
@@ -148,7 +149,7 @@ const LabHakaru = (() => {
               api.hint('まず ' + unit + 'を リボンの うえに ならべて みよう', 'まず、' + unit + 'を、リボンの上に、並べてみよう。');
               flash($('.hk-pile', s));
             }
-            else if (!laidRight()){ draw(true); api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            else if (!laidRight()){ draw(true); if (!markG.childNodes.length) api.hint('リボンの おわりまで ならべよう', 'リボンの終わりまで、並べよう。'); else api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
             else { number(); api.hint('ならべた ' + unit + 'を ひとつずつ かぞえよう', '並べた' + unit + 'を、一つずつ数えよう。'); }
           }
           if (n === 2){ api.helped(); showTicks(); api.hint('リボンに ' + unit + ' ひとつぶんずつ せんを ひいたよ', 'リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }

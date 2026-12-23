@@ -295,7 +295,7 @@ const Move = (() => {
   function miss(btn){
     run.wrong++;
     Sound.sfx.wrong();
-    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+    if (btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); setTimeout(() => btn.classList.remove('wrong'), 460); }
     if (run.wrong === 1){
       /* the first time: the beats again, and this time a dot is left for each */
       promptEl.textContent = 'おしい！ てんを だして もういちど ならすよ';
@@ -321,7 +321,8 @@ const Move = (() => {
     nodes.forEach(x => {
       if (x.classList.contains('ss-countable')) return;
       x.classList.add('ss-countable');
-      x.addEventListener('click', () => {
+      x.setAttribute('aria-label', 'かぞえる');
+      tappable(x, () => {
         if (x.classList.contains('ss-counted')) return;
         n++;
         x.classList.add('ss-counted');

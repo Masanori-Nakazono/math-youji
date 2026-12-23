@@ -198,7 +198,13 @@ const Parent = (() => {
       el('div.mk', { text: mark }),
       el('div', null, el('b', { text: head }), el('div', { text: body2 })));
 
-    if (focus.acc < .75){
+    const all = Games.list.every(g => g.levels.every((lv, i) => Store.stars(g.id, i) > 0));
+    if (all && focus.acc >= .75){
+      /* every level is cleared: there is no「次のレベル」left to send them to */
+      sec.append(line('◎', 'すべてのレベルをクリアしています',
+        'あとは「きょうの れんしゅう」を1日1回で、できることを保てます。' + (Store.round() === 1
+          ? 'ホームの「さんすうの ぼうけん」や「うらの さんすう」、はじめからやり直す「2しゅうめ」もあります。' : '')));
+    } else if (focus.acc < .75){
       sec.append(line('◎', focus.g.name + '　《' + focus.lv.t + '》',
         '直近' + focus.n + '問の初回正答率 ' + pct(focus.acc) + '。ここを中心に、1日1回。8問を最後までやりきれば十分です。'));
     } else {
@@ -357,10 +363,10 @@ const Parent = (() => {
     const levels = Games.list.reduce((n, g) => n + (stageOpen(g) ? g.levels.length : 0), 0);
     const pre = Progress.preStickers();
     s.append(el('div.eyebrow', { text: 'summary' }), el('h3', { text: 'これまでの積み重ね' }),
-      row('続けた日数（連続）', Store.streak() + '日'),
+      row('続けた日数（連続）', Store.streak() + '日' + (Store.streak() && !Store.todayCount() ? '（きのうまで）' : '')),
       row('今日といた問題', Store.todayCount() + '問'),
       row('集めた ★', Store.totalStars() + ' / ' + levels * 3),
-      row('集めたシール', Store.data.stickers.length + '枚'),
+      row('集めたシール', Store.stickerCount() + '枚'),
       row('クリアした入学前のレベル', pre.got + ' / ' + pre.total),
       row('かりのクリア（別の日の確かめ待ち）', Progress.pendingCount('pre') + 'レベル'),
       row('「きょうの れんしゅう」初回正答率', pct(Store.practiceAccuracy())));
@@ -506,7 +512,7 @@ const Parent = (() => {
       const rate = pre.got / Math.max(1, elapsed);            // levels per calendar day
       const eta = Math.ceil(left / rate);
       const done = new Date(Date.now() + eta * 86400000);
-      const inTime = toSchool <= 0 ? false : eta <= toSchool;
+      const inTime = toSchool <= 0 ? false : eta <= toSchool, after = toSchool <= 0;
       const perWeek = (rate * 7).toFixed(1);
       // a plain forecast, not an alarm: nothing is lost if it runs past April
       s.append(el('div.todo', null,
@@ -518,7 +524,9 @@ const Parent = (() => {
               + (toSchool > 0 ? '（入学の ' + (eta - toSchool) + '日あと）' : '') }),
           el('div', { text: '使い始めてから ' + elapsed + '日で ' + pre.got + 'レベル（週 ' + perWeek + 'レベル）。'
             + 'のこり ' + left + 'レベルを同じペースで進めた場合の見込みです。' }))));
-      if (!inTime){
+      if (after){
+        s.append(el('p', { text: 'もう入学しているので、急ぐ必要はありません。のこりのレベルは、学校の復習として好きなときにどうぞ。' }));
+      } else if (!inTime){
         s.append(el('p', { text: '追いつき方は2つです。1つは「いまの おすすめ」を毎日1回、最後まで（8問）。'
           + 'これがそのまま1日1レベルになります。もう1つは、間違いが多いレベルを繰り返すより'
           + '「とっくん」で該当する項目だけを10問回すほうが、同じ10分で進みます。'
@@ -717,7 +725,7 @@ const Parent = (() => {
       el('span', { text: 'なまえ：' }), nameIn, saveName), nameHint);
     s.append(el('p', { style: { color: 'var(--ink-soft)' },
       text: '※ 記録はこの端末に1人ぶんです。きょうだいで1台を使う場合は、名前を変えても記録は混ざります。'
-        + '分けるなら、下の「記録を書き出す」で1人ずつファイルを保管し、遊ぶ前に「おきかえる」で読み込んでください。' }));
+        + '分けるなら、上の「記録の保存とバックアップ」の「記録を書き出す」で1人ずつファイルを保管し、遊ぶ前に「おきかえる」で読み込んでください。' }));
     const toggle = (label, get, set) => {
       const b = el('button.btn', { text: label + '：' + (get() ? 'オン' : 'オフ') });
       b.addEventListener('click', () => {

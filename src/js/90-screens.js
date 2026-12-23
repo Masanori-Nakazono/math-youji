@@ -920,7 +920,7 @@ const Result = (() => {
        screen on a day with a Pokémon to show. */
     $$('.bond-news', node).forEach(old => old.parentNode.removeChild(old));
     if (r.bond && r.bond.key){
-      const b = Buddy.bond(r.bond.key), info = PokemonStickers.reward(r.bond.key);
+      const b = Buddy.bond(r.bond.key), info = PokemonStickers.owned(r.bond.key);
       /* in the part that scrolls, so it goes up with the heading it stands beside:
          left on the screen, it stayed put over the sticker and the words below */
       inner.append(el('div.bond-news' + (r.bond.grew ? '.grew' : ''), null,
@@ -1009,8 +1009,9 @@ const Result = (() => {
     if (r.unlockedG1){
       actions.append(act('.btn-accent.primary', '🎓', '1ねんせいの きょうしつへ', home, '一年生の教室に行けるよ。'));
     }
-    const homeBtn = act(r.mode === 'level' || r.mode === 'diagnostic' || r.mode === 'adventure' || lead || again || r.mode === 'focus' || r.unlockedG1
-      || (ballVisit && $('.btn-accent', actions)) ? '' : '.btn-accent',
+    /* always one orange button: a game's last level cleared, or a little adventure done,
+       left two white ones and a voice that named neither */
+    const homeBtn = act($('.btn-accent', actions) ? '' : '.btn-accent',
       '🏠', 'あそびを えらぶ', home, '遊びを選べるよ。');
     actions.append(homeBtn);
     /* 1日10分 — one level and one れんしゅう — is the whole plan, and nothing on the
