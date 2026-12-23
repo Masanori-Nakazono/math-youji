@@ -5105,6 +5105,9 @@ button.sticker:active{ transform: scale(.96); }
 .lab-collection-game span{ font-size: 26px; }
 .lab-collectible{ position: relative; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
 .lab-collectible .pokemon-sticker{ --pokemon-size: 96px; }
+/* six letters (セキタンザン) filled the card to its last pixel, and broke in a wider font */
+.lab-collectible .pokemon-sticker{ padding-inline: 1px; }
+.lab-collectible .pokemon-name{ font-size: calc(var(--pokemon-size)*.125); }
 .lab-collectible small{ font-size: 12px; font-weight: 800; color: var(--ink-soft); }
 @media (max-width: 700px){
   .lab-collection-row{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
