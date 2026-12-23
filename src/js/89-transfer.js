@@ -166,10 +166,11 @@ const TransferAdventure = (() => {
       el('h3.transfer-prompt', { text: prompt() }));
     const scene = el('div.transfer-scene');
     if (m.kind === 'fill'){
+      const brought = run.id === 1 ? 'のせた' : 'もってきた';     // onto a bus they get on
       scene.append(el('p', { text: 'ぜんぶで ' + amount(q.total) + 'に しよう' }),
-        el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、もってきた ' + amount(q.value) },
+        el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、' + brought + ' ' + amount(q.value) },
           objects(q.a, m.thing), objects(q.value, m.thing).map(n => { n.classList.add('brought'); return n; })),
-        el('p', { text: 'もってきた：' + amount(q.value) }), controls(q.total));
+        el('p', { text: brought + '：' + amount(q.value) }), controls(q.total));
     } else if (m.kind === 'split'){
       if (q.previous !== null) scene.append(el('p.transfer-memory', { text: 'さっきは ' + q.previous + ' と ' + (q.total - q.previous) + '。いれかえるだけではない わけかたに しよう。' }));
       const plates = el('div.transfer-plates');

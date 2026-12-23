@@ -144,7 +144,11 @@ const LabHakaru = (() => {
         right: unit + '、' + koKana(L) + '分！',
         hint(n){
           if (n === 1){
-            if (!laidRight()){ draw(true); api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            if (!blocks.length){
+              api.hint('まず ' + unit + 'を リボンの うえに ならべて みよう', 'まず、' + unit + 'を、リボンの上に、並べてみよう。');
+              flash($('.hk-pile', s));
+            }
+            else if (!laidRight()){ draw(true); api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
             else { number(); api.hint('ならべた ' + unit + 'を ひとつずつ かぞえよう', '並べた' + unit + 'を、一つずつ数えよう。'); }
           }
           if (n === 2){ api.helped(); showTicks(); api.hint('リボンに ' + unit + ' ひとつぶんずつ せんを ひいたよ', 'リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }

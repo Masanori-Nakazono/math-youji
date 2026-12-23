@@ -734,6 +734,7 @@ const Result = (() => {
   function show(r){
     build();
     clear(inner);
+    inner.classList.toggle('wideword', ['adventure', 'check', 'spot'].includes(r.mode));   // a long heading: see .bond-news
     const nxt = r.mode === 'level' ? r.levelIndex + 1 : -1;
     const canNext = r.mode === 'level' && nxt < r.game.levels.length && Store.levelUnlocked(r.game.id, nxt);
     const shakyKeys = (r.shaky || []).map(x => x.key).filter(k => Store.factOrigin(k));

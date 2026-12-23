@@ -275,7 +275,12 @@ function ownGroup(api){
     text: () => chosen ? CATS[chosen].lbl + 'は ' + CATS[chosen].items.slice(0, 4).join(' ') : 'どれでも いいよ。ひとつ えらんでね',
     say: () => chosen ? `${CATS[chosen].lbl}の仲間を、探そう。` : 'どれでもいいよ。一つ選んでね。',
     tool(){ if (chosen){ const o = left()[0]; if (o) o.classList.add('glow'); } },
-    walk(){ return chosen ? left().map(o => ({ at: o, act(){ o.click(); }, ms: 800 })) : []; }
+    // before one is chosen there is no right one to show: the hand reads out what there is
+    walk(){
+      if (chosen) return left().map(o => ({ at: o, act(){ o.click(); }, ms: 800 }));
+      return $$('.choice', api.choices).map(b => ({ at: b, say: b.textContent + '。', ms: 1000 }))
+        .concat([{ say: 'どれでもいいよ。一つ選んでね。', ms: 1200 }]);
+    }
   });
   api.onShow(() => {
     if (!chosen){ const b = $('.choice', api.choices); if (b) b.click(); }

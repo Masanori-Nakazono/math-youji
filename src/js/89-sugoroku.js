@@ -879,7 +879,8 @@ const Sugoroku = (() => {
   function madeAt(b, n){
     return b.jump.includes(n) ? 'jump' : b.back.includes(n) ? 'back' : b.pokes[n] || '';
   }
-  const madeTo = (kind, n) => kind === 'jump' ? n + JUMP : n - BACK;
+  // no further than the goal, where the game stops too
+  const madeTo = (kind, n) => kind === 'jump' ? Math.min(n + JUMP, made.board.size) : n - BACK;
   function nextStar(b){
     const on = Object.values(b.pokes);
     for (let i = 1; i <= MADE_EACH + 1; i++){ const k = i === 1 ? 'star' : 'star' + i; if (!on.includes(k)) return k; }
@@ -999,8 +1000,8 @@ const Sugoroku = (() => {
       b[kind].push(n); b[kind].sort((x, y) => x - y);
       const to = madeTo(kind, n), there = madeAt(b, to);
       const pokeThere = there && there !== 'jump' && there !== 'back';
-      said = { text: n + 'に ' + (kind === 'jump' ? '⏩　' + to + 'まで とぶよ' : '⏪　' + to + 'に もどるよ'),
-        say: numKana(n) + 'に、' + (kind === 'jump' ? 'ジャンプ。' + numKana(to) + 'まで飛ぶよ。' : '戻るマス。' + numKana(to) + 'に戻るよ。') };
+      said = { text: n + 'に ' + (kind === 'jump' ? '⏩　' + (to === b.size ? 'ゴール' : to) + 'まで とぶよ' : '⏪　' + to + 'に もどるよ'),
+        say: numKana(n) + 'に、' + (kind === 'jump' ? 'ジャンプ。' + (to === b.size ? 'ゴール' : numKana(to)) + 'まで飛ぶよ。' : '戻るマス。' + numKana(to) + 'に戻るよ。') };
       if (pokeThere && kind === 'jump'){ said.text += '　ポケモンに とどくね！'; said.say += 'ポケモンに、届くね！'; }
       else if (there === 'jump' || there === 'back'){
         /* the square a jump lands on does nothing more, as on every board */

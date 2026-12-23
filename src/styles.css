@@ -219,6 +219,7 @@ body::before{
   /* the story cards, the notes under a board and the sentence answers had been left
      out:「あげまし／た」「いく／つ？」「5と／5」 */
   .storycard .tx, .storycard .qx, .hintline, .choice.story,
+  .bond-text, .wk-pilelabel, .sg-lesson-btn, .sticker-mission-detail, .sticker-mission-detail *,
   .book-detail-text, .ss-end-title, .ss-end-news, .ev-reward b, .event-live .season-card :is(b, small)){
   word-break: keep-all; overflow-wrap: anywhere;
 }
@@ -2257,6 +2258,7 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 .ways-board .bond .part{ min-width:calc(var(--u)*4.5); min-height:calc(var(--u)*4.5); font-size:calc(var(--u)*2.4) }
 .three-sum{
   font-family:var(--fs-num); font-size:calc(var(--u)*4); font-weight:800;
+  display:flex; align-items:center; justify-content:center; white-space:pre;
   padding:calc(var(--u)*.7) calc(var(--u)*1.2);
   background:var(--card); border:calc(var(--u)*.24) solid var(--card-edge);
   border-radius:var(--wob-b);
@@ -2507,6 +2509,19 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
    unit it was larger than an animal in a scene that had been shrunk to fit, and hid
    the very thing it counted. */
 .actor > .ctag, .conserve-row > span > .ctag{ font-size: .34em; }
+/* A row of small pictures (a graph, the pairs): over the picture, not on it, and no wider
+   than its place, so what is being counted can still be seen under its number. */
+.chartboard .mrow .item{ position: relative; }
+.chartboard .mrow .row:has(> .coachable){ padding-top: max(15px, calc(var(--u)*1.5)); }
+.chartboard .item > .ctag{
+  inset: auto auto 100% 50%; translate: -50% 0; min-width: 0; padding: 0 .3em; height: 1.3em;
+  font-size: clamp(11px, .5em, 24px);
+}
+/* the same corner, and the same size, as the numbers of the pairs beside it */
+.pairitem > .ctag{
+  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
+  padding: 0 calc(var(--pw)*.05); font-size: calc(var(--pw)*.24);
+}
 .coachable{ cursor: pointer; }
 .coachcounted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
 /* an empty cell a hint has made fillable: the frame's own size, so its columns hold */
@@ -2556,6 +2571,9 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .storycard mark{ background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: .2em; padding: 0 .1em; }
 .hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-text); align-self: flex-start; }
 .silhouette{ filter: brightness(0) opacity(.75); }
+/* on the dark board a black shape was gone: there the shadow is a light one */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .silhouette{ filter: brightness(0) invert(1) opacity(.85); } }
+:root[data-theme="dark"] .silhouette{ filter: brightness(0) invert(1) opacity(.85); }
 /* the first-meeting questions: a ring, not a dot — they are not the child's to score */
 .pip.intro{ background: transparent; box-shadow: inset 0 0 0 calc(var(--u)*.22) var(--c-blue); }
 .pip.introdone{ background: color-mix(in srgb, var(--c-blue) 55%, var(--card)); box-shadow: none; }
@@ -2643,7 +2661,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .transfer-actions .btn{ font-size:18px; white-space:normal; min-height:64px; }
 .transfer-subjects{ margin-bottom:16px; }
 /* what is pressed first here looked like plain text beside the orange「できた！」 */
-.transfer-controls .btn,.transfer-subjects .btn{ background:var(--card); border:2px solid var(--card-edge); border-radius:16px; box-shadow:var(--shadow-sm); }
+.transfer-controls .btn,.transfer-subjects .btn,.transfer-actions .btn-ghost{ background:var(--card); border:2px solid var(--card-edge); border-radius:16px; box-shadow:var(--shadow-sm); }
 .transfer-subjects .btn{ min-width:64px; min-height:64px; font-size:28px; }
 .transfer-subjects [aria-pressed="true"]{ outline:3px solid var(--c-purple); outline-offset:2px; }
 .transfer-plates{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
@@ -3617,6 +3635,11 @@ button.sticker:active{ transform: scale(.96); }
   #result .bond-news{ left: calc(50% + var(--u)*15); }
   #result .inner.rewarded .bond-news{ left: calc(50% + var(--u)*10.6); }
 }
+/* upright too, and further out beside a heading longer than the stars */
+@media (min-width: 701px){
+  #result .inner.rewarded .bond-news{ left: calc(50% + var(--u)*10.6); }
+  #result .inner.wideword .bond-news, #result .inner.wideword.rewarded .bond-news{ left: calc(50% + var(--u)*15); }
+}
 .bond-news.grew img{ animation: buddyHop .6s cubic-bezier(.3,1.6,.5,1) 3; }
 .bond-news.grew .bondmeter .bh.on{ animation: bondPop .7s cubic-bezier(.3,1.6,.5,1) .5s 2; }
 @media (max-width: 700px){
@@ -3834,6 +3857,18 @@ button.sticker:active{ transform: scale(.96); }
 @media (min-width: 960px) and (max-width: 1120px){
   .home-head .logo{ font-size: calc(var(--u)*2.5); letter-spacing: .02em; gap: calc(var(--u)*.35); }
   .home-kazu-line{ line-height: 1.38; padding-inline: calc(var(--u)*.6); -webkit-line-clamp: 3; }
+}
+/* wider, --u grows with the width and the room is no larger; and a companion beside the
+   name takes another five units of it */
+@media (min-width: 960px){
+  .home-kazu-line{ line-height: 1.38; padding-inline: calc(var(--u)*.6); -webkit-line-clamp: 3; }
+  .home-head .logo:has(.home-buddy){ font-size: calc(var(--u)*2.2); letter-spacing: 0; gap: calc(var(--u)*.25); }
+  .home-head:has(.home-buddy) .home-kazu-line{ font-size: max(13px, calc(var(--u)*1.05)); }
+}
+/* the least room of all: enough for a wider font than ours, too (no network, no M PLUS) */
+@media (min-width: 960px) and (max-width: 1120px){
+  .home-head .logo:has(.home-buddy){ font-size: calc(var(--u)*2); }
+  .home-head:has(.home-buddy) .home-kazu-line{ font-size: max(12px, calc(var(--u)*.95)); }
 }
 .home-kazu:active > svg{ transform: scale(.94); }
 /* the card かずぴょん means: it moves a few times, and keeps a ring afterwards */
@@ -5418,4 +5453,40 @@ button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, t
 @media (max-width: 430px){
   #lab .topbar h2{ font-size: 15px; letter-spacing: 0; }
   .tn-chain .tn-tray{ min-width: calc(var(--u)*9); }
+}
+
+/* ===========================================================
+   Third review of 2026-12-23
+   =========================================================== */
+/* 3つの かずで 10: a number put in is a button, to take it out again; the ten shows them */
+.three-slot{ font: inherit; color: inherit; min-width: 1.5em; text-align: center; }
+button.three-slot, .dot.three{ --tc: var(--c-blue); }
+button.three-slot.c1, .dot.three.c1{ --tc: var(--c-red); }
+button.three-slot.c2, .dot.three.c2{ --tc: var(--c-green); }
+button.three-slot{
+  min-width: max(48px, 1.5em); min-height: 48px; padding: 0 .2em; line-height: 1.2; cursor: pointer;
+  color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, var(--card));
+  border: calc(var(--u)*.2) solid var(--tc); border-radius: calc(var(--u)*.8);
+}
+.dot.three{ --dc: var(--tc); }
+.three-over{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.3); max-width: calc(var(--u)*17); }
+.three-over:empty{ display: none; }
+.three-over .dot{ opacity: .55; width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); }
+/* three cards share the width there is: from --u alone the outer two left the window */
+@media (max-width: 680px){
+  .sg-cards{ width: 100%; box-sizing: border-box; padding: 0 6px; gap: 6px; justify-content: center; }
+  .sg-card, .sg-card.back{ flex: 1 1 0; min-width: 0; max-width: calc(var(--u)*17); }
+  .sg-card-frame{ width: 100%; box-sizing: border-box; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .sg-card-cell{ aspect-ratio: 1; min-width: 0; overflow: hidden; }
+}
+/* the book in a narrow window: names and「なかま」whole */
+@media (max-width: 600px){
+  .book{ grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .book .sticker .pokemon-sticker{ --pokemon-size: 72px; }
+}
+/* upright too the places are narrow: スーパーレア had its レア on a second line */
+@media (max-width: 900px){
+  .book .sticker .pokemon-sticker{ padding-inline: 1px; }
+  .book .pokemon-rarity{ padding-inline: 1px; white-space: nowrap; }
+  .book .pokemon-name{ letter-spacing: -.02em; }
 }

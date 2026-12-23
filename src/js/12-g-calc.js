@@ -423,17 +423,43 @@ function threeMakeTen(api){
   api.setPrompt('3つの すうじを えらんで <b>10</b> を つくろう',
                 '三つの数字を選んで、10を作ろう。');
   const picked = [];
-  let accepting = true;
-  const readout = el('div.three-sum', { text: '? ＋ ? ＋ ? ＝ 10' });
+  let accepting = true, frame = null;
+  const readout = el('div.three-sum');
   api.field.append(readout);
-  const redraw = () => {
-    const vals = picked.concat(['?', '?', '?']).slice(0, 3);
-    readout.textContent = vals.join(' ＋ ') + ' ＝ 10';
-  };
+  /* A number that was put in can be taken out again. 7 and 8 are past ten already, and
+     with no way back the third press could only be a mistake. */
+  function putBack(i){
+    if (api.locked || !accepting || i >= picked.length) return;
+    picked.splice(i, 1); Sound.sfx.tap(); redraw();
+  }
+  function redraw(){
+    clear(readout);
+    [0, 1, 2].forEach(i => {
+      if (i) readout.append(el('span.op', { text: ' ＋ ' }));
+      readout.append(i < picked.length
+        ? el('button.three-slot.c' + i, { type: 'button', text: String(picked[i]), dataset: { repeat: 'three' },
+          'aria-label': picked[i] + 'を もどす', onclick(){ putBack(i); } })
+        : el('span.three-slot', { text: '?' }));
+    });
+    readout.append(el('span.op', { text: ' ＝ 10' }));
+    if (frame) fillFrame();
+  }
+  /* the ten itself, filled by whatever has been chosen: what is still empty is what is
+     missing, and what does not fit stands outside it */
+  function fillFrame(){
+    const dots = [];
+    picked.forEach((v, i) => { for (let k = 0; k < v; k++) dots.push(i); });
+    const ten = el('div.tenframe', { style: { '--cols': 5 } });
+    for (let i = 0; i < 10; i++) ten.append(el('div.cell', null, i < dots.length ? el('div.dot.three.c' + dots[i]) : null));
+    const over = el('div.three-over');
+    dots.slice(10).forEach(i => over.append(el('div.dot.three.c' + i)));
+    clear(frame);
+    frame.append(ten, over);
+  }
   for (let v = 0; v <= 9; v++){
     const b = el('button.choice.padkey', { type: 'button', text: String(v) });
     b.addEventListener('click', () => {
-      if (api.locked || !accepting) return;
+      if (api.locked || !accepting || picked.length >= 3) return;
       picked.push(v); redraw(); Sound.sfx.tap();
       if (picked.length < 3) return;
       accepting = false;
@@ -444,24 +470,36 @@ function threeMakeTen(api){
       } else {
         api.wrong(b);
         Sound.say(`合わせると${numKana(sum)}だね。10になるように変えてみよう。`, { delay: 280 });
-        api.later(() => { picked.length = 0; redraw(); accepting = true; }, 650);
+        api.later(() => { picked.length = 0; accepting = true; redraw(); }, 650);
       }
     });
     api.choices.append(b);
   }
   api.choices.classList.add('pad');
   const key = v => $$('.padkey', api.choices).find(k => k.textContent === String(v));
+  const chosen = () => accepting ? picked.length : 0;     // a miss is about to be cleared
   api.coach({
-    text: 'まず 5を えらんで、のこりの 5を 2つに わけよう',
-    say: 'まず5を選んで、残りの5を、二つに分けよう。',
-    tool(){ Coach.pulse(key(5)); },
+    text: () => chosen() ? 'わくが ちょうど いっぱいに なるかな？ いれた かずは タップで もどせるよ'
+      : 'まず 5を えらんで、のこりの 5を 2つに わけよう',
+    say: () => chosen() ? '枠が、ちょうどいっぱいになるかな？入れた数は、タップで戻せるよ。'
+      : 'まず5を選んで、残りの5を、二つに分けよう。',
+    tool(){
+      if (!frame){ frame = el('div.frameset.three-frame'); api.field.append(frame); }
+      fillFrame();
+      if (!chosen()) Coach.pulse(key(5));
+      api.refit();
+    },
     walk(){
-      return [{ at: key(5), say: 'ご', ms: 1000 }, { at: key(2), say: 'に', ms: 1000 },
-              { at: key(3), say: 'さん。5と2と3で、10。', ms: 2300 }];
+      const back = chosen() ? [{ at: () => $('.three-slot', readout), act(){ picked.length = 0; redraw(); }, say: '一度、戻すね。', ms: 1500 }] : [];
+      // five, and two — and what the empty places ask for is left to the child
+      const put = (v, say) => ({ at: key(v), act(){ if (picked.length < 2){ picked.push(v); Sound.sfx.tap(); redraw(); } }, say, ms: 1200 });
+      return back.concat([put(5, 'ご'), put(2, 'に'),
+        { at: () => $$('.cell', frame).find(c => !c.firstChild), say: 'あといくつで、いっぱいになるかな。', ms: 2300 }]);
     }
   });
+  redraw();
   api.onShow(() => {
-    picked.length = 0; redraw(); accepting = true;
+    accepting = true; picked.length = 0; redraw();
     [5, 2, 3].forEach(v => { const k = key(v); if (k) k.click(); });
   });
 }
@@ -638,6 +676,32 @@ function symbolCalc(api, op, max, pad){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
+  /* Everything is taken: there is no「のこり」to count, only faint dots and a hand with
+     nothing to do. So the taking away is what is done — all there, and one by one gone. */
+  if (op === '-' && ans === 0){
+    let dots = null;
+    const take = d => {
+      if (api.locked || d.classList.contains('coachgone')) return;
+      d.classList.add('coachgone'); Sound.sfx.tap();
+      if (dots.every(x => x.classList.contains('coachgone'))) Sound.say('残りは、いくつかな？', { delay: 200 });
+    };
+    const start = () => {
+      if (dots) return;
+      dots = $$('.dot', frame());
+      dots.forEach(d => { d.classList.remove('coachgone'); d.classList.add('coachable'); tappable(d, () => take(d)); });
+    };
+    api.coach({
+      text: 'まるを ' + b + 'こ とって みよう。いくつ のこるかな？',
+      say: `丸を、${koKana(b)}、取ってみよう。いくつ残るかな？`,
+      tool: start,
+      walk(){
+        start();
+        if (dots.every(x => x.classList.contains('coachgone'))) dots.forEach(d => d.classList.remove('coachgone'));
+        return dots.filter(d => !d.classList.contains('coachgone')).map(d => ({ at: d, act(){ take(d); }, ms: 620 }));
+      }
+    });
+    return;
+  }
   const cnt = Coach.once(() => Coach.countable(api, $$(op === '+' ? '.dot' : '.dot:not(.b)', frame())));
   api.coach({
     text: op === '+' ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは ひいた ぶん。のこりを かぞえよう',

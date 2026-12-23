@@ -225,6 +225,7 @@ body::before{
   /* the story cards, the notes under a board and the sentence answers had been left
      out:「あげまし／た」「いく／つ？」「5と／5」 */
   .storycard .tx, .storycard .qx, .hintline, .choice.story,
+  .bond-text, .wk-pilelabel, .sg-lesson-btn, .sticker-mission-detail, .sticker-mission-detail *,
   .book-detail-text, .ss-end-title, .ss-end-news, .ev-reward b, .event-live .season-card :is(b, small)){
   word-break: keep-all; overflow-wrap: anywhere;
 }
@@ -2263,6 +2264,7 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 .ways-board .bond .part{ min-width:calc(var(--u)*4.5); min-height:calc(var(--u)*4.5); font-size:calc(var(--u)*2.4) }
 .three-sum{
   font-family:var(--fs-num); font-size:calc(var(--u)*4); font-weight:800;
+  display:flex; align-items:center; justify-content:center; white-space:pre;
   padding:calc(var(--u)*.7) calc(var(--u)*1.2);
   background:var(--card); border:calc(var(--u)*.24) solid var(--card-edge);
   border-radius:var(--wob-b);
@@ -2513,6 +2515,19 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
    unit it was larger than an animal in a scene that had been shrunk to fit, and hid
    the very thing it counted. */
 .actor > .ctag, .conserve-row > span > .ctag{ font-size: .34em; }
+/* A row of small pictures (a graph, the pairs): over the picture, not on it, and no wider
+   than its place, so what is being counted can still be seen under its number. */
+.chartboard .mrow .item{ position: relative; }
+.chartboard .mrow .row:has(> .coachable){ padding-top: max(15px, calc(var(--u)*1.5)); }
+.chartboard .item > .ctag{
+  inset: auto auto 100% 50%; translate: -50% 0; min-width: 0; padding: 0 .3em; height: 1.3em;
+  font-size: clamp(11px, .5em, 24px);
+}
+/* the same corner, and the same size, as the numbers of the pairs beside it */
+.pairitem > .ctag{
+  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
+  padding: 0 calc(var(--pw)*.05); font-size: calc(var(--pw)*.24);
+}
 .coachable{ cursor: pointer; }
 .coachcounted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
 /* an empty cell a hint has made fillable: the frame's own size, so its columns hold */
@@ -2562,6 +2577,9 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .storycard mark{ background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: .2em; padding: 0 .1em; }
 .hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-text); align-self: flex-start; }
 .silhouette{ filter: brightness(0) opacity(.75); }
+/* on the dark board a black shape was gone: there the shadow is a light one */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .silhouette{ filter: brightness(0) invert(1) opacity(.85); } }
+:root[data-theme="dark"] .silhouette{ filter: brightness(0) invert(1) opacity(.85); }
 /* the first-meeting questions: a ring, not a dot — they are not the child's to score */
 .pip.intro{ background: transparent; box-shadow: inset 0 0 0 calc(var(--u)*.22) var(--c-blue); }
 .pip.introdone{ background: color-mix(in srgb, var(--c-blue) 55%, var(--card)); box-shadow: none; }
@@ -2649,7 +2667,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .transfer-actions .btn{ font-size:18px; white-space:normal; min-height:64px; }
 .transfer-subjects{ margin-bottom:16px; }
 /* what is pressed first here looked like plain text beside the orange「できた！」 */
-.transfer-controls .btn,.transfer-subjects .btn{ background:var(--card); border:2px solid var(--card-edge); border-radius:16px; box-shadow:var(--shadow-sm); }
+.transfer-controls .btn,.transfer-subjects .btn,.transfer-actions .btn-ghost{ background:var(--card); border:2px solid var(--card-edge); border-radius:16px; box-shadow:var(--shadow-sm); }
 .transfer-subjects .btn{ min-width:64px; min-height:64px; font-size:28px; }
 .transfer-subjects [aria-pressed="true"]{ outline:3px solid var(--c-purple); outline-offset:2px; }
 .transfer-plates{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
@@ -3623,6 +3641,11 @@ button.sticker:active{ transform: scale(.96); }
   #result .bond-news{ left: calc(50% + var(--u)*15); }
   #result .inner.rewarded .bond-news{ left: calc(50% + var(--u)*10.6); }
 }
+/* upright too, and further out beside a heading longer than the stars */
+@media (min-width: 701px){
+  #result .inner.rewarded .bond-news{ left: calc(50% + var(--u)*10.6); }
+  #result .inner.wideword .bond-news, #result .inner.wideword.rewarded .bond-news{ left: calc(50% + var(--u)*15); }
+}
 .bond-news.grew img{ animation: buddyHop .6s cubic-bezier(.3,1.6,.5,1) 3; }
 .bond-news.grew .bondmeter .bh.on{ animation: bondPop .7s cubic-bezier(.3,1.6,.5,1) .5s 2; }
 @media (max-width: 700px){
@@ -3840,6 +3863,18 @@ button.sticker:active{ transform: scale(.96); }
 @media (min-width: 960px) and (max-width: 1120px){
   .home-head .logo{ font-size: calc(var(--u)*2.5); letter-spacing: .02em; gap: calc(var(--u)*.35); }
   .home-kazu-line{ line-height: 1.38; padding-inline: calc(var(--u)*.6); -webkit-line-clamp: 3; }
+}
+/* wider, --u grows with the width and the room is no larger; and a companion beside the
+   name takes another five units of it */
+@media (min-width: 960px){
+  .home-kazu-line{ line-height: 1.38; padding-inline: calc(var(--u)*.6); -webkit-line-clamp: 3; }
+  .home-head .logo:has(.home-buddy){ font-size: calc(var(--u)*2.2); letter-spacing: 0; gap: calc(var(--u)*.25); }
+  .home-head:has(.home-buddy) .home-kazu-line{ font-size: max(13px, calc(var(--u)*1.05)); }
+}
+/* the least room of all: enough for a wider font than ours, too (no network, no M PLUS) */
+@media (min-width: 960px) and (max-width: 1120px){
+  .home-head .logo:has(.home-buddy){ font-size: calc(var(--u)*2); }
+  .home-head:has(.home-buddy) .home-kazu-line{ font-size: max(12px, calc(var(--u)*.95)); }
 }
 .home-kazu:active > svg{ transform: scale(.94); }
 /* the card かずぴょん means: it moves a few times, and keeps a ring afterwards */
@@ -5424,6 +5459,42 @@ button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, t
 @media (max-width: 430px){
   #lab .topbar h2{ font-size: 15px; letter-spacing: 0; }
   .tn-chain .tn-tray{ min-width: calc(var(--u)*9); }
+}
+
+/* ===========================================================
+   Third review of 2026-12-23
+   =========================================================== */
+/* 3つの かずで 10: a number put in is a button, to take it out again; the ten shows them */
+.three-slot{ font: inherit; color: inherit; min-width: 1.5em; text-align: center; }
+button.three-slot, .dot.three{ --tc: var(--c-blue); }
+button.three-slot.c1, .dot.three.c1{ --tc: var(--c-red); }
+button.three-slot.c2, .dot.three.c2{ --tc: var(--c-green); }
+button.three-slot{
+  min-width: max(48px, 1.5em); min-height: 48px; padding: 0 .2em; line-height: 1.2; cursor: pointer;
+  color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, var(--card));
+  border: calc(var(--u)*.2) solid var(--tc); border-radius: calc(var(--u)*.8);
+}
+.dot.three{ --dc: var(--tc); }
+.three-over{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.3); max-width: calc(var(--u)*17); }
+.three-over:empty{ display: none; }
+.three-over .dot{ opacity: .55; width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); }
+/* three cards share the width there is: from --u alone the outer two left the window */
+@media (max-width: 680px){
+  .sg-cards{ width: 100%; box-sizing: border-box; padding: 0 6px; gap: 6px; justify-content: center; }
+  .sg-card, .sg-card.back{ flex: 1 1 0; min-width: 0; max-width: calc(var(--u)*17); }
+  .sg-card-frame{ width: 100%; box-sizing: border-box; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .sg-card-cell{ aspect-ratio: 1; min-width: 0; overflow: hidden; }
+}
+/* the book in a narrow window: names and「なかま」whole */
+@media (max-width: 600px){
+  .book{ grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .book .sticker .pokemon-sticker{ --pokemon-size: 72px; }
+}
+/* upright too the places are narrow: スーパーレア had its レア on a second line */
+@media (max-width: 900px){
+  .book .sticker .pokemon-sticker{ padding-inline: 1px; }
+  .book .pokemon-rarity{ padding-inline: 1px; white-space: nowrap; }
+  .book .pokemon-name{ letter-spacing: -.02em; }
 }
 </style>
 <div id="stage"></div>
@@ -10759,7 +10830,9 @@ const Session = (() => {
     if (!walked && coach.walk){
       showFeedback('hint', 'やりかたを みせるね');
       Sound.say('やり方を見せるね。よく見ててね。', { delay: 200 });
-      runWalk(hintAgain, 1300);
+      /* nothing for the hand to do here: the words that were helping come back, and are
+         read again, rather than「みせるね」with nothing after it */
+      if (!runWalk(hintAgain, 1300)){ hintAgain(); Sound.say(hintSpeech || lastSpeech, { delay: 40 }); }
       return;
     }
     Sound.say(hintSpeech || lastSpeech, { delay: 40 });
@@ -11563,6 +11636,23 @@ function keepApart(field, objs, pts){
   ro.observe(field); ro.observe(objs[0]);
 }
 
+/** One row, end to end inside the frame: upright, the things are wide for the board, and
+    the badge on the last of them — the number that answers — was cut by its edge. */
+function keepInLine(field, objs){
+  const settle = () => {
+    const W = field.clientWidth, n = objs.length;
+    if (!field.isConnected || W < 60 || !n) return;
+    const now = parseFloat(field.style.getPropertyValue('--os')) || 1;
+    const size = parseFloat(getComputedStyle(objs[0]).fontSize) / now;
+    const os = Math.max(.5, Math.min(1, W * .94 / (n * size * 1.3)));
+    if (Math.abs(os - now) > .01) field.style.setProperty('--os', os.toFixed(3));
+    const edge = Math.max(W * .12, objs[0].offsetWidth / 2 + W * .015);
+    objs.forEach((o, i) => { o.style.left = (n === 1 ? W / 2 : edge + (W - edge * 2) * i / (n - 1)) / W * 100 + '%'; });
+  };
+  const ro = new ResizeObserver(settle);
+  ro.observe(field); ro.observe(objs[0]);
+}
+
 function makeCountField(api, count, thing, layout){
   const field = el('div.objfield');
   const pts = layout === 'line' ? lineup(count, .5) : scatter(count);
@@ -11575,7 +11665,7 @@ function makeCountField(api, count, thing, layout){
     field.append(o);
   });
   api.field.append(field);
-  if (layout !== 'line' && window.ResizeObserver) keepApart(field, objs, pts);
+  if (window.ResizeObserver) layout === 'line' ? keepInLine(field, objs) : keepApart(field, objs, pts);
   return objs;
 }
 
@@ -11884,7 +11974,9 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
   api.item('n2q:' + n, 'すうじ ' + n + ' → その かず');
   api.answer(n);                   // so a plate one too many reads as「1つ多く」
   api.setPrompt(`${thing.e} が ${thingCountTag(thing, n)} ${thingThere(thing)}のは どれ？`, `${thing.n}が${thingCountKana(thing, n)}、${thingThere(thing)}のは、どれ？`);
-  const big = el('div', { style: { fontFamily: 'var(--fs-num)', fontWeight: 800, fontSize: 'calc(var(--u)*11)', lineHeight: 1, color: 'var(--c-red)' }, text: String(n) });
+  /* pointer-events: the font's own glyph box is 1.6 times the line it is set on, and its
+     clear part lay over the plates under it — a finger on the middle of a plate did nothing */
+  const big = el('div', { style: { fontFamily: 'var(--fs-num)', fontWeight: 800, fontSize: 'calc(var(--u)*11)', lineHeight: 1, color: 'var(--c-red)', pointerEvents: 'none' }, text: String(n) });
   api.field.append(big);
   const opts = shuffle([n].concat(distractors(n, 2, Math.max(1, lo - 1), Math.min(12, hi + 2), 2)));
   clear(api.choices);
@@ -13384,17 +13476,43 @@ function threeMakeTen(api){
   api.setPrompt('3つの すうじを えらんで <b>10</b> を つくろう',
                 '三つの数字を選んで、10を作ろう。');
   const picked = [];
-  let accepting = true;
-  const readout = el('div.three-sum', { text: '? ＋ ? ＋ ? ＝ 10' });
+  let accepting = true, frame = null;
+  const readout = el('div.three-sum');
   api.field.append(readout);
-  const redraw = () => {
-    const vals = picked.concat(['?', '?', '?']).slice(0, 3);
-    readout.textContent = vals.join(' ＋ ') + ' ＝ 10';
-  };
+  /* A number that was put in can be taken out again. 7 and 8 are past ten already, and
+     with no way back the third press could only be a mistake. */
+  function putBack(i){
+    if (api.locked || !accepting || i >= picked.length) return;
+    picked.splice(i, 1); Sound.sfx.tap(); redraw();
+  }
+  function redraw(){
+    clear(readout);
+    [0, 1, 2].forEach(i => {
+      if (i) readout.append(el('span.op', { text: ' ＋ ' }));
+      readout.append(i < picked.length
+        ? el('button.three-slot.c' + i, { type: 'button', text: String(picked[i]), dataset: { repeat: 'three' },
+          'aria-label': picked[i] + 'を もどす', onclick(){ putBack(i); } })
+        : el('span.three-slot', { text: '?' }));
+    });
+    readout.append(el('span.op', { text: ' ＝ 10' }));
+    if (frame) fillFrame();
+  }
+  /* the ten itself, filled by whatever has been chosen: what is still empty is what is
+     missing, and what does not fit stands outside it */
+  function fillFrame(){
+    const dots = [];
+    picked.forEach((v, i) => { for (let k = 0; k < v; k++) dots.push(i); });
+    const ten = el('div.tenframe', { style: { '--cols': 5 } });
+    for (let i = 0; i < 10; i++) ten.append(el('div.cell', null, i < dots.length ? el('div.dot.three.c' + dots[i]) : null));
+    const over = el('div.three-over');
+    dots.slice(10).forEach(i => over.append(el('div.dot.three.c' + i)));
+    clear(frame);
+    frame.append(ten, over);
+  }
   for (let v = 0; v <= 9; v++){
     const b = el('button.choice.padkey', { type: 'button', text: String(v) });
     b.addEventListener('click', () => {
-      if (api.locked || !accepting) return;
+      if (api.locked || !accepting || picked.length >= 3) return;
       picked.push(v); redraw(); Sound.sfx.tap();
       if (picked.length < 3) return;
       accepting = false;
@@ -13405,24 +13523,36 @@ function threeMakeTen(api){
       } else {
         api.wrong(b);
         Sound.say(`合わせると${numKana(sum)}だね。10になるように変えてみよう。`, { delay: 280 });
-        api.later(() => { picked.length = 0; redraw(); accepting = true; }, 650);
+        api.later(() => { picked.length = 0; accepting = true; redraw(); }, 650);
       }
     });
     api.choices.append(b);
   }
   api.choices.classList.add('pad');
   const key = v => $$('.padkey', api.choices).find(k => k.textContent === String(v));
+  const chosen = () => accepting ? picked.length : 0;     // a miss is about to be cleared
   api.coach({
-    text: 'まず 5を えらんで、のこりの 5を 2つに わけよう',
-    say: 'まず5を選んで、残りの5を、二つに分けよう。',
-    tool(){ Coach.pulse(key(5)); },
+    text: () => chosen() ? 'わくが ちょうど いっぱいに なるかな？ いれた かずは タップで もどせるよ'
+      : 'まず 5を えらんで、のこりの 5を 2つに わけよう',
+    say: () => chosen() ? '枠が、ちょうどいっぱいになるかな？入れた数は、タップで戻せるよ。'
+      : 'まず5を選んで、残りの5を、二つに分けよう。',
+    tool(){
+      if (!frame){ frame = el('div.frameset.three-frame'); api.field.append(frame); }
+      fillFrame();
+      if (!chosen()) Coach.pulse(key(5));
+      api.refit();
+    },
     walk(){
-      return [{ at: key(5), say: 'ご', ms: 1000 }, { at: key(2), say: 'に', ms: 1000 },
-              { at: key(3), say: 'さん。5と2と3で、10。', ms: 2300 }];
+      const back = chosen() ? [{ at: () => $('.three-slot', readout), act(){ picked.length = 0; redraw(); }, say: '一度、戻すね。', ms: 1500 }] : [];
+      // five, and two — and what the empty places ask for is left to the child
+      const put = (v, say) => ({ at: key(v), act(){ if (picked.length < 2){ picked.push(v); Sound.sfx.tap(); redraw(); } }, say, ms: 1200 });
+      return back.concat([put(5, 'ご'), put(2, 'に'),
+        { at: () => $$('.cell', frame).find(c => !c.firstChild), say: 'あといくつで、いっぱいになるかな。', ms: 2300 }]);
     }
   });
+  redraw();
   api.onShow(() => {
-    picked.length = 0; redraw(); accepting = true;
+    accepting = true; picked.length = 0; redraw();
     [5, 2, 3].forEach(v => { const k = key(v); if (k) k.click(); });
   });
 }
@@ -13599,6 +13729,32 @@ function symbolCalc(api, op, max, pad){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
+  /* Everything is taken: there is no「のこり」to count, only faint dots and a hand with
+     nothing to do. So the taking away is what is done — all there, and one by one gone. */
+  if (op === '-' && ans === 0){
+    let dots = null;
+    const take = d => {
+      if (api.locked || d.classList.contains('coachgone')) return;
+      d.classList.add('coachgone'); Sound.sfx.tap();
+      if (dots.every(x => x.classList.contains('coachgone'))) Sound.say('残りは、いくつかな？', { delay: 200 });
+    };
+    const start = () => {
+      if (dots) return;
+      dots = $$('.dot', frame());
+      dots.forEach(d => { d.classList.remove('coachgone'); d.classList.add('coachable'); tappable(d, () => take(d)); });
+    };
+    api.coach({
+      text: 'まるを ' + b + 'こ とって みよう。いくつ のこるかな？',
+      say: `丸を、${koKana(b)}、取ってみよう。いくつ残るかな？`,
+      tool: start,
+      walk(){
+        start();
+        if (dots.every(x => x.classList.contains('coachgone'))) dots.forEach(d => d.classList.remove('coachgone'));
+        return dots.filter(d => !d.classList.contains('coachgone')).map(d => ({ at: d, act(){ take(d); }, ms: 620 }));
+      }
+    });
+    return;
+  }
   const cnt = Coach.once(() => Coach.countable(api, $$(op === '+' ? '.dot' : '.dot:not(.b)', frame())));
   api.coach({
     text: op === '+' ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは ひいた ぶん。のこりを かぞえよう',
@@ -14821,7 +14977,12 @@ function ownGroup(api){
     text: () => chosen ? CATS[chosen].lbl + 'は ' + CATS[chosen].items.slice(0, 4).join(' ') : 'どれでも いいよ。ひとつ えらんでね',
     say: () => chosen ? `${CATS[chosen].lbl}の仲間を、探そう。` : 'どれでもいいよ。一つ選んでね。',
     tool(){ if (chosen){ const o = left()[0]; if (o) o.classList.add('glow'); } },
-    walk(){ return chosen ? left().map(o => ({ at: o, act(){ o.click(); }, ms: 800 })) : []; }
+    // before one is chosen there is no right one to show: the hand reads out what there is
+    walk(){
+      if (chosen) return left().map(o => ({ at: o, act(){ o.click(); }, ms: 800 }));
+      return $$('.choice', api.choices).map(b => ({ at: b, say: b.textContent + '。', ms: 1000 }))
+        .concat([{ say: 'どれでもいいよ。一つ選んでね。', ms: 1200 }]);
+    }
   });
   api.onShow(() => {
     if (!chosen){ const b = $('.choice', api.choices); if (b) b.click(); }
@@ -17283,7 +17444,11 @@ const LabHakaru = (() => {
         right: unit + '、' + koKana(L) + '分！',
         hint(n){
           if (n === 1){
-            if (!laidRight()){ draw(true); api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            if (!blocks.length){
+              api.hint('まず ' + unit + 'を リボンの うえに ならべて みよう', 'まず、' + unit + 'を、リボンの上に、並べてみよう。');
+              flash($('.hk-pile', s));
+            }
+            else if (!laidRight()){ draw(true); api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
             else { number(); api.hint('ならべた ' + unit + 'を ひとつずつ かぞえよう', '並べた' + unit + 'を、一つずつ数えよう。'); }
           }
           if (n === 2){ api.helped(); showTicks(); api.hint('リボンに ' + unit + ' ひとつぶんずつ せんを ひいたよ', 'リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }
@@ -19746,7 +19911,7 @@ const LabWakeru = (() => {
         for (let j = 0; j < per; j++) bag.append(el('span.wk-slot' + (j < n ? '.has' : ''), { text: j < n ? BERRY : '' }));
         area.append(bag);
       });
-      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ（タップ）' }));
+      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ （タップ）' }));
       for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
     }
     function put(){
@@ -19832,7 +19997,11 @@ const LabWakeru = (() => {
         return out;
       } },
     { t: 'あまりは？', d: 'おなじに できない ぶんは あまり', ico: '🧺', say: '余りは',
-      make: () => [dealQ(2, ri(2, 4), 1), dealQ(3, 2, 1), dealQ(2, ri(3, 4), 1), dealQ(3, ri(2, 3), 2), dealQ(3, 3, pick([1, 2]))] },
+      make: () => {                      // five different ones: each draw leaves out what has been asked
+        const a = ri(2, 4), d = ri(2, 3);
+        return [dealQ(2, a, 1), dealQ(3, 2, 1), dealQ(2, a === 3 ? 4 : a === 4 ? 3 : ri(3, 4), 1), dealQ(3, d, 2),
+          dealQ(3, 3, d === 3 ? 1 : pick([1, 2]))];
+      } },
     { t: 'なんこずつ・なんびき', d: 'ふくろに わける・ふえると へる？', ico: '👜', say: '何こずつ',
       make: () => [bagQ(2, ri(3, 5)), inverseQ(), bagQ(3, ri(2, 4)), inverseQ(), bagQ(pick([4, 5]), ri(2, 3))] }
   ];
@@ -20842,7 +21011,10 @@ const TextbookReview = (() => {
   }
   function nextQuestion(){
     const id=run.kind==='chapter'?(run.step<4?run.chapter*4+run.step:run.chapter?run.chapter*4-1:3):run.id;
-    q=generate(id,run.step);q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
+    // not the numbers just answered: the same question again looked as if nothing had moved
+    const same=x=>[id,x.type,x.a,x.b,x.n,x.reverse].join();
+    for(let i=0;i<12;i++){q=generate(id,run.step);if(same(q)!==run.last)break;}
+    run.last=same(q);q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
     exitArmed=false;renderQuestion();focusHeading(true);say(q.prompt);
   }
   // Own vector illustrations: keep quantity and spatial direction clear at any screen size.
@@ -22931,7 +23103,8 @@ const Sugoroku = (() => {
   function madeAt(b, n){
     return b.jump.includes(n) ? 'jump' : b.back.includes(n) ? 'back' : b.pokes[n] || '';
   }
-  const madeTo = (kind, n) => kind === 'jump' ? n + JUMP : n - BACK;
+  // no further than the goal, where the game stops too
+  const madeTo = (kind, n) => kind === 'jump' ? Math.min(n + JUMP, made.board.size) : n - BACK;
   function nextStar(b){
     const on = Object.values(b.pokes);
     for (let i = 1; i <= MADE_EACH + 1; i++){ const k = i === 1 ? 'star' : 'star' + i; if (!on.includes(k)) return k; }
@@ -23051,8 +23224,8 @@ const Sugoroku = (() => {
       b[kind].push(n); b[kind].sort((x, y) => x - y);
       const to = madeTo(kind, n), there = madeAt(b, to);
       const pokeThere = there && there !== 'jump' && there !== 'back';
-      said = { text: n + 'に ' + (kind === 'jump' ? '⏩　' + to + 'まで とぶよ' : '⏪　' + to + 'に もどるよ'),
-        say: numKana(n) + 'に、' + (kind === 'jump' ? 'ジャンプ。' + numKana(to) + 'まで飛ぶよ。' : '戻るマス。' + numKana(to) + 'に戻るよ。') };
+      said = { text: n + 'に ' + (kind === 'jump' ? '⏩　' + (to === b.size ? 'ゴール' : to) + 'まで とぶよ' : '⏪　' + to + 'に もどるよ'),
+        say: numKana(n) + 'に、' + (kind === 'jump' ? 'ジャンプ。' + (to === b.size ? 'ゴール' : numKana(to)) + 'まで飛ぶよ。' : '戻るマス。' + numKana(to) + 'に戻るよ。') };
       if (pokeThere && kind === 'jump'){ said.text += '　ポケモンに とどくね！'; said.say += 'ポケモンに、届くね！'; }
       else if (there === 'jump' || there === 'back'){
         /* the square a jump lands on does nothing more, as on every board */
@@ -27201,10 +27374,11 @@ const TransferAdventure = (() => {
       el('h3.transfer-prompt', { text: prompt() }));
     const scene = el('div.transfer-scene');
     if (m.kind === 'fill'){
+      const brought = run.id === 1 ? 'のせた' : 'もってきた';     // onto a bus they get on
       scene.append(el('p', { text: 'ぜんぶで ' + amount(q.total) + 'に しよう' }),
-        el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、もってきた ' + amount(q.value) },
+        el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、' + brought + ' ' + amount(q.value) },
           objects(q.a, m.thing), objects(q.value, m.thing).map(n => { n.classList.add('brought'); return n; })),
-        el('p', { text: 'もってきた：' + amount(q.value) }), controls(q.total));
+        el('p', { text: brought + '：' + amount(q.value) }), controls(q.total));
     } else if (m.kind === 'split'){
       if (q.previous !== null) scene.append(el('p.transfer-memory', { text: 'さっきは ' + q.previous + ' と ' + (q.total - q.previous) + '。いれかえるだけではない わけかたに しよう。' }));
       const plates = el('div.transfer-plates');
@@ -28094,6 +28268,7 @@ const Result = (() => {
   function show(r){
     build();
     clear(inner);
+    inner.classList.toggle('wideword', ['adventure', 'check', 'spot'].includes(r.mode));   // a long heading: see .bond-news
     const nxt = r.mode === 'level' ? r.levelIndex + 1 : -1;
     const canNext = r.mode === 'level' && nxt < r.game.levels.length && Store.levelUnlocked(r.game.id, nxt);
     const shakyKeys = (r.shaky || []).map(x => x.key).filter(k => Store.factOrigin(k));

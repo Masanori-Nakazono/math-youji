@@ -168,7 +168,10 @@ const TextbookReview = (() => {
   }
   function nextQuestion(){
     const id=run.kind==='chapter'?(run.step<4?run.chapter*4+run.step:run.chapter?run.chapter*4-1:3):run.id;
-    q=generate(id,run.step);q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
+    // not the numbers just answered: the same question again looked as if nothing had moved
+    const same=x=>[id,x.type,x.a,x.b,x.n,x.reverse].join();
+    for(let i=0;i<12;i++){q=generate(id,run.step);if(same(q)!==run.last)break;}
+    run.last=same(q);q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
     exitArmed=false;renderQuestion();focusHeading(true);say(q.prompt);
   }
   // Own vector illustrations: keep quantity and spatial direction clear at any screen size.

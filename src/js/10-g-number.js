@@ -99,6 +99,23 @@ function keepApart(field, objs, pts){
   ro.observe(field); ro.observe(objs[0]);
 }
 
+/** One row, end to end inside the frame: upright, the things are wide for the board, and
+    the badge on the last of them — the number that answers — was cut by its edge. */
+function keepInLine(field, objs){
+  const settle = () => {
+    const W = field.clientWidth, n = objs.length;
+    if (!field.isConnected || W < 60 || !n) return;
+    const now = parseFloat(field.style.getPropertyValue('--os')) || 1;
+    const size = parseFloat(getComputedStyle(objs[0]).fontSize) / now;
+    const os = Math.max(.5, Math.min(1, W * .94 / (n * size * 1.3)));
+    if (Math.abs(os - now) > .01) field.style.setProperty('--os', os.toFixed(3));
+    const edge = Math.max(W * .12, objs[0].offsetWidth / 2 + W * .015);
+    objs.forEach((o, i) => { o.style.left = (n === 1 ? W / 2 : edge + (W - edge * 2) * i / (n - 1)) / W * 100 + '%'; });
+  };
+  const ro = new ResizeObserver(settle);
+  ro.observe(field); ro.observe(objs[0]);
+}
+
 function makeCountField(api, count, thing, layout){
   const field = el('div.objfield');
   const pts = layout === 'line' ? lineup(count, .5) : scatter(count);
@@ -111,7 +128,7 @@ function makeCountField(api, count, thing, layout){
     field.append(o);
   });
   api.field.append(field);
-  if (layout !== 'line' && window.ResizeObserver) keepApart(field, objs, pts);
+  if (window.ResizeObserver) layout === 'line' ? keepInLine(field, objs) : keepApart(field, objs, pts);
   return objs;
 }
 
@@ -420,7 +437,9 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
   api.item('n2q:' + n, 'すうじ ' + n + ' → その かず');
   api.answer(n);                   // so a plate one too many reads as「1つ多く」
   api.setPrompt(`${thing.e} が ${thingCountTag(thing, n)} ${thingThere(thing)}のは どれ？`, `${thing.n}が${thingCountKana(thing, n)}、${thingThere(thing)}のは、どれ？`);
-  const big = el('div', { style: { fontFamily: 'var(--fs-num)', fontWeight: 800, fontSize: 'calc(var(--u)*11)', lineHeight: 1, color: 'var(--c-red)' }, text: String(n) });
+  /* pointer-events: the font's own glyph box is 1.6 times the line it is set on, and its
+     clear part lay over the plates under it — a finger on the middle of a plate did nothing */
+  const big = el('div', { style: { fontFamily: 'var(--fs-num)', fontWeight: 800, fontSize: 'calc(var(--u)*11)', lineHeight: 1, color: 'var(--c-red)', pointerEvents: 'none' }, text: String(n) });
   api.field.append(big);
   const opts = shuffle([n].concat(distractors(n, 2, Math.max(1, lo - 1), Math.min(12, hi + 2), 2)));
   clear(api.choices);

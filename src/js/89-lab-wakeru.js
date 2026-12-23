@@ -216,7 +216,7 @@ const LabWakeru = (() => {
         for (let j = 0; j < per; j++) bag.append(el('span.wk-slot' + (j < n ? '.has' : ''), { text: j < n ? BERRY : '' }));
         area.append(bag);
       });
-      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ（タップ）' }));
+      pileEl.append(el('span.wk-pilelabel', { text: 'のこり ' + pile + 'こ （タップ）' }));
       for (let j = 0; j < pile; j++) pileEl.append(el('span.wk-berry', { text: BERRY }));
     }
     function put(){
@@ -302,7 +302,11 @@ const LabWakeru = (() => {
         return out;
       } },
     { t: 'あまりは？', d: 'おなじに できない ぶんは あまり', ico: '🧺', say: '余りは',
-      make: () => [dealQ(2, ri(2, 4), 1), dealQ(3, 2, 1), dealQ(2, ri(3, 4), 1), dealQ(3, ri(2, 3), 2), dealQ(3, 3, pick([1, 2]))] },
+      make: () => {                      // five different ones: each draw leaves out what has been asked
+        const a = ri(2, 4), d = ri(2, 3);
+        return [dealQ(2, a, 1), dealQ(3, 2, 1), dealQ(2, a === 3 ? 4 : a === 4 ? 3 : ri(3, 4), 1), dealQ(3, d, 2),
+          dealQ(3, 3, d === 3 ? 1 : pick([1, 2]))];
+      } },
     { t: 'なんこずつ・なんびき', d: 'ふくろに わける・ふえると へる？', ico: '👜', say: '何こずつ',
       make: () => [bagQ(2, ri(3, 5)), inverseQ(), bagQ(3, ri(2, 4)), inverseQ(), bagQ(pick([4, 5]), ri(2, 3))] }
   ];

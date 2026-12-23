@@ -1669,7 +1669,9 @@ const Session = (() => {
     if (!walked && coach.walk){
       showFeedback('hint', 'やりかたを みせるね');
       Sound.say('やり方を見せるね。よく見ててね。', { delay: 200 });
-      runWalk(hintAgain, 1300);
+      /* nothing for the hand to do here: the words that were helping come back, and are
+         read again, rather than「みせるね」with nothing after it */
+      if (!runWalk(hintAgain, 1300)){ hintAgain(); Sound.say(hintSpeech || lastSpeech, { delay: 40 }); }
       return;
     }
     Sound.say(hintSpeech || lastSpeech, { delay: 40 });
