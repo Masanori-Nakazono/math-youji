@@ -588,7 +588,7 @@ function nextBefore(api, hi){
   api.item('nb:' + mode + ':' + ans,
     mode === 'next' ? n + ' の つぎ' : mode === 'before' ? n + ' の まえ' : (n - 1) + ' と ' + (n + 1) + ' の あいだ');
   api.setPrompt(html, speech);
-  const line = el('div.numline');
+  const line = el('div.numline.oneline');
   let hole = null;
   for (let v = Math.max(1, ans - 3); v <= Math.min(hi, ans + 3); v++){
     const cell = el('div.nn' + (v === ans ? '.gap.now' : ''), { text: v === ans ? '?' : String(v) });

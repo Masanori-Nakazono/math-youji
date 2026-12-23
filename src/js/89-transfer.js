@@ -129,7 +129,7 @@ const TransferAdventure = (() => {
     const m = missions[run.id];
     const total = ri(6, 10), a = ri(2, total - 2);
     question = { total, a, b: total - a, value: 0, phase: 0, left: 0, previous: null,
-      supported: false, mistakes: 0, done: false, hint: '', subject: m.thing };
+      supported: false, mistakes: 0, tries: 0, done: false, hint: '', subject: m.thing };
     if (m.kind === 'split') question.left = total;
     if (m.kind === 'sub') { question.a = total; question.b = ri(2, total - 2); }
     exitArmed = false;
@@ -188,7 +188,7 @@ const TransferAdventure = (() => {
         scene.append(el('div.transfer-subjects', null, el('span', { text: 'だれの おはなし？' }),
           subjects.map((s, i) => el('button.btn.btn-ghost', { type: 'button', text: s,
             'aria-label': (m.kind === 'add' ? ['あひる', 'うさぎ', 'ひよこ'] : ['ちょうちょ', 'とり', 'はち'])[i] + 'の おはなし',
-            'aria-pressed': String(q.subject === s), onclick(){ q.subject = s; renderQuestion(); } }))));
+            'aria-pressed': String(q.subject === s), onclick(){ if (q.done) return; exitArmed = false; q.subject = s; renderQuestion(); } }))));
       }
       const count = !q.phase ? q.value : m.kind === 'add' ? q.a + q.value : q.a - q.value;
       scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, objects(count, q.subject)));
@@ -256,7 +256,7 @@ const TransferAdventure = (() => {
         : q.left === 0 || q.left === q.total ? 'ふたりとも １ついじょう もらえるように してみよう。'
           : 'それは さっきと おなじ くみあわせだね。べつの かずに わけてみよう。';
       if (correct && q.previous === null){
-        q.previous = q.left; q.hint = ''; renderQuestion(); feedback('ひとつ できたね！ こんどは べつの わけかたを つくろう。'); return;
+        q.previous = q.left; q.hint = ''; q.tries = 0; renderQuestion(); feedback('ひとつ できたね！ こんどは べつの わけかたを つくろう。'); return;
       }
     } else {
       correct = q.value === (q.phase ? q.b : q.a);
@@ -265,11 +265,13 @@ const TransferAdventure = (() => {
         + (m.kind === 'add' ? ' あそびにきたよ。' : ' とんでいったよ。')
         + q.a + (m.kind === 'add' ? ' ＋ ' : ' − ') + q.b + ' ＝ ' + (m.kind === 'add' ? q.a + q.b : q.a - q.b)
         + '。おはなしが できたね！' : 'しきの ' + (q.phase ? 'ふたつめ' : 'はじめ') + 'の かずを みて、うごかしてみよう。';
-      if (correct && !q.phase){ q.phase = 1; q.value = 0; q.hint = ''; renderQuestion(); say(prompt()); return; }
+      if (correct && !q.phase){ q.phase = 1; q.value = 0; q.hint = ''; q.tries = 0; renderQuestion(); say(prompt()); return; }
     }
     if (!correct){
-      q.mistakes++; feedback(message);
-      if (q.mistakes >= 2) hint();
+      // `mistakes` is the whole question's, for the record; help comes at the second
+      // mistake of the half being worked on
+      q.mistakes++; q.tries++; feedback(message);
+      if (q.tries >= 2) hint();
       return;
     }
     q.done = true;

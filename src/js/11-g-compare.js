@@ -163,13 +163,14 @@ function compareNumerals(api){
     return l;
   });
   api.coach({
-    text: 'かずの ならびで あとに でて くる ほうが おおきい',
-    say: '数の並びで、後に出てくるほうが、大きいよ。',
+    text: most ? 'かずの ならびで あとに でて くる ほうが おおきい' : 'かずの ならびで さきに でて くる ほうが ちいさい',
+    say: most ? '数の並びで、後に出てくるほうが、大きいよ。' : '数の並びで、先に出てくるほうが、小さいよ。',
     tool(){ line(); },
     walk(){
       const cells = $$('.nn', line());
-      return sorted.map((v, i) => i === sorted.length - 1
-        ? { at: cells[v - 1], say: `${numKana(v)}が、一番後ろ。`, ms: 1900 }
+      // the walk ends on the number that was asked for
+      return (most ? sorted : sorted.slice().reverse()).map((v, i) => i === sorted.length - 1
+        ? { at: cells[v - 1], say: `${numKana(v)}が、一番${most ? '後ろ' : '前'}。`, ms: 1900 }
         : { at: cells[v - 1], say: numKana(v), ms: 1100 });
     }
   });

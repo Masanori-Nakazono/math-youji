@@ -211,7 +211,9 @@ const KEY = 'kazu-no-bouken.v1';
         if (all('#play .plate').length !== 3) continue;
         out.plates++; eye(); await sleep(90);
         const p = rects('#play .plate');
-        if (Math.max(...p.map(x => x.top)) - Math.min(...p.map(x => x.top)) > 1 || p.some(x => x.left < 0 || x.right > W)) out.bad.push('plates ' + JSON.stringify(p.map(x => [x.top | 0, x.left | 0, x.right | 0])));
+        // side by side with level tops; on an upright screen one under another from one start line
+        const line = p.map(x => innerHeight > innerWidth ? x.left : x.top);
+        if (Math.max(...line) - Math.min(...line) > 1 || p.some(x => x.left < 0 || x.right > W)) out.bad.push('plates ' + JSON.stringify(p.map(x => [x.top | 0, x.left | 0, x.right | 0])));
       }
       for (let i = 0; i < 12; i++){
         await play('ordinal', i % 2); await sleep(40);
@@ -236,7 +238,7 @@ const KEY = 'kazu-no-bouken.v1';
     assert.ok(r.swatch >= 48, 'the sample is ' + r.swatch + 'px'); assert.equal(r.covered, 0, 'a star under the Pokémon');
     await shot(page, 'r6-levels-' + w);
     await page.context().close();
-    passed(w + 'x' + h + ': three plates level, the whole queue on the screen, the pattern in groups, the sample and the stars to be seen');
+    passed(w + 'x' + h + ': three plates lined up, the whole queue on the screen, the pattern in groups, the sample and the stars to be seen');
   };
 
   /* 7. two windows side by side: neither loses what the other won, and 消す stays */

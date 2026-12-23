@@ -110,7 +110,7 @@ function groupChart(api){
     counts.push(v);
   });
   const rows = keys.map((k, i) => ({ k, cat: CATS[k], n: counts[i], items: sample(CATS[k].items, counts[i]) }));
-  const board = el('div.measure.chartboard');
+  const board = el('div.measure.chartboard', { style: { '--cn': String(Math.max.apply(null, counts)) } });
   const asCount = chance(.45);
   const most = chance(.6);
   const target = asCount ? pick(rows) : null;
@@ -126,7 +126,7 @@ function groupChart(api){
     const row = el('div.mrow', { style: { cursor: asCount ? 'default' : 'pointer' } },
       el('div.cap.caplbl', { text: r.cat.lbl }));
     const g = el('div.row', { style: { gap: 'calc(var(--u)*.3)', justifyContent: 'flex-start' } });
-    r.items.forEach(e => g.append(el('span.item', { text: e, style: { fontSize: 'calc(var(--u)*2.4)' } })));
+    r.items.forEach(e => g.append(el('span.item', { text: e })));
     row.append(g);
     row.dataset.n = r.n;
     if (!asCount){

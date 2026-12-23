@@ -479,15 +479,15 @@ const Seasons = (() => {
     /* ← in the middle of the questions asks first, as the lessons do */
     const backBtn = el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
       onclick(e){ Sound.sfx.tap(); if (backGuard.press(e, !!run && !!run.q && !playEl.hidden)) leave(); } }, '←');
-    let hintWas = null;
+    let hintWas = null, sayWas = '';
     backGuard = UI.backAsk(backBtn, on => {
-      if (on){ hintWas = hintText; showHint('おわりに する？ もういちど おしてね'); }
-      else if (hintText === 'おわりに する？ もういちど おしてね') showHint(hintWas);
+      if (on){ hintWas = hintText; sayWas = hintSay; showHint('おわりに する？ もういちど おしてね'); }
+      else if (hintText === 'おわりに する？ もういちど おしてね') showHint(hintWas, sayWas);
     });
     node = el('div#season', null,
       el('div.topbar', null,
         backBtn,
-        titleEl, pipsEl, speakBtn(() => run && run.q ? run.q.say : run && run.endSay ? run.endSay : listSpeech())),
+        titleEl, pipsEl, speakBtn(() => run && run.q ? run.q.say + (hintText && !run.q.solved ? hintSay : '') : run && run.endSay ? run.endSay : listSpeech())),
       listEl, playEl, endEl);
     return UI.register('season', node);
   }
@@ -618,8 +618,8 @@ const Seasons = (() => {
       later(() => btn.classList.remove('wrong'), 460);
     }
     const q = run.q;
-    if (q.take){ showHint(text || q.hint[0]); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
-    showHint(q.hint[0]);
+    if (q.take){ showHint(text || q.hint[0], (say || '') + q.hint[1]); Sound.say((say || '') + q.hint[1], { delay: 60 }); return; }
+    showHint(q.hint[0], q.hint[1]);
     if (run.wrong === 1){
       if (q.show) q.show();
       if (q.countables) makeCountable(q.countables(), q.countFrom || 0);
@@ -633,9 +633,10 @@ const Seasons = (() => {
     Sound.say(q.hint[1], { delay: 60 });
   }
 
-  let hintText = null, backGuard = null;
-  function showHint(text){
-    hintText = text || null;
+  // hintSay: how the line on show is said — 🔊 reads the question and then the hint, as the book does
+  let hintText = null, hintSay = '', backGuard = null;
+  function showHint(text, say){
+    hintText = text || null; hintSay = text && say || '';
     clear(hintEl);
     hintEl.hidden = !text;
     if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));

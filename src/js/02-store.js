@@ -288,19 +288,33 @@ const Store = (() => {
   function takeIn(){
     let raw = null, other = null;
     try{ raw = localStorage.getItem(KEY); }catch(e){ return true; }
-    if (mine || raw === null || raw === seenRaw) return true;
+    if (mine || raw === null) return true;
+    if (raw === seenRaw){ era = eraNow(); return true; }
     try{ other = normalizeData(JSON.parse(raw)); }catch(e){}
     if (!other) return true;                     // not a record this version can read
     if (eraNow() !== era) return false;
+    const plays = playsOfBoth(other.sugorokuPlays);
     record = mergeInto(record, other);
+    record.sugorokuPlays = plays;
     return true;
+  }
+  /* Games of すごろく go down as well as up, so neither copy's number is the right one:
+     the larger gave back games already played, the smaller lost one just earned. What
+     this window changed since it last looked is counted onto what the other one saved. */
+  function playsOfBoth(theirs){
+    let base;
+    try{ base = JSON.parse(seenRaw).sugorokuPlays; }catch(e){}
+    const change = playsLeft(record.sugorokuPlays) - playsLeft(base);
+    return [dayNo(), clamp(playsLeft(theirs) + change, 0, SUGOROKU_MAX)];
   }
   function writeNow(){
     if (!avail) return;
     clearTimeout(pending); pending = null;
     let json;
     try{ json = JSON.stringify(record); }catch(e){ return; }
-    if (ok && json === lastJson) return;
+    // a record put in on purpose is written even when it is the one this tab wrote last:
+    // another tab may have saved since, and `mine` left standing would overwrite it later
+    if (!mine && ok && json === lastJson) return;
     if (!takeIn()){
       behind = true;
       if (!document.hidden && !leaving) location.reload();
@@ -311,6 +325,7 @@ const Store = (() => {
       localStorage.setItem(KEY, json);
       if (mine){ era = String(Date.now()); localStorage.setItem(ERA, era); }
       ok = true; mine = false; lastJson = json; seenRaw = json;
+      behind = false;                // what the other tab saved is in this record now
     }
     catch(e){ ok = false; }          // quota or private mode: the next save tries again
   }
@@ -327,7 +342,7 @@ const Store = (() => {
      the child did here would write the old stars back over the new ones — so when
      this tab comes to the front again it starts over from what is saved. */
   let behind = false;
-  addEventListener('storage', e => { if (e.key === KEY || e.key === null) behind = true; });
+  addEventListener('storage', e => { if (e.key === KEY || e.key === null) behind = changedElsewhere(); });
   /* A tab that slept (an iPad puts a background tab to sleep) can miss that event
      altogether, so on waking it also looks at what is saved: if that is no longer
      what this tab last read or wrote, someone else has written since. */
@@ -1034,6 +1049,14 @@ const Store = (() => {
                : null;
     const normalized = normalizeData(data);
     if (!normalized) return { ok: false, msg: '記録の形式がこわれているため、読み込みませんでした。' };
+    /* Another window has cleared or replaced the record since: what this one still holds
+       is no longer the record, and a file joined to it was thrown away with it. Join the
+       file to what is saved now. */
+    if (mode !== 'replace' && avail && eraNow() !== era){
+      let raw = null, now = null;
+      try{ raw = localStorage.getItem(KEY); now = normalizeData(JSON.parse(raw)); }catch(e){}
+      if (now){ record = now; seenRaw = raw; lastJson = null; era = eraNow(); }
+    }
     const levelsIn = data => Object.keys(data.stars || {}).length
       + Object.keys(data.roundTwo && data.roundTwo.stars || {}).length;
     const before = levelsIn(record);
@@ -1130,8 +1153,8 @@ const Store = (() => {
     return record.growth;
   }
   /** games of すごろく left today */
-  function sugorokuLeft(){
-    const p = record.sugorokuPlays;
+  function sugorokuLeft(){ return playsLeft(record.sugorokuPlays); }
+  function playsLeft(p){
     if (!Array.isArray(p) || !isCount(p[1])) return SUGOROKU_DAILY;
     const left = Math.floor(p[1]);
     /* a day a little ahead of today (the clock was put forward and back) is still today,

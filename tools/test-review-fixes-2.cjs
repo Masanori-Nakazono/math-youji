@@ -58,7 +58,12 @@ const passed = name => console.log('PASS ' + name);
     {
       const { ctx, page } = await newPage({ hasTouch: true });
       const hits = [];
+      await page.evaluate(() => { window.taps = []; addEventListener('click', () => taps.push(performance.now()), true); });
       for (const [gid, i] of [['numeral', 1], ['seq', 2], ['bond', 2], ['add', 2], ['clock', 1], ['compare', 1], ['ten', 1]]){
+        let after;
+        /* on a busy machine the two taps can come too far apart to be a double tap at all:
+           then nothing was tried, and it is tried again */
+        for (let go = 0; ; go++){
         const pt = await page.evaluate(([gid, i]) => {
           const K = KazuApp, S = K.Store, g = K.Games.byId[gid];
           if (!K.stageOpen(g)) S.setPref('g1Open', true);
@@ -71,12 +76,18 @@ const passed = name => console.log('PASS ' + name);
           return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
         }, [gid, i]);
         await page.waitForTimeout(450);                  // the screen has settled: a real tap
+        await page.evaluate(() => { taps.length = 0; });
         await page.touchscreen.tap(pt.x, pt.y);
         await page.waitForTimeout(180);
         await page.touchscreen.tap(pt.x, pt.y);
         await page.waitForTimeout(60);
-        const after = await page.evaluate(() => ({ screen: KazuApp.UI.currentName(),
+        after = await page.evaluate(() => ({ screen: KazuApp.UI.currentName(),
           m: KazuApp.Session._test.mistakes, locked: KazuApp.Session._test.locked }));
+        const gap = await page.evaluate(() => taps.length > 1 ? taps[1] - taps[0] : 0);
+        if (gap < 380) break;
+        assert.ok(go < 8, 'the machine is too busy for a double tap');
+        await page.evaluate(() => { KazuApp.Session._test.flushTimers(); KazuApp.UI.show('home'); });
+        }
         assert.equal(after.screen, 'play', gid + ':' + i + ' opened the level');
         if (after.m || after.locked) hits.push(gid + ':' + i + ' ' + JSON.stringify(after));
         await page.evaluate(() => { KazuApp.Session._test.flushTimers(); KazuApp.UI.show('home'); });
