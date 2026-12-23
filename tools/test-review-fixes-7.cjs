@@ -55,6 +55,10 @@ const KEY = 'kazu-no-bouken.v1';
   /* 1. two windows: a record put in twice, games counted from both, no needless reload */
   const windows = async () => {
     const disk = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+    // a window in a process of its own sees the other's save a few milliseconds later: no child is that quick
+    const reach = async (from, to) => { const now = () => [localStorage.getItem('kazu-no-bouken.v1'), localStorage.getItem('kazu-no-bouken.v1.era')].join('|');
+      const v = await from.evaluate(now);
+      await to.waitForFunction(v => [localStorage.getItem('kazu-no-bouken.v1'), localStorage.getItem('kazu-no-bouken.v1.era')].join('|') === v, v); };
     const pair = async () => {
       const ctx = await context(), A = await load(ctx);
       await A.evaluate(() => { const S = KazuApp.Store; S.recordLevel('count', 0, 3, 8, 8); S.flush(); });
@@ -66,6 +70,7 @@ const KEY = 'kazu-no-bouken.v1';
       assert.equal(await put(), true); assert.equal(await put(), true);
       const C = await load(ctx, false);
       await C.evaluate(() => { const S = KazuApp.Store; S.recordLevel('flash', 0, 3, 8, 8); S.flush(); });
+      await reach(C, A);
       await A.evaluate(() => { const S = KazuApp.Store; S.recordLevel('trace', 0, 3, 8, 8); S.flush(); });
       assert.deepEqual(Object.keys((await disk(A)).stars).sort(), ['count:0', 'flash:0', 'trace:0'], 'the other window\'s stars were written over');
       // and while another has gone ahead, the same file really is put back
@@ -74,6 +79,7 @@ const KEY = 'kazu-no-bouken.v1';
       const same = await D.evaluate(() => { const S = KazuApp.Store; window.file = S.exportText(); S.importText(window.file, 'replace'); return Object.keys(S.data.stars).length; });
       const E = await load(ctx, false);
       await E.evaluate(() => { const S = KazuApp.Store; S.recordLevel('order', 0, 3, 8, 8); S.flush(); });
+      await reach(E, D);
       await D.evaluate(() => KazuApp.Store.importText(window.file, 'replace'));
       assert.equal(Object.keys((await disk(D)).stars).length, same, '「おきかえる」 said it was done and was not');
       await B.close(); await ctx.close();
@@ -81,8 +87,9 @@ const KEY = 'kazu-no-bouken.v1';
     { // cleared in one window, a file joined in the other
       const [ctx, A, B] = await pair();
       const file = await A.evaluate(() => { const S = KazuApp.Store; const t = S.exportText(); S.reset(); S.recordLevel('order', 0, 2, 7, 8); S.flush(); return t; });
+      await reach(A, B);
       const r = await B.evaluate(t => { const S = KazuApp.Store; S.recordLevel('flash', 0, 3, 8, 8); const r = S.importText(t, 'merge'); return { saved: r.saved }; }, file);
-      assert.equal(r.saved, true);
+      assert.equal(r.saved, true); await reach(B, A);
       assert.deepEqual(Object.keys((await disk(A)).stars).sort(), ['count:0', 'order:0'], 'the file that was joined is not in the record');
       await ctx.close();
     }
@@ -91,10 +98,12 @@ const KEY = 'kazu-no-bouken.v1';
       const left = p => p.evaluate(() => KazuApp.Store.sugorokuLeft());
       const start = await left(A);
       await A.evaluate(() => { const S = KazuApp.Store; S.useSugoroku(); S.useSugoroku(); S.useSugoroku(); S.flush(); });
+      await reach(A, B);
       await B.evaluate(() => { const S = KazuApp.Store; S.setPref('name', 'か'); S.flush(); });
       assert.equal(await left(B), start - 3, 'games already played came back');
       await B.evaluate(() => { const S = KazuApp.Store; S.earnSugoroku(); S.flush(); });
       assert.equal(await left(B), start - 2);
+      await reach(B, A);
       await A.evaluate(() => { const S = KazuApp.Store; S.earnSugoroku(); S.flush(); });
       assert.equal(await left(A), start - 1, 'a game earned in one of the windows was lost');
       await ctx.close();
@@ -102,7 +111,7 @@ const KEY = 'kazu-no-bouken.v1';
     { // what the other saved is already in: coming back does not start the app over
       const [ctx, A, B] = await pair();
       await B.evaluate(() => { const S = KazuApp.Store; S.recordLevel('flash', 0, 3, 8, 8); S.flush(); });
-      await A.waitForTimeout(80);
+      await reach(B, A); await A.waitForTimeout(80);
       const back = page => page.evaluate(() => {
         window.here = 1;
         const set = v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
@@ -113,6 +122,7 @@ const KEY = 'kazu-no-bouken.v1';
       assert.equal(await A.evaluate(() => window.here), 1, 'a needless reload');
       assert.equal(Object.keys((await disk(A)).stars).length, 3);
       // B has not seen A's: that one still has to
+      await reach(A, B);
       await Promise.all([B.waitForEvent('load'), back(B)]);
       await ctx.close();
     }
@@ -179,7 +189,9 @@ const KEY = 'kazu-no-bouken.v1';
       // どっちが おおい, three plates
       await find('compare', 2, () => all('#play .plate').length === 3); eye(); await sleep(150);
       const plates = all('#play .plate'); inside('plate', plates);
-      seen.item = box(q('#play .plate .item')).width;
+      // an emoji here is as wide as its type size; on other machines it can be narrower
+      const wide1 = e => Math.max(box(e).width, parseFloat(getComputedStyle(e).fontSize));
+      seen.item = wide1(q('#play .plate .item'));
       if (Math.min(...plates.map(p => box(p).height)) < 44) bad.push('a thin plate');
       if (Math.max(...plates.map(p => box(p).bottom)) > innerHeight) bad.push('plates below the screen');
       // the picture graph
@@ -188,15 +200,18 @@ const KEY = 'kazu-no-bouken.v1';
       rows.forEach(m => { const it = [...m.querySelectorAll('.item')], f = box(m); apart('graph', it); if (box(it[it.length - 1]).right > f.right - 2) bad.push('graph out of its frame'); });
       const second = rows.map(m => n(box(m.querySelectorAll('.item')[1]).left));
       if (Math.max(...second) - Math.min(...second) > 1) bad.push('graph rows on different scales ' + second);
-      seen.graph = box(q('#play .mrow .item')).width;
+      seen.graph = wide1(q('#play .mrow .item'));
       // つぎ・まえ
       await find('seq', 2, () => all('#play .numline.oneline .nn').length >= 6); await sleep(60);
       const nn = all('#play .nn'); inside('number', nn);
       if (new Set(nn.filter(x => !x.classList.contains('now')).map(x => n(box(x).top))).size > 1) bad.push('the line of numbers is broken');
       // なかまわけ
-      for (const l of [0, 1]){ await play('sort', l); await sleep(60);
+      // (also in a wider font than this machine's: the note takes another line)
+      const wide = document.createElement('style'); wide.textContent = '#play .hintline{ letter-spacing: .08em; }';
+      for (const l of [0, 1, 0, 1]){ if (l === 0 && seen.sort) document.head.append(wide); seen.sort = 1; await play('sort', l); await sleep(60);
         const note = box(q('#play .hintline')).top; all('#play .tile').forEach(t => { if (box(t).bottom > note + 1) bad.push('a piece under the note'); });
         inside('box', all('#play .bin')); all('#play .bin .lbl').forEach(b => { if (b.scrollWidth > b.parentNode.clientWidth) bad.push('label ' + b.textContent); }); }
+      wide.remove();
       // 1たい1
       await find('g1pair', 1, () => all('#play .pairrow').some(p => p.children.length >= 8)); await sleep(60);
       all('#play .pairrow').forEach(p => { apart('pair', [...p.children]); inside('pair', [...p.children]); });
@@ -251,7 +266,9 @@ const KEY = 'kazu-no-bouken.v1';
     const failed = [];
     for (let i = 0; i < jobs.length; i += 4)
       (await Promise.allSettled(jobs.slice(i, i + 4).map(f => f()))).forEach(x => { if (x.status === 'rejected') failed.push(x.reason); });
-    failed.forEach(e => console.error(e.message || e));
+    failed.forEach(e => { const m = String(e.message || e); console.error(m);
+      // the log of a run needs a sign-in; an annotation can be read without one
+      if (process.env.GITHUB_ACTIONS) console.log('::error::' + m.slice(0, 900).replace(/\r?\n/g, ' ')); });
     assert.equal(failed.length, 0, failed.length + ' checks failed');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); server.close(); }

@@ -247,8 +247,14 @@ const KEY = 'kazu-no-bouken.v1';
     await A.evaluate(() => KazuApp.Store.flush());
     const B = await load(ctx, false);
     const disk = () => A.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+    // a window in a process of its own sees the other's save a few milliseconds later: no child is that quick
+    const reach = async (from, to) => { const now = () => [localStorage.getItem('kazu-no-bouken.v1'), localStorage.getItem('kazu-no-bouken.v1.era')].join('|');
+      const v = await from.evaluate(now);
+      await to.waitForFunction(v => [localStorage.getItem('kazu-no-bouken.v1'), localStorage.getItem('kazu-no-bouken.v1.era')].join('|') === v, v); };
     await A.evaluate(() => { const S = KazuApp.Store; S.recordLevel('count', 0, 3, 8, 8); S.addSticker('count:0'); S.flush(); });
+    await reach(A, B);
     await B.evaluate(() => { const S = KazuApp.Store; S.recordLevel('flash', 0, 2, 6, 8); S.addSticker('flash:0'); S.flush(); });
+    await reach(B, A);
     let d = await disk();
     assert.deepEqual(d.stickers.slice().sort(), ['count:0', 'flash:0'], 'the other window\'s sticker was written over');
     assert.equal(d.stars['count:0'], 3); assert.equal(d.stars['flash:0'], 2);
@@ -256,12 +262,15 @@ const KEY = 'kazu-no-bouken.v1';
     assert.equal((await disk()).stickers.length, 3);
     // cleared in one: the other must not bring it back
     await A.evaluate(() => { KazuApp.Store.reset(); KazuApp.Store.flush(); });
+    await reach(A, B);
     await Promise.all([B.waitForEvent('load'), B.evaluate(() => { const S = KazuApp.Store; S.addSticker('flash:1'); S.flush(); }).catch(() => {})]);
+    await reach(B, A);
     d = await disk();
     assert.deepEqual([d.stickers, d.stars], [[], {}], 'the cleared record came back');
     assert.equal(await B.evaluate(() => KazuApp.Store.data.stickers.length), 0);
     // and the two go on together from the new one
     await B.evaluate(() => { KazuApp.Store.addSticker('flash:0'); KazuApp.Store.flush(); });
+    await reach(B, A);
     await A.evaluate(() => { KazuApp.Store.addSticker('count:0'); KazuApp.Store.flush(); });
     assert.equal((await disk()).stickers.length, 2);
     assert.ok(!(await A.evaluate(() => KazuApp.Store.exportText())).includes('"era"'), 'the backup changed shape');

@@ -52,14 +52,13 @@ jobs:
 
       - name: Verify review fixes, backup compatibility and keyboard controls
         run: |
-          node tools/test-motivation.cjs
-          node tools/test-review-fixes.cjs
-          node tools/test-review-fixes-2.cjs
-          node tools/test-review-fixes-3.cjs
-          node tools/test-review-fixes-4.cjs
-          node tools/test-review-fixes-5.cjs
-          node tools/test-review-fixes-6.cjs
-          node tools/test-review-fixes-7.cjs
+          # the log needs a sign-in; an annotation says which one failed, and why, without
+          for t in motivation review-fixes review-fixes-2 review-fixes-3 review-fixes-4 review-fixes-5 review-fixes-6 review-fixes-7; do
+            node "tools/test-$t.cjs" > out.log 2>&1 && { cat out.log; continue; }
+            cat out.log
+            echo "::error title=test-$t failed::$(grep -v '^PASS' out.log | head -c 900 | tr '\r\n' '  ')"
+            exit 1
+          done
 
       - name: Verify the year's events and their limited stickers
         run: node tools/test-events.cjs

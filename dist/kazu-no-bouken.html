@@ -1438,6 +1438,9 @@ body::before{
   display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3);
   transition: transform .16s, background .2s, border-color .2s;
 }
+/* the tray may not be squeezed below its own pieces: with a wider font the note took a
+   third line and lay over them, and nothing stuck out for the auto-scaler to see */
+.bins, .bins ~ .tray, .bins ~ .hintline{ flex-shrink: 0; }
 .bin .lbl{ font-size: calc(var(--u)*1.6); font-weight: 800; color: var(--bc); color: color-mix(in srgb, var(--bc) 40%, var(--ink)); }
 .bin .hold{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.3); justify-content: center; align-content: flex-start; flex: 1 1 auto; }
 .bin .hold .item{ font-size: calc(var(--u)*2.8); animation: pop .3s cubic-bezier(.2,.9,.3,1.6); }
