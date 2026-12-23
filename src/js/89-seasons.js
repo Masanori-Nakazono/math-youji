@@ -267,8 +267,8 @@ const Seasons = (() => {
         say: (a, b) => 'お団子が、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
       k('pattern', { unit: ['🌸', '🌸', '🍃'], pool: ['🌸', '🍃', '🌼'], text: 'ならびかたを みて。つぎは どれ？', say: '並び方を、よく見て。次は、どれ？' }),
       k('pair', { eTop: '🍱', eBot: '🧒', b: [3, 5], text: 'ひとりに 1つずつ。おべんとうは いくつ あまる？', say: '一人に、一つずつ。お弁当は、いくつ余る？' }),
-      k('add', { e1: '🐦', e2: '🦋', a: [3, 6], b: [2, 4], text: (a, b) => 'とりが ' + hikiText(a) + '、ちょうが ' + hikiText(b) + '。ぜんぶで？',
-        say: (a, b) => '鳥が、' + hikiKana(a) + '、ちょうちょが、' + hikiKana(b) + '。全部で、何匹？' })
+      k('add', { e1: '🐦', e2: '🦋', a: [3, 6], b: [2, 4], text: (a, b) => 'とりが ' + waText(a) + '、ちょうが ' + hikiText(b) + '。ぜんぶで？',
+        say: (a, b) => '鳥が、' + waKana(a) + '、ちょうちょが、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     dontaku: [
       k('pair', { eTop: 'art:shamoji', eBot: '🧒', b: [3, 5], text: 'ひとりに 1くみずつ。しゃもじは いくつ あまる？', say: '一人に、ひとくみずつ。しゃもじは、いくつ余る？' }),
@@ -358,8 +358,8 @@ const Seasons = (() => {
       k('count', { e: 'art:chanpon', lo: 8, hi: 12, text: 'ガラスの ちゃんぽんは いくつ？', say: 'ガラスの、ちゃんぽんは、いくつ？' }),
       k('ordinal', { items: ['🍡', '🐙', '🍎', '🎯', 'art:chanpon', 'art:ohajiki'], text: n => 'おみせが ならんで いるよ。ひだりから ' + n + 'ばんめは どれ？',
         say: n => 'お店が、並んでいるよ。左から、' + banmeKana(n) + 'は、どれ？' }),
-      k('add', { e1: '🕊️', e2: '🐢', a: [5, 8], b: [3, 6], text: (a, b) => 'はとが ' + hikiText(a) + '、かめが ' + hikiText(b) + '。ぜんぶで？',
-        say: (a, b) => 'はとが、' + hikiKana(a) + '、かめが、' + hikiKana(b) + '。全部で、何匹？' })
+      k('add', { e1: '🕊️', e2: '🐢', a: [5, 8], b: [3, 6], text: (a, b) => 'はとが ' + waText(a) + '、かめが ' + hikiText(b) + '。ぜんぶで？',
+        say: (a, b) => 'はとが、' + waKana(a) + '、かめが、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     tsukimi: [
       k('count', { e: 'art:dango', lo: 15, hi: 15, text: 'じゅうごやの おだんごは いくつ？', say: 'じゅうごやの、お団子は、いくつ？' }),

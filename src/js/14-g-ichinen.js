@@ -53,6 +53,7 @@ function collectSame(api){
     field.append(o);
   });
   api.field.append(field);
+  if (window.ResizeObserver) keepApart(field, objs, pts);
 
   let done = 0;
   objs.forEach(o => tappable(o, () => {
@@ -227,6 +228,7 @@ function ownGroup(api){
     field.append(o);
   });
   api.field.append(field);
+  if (window.ResizeObserver) keepApart(field, objs, pts);
 
   let chosen = null, done = 0;
   keys.forEach(k => {

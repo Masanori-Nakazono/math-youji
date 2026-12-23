@@ -264,7 +264,7 @@ body::before{
   touch-action: manipulation;
   display: inline-flex; align-items: center; justify-content: center;
   gap: calc(var(--u)*.5);
-  min-height: calc(var(--u)*4.2);
+  min-height: max(48px, calc(var(--u)*4.2));
 }
 .btn:active{ transform: translateY(.18em); box-shadow: none; }
 .btn.wrong{ animation: shake .42s; border-color: var(--oops); background: var(--oops-soft); }
@@ -1574,7 +1574,9 @@ body::before{
   box-shadow: var(--shadow-sm);
 }
 .numline.oneline{ flex-wrap: nowrap; }
-.numline.oneline .nn{ flex: 0 1 calc(var(--u)*5); min-width: 0; box-sizing: border-box; }
+.numline.oneline .nn{ flex: 0 1 calc(var(--u)*5); min-width: 0; box-sizing: border-box;
+  height: min(calc(var(--u)*5.4), 26vw); font-size: min(calc(var(--u)*2.6), 7.4vw); }
+.numline.oneline .hop{ flex: 0 0 auto; margin-right: .3em; font-size: min(calc(var(--u)*1.4), 5vw); }
 .nn.gap{
   border-style: dashed; border-color: var(--accent);
   color: var(--accent);
@@ -2153,6 +2155,8 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
   .bins{ flex-wrap: nowrap; width: 100%; gap: calc(var(--u)*.8); }
   .bin{ flex: 1 1 0; min-width: 0; }
   .bin .lbl{ font-size: min(calc(var(--u)*1.6), 5vw); white-space: nowrap; }
+  .bins:has(> .bin:nth-child(3)) .bin{ padding-inline: calc(var(--u)*.4); }
+  .bins:has(> .bin:nth-child(3)) .bin .lbl{ display: flex; flex-direction: column; align-items: center; font-size: min(calc(var(--u)*1.6), 4.4vw); }
 }
 /* the narrowest Split View: six keys and their gaps, all of them on the screen */
 @media (max-width: 430px){
@@ -2313,45 +2317,48 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 .pairboard{
   display: flex; flex-direction: column; align-items: stretch;
   gap: calc(var(--u)*.5);
-  width: fit-content; max-width: 100%; margin-inline: auto;
+  width: 100%; container-type: inline-size;
 }
 /* One column per pair position, the same width in both rows, and no wrapping.
    Centred flex rows put five stars over five fish and the other two on a second
    line, and centred rows of different lengths never stood one item above its
    partner — so the thing this whole game is about, the bit left over at the end,
    was the one thing the picture could not show. */
+.pairrow, .pairgap{
+  --pg: min(calc(var(--u)*.7), 1.6cqw);
+  /* --pw: as wide as a finger's place where there is room, else an equal share of the
+     width. Everything in a row is drawn from it, whatever --u has grown to: sized from
+     --u, the things were wider than their columns and lay over one another like a chain */
+  --pw: min(max(calc(var(--u)*6), var(--tap)), calc((100cqw - var(--pg)*(var(--pn, 5) - 1))/var(--pn, 5)));
+}
 .pairrow{
   display: grid;
-  /* as wide as a finger's place where there is room; in a narrow Split View all of them
-     share the width — 64px things in 38px columns lay over one another like a chain */
-  grid-template-columns: repeat(var(--pn, 5), minmax(0, max(calc(var(--u)*6), var(--tap))));
-  gap: calc(var(--u)*.7);
-  justify-content: start; align-items: center;
+  grid-template-columns: repeat(var(--pn, 5), var(--pw));
+  gap: var(--pg);
+  justify-content: center; align-items: center;
 }
-.pairrow > *{ width: 100%; min-width: 0; padding-inline: 0; box-sizing: border-box; }
+.pairrow > .pairitem, .pairrow > .cell.pairslot{
+  width: var(--pw); height: var(--pw); min-width: 0; min-height: 0;
+  padding: 0; box-sizing: border-box; font-size: calc(var(--pw)*.53);
+}
 /* the line the textbook draws between the two rows */
 .pairgap{
-  width: 100%; height: 0;
+  width: calc(var(--pw)*var(--pn, 5) + var(--pg)*(var(--pn, 5) - 1)); align-self: center; height: 0;
   border-top: calc(var(--u)*.2) dashed var(--card-edge);
 }
-.pairitem{
-  position: relative;
-  width: calc(var(--u)*6); height: calc(var(--u)*6);
-  justify-content: center;
-  font-size: calc(var(--u)*3.2);
-}
+.pairitem{ position: relative; justify-content: center; }
 .pairitem.marked{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 /* a made pair carries the same number on both halves: that is what keeps the
    correspondence visible once the finger has moved on */
 .pairitem.paired{ border-color: var(--good); background: var(--good-soft) }
 .pairitem.paired .tag,
 .pairitem .tag{
-  position: absolute; top: calc(var(--u)*-.5); right: calc(var(--u)*-.5);
-  min-width: calc(var(--u)*2); height: calc(var(--u)*2);
-  padding: 0 calc(var(--u)*.3);
+  position: absolute; top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05);
+  min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
+  padding: 0 calc(var(--pw)*.05);
   display: grid; place-items: center; border-radius: 999px;
   background: var(--good); color: var(--on-crayon);
-  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.3);
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--pw)*.24);
   animation: pop .34s cubic-bezier(.2,.9,.3,1.6);
 }
 .pairitem .tag.left{ background: var(--accent) }
@@ -2363,9 +2370,7 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
 }
 .pairitem.added{ animation: pop .4s cubic-bezier(.2,.9,.3,1.5) }
 .pairslot{
-  width: calc(var(--u)*6); height: calc(var(--u)*6);
   border-radius: var(--wob-b);
-  font-size: calc(var(--u)*3.2);
   background: var(--paper-2);
 }
 
@@ -2663,10 +2668,11 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .transfer-subjects [aria-pressed="true"]{ outline:3px solid var(--c-purple); outline-offset:2px; }
 .transfer-plates{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
 .transfer-plate{ border:3px solid var(--card-edge); border-radius:28px; background:var(--paper); padding:14px; min-height:170px; }
+.transfer-amount{ white-space:nowrap; }
 .transfer-plate strong{ display:block; font-size:18px; margin-bottom:12px; }
 .transfer-piece{ width:64px; height:64px; font-size:38px; background:var(--card); color:var(--ink); border:1px solid var(--card-edge); border-radius:16px; cursor:pointer; }
 .transfer-departed{ border-top:2px dashed var(--card-edge); margin-top:12px; color:var(--ink-soft); }
-.transfer-feedback{ max-width:800px; min-height:30px; text-align:center; font-size:18px; font-weight:800; line-height:1.6; margin:16px auto 0; }
+.transfer-feedback{ word-break:keep-all; overflow-wrap:anywhere; max-width:800px; min-height:30px; text-align:center; font-size:18px; font-weight:800; line-height:1.6; margin:16px auto 0; }
 .transfer-exit{ text-align:center; padding:12px; background:var(--oops-soft); border-radius:16px; color:var(--ink); }
 .transfer-result{ text-align:center; padding:24px 0; }
 .transfer-result>.transfer-sticker{ --medal-size:190px; margin-bottom:26px; }
@@ -2692,7 +2698,9 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
   .transfer-scene{ padding:12px; }
   .transfer-subjects > span{ flex:1 0 100%; }
   .transfer-plates{ gap:8px; }
-  .transfer-plate{ padding:8px; }
+  .transfer-plate{ padding:8px 6px; min-height:120px; }
+  .transfer-plate .transfer-items{ gap:6px; align-content:flex-start; }
+  .transfer-plate .transfer-piece{ width:min(64px, calc(50% - 3px)); }
   .transfer-object{ width:42px; height:50px; font-size:32px; }
   .transfer-collection-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
@@ -2729,7 +2737,8 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 }
 :root[data-theme="dark"] .pokemon-sticker.unearned .pokemon-image{ filter:brightness(0) invert(1); opacity:.3; }
 :root[data-theme="dark"] .ico.inky{ filter: invert(.85); }
-.pokemon-sticker.unearned .pokemon-name,.pokemon-sticker.unearned .pokemon-rarity{ opacity:.65; }
+.pokemon-sticker.unearned .pokemon-name{ opacity:.65; }
+.pokemon-sticker.unearned .pokemon-rarity{ opacity:.85; }
 .pokemon-legend{ grid-column:1/-1; display:flex; flex-direction:column; gap:6px; background:var(--card); padding:14px 18px; border-radius:18px; font-size:clamp(12px,calc(var(--u)*1.05),18px); line-height:1.6; }
 .pokemon-legend b{ font-size:1.2em; }
 .sticker{ aspect-ratio:auto; padding:5px; }
@@ -3225,8 +3234,9 @@ polygon.slot-focus{ stroke:var(--ring); stroke-width:2.8; stroke-dasharray:none;
   .trail-mon:not(.shadow){ animation: none; }
   .trail-meet{ transform: translate(-50%,-50%); animation: meetStill 2.3s linear both; }
 }
-/* a narrow screen has no room beside the title: the road takes a row of its own */
-@media (max-width: 600px){
+/* a narrow screen has no room beside the title: the road takes a row of its own, and on
+   an upright iPad too — the title was cut in the middle of what the level is about */
+@media (max-width: 600px), (max-width: 900px) and (orientation: portrait){
   #play .topbar{ flex-wrap: wrap; }
   #play .topbar .trail{ order: 3; margin: calc(var(--u)*1.4) auto 0; }
 }
@@ -3839,6 +3849,12 @@ button.sticker:active{ transform: scale(.96); }
   box-shadow: var(--shadow-sm);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
+/* 1024 across: the name, five buttons and the stars leave the least room of all, and the
+   words were cut at「きょうは かぞえようは…」. A smaller name, and a third line. */
+@media (min-width: 960px) and (max-width: 1120px){
+  .home-head .logo{ font-size: calc(var(--u)*2.5); letter-spacing: .02em; gap: calc(var(--u)*.35); }
+  .home-kazu-line{ line-height: 1.38; padding-inline: calc(var(--u)*.6); -webkit-line-clamp: 3; }
+}
 .home-kazu:active > svg{ transform: scale(.94); }
 /* the card かずぴょん means: it moves a few times, and keeps a ring afterwards */
 .kazu-points{
@@ -3901,7 +3917,7 @@ button.sticker:active{ transform: scale(.96); }
 }
 .sg-option.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.25) color-mix(in srgb, var(--accent) 40%, transparent); }
-.sg-size{ font-family: var(--fs-num); font-size: calc(var(--u)*2); color: var(--c-blue); }
+.sg-size{ font-family: var(--fs-num); font-size: calc(var(--u)*2); color: color-mix(in srgb, var(--c-blue) 62%, var(--ink)); }
 /* how many games are left: in the top bar, where the setup (which fills an iPad on its
    side) loses no room to it; a row of its own where the bar is too narrow */
 .sg-left[hidden]{ display: none !important; }
@@ -4147,7 +4163,7 @@ button.sticker:active{ transform: scale(.96); }
 .sg-options.many{ gap: calc(var(--u)*.6); }
 .sg-options.many .sg-option{ min-width: calc(var(--u)*11); min-height: calc(var(--u)*5.8); font-size: calc(var(--u)*1.2); }
 .sg-options.many .sg-size{ font-size: calc(var(--u)*1.7); }
-.sg-size.home{ color: var(--c-orange); }
+.sg-size.home{ color: color-mix(in srgb, var(--c-orange) 45%, var(--ink)); }
 .sg-cards[hidden], .sg-ten-btn[hidden], .sg-map[hidden]{ display: none !important; }
 
 /* ---- 100まで: a column of ten-rods beside the rows; five rows at a time when ten would be too small ---- */
@@ -4909,8 +4925,8 @@ button.sticker:active{ transform: scale(.96); }
 .lab-new{
   position: absolute; top: calc(var(--u)*-.7); left: 50%; transform: translateX(-50%);
   padding: 0 calc(var(--u)*.6); border-radius: 999px; white-space: nowrap;
-  background: var(--wc, var(--accent)); color: var(--on-crayon);
-  font-size: calc(var(--u)*.9); font-weight: 800; line-height: 1.6;
+  background: color-mix(in srgb, var(--wc, var(--accent)) 62%, #fff); color: var(--on-crayon);
+  font-size: max(11px, calc(var(--u)*.9)); font-weight: 800; line-height: 1.6;
 }
 .lab-steps{ display: flex; gap: calc(var(--u)*.3); }
 .lab-dot{ width: calc(var(--u)*.8); height: calc(var(--u)*.8); border-radius: 50%; border: calc(var(--u)*.16) solid var(--card-edge); }
@@ -5356,6 +5372,73 @@ button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, t
 .ev-collectible{ justify-self: center; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
 .ev-collectible .pokemon-sticker{ --pokemon-size: 96px; }
 @media (max-width: 760px){ .ev-collectible .pokemon-sticker{ --pokemon-size: 84px; } }
+
+/* ===========================================================
+   A narrow window (Split View, 507 or 375 across, as tall as the iPad)
+   --u comes from the width there and stops at 7px, so what was drawn from it alone was
+   small — keys of 31px, words of 7px — in a window with half its height empty. The new
+   games and すごろく take a larger unit, as its settings already do, and nothing a
+   finger has to land on is under 48px at any size.
+   =========================================================== */
+.tc-key, .lab-key{ min-width: max(48px, calc(var(--u)*4.4)); min-height: max(48px, calc(var(--u)*4.4)); }
+.lab-choice{ min-height: max(52px, calc(var(--u)*5)); }
+.tn-traylbl, .wk-pilelabel, .ir-trayhint, .ir-goal, .lab-stepcard small, .lab-stepno, .lab-stepstate{ font-size: max(13px, calc(var(--u)*1.05)); }
+.tc-padlabel{ font-size: max(15px, calc(var(--u)*1.2)); grid-column: 1 / -1; }
+.mc-del{ min-width: 48px; }
+.lab-prompt{ font-size: max(17px, calc(var(--u)*1.7)); }
+.lab-controls > .btn{ font-size: max(16px, calc(var(--u)*1.4)); }
+@media (max-width: 680px){
+  /* eleven keys, six and five: seven and four, or nine and two, moved 10 about */
+  .tc-pad:has(> .tc-key:nth-child(11)){ display: grid; grid-template-columns: repeat(6, minmax(48px, 60px)); gap: 8px; }
+  .tc-pad > .tc-key{ min-width: 0; padding-inline: 0; }
+  .tc-pad > .lab-choice{ min-width: 84px; }
+  .btn-round{ flex: 0 0 auto; }
+  .choices > .btn{ font-size: max(18px, calc(var(--u)*2)); }
+}
+@media (max-width: 680px) and (min-height: 700px){
+  #lab{ --u: clamp(8.4px, 2vw, 10.5px); }
+  .sg-play, .sg-make{ --u: clamp(8.6px, 2vw, 10.5px); }
+  /* five to a row: the squares are what is tapped, and ten across left them 30px. The
+     fives and tens still end a row; a ten-rod of the hundred stands beside its two rows. */
+  .sg-board{
+    --sg-side: min(calc((100cqw - var(--u)*1 - var(--sg-gap)*4) / 6),
+                   calc((100cqh - var(--sg-gap)*(var(--sg-rows)*2 - 1)) / (var(--sg-rows)*2)));
+  }
+  .sg-grid{ grid-template-columns: repeat(5, var(--sg-side)); }
+  .sg-board.hundred .sg-lead > *{ height: calc(var(--sg-side)*2 + var(--sg-gap)); aspect-ratio: auto; box-sizing: border-box; }
+  .sg-play.tally .sg-board{
+    --sg-side: min(calc((100cqw - var(--u)*1 - var(--sg-gap)*4) / 6),
+                   calc((100cqh - var(--u)*22 - var(--sg-gap)*(var(--sg-rows)*2 - 1)) / (var(--sg-rows)*2)));
+  }
+}
+@media (max-width: 680px) and (min-height: 700px){
+  /* dealing out: a plate, its animal and ↩️ on one line, however many places it has */
+  #lab .wk-side .wk-plate{ --ws: min(calc(var(--u)*4.4), calc((100vw - 170px)/var(--wn))); grid-template-columns: repeat(var(--wn), var(--ws)); }
+  #lab .wk-side .wk-slot{ width: var(--ws); height: var(--ws); font-size: calc(var(--ws)*.73); }
+  /* the dice and their button: a second line rather than a button one letter wide */
+  .sg-bottom{ flex-wrap: wrap; justify-content: center; }
+  .sg-roll, .sg-go{ word-break: keep-all; min-width: 8.5em; }
+  /* a tray on each side has to fit beside the tunnel */
+  .tn-tunnel{ width: calc(var(--u)*12); }
+  .tn-chain .tn-tunnel{ width: calc(var(--u)*7); }
+  .tn-chain .tn-tray{ min-width: calc(var(--u)*10); }
+  .tn-machine, .tn-chain{ gap: calc(var(--u)*.4); }
+  .tn-num{ font-size: max(13px, calc(var(--u)*1.2)); }
+}
+@media (max-width: 600px){
+  /* the dots under the name of the game, or it was cut after a few letters */
+  #lab .topbar{ flex-wrap: wrap; row-gap: 4px; }
+  #lab .topbar h2{ flex: 1 1 0; }
+  #lab .topbar .pips{ order: 3; flex-basis: 100%; justify-content: center; }
+  .gamecard .nm, .labcard .nm{ font-size: max(12px, calc(var(--u)*1.28)); }
+  .sticker-mission-pick .name{ font-size: 12px; white-space: normal; text-align: left; word-break: keep-all; }
+  .world .world-heading h3 .sub, .sg-left-chip, .sg-left-note{ font-size: 12px; }
+  .sugoroku-card .copy small{ white-space: normal; word-break: keep-all; }
+}
+@media (max-width: 430px){
+  #lab .topbar h2{ font-size: 15px; letter-spacing: 0; }
+  .tn-chain .tn-tray{ min-width: calc(var(--u)*9); }
+}
 </style>
 </head>
 <body>
@@ -5539,12 +5622,13 @@ const COUNTERS = {
 /** how the counter is written after n: 3びき, 6ぴき, and past ten by the last digit (20ぴき) */
 const countEnd = (c, n) => COUNTERS[c].end[n <= 10 ? n : n % 10 || 10];
 const hikiText = n => n + countEnd('hiki', n), honText = n => n + countEnd('hon', n);
+const waText = n => n + countEnd('wa', n), waKana = n => countKana(COUNTERS.wa.say, n, 'わ');
 const hikiKana = n => countKana(COUNTERS.hiki.say, n, 'ひき');
 const honKana  = n => countKana(COUNTERS.hon.say, n, 'ほん');
 function thingCounter(thing){ return COUNTERS[(thing && thing.counter) || 'ko'] || COUNTERS.ko; }
 function thingCountEnd(thing, n){
   const c = thingCounter(thing);
-  return c.end[n] || c.end[0];
+  return c.end[n <= 10 ? n : n % 10 || 10];
 }
 function thingCountText(thing, n){ return String(n) + thingCountEnd(thing, n); }
 function thingCountTag(thing, n){ return numTag(n) + thingCountEnd(thing, n); }
@@ -5671,6 +5755,20 @@ function scatterIn(n, W, H, size){
     if (best.gap >= size * 1.05) break;
   }
   return best;
+}
+
+/** n lengths from lo to hi, every two at least `apart` from each other. Short of room it
+    starts over: a length added without looking stood beside another a child cannot tell
+    from it, and tapping the wrong one of the two counted as a mistake. */
+function lengthsApart(n, lo, hi, apart){
+  for (;;){
+    const lens = [];
+    for (let g = 0; g < 60 && lens.length < n; g++){
+      const v = ri(lo, hi);
+      if (lens.every(x => Math.abs(x - v) >= apart)) lens.push(v);
+    }
+    if (lens.length === n) return lens;
+  }
 }
 
 /** points evenly on a horizontal line (for level-1 counting) */
@@ -6610,6 +6708,8 @@ const Store = (() => {
     const plays = playsOfBoth(other.sugorokuPlays);
     record = mergeInto(record, other);
     record.sugorokuPlays = plays;
+    // it is in this record now: should the write fail, the next try must not count it in again
+    seenRaw = raw;
     return true;
   }
   /* Games of すごろく go down as well as up, so neither copy's number is the right one:
@@ -11404,6 +11504,9 @@ const THINGS = [
   { e: '🐸', n: 'かえる', counter: 'hiki', moving: true }
 ];
 
+/** いぬは「いる」、りんごは「ある」 */
+const thingThere = thing => thing.counter === 'hiki' || thing.counter === 'wa' ? 'いる' : 'ある';
+
 /* 「やってくる／いなくなる」が自然に言えるものだけを、動く文章題に出す。 */
 const MOVING_THINGS = THINGS.filter(thing => thing.moving);
 
@@ -11558,7 +11661,7 @@ function giveQuestion(api, lo, hi){
   const target = ri(lo, hi);
   const total = Math.min(14, target + ri(3, 5));
   api.item('give:' + target, target + 'こ だけ とりだす');
-  api.setPrompt(`${thing.n}を ${numTag(target)}こ とって かごに いれよう`, `${thing.n}を${koKana(target)}、とって、かごに入れよう。`);
+  api.setPrompt(`${thing.n}を ${thingCountTag(thing, target)} とって かごに いれよう`, `${thing.n}を${thingCountKana(thing, target)}、とって、かごに入れよう。`);
   const objs = makeCountField(api, total, thing, 'scatter');
   const picked = new Set();
   const basketCount = el('div.n', { text: '0' });
@@ -11596,17 +11699,17 @@ function giveQuestion(api, lo, hi){
     }
   });
   api.coach({
-    text: `ほしいのは ${target}こ。かごの かずを みてね`,
-    say: `欲しいのは${koKana(target)}。かごの数を、見てね。`,
+    text: `ほしいのは ${thingCountText(thing, target)}。かごの かずを みてね`,
+    say: `欲しいのは${thingCountKana(thing, target)}。かごの数を、見てね。`,
     tool(){
       basket.classList.add('want');
-      if (!$('.want', basket)) basket.append(el('div.want', { text: 'ほしいのは ' + target + 'こ' }));
+      if (!$('.want', basket)) basket.append(el('div.want', { text: 'ほしいのは ' + thingCountText(thing, target) }));
       Coach.pulse(basketCount);
     },
     walk(){
       const steps = [{ act(){ objs.forEach(o => { if (picked.has(o.dataset.i)) toggle(o); }); }, ms: 500 }];
       objs.slice(0, target).forEach(o => steps.push({ at: o, act(){ if (!picked.has(o.dataset.i)) toggle(o); }, ms: 640 }));
-      steps.push({ at: doneBtn, say: `${koKana(target)}になったら、できた、を押そう。`, ms: 2200 });
+      steps.push({ at: doneBtn, say: `${thingCountKana(thing, target)}になったら、できた、を押そう。`, ms: 2200 });
       return steps;
     }
   });
@@ -11796,7 +11899,7 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
   const n = ri(lo, hi), thing = pick(THINGS);
   api.item('n2q:' + n, 'すうじ ' + n + ' → その かず');
   api.answer(n);                   // so a plate one too many reads as「1つ多く」
-  api.setPrompt(`${thing.e} が ${numTag(n)}こ あるのは どれ？`, `${thing.n}が${koKana(n)}、あるのは、どれ？`);
+  api.setPrompt(`${thing.e} が ${thingCountTag(thing, n)} ${thingThere(thing)}のは どれ？`, `${thing.n}が${thingCountKana(thing, n)}、${thingThere(thing)}のは、どれ？`);
   const big = el('div', { style: { fontFamily: 'var(--fs-num)', fontWeight: 800, fontSize: 'calc(var(--u)*11)', lineHeight: 1, color: 'var(--c-red)' }, text: String(n) });
   api.field.append(big);
   const opts = shuffle([n].concat(distractors(n, 2, Math.max(1, lo - 1), Math.min(12, hi + 2), 2)));
@@ -11828,7 +11931,7 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
       return $$('.plate', api.choices).map(p => {
         const c = Number(p.dataset.count);
         const filled = $$('.slot', p).filter(s => s.textContent);
-        return { at: p, act(){ Coach.tag(filled[filled.length - 1], c); }, say: koKana(c), ms: 1300 };
+        return { at: p, act(){ Coach.tag(filled[filled.length - 1], c); }, say: thingCountKana(thing, c), ms: 1300 };
       });
     }
   });
@@ -11999,7 +12102,7 @@ function skipCount(api){
   const ans = seq[3];
   api.item('skip' + step + ':' + ans, step + 'ずつ ふえて ' + ans);
   api.setPrompt(`${step}ずつ ふえて いくよ。つぎは？`, `${numKana(step)}ずつ増えていくよ。次は？`);
-  const line = el('div.numline');
+  const line = el('div.numline.oneline');
   const cells = seq.map((v, i) => el('div.nn' + (i === 3 ? '.gap.now' : ''), { text: i === 3 ? '?' : String(v) }));
   cells.forEach(c => line.append(c));
   api.field.append(line);
@@ -12026,7 +12129,7 @@ function countBack(api){
   const seq = [start, start - 1, start - 2, ans];
   api.item('back:' + ans, start + ' から ぎゃくに かぞえて ' + ans);
   api.setPrompt('1ずつ へって いくよ。つぎは？', '1ずつ減っていくよ。次は？');
-  const line = el('div.numline');
+  const line = el('div.numline.oneline');
   const cells = seq.map((v, i) => el('div.nn' + (i === 3 ? '.gap.now' : ''), { text: i === 3 ? '?' : String(v) }));
   cells.forEach(c => line.append(c));
   api.field.append(line, el('div.hintline', { text: 'ぎゃくむきに かぞえて みよう' }));
@@ -12628,12 +12731,7 @@ function barRow(len, offset, color, cap){
 
 function lengthCompare(api, aligned){
   const n = ri(3, 4);
-  const lens = [];
-  for (let g = 0; g < 400 && lens.length < n; g++){
-    const v = ri(24, 92);
-    if (lens.every(x => Math.abs(x - v) >= 12)) lens.push(v);
-  }
-  while (lens.length < n) lens.push(28 + lens.length * 16);
+  const lens = lengthsApart(n, 24, 92, 12);
   const cap = pick(MEAS_ICONS);
   const longest = chance(.55);
   const ans = longest ? Math.max.apply(null, lens) : Math.min.apply(null, lens);
@@ -12814,12 +12912,7 @@ function capacityCompare(api){
 
 function orderBySize(api){
   const n = ri(3, 4);
-  const lens = [];
-  for (let g = 0; g < 400 && lens.length < n; g++){
-    const v = ri(26, 94);
-    if (lens.every(x => Math.abs(x - v) >= 14)) lens.push(v);
-  }
-  while (lens.length < n) lens.push(30 + lens.length * 18);
+  const lens = lengthsApart(n, 26, 94, 14);
   const asc = chance(.5);
   const wanted = lens.slice().sort((a, b) => asc ? a - b : b - a);
   api.item('order:' + (asc ? 'asc' : 'desc') + ':' + n, n + 'つを ' + (asc ? 'みじかい' : 'ながい') + ' じゅんに');
@@ -13283,11 +13376,13 @@ function pairHunt(api){
     return Coach.fillable(api, cs, { from: a });
   });
   const cardOf = v => $$('.choice', row).find(c => Number(c.textContent) === v);
+  // 5 and 5: the other five, not the one already glowing
+  const partner = () => $$('.choice', row).find(c => c !== cardOf(a) && Number(c.textContent) === b);
   api.coach({
     text: `${a} と あわせて 10に なる カードは？`,
     say: `${numKana(a)}と合わせて、10になるカードは、どれ？`,
     tool(){ const one = cardOf(a); if (one) one.classList.add('glow'); frame(); pairsLine(); },
-    walk(){ pairsLine(); return frame().steps().concat([{ at: cardOf(b), say: `${numKana(a)}と${numKana(b)}で、10。`, ms: 2000 }]); }
+    walk(){ pairsLine(); return frame().steps().concat([{ at: partner(), say: `${numKana(a)}と${numKana(b)}で、10。`, ms: 2000 }]); }
   });
   api.onShow(() => {
     picked.slice().forEach(p => p.click());             // put down whatever is held
@@ -14520,6 +14615,7 @@ function collectSame(api){
     field.append(o);
   });
   api.field.append(field);
+  if (window.ResizeObserver) keepApart(field, objs, pts);
 
   let done = 0;
   objs.forEach(o => tappable(o, () => {
@@ -14694,6 +14790,7 @@ function ownGroup(api){
     field.append(o);
   });
   api.field.append(field);
+  if (window.ResizeObserver) keepApart(field, objs, pts);
 
   let chosen = null, done = 0;
   keys.forEach(k => {
@@ -21418,8 +21515,8 @@ const Seasons = (() => {
         say: (a, b) => 'お団子が、' + koKana(a) + '。' + koKana(b) + '、食べたよ。残りは、いくつ？' }),
       k('pattern', { unit: ['🌸', '🌸', '🍃'], pool: ['🌸', '🍃', '🌼'], text: 'ならびかたを みて。つぎは どれ？', say: '並び方を、よく見て。次は、どれ？' }),
       k('pair', { eTop: '🍱', eBot: '🧒', b: [3, 5], text: 'ひとりに 1つずつ。おべんとうは いくつ あまる？', say: '一人に、一つずつ。お弁当は、いくつ余る？' }),
-      k('add', { e1: '🐦', e2: '🦋', a: [3, 6], b: [2, 4], text: (a, b) => 'とりが ' + hikiText(a) + '、ちょうが ' + hikiText(b) + '。ぜんぶで？',
-        say: (a, b) => '鳥が、' + hikiKana(a) + '、ちょうちょが、' + hikiKana(b) + '。全部で、何匹？' })
+      k('add', { e1: '🐦', e2: '🦋', a: [3, 6], b: [2, 4], text: (a, b) => 'とりが ' + waText(a) + '、ちょうが ' + hikiText(b) + '。ぜんぶで？',
+        say: (a, b) => '鳥が、' + waKana(a) + '、ちょうちょが、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     dontaku: [
       k('pair', { eTop: 'art:shamoji', eBot: '🧒', b: [3, 5], text: 'ひとりに 1くみずつ。しゃもじは いくつ あまる？', say: '一人に、ひとくみずつ。しゃもじは、いくつ余る？' }),
@@ -21509,8 +21606,8 @@ const Seasons = (() => {
       k('count', { e: 'art:chanpon', lo: 8, hi: 12, text: 'ガラスの ちゃんぽんは いくつ？', say: 'ガラスの、ちゃんぽんは、いくつ？' }),
       k('ordinal', { items: ['🍡', '🐙', '🍎', '🎯', 'art:chanpon', 'art:ohajiki'], text: n => 'おみせが ならんで いるよ。ひだりから ' + n + 'ばんめは どれ？',
         say: n => 'お店が、並んでいるよ。左から、' + banmeKana(n) + 'は、どれ？' }),
-      k('add', { e1: '🕊️', e2: '🐢', a: [5, 8], b: [3, 6], text: (a, b) => 'はとが ' + hikiText(a) + '、かめが ' + hikiText(b) + '。ぜんぶで？',
-        say: (a, b) => 'はとが、' + hikiKana(a) + '、かめが、' + hikiKana(b) + '。全部で、何匹？' })
+      k('add', { e1: '🕊️', e2: '🐢', a: [5, 8], b: [3, 6], text: (a, b) => 'はとが ' + waText(a) + '、かめが ' + hikiText(b) + '。ぜんぶで？',
+        say: (a, b) => 'はとが、' + waKana(a) + '、かめが、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     tsukimi: [
       k('count', { e: 'art:dango', lo: 15, hi: 15, text: 'じゅうごやの おだんごは いくつ？', say: 'じゅうごやの、お団子は、いくつ？' }),
@@ -22271,8 +22368,8 @@ const Sugoroku = (() => {
       onclick(){ Sound.sfx.tap(); open(); } },
       el('span.icon', { text: '🎲', 'aria-hidden': 'true' }),
       el('span.copy', null, el('b', { text: 'かずの すごろく' }),
-        el('small', { text: nyNow() ? '🎍 おしょうがつの すごろく　かずぴょんや おうちのひとと'
-          : 'サイコロで すすもう　かずぴょんや おうちのひとと' })),
+        el('small', { text: nyNow() ? '🎍 おしょうがつの ばん'
+          : 'かずぴょんや かぞくと' })),
       el('span.sg-left-chip' + (Store.sugorokuLeft() ? '' : '.none'), { text: leftText() }),
       el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
   }
@@ -27133,7 +27230,7 @@ const TransferAdventure = (() => {
           onclick(){ if (q.done) return; exitArmed = false; q.left += side === 0 ? -1 : 1; Sound.sfx.tap(); renderQuestion(); }
         })));
         plates.append(el('div.transfer-plate', null,
-          el('strong', { text: (side === 0 ? '🐰 うさぎさん' : '🐻 くまさん') + '　' + amount(n) }), items));
+          el('strong', { text: (side === 0 ? '🐰 うさぎさん' : '🐻 くまさん') + '　' }, el('span.transfer-amount', { text: amount(n) })), items));
       });
       scene.append(plates, el('p', { text: 'うごかしたいものを タップしてね' }));
     } else {
@@ -27176,7 +27273,10 @@ const TransferAdventure = (() => {
       ? 'おさらの １つを タップすると、もうひとつの おさらに うつるよ。'
       : 'どちらも からっぽに せず、さっきと ちがう かずに してみよう。';
     else text = !q.phase ? 'しきの はじめの ' + q.a + ' が、さいしょに いる かずだよ。'
-      : (m.kind === 'add' ? '＋は あそびにくる かず。' : '−は とんでいく かず。') + q.b + ' かい、＋１を おしてみよう。';
+      // the number to reach, not presses to make: some may have been moved already, and
+      // the words stay on the screen while the child goes on moving
+      : (m.kind === 'add' ? '＋は あそびにくる かず。「あそびにきた」' : '−は とんでいく かず。「とんでいった」')
+        + 'が ' + q.b + ' に なるように、＋１や −１を おしてみよう。';
     q.hint = text;
     feedback(text);
     showExample();

@@ -296,6 +296,8 @@ const Store = (() => {
     const plays = playsOfBoth(other.sugorokuPlays);
     record = mergeInto(record, other);
     record.sugorokuPlays = plays;
+    // it is in this record now: should the write fail, the next try must not count it in again
+    seenRaw = raw;
     return true;
   }
   /* Games of すごろく go down as well as up, so neither copy's number is the right one:

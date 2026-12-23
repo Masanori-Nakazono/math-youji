@@ -172,12 +172,13 @@ const COUNTERS = {
 /** how the counter is written after n: 3びき, 6ぴき, and past ten by the last digit (20ぴき) */
 const countEnd = (c, n) => COUNTERS[c].end[n <= 10 ? n : n % 10 || 10];
 const hikiText = n => n + countEnd('hiki', n), honText = n => n + countEnd('hon', n);
+const waText = n => n + countEnd('wa', n), waKana = n => countKana(COUNTERS.wa.say, n, 'わ');
 const hikiKana = n => countKana(COUNTERS.hiki.say, n, 'ひき');
 const honKana  = n => countKana(COUNTERS.hon.say, n, 'ほん');
 function thingCounter(thing){ return COUNTERS[(thing && thing.counter) || 'ko'] || COUNTERS.ko; }
 function thingCountEnd(thing, n){
   const c = thingCounter(thing);
-  return c.end[n] || c.end[0];
+  return c.end[n <= 10 ? n : n % 10 || 10];
 }
 function thingCountText(thing, n){ return String(n) + thingCountEnd(thing, n); }
 function thingCountTag(thing, n){ return numTag(n) + thingCountEnd(thing, n); }
@@ -304,6 +305,20 @@ function scatterIn(n, W, H, size){
     if (best.gap >= size * 1.05) break;
   }
   return best;
+}
+
+/** n lengths from lo to hi, every two at least `apart` from each other. Short of room it
+    starts over: a length added without looking stood beside another a child cannot tell
+    from it, and tapping the wrong one of the two counted as a mistake. */
+function lengthsApart(n, lo, hi, apart){
+  for (;;){
+    const lens = [];
+    for (let g = 0; g < 60 && lens.length < n; g++){
+      const v = ri(lo, hi);
+      if (lens.every(x => Math.abs(x - v) >= apart)) lens.push(v);
+    }
+    if (lens.length === n) return lens;
+  }
 }
 
 /** points evenly on a horizontal line (for level-1 counting) */

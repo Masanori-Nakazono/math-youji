@@ -399,11 +399,13 @@ function pairHunt(api){
     return Coach.fillable(api, cs, { from: a });
   });
   const cardOf = v => $$('.choice', row).find(c => Number(c.textContent) === v);
+  // 5 and 5: the other five, not the one already glowing
+  const partner = () => $$('.choice', row).find(c => c !== cardOf(a) && Number(c.textContent) === b);
   api.coach({
     text: `${a} と あわせて 10に なる カードは？`,
     say: `${numKana(a)}と合わせて、10になるカードは、どれ？`,
     tool(){ const one = cardOf(a); if (one) one.classList.add('glow'); frame(); pairsLine(); },
-    walk(){ pairsLine(); return frame().steps().concat([{ at: cardOf(b), say: `${numKana(a)}と${numKana(b)}で、10。`, ms: 2000 }]); }
+    walk(){ pairsLine(); return frame().steps().concat([{ at: partner(), say: `${numKana(a)}と${numKana(b)}で、10。`, ms: 2000 }]); }
   });
   api.onShow(() => {
     picked.slice().forEach(p => p.click());             // put down whatever is held

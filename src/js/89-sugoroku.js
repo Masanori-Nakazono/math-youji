@@ -300,8 +300,8 @@ const Sugoroku = (() => {
       onclick(){ Sound.sfx.tap(); open(); } },
       el('span.icon', { text: '🎲', 'aria-hidden': 'true' }),
       el('span.copy', null, el('b', { text: 'かずの すごろく' }),
-        el('small', { text: nyNow() ? '🎍 おしょうがつの すごろく　かずぴょんや おうちのひとと'
-          : 'サイコロで すすもう　かずぴょんや おうちのひとと' })),
+        el('small', { text: nyNow() ? '🎍 おしょうがつの ばん'
+          : 'かずぴょんや かぞくと' })),
       el('span.sg-left-chip' + (Store.sugorokuLeft() ? '' : '.none'), { text: leftText() }),
       el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
   }

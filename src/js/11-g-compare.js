@@ -415,12 +415,7 @@ function barRow(len, offset, color, cap){
 
 function lengthCompare(api, aligned){
   const n = ri(3, 4);
-  const lens = [];
-  for (let g = 0; g < 400 && lens.length < n; g++){
-    const v = ri(24, 92);
-    if (lens.every(x => Math.abs(x - v) >= 12)) lens.push(v);
-  }
-  while (lens.length < n) lens.push(28 + lens.length * 16);
+  const lens = lengthsApart(n, 24, 92, 12);
   const cap = pick(MEAS_ICONS);
   const longest = chance(.55);
   const ans = longest ? Math.max.apply(null, lens) : Math.min.apply(null, lens);
@@ -601,12 +596,7 @@ function capacityCompare(api){
 
 function orderBySize(api){
   const n = ri(3, 4);
-  const lens = [];
-  for (let g = 0; g < 400 && lens.length < n; g++){
-    const v = ri(26, 94);
-    if (lens.every(x => Math.abs(x - v) >= 14)) lens.push(v);
-  }
-  while (lens.length < n) lens.push(30 + lens.length * 18);
+  const lens = lengthsApart(n, 26, 94, 14);
   const asc = chance(.5);
   const wanted = lens.slice().sort((a, b) => asc ? a - b : b - a);
   api.item('order:' + (asc ? 'asc' : 'desc') + ':' + n, n + 'つを ' + (asc ? 'みじかい' : 'ながい') + ' じゅんに');

@@ -179,7 +179,7 @@ const TransferAdventure = (() => {
           onclick(){ if (q.done) return; exitArmed = false; q.left += side === 0 ? -1 : 1; Sound.sfx.tap(); renderQuestion(); }
         })));
         plates.append(el('div.transfer-plate', null,
-          el('strong', { text: (side === 0 ? '🐰 うさぎさん' : '🐻 くまさん') + '　' + amount(n) }), items));
+          el('strong', { text: (side === 0 ? '🐰 うさぎさん' : '🐻 くまさん') + '　' }, el('span.transfer-amount', { text: amount(n) })), items));
       });
       scene.append(plates, el('p', { text: 'うごかしたいものを タップしてね' }));
     } else {
@@ -222,7 +222,10 @@ const TransferAdventure = (() => {
       ? 'おさらの １つを タップすると、もうひとつの おさらに うつるよ。'
       : 'どちらも からっぽに せず、さっきと ちがう かずに してみよう。';
     else text = !q.phase ? 'しきの はじめの ' + q.a + ' が、さいしょに いる かずだよ。'
-      : (m.kind === 'add' ? '＋は あそびにくる かず。' : '−は とんでいく かず。') + q.b + ' かい、＋１を おしてみよう。';
+      // the number to reach, not presses to make: some may have been moved already, and
+      // the words stay on the screen while the child goes on moving
+      : (m.kind === 'add' ? '＋は あそびにくる かず。「あそびにきた」' : '−は とんでいく かず。「とんでいった」')
+        + 'が ' + q.b + ' に なるように、＋１や −１を おしてみよう。';
     q.hint = text;
     feedback(text);
     showExample();

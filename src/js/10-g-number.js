@@ -24,6 +24,9 @@ const THINGS = [
   { e: '🐸', n: 'かえる', counter: 'hiki', moving: true }
 ];
 
+/** いぬは「いる」、りんごは「ある」 */
+const thingThere = thing => thing.counter === 'hiki' || thing.counter === 'wa' ? 'いる' : 'ある';
+
 /* 「やってくる／いなくなる」が自然に言えるものだけを、動く文章題に出す。 */
 const MOVING_THINGS = THINGS.filter(thing => thing.moving);
 
@@ -178,7 +181,7 @@ function giveQuestion(api, lo, hi){
   const target = ri(lo, hi);
   const total = Math.min(14, target + ri(3, 5));
   api.item('give:' + target, target + 'こ だけ とりだす');
-  api.setPrompt(`${thing.n}を ${numTag(target)}こ とって かごに いれよう`, `${thing.n}を${koKana(target)}、とって、かごに入れよう。`);
+  api.setPrompt(`${thing.n}を ${thingCountTag(thing, target)} とって かごに いれよう`, `${thing.n}を${thingCountKana(thing, target)}、とって、かごに入れよう。`);
   const objs = makeCountField(api, total, thing, 'scatter');
   const picked = new Set();
   const basketCount = el('div.n', { text: '0' });
@@ -216,17 +219,17 @@ function giveQuestion(api, lo, hi){
     }
   });
   api.coach({
-    text: `ほしいのは ${target}こ。かごの かずを みてね`,
-    say: `欲しいのは${koKana(target)}。かごの数を、見てね。`,
+    text: `ほしいのは ${thingCountText(thing, target)}。かごの かずを みてね`,
+    say: `欲しいのは${thingCountKana(thing, target)}。かごの数を、見てね。`,
     tool(){
       basket.classList.add('want');
-      if (!$('.want', basket)) basket.append(el('div.want', { text: 'ほしいのは ' + target + 'こ' }));
+      if (!$('.want', basket)) basket.append(el('div.want', { text: 'ほしいのは ' + thingCountText(thing, target) }));
       Coach.pulse(basketCount);
     },
     walk(){
       const steps = [{ act(){ objs.forEach(o => { if (picked.has(o.dataset.i)) toggle(o); }); }, ms: 500 }];
       objs.slice(0, target).forEach(o => steps.push({ at: o, act(){ if (!picked.has(o.dataset.i)) toggle(o); }, ms: 640 }));
-      steps.push({ at: doneBtn, say: `${koKana(target)}になったら、できた、を押そう。`, ms: 2200 });
+      steps.push({ at: doneBtn, say: `${thingCountKana(thing, target)}になったら、できた、を押そう。`, ms: 2200 });
       return steps;
     }
   });
@@ -416,7 +419,7 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
   const n = ri(lo, hi), thing = pick(THINGS);
   api.item('n2q:' + n, 'すうじ ' + n + ' → その かず');
   api.answer(n);                   // so a plate one too many reads as「1つ多く」
-  api.setPrompt(`${thing.e} が ${numTag(n)}こ あるのは どれ？`, `${thing.n}が${koKana(n)}、あるのは、どれ？`);
+  api.setPrompt(`${thing.e} が ${thingCountTag(thing, n)} ${thingThere(thing)}のは どれ？`, `${thing.n}が${thingCountKana(thing, n)}、${thingThere(thing)}のは、どれ？`);
   const big = el('div', { style: { fontFamily: 'var(--fs-num)', fontWeight: 800, fontSize: 'calc(var(--u)*11)', lineHeight: 1, color: 'var(--c-red)' }, text: String(n) });
   api.field.append(big);
   const opts = shuffle([n].concat(distractors(n, 2, Math.max(1, lo - 1), Math.min(12, hi + 2), 2)));
@@ -448,7 +451,7 @@ function numToQty(api, lo, hi){        // numeral shown → pick the matching gr
       return $$('.plate', api.choices).map(p => {
         const c = Number(p.dataset.count);
         const filled = $$('.slot', p).filter(s => s.textContent);
-        return { at: p, act(){ Coach.tag(filled[filled.length - 1], c); }, say: koKana(c), ms: 1300 };
+        return { at: p, act(){ Coach.tag(filled[filled.length - 1], c); }, say: thingCountKana(thing, c), ms: 1300 };
       });
     }
   });
@@ -619,7 +622,7 @@ function skipCount(api){
   const ans = seq[3];
   api.item('skip' + step + ':' + ans, step + 'ずつ ふえて ' + ans);
   api.setPrompt(`${step}ずつ ふえて いくよ。つぎは？`, `${numKana(step)}ずつ増えていくよ。次は？`);
-  const line = el('div.numline');
+  const line = el('div.numline.oneline');
   const cells = seq.map((v, i) => el('div.nn' + (i === 3 ? '.gap.now' : ''), { text: i === 3 ? '?' : String(v) }));
   cells.forEach(c => line.append(c));
   api.field.append(line);
@@ -646,7 +649,7 @@ function countBack(api){
   const seq = [start, start - 1, start - 2, ans];
   api.item('back:' + ans, start + ' から ぎゃくに かぞえて ' + ans);
   api.setPrompt('1ずつ へって いくよ。つぎは？', '1ずつ減っていくよ。次は？');
-  const line = el('div.numline');
+  const line = el('div.numline.oneline');
   const cells = seq.map((v, i) => el('div.nn' + (i === 3 ? '.gap.now' : ''), { text: i === 3 ? '?' : String(v) }));
   cells.forEach(c => line.append(c));
   api.field.append(line, el('div.hintline', { text: 'ぎゃくむきに かぞえて みよう' }));
