@@ -176,7 +176,8 @@ const KEY = 'kazu-no-bouken.v1';
         const [a, b] = rs; for (let i = 0; i < Math.min(a.length, b.length); i++) if (Math.abs(box(a[i]).left - box(b[i]).left) > 1.5) bad.push(what + ' not over its partner');
         if (box(a[0]).bottom > box(b[0]).top + 1) bad.push(what + ' rows overlap'); };
       let slots = 0;
-      for (let l = 0; l < 3; l++) for (let i = 0; i < 9; i++){
+      // the empty places come in half of the questions: nine without one is rare, not wrong, so go on
+      for (let l = 0; l < 3; l++) for (let i = 0; i < 9 || (l === 2 && !slots && i < 60); i++){
         await play('g1pair', l); await sleep(30); rows('pair L' + (l + 1));
         const [a, b] = all('#play .pairrow').map(r => [...r.children]);
         for (let k = 0; k < Math.min(a.length, b.length); k++){ a[k].click(); b[k].click(); }
