@@ -192,7 +192,9 @@ const LabIroita = (() => {
     function put(x, y){
       if (finished) return false;
       const t = tray[sel];
-      if (!t){ api0.say(mode === 'move' ? '置いてある色板をタップすると、取れるよ。' : '下の色板を選んでね。'); return false; }
+      if (!t){ mode === 'move' ? api0.note('おいてある いろいたを タップすると とれるよ', '置いてある色板をタップすると、取れるよ。')
+        : api0.note('したの いろいたを えらんでね', '下の色板を選んでね。'); return false; }
+      api0.note(null);
       const p = [x, y, t.o];
       const mine = quartersOf(p), taken = covers(placed.map(z => z.p));
       const inView = x >= view.x0 && x <= view.x1 && y >= view.y0 && y <= view.y1;

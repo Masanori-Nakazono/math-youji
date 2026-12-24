@@ -319,11 +319,11 @@ const LabMichi = (() => {
       api.prompt('やじるしを ならべて 🍓まで いこう',
         h.name + 'を、木の実まで、歩かせよう。やじるしを押すと、カードが並ぶよ。並べたら、進むボタンを押してね。岩は、通れないよ。');
     }
-    function add(d){ if (busy || !api0.playing || prog.length >= 14) return; prog.push(d); bad = null; clear(g.marks); drawStrip(strip, prog); }
+    function add(d){ if (busy || !api0.playing || prog.length >= 14) return; api0.note(null); prog.push(d); bad = null; clear(g.marks); drawStrip(strip, prog); }
     function del(){ if (busy || !prog.length) return; prog.pop(); bad = null; drawStrip(strip, prog); }
     function go(){
       if (busy || !api0.playing) return;
-      if (!prog.length){ api0.say('やじるしを、並べてね。'); return; }
+      if (!prog.length){ api0.note('やじるしを ならべてね', 'やじるしを、並べてね。'); return; }
       busy = true;
       const mine = ++back;
       walk(api0, f, g, prog, (res, pos, steps) => {
@@ -332,14 +332,17 @@ const LabMichi = (() => {
            saying the number of cards laid told the child a count that was not walked */
         if (res === 'goal'){ api0.done('木の実に、着いたね！' + poKana(steps) + 'だよ。'); return; }
         const n = api0.miss();
-        api0.hint(res === 'bump' ? 'あっ、ぶつかっちゃった。どの カードを かえると いいかな' : 'ここで とまったよ。きのみまで まだだね',
-          res === 'bump' ? 'あっ、ぶつかっちゃった。どのカードを、変えるといいかな。' : 'ここで、止まったよ。木の実まで、まだだね。', 200);
-        if (n >= 2){ api0.helped(); markBad(); }
+        /* one line: what happened and, from the second time, where to look. Two said one
+           after the other, the second silenced the first before it had begun. */
+        const bump = res === 'bump', more = n >= 2 ? markBad() : null;
+        if (more) api0.helped();
+        api0.hint((bump ? 'あっ、ぶつかっちゃった。' : 'ここで とまったよ。') + (more ? more[0] : bump ? 'どの カードを かえると いいかな' : 'きのみまで まだだね'),
+          (bump ? 'あっ、ぶつかっちゃった。' : 'ここで、止まったよ。') + (more ? more[1] : bump ? 'どのカードを、変えるといいかな。' : '木の実まで、まだだね。'), 200);
         if (n >= 3) showWay();
         api0.later(() => { if (mine === back) g.at(f.start[0], f.start[1]); }, 1400);
       }, { stopAt: true });
     }
-    /** the first card that does not bring it closer */
+    /** the first card that does not bring it closer, marked → what to say of it */
     function markBad(){
       const dist = distances(f.n, f.goal, f.rocks);
       let [x, y] = f.start, at = prog.length;
@@ -351,8 +354,8 @@ const LabMichi = (() => {
       const cards = cardsOf(prog);
       bad = cards.findIndex(c => at >= c.from && at <= c.to);
       drawStrip(strip, prog, { bad: bad < 0 ? null : bad });
-      api0.hint(bad < 0 ? 'ここまでは いいよ。まだ たりないね' : 'あかい カードから ちがうみたい',
-        bad < 0 ? 'ここまでは、いいよ。まだ、足りないね。' : '赤いカードから、ちがうみたい。', 1600);
+      return bad < 0 ? ['ここまでは いいよ。まだ たりないね', 'ここまでは、いいよ。まだ、足りないね。']
+        : ['あかい カードから ちがうみたい', '赤いカードから、ちがうみたい。'];
     }
     function showWay(){
       clear(g.marks);

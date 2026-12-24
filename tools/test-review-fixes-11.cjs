@@ -133,7 +133,7 @@ const VOICE = speed => {
       L._test.start('tonneru', 2); await sleep(600);
       const i = L.state.i; L._test.solve();
       const long = () => spoken.length && !spoken[spoken.length - 1].end && L.state.phase !== 'play';
-      await until(long); await sleep(2500);
+      await until(long); await sleep(900);     // the shortest line is over in 2.4 s
       const speaking = long(); away(true); await sleep(5000);
       const hidden = L.state.i, n = spoken.length; away(false); await sleep(3500);
       return { speaking, moved: hidden - i, said: spoken.length > n };
@@ -166,8 +166,11 @@ const VOICE = speed => {
 
   /* 5. labs: the second mistake has words of its own */
   const secondHints = async () => {
-    const page = await open();
-    const want = { hakaru: [[0, 'tape'], [2, 'overlap'], [2, 'grid'], [2, 'pour'], [2, 'trap']], michi: [[0, 'where'], [2, 'short']], tonneru: [[2, 'chain']], wakeru: [[2, 'inverse']] };
+    /* with a voice, and counting what reaches it: a line silenced by the next one before its
+       first word used to pass as said */
+    const page = await open({ voice: true });
+    await page.evaluate(() => { const say = KazuApp.Sound.say; window.asked = []; KazuApp.Sound.say = (t, o) => { asked.push(t); say(t, o); }; });
+    const want = { hakaru: [[0, 'tape'], [2, 'overlap'], [2, 'grid'], [2, 'pour'], [2, 'trap']], michi: [[0, 'where'], [2, 'short']], tonneru: [[1, 'back'], [2, 'chain']], wakeru: [[2, 'inverse']] };
     for (const id of Object.keys(want)) for (const [s, kind] of want[id]){
       let got = '';
       for (let t = 0; t < 40 && got !== kind; t++){
@@ -181,20 +184,21 @@ const VOICE = speed => {
       }
       assert.equal(got, kind, 'never asked: ' + kind);
       const r = await page.evaluate(async () => {
-        const T = KazuApp.Labs._test, out = []; T.instant(false);
+        const T = KazuApp.Labs._test, out = []; T.instant(false); await sleep(1500);
         for (let n = 0; n < 2; n++){
-          heard.length = 0; const m = KazuApp.Labs.state.misses, right = typeof T.q.right === 'function' ? T.q.right() : T.q.right;
+          asked.length = spoken.length = 0; const m = KazuApp.Labs.state.misses, right = typeof T.q.right === 'function' ? T.q.right() : T.q.right;
           for (const b of all('#lab .lab-choice, #lab .lab-key').filter(b => !b.disabled && b.offsetWidth).reverse()){
             if (b.dataset.i != null && Number(b.dataset.i) === right) continue;
             b.click(); if (KazuApp.Labs.state.misses > m) break;
           }
-          await sleep(300); out.push([q('#lab .fbtx').textContent, heard.length]);
+          await sleep(6000); out.push([q('#lab .fbtx').textContent, spoken.length, asked.slice()]);
         }
         return out;
       });
       assert.doesNotMatch(r[1][0], /もういちど やって/, kind); assert.notEqual(r[1][0], r[0][0], kind); assert.ok(r[1][1] > 0, kind + ' is silent');
+      for (const x of r) assert.equal(x[1], x[2].length, kind + ': a line was silenced before it began: ' + x[2].join(' / '));
     }
-    await page.context().close(); passed('labs: the second hint says what to look at, in nine kinds of question');
+    await page.context().close(); passed('labs: the second hint says what to look at, in ten kinds of question');
   };
 
   /* 6. records and what is asked */

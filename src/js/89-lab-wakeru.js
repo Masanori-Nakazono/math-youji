@@ -99,7 +99,7 @@ const LabWakeru = (() => {
     function give(i){
       if (phase !== 'deal' || dealing) return;
       if (tipEl) tipEl.style.visibility = 'hidden';
-      if (pile <= 0){ api0.say('もう、木の実がないよ。'); return; }
+      if (pile <= 0){ api0.note('もう きのみが ないよ', 'もう、木の実がないよ。'); return; }
       if (plates[i] >= cols) return;
       plates[i]++; pile--;
       Sound.sfx.count(Math.min(10, plates[i] - 1));
@@ -107,7 +107,7 @@ const LabWakeru = (() => {
     }
     function takeBack(i){
       if (phase !== 'deal' || dealing || !plates[i]) return;
-      plates[i]--; pile++;
+      plates[i]--; pile++; api0.note(null);
       Sound.sfx.tap();
       draw();
     }
@@ -124,8 +124,9 @@ const LabWakeru = (() => {
       if (!even){
         const n = api0.miss();
         draw(true);
-        api0.hint('おなじに なって ないね。はみだして いる おさらが あるよ', '同じに、なってないね。はみ出しているお皿が、あるよ。');
-        if (n >= 2){ api0.helped(); guided = true; pulseNext(); api0.hint('ひとつずつ じゅんばんに くばろう。ひかって いる おさらに あげてね', '一つずつ、順番に配ろう。光っているお皿に、あげてね。', 1400); }
+        if (n < 2) api0.hint('おなじに なって ないね。はみだして いる おさらが あるよ', '同じに、なってないね。はみ出しているお皿が、あるよ。');
+        else { api0.helped(); guided = true; pulseNext();
+          api0.hint('おなじに なって ないね。ひかって いる おさらに ひとつずつ あげてね', '同じに、なってないね。一つずつ、順番に配ろう。光っているお皿に、あげてね。'); }
         if (n >= 3) dealForChild();
         return;
       }

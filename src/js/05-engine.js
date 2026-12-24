@@ -1106,12 +1106,14 @@ const Session = (() => {
       level: plan[idx].level,
       levelIndex: plan[idx].levelIndex,
       game: plan[idx].game,
-      setPrompt(html, speech){
+      /** `again`: what 🔊 says, when that is more than what is said now (a story just heard) */
+      setPrompt(html, speech, again){
         if (stale()) return;
         promptTxt.innerHTML = html;
-        lastSpeech = speech != null ? speech : String(html).replace(/<[^>]*>/g, '');
+        const now = speech != null ? speech : String(html).replace(/<[^>]*>/g, '');
+        lastSpeech = again || now;
         spokenAt = 0;
-        Sound.say(lastSpeech, { delay: 220, onend(){ if (!stale()) spokenAt = performance.now(); } });
+        Sound.say(now, { delay: 220, onend(){ if (!stale()) spokenAt = performance.now(); } });
       },
       say(t, o){ if (stale()) return; lastSpeech = t; Sound.say(t, o); },
       afterSpeech(fn){ return Sound.afterSpeech(() => whenShown(() => { if (!stale()) fn(); })); },

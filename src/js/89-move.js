@@ -290,7 +290,11 @@ const Move = (() => {
     }
     const say = q.kind === 'ten' ? 'そう！' + numKana(q.a) + 'と、' + numKana(q.ans) + 'で、十！' : 'そう！' + numKana(q.ans) + '！';
     Sound.say(say, { delay: 60 });
-    later(() => { run.i++; if (run.i < N) ask(); else finish(); }, 1600);
+    /* and not before the line is over:「…で、十！」 lost its ten, which is what it was for */
+    const mine = run, token = playToken;
+    const next = () => { if (run !== mine || token !== playToken || UI.currentName() !== 'move') return;
+      run.i++; if (run.i < N) ask(); else finish(); };
+    later(() => { if (instant) next(); else Sound.afterSpeech(() => whenShown(next)); }, 1600);
   }
   function miss(btn){
     run.wrong++;

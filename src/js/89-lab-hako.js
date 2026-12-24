@@ -407,6 +407,8 @@ const LabHako = (() => {
         then(){ press(api0, sc, ans, false, 300, () => api0.done('ぴったり、重なったね！')); },
         hint(n, v){
           if (n >= 2) api0.helped();
+          // the last try is wiped first: a square printed over a triangle was neither
+          Array.from(sc.prints.children).forEach(c => { if (c !== g) c.remove(); });
           /* the child's choice is pressed beside it: a different shape comes out */
           if (v != null && choices[v] !== ans) press(api0, sc, choices[v], false, 470, () => api0.hint(THINGS[choices[v]].n + 'だと ' + SHAPE_NAME[shapeOf(choices[v])] + 'が うつったね。かたちが ちがうね',
             THINGS[choices[v]].say + 'だと、' + SHAPE_SAY[shapeOf(choices[v])] + 'が、写ったね。形が、ちがうね。'));
@@ -536,32 +538,34 @@ const LabHako = (() => {
         const ic = svg('svg', { viewBox: `-4 ${(ROWS - 1) * U - 4} ${PIECES[k].w * U + 8} ${U + 8}`, class: 'hk3-pieceicon' }, pieceSVG(k, 0, 0));
         trayEl.append(el('button.btn.hk3-pick' + (sel === k ? '.on' : ''), { type: 'button', dataset: { kind: k }, disabled: n ? null : true,
           'aria-label': PIECES[k].n + ' のこり ' + n,
-          onclick(){ Sound.sfx.tap(); sel = k; draw2(); } }, ic, el('b', { text: '×' + n })));
+          onclick(){ Sound.sfx.tap(); sel = k; api0.note(null); draw2(); } }, ic, el('b', { text: '×' + n })));
       });
       if (sel && !left(sel)) sel = null;
     }
     function drop(c){
       if (busy || !api0.playing || !Number.isInteger(c)) return;
-      if (!sel || !left(sel)){ api0.say('先に、下のつみきを、選んでね。'); return; }
+      if (!sel || !left(sel)){ api0.note('さきに したの つみきを えらんでね', '先に、下のつみきを、選んでね。'); return; }
       const p = PIECES[sel], x = Math.min(c, COLS - p.w);
       const { h, top } = heights();
       const cols = []; for (let k = x; k < x + p.w; k++) cols.push(k);
       const y = Math.max.apply(null, cols.map(k => h[k]));
       const under = cols.map(k => h[k] === y && y > 0 ? top[k] : null);
       let why = null;
-      if (y >= ROWS) why = 'もう、上に、置けないよ。';
-      else if (p.w > 1 && cols.some(k => h[k] !== y)) why = 'ななめに、なっちゃうね。下の高さを、そろえよう。';
-      else if (under.some(k => k && (PIECES[k].pointed || PIECES[k].round))) why = (under.some(k => k && PIECES[k].round) ? '丸いボール' : 'とがった三角') + 'の上には、乗らないね。';
+      if (y >= ROWS) why = ['もう うえに おけないよ', 'もう、上に、置けないよ。'];
+      else if (p.w > 1 && cols.some(k => h[k] !== y)) why = ['ななめに なっちゃうね。したの たかさを そろえよう', 'ななめに、なっちゃうね。下の高さを、そろえよう。'];
+      else if (under.some(k => k && PIECES[k].round)) why = ['まるい ボールの うえには のらないね', '丸いボールの上には、乗らないね。'];
+      else if (under.some(k => k && PIECES[k].pointed)) why = ['とがった さんかくの うえには のらないね', 'とがった三角の上には、乗らないね。'];
       if (why){
         busy = true;
         const g = pieceSVG(sel, x, Math.min(y, ROWS - 1), 'hk3-fall');
         piecesG.append(g);
         Sound.sfx.wrong();
-        api0.say(why);
+        api0.note(why[0], why[1]);
         api0.later(() => { busy = false; draw2(); }, 700);
         return;
       }
       placed.push([sel, x, y]);
+      api0.note(null);
       Sound.sfx.place();
       draw2();
     }

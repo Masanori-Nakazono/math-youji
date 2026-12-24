@@ -324,6 +324,8 @@ body::before{
   line-height: 1.25;
   text-wrap: balance;
 }
+/* the story, kept above the question that is asked about it */
+.prompt .txt .story{ display: block; font-size: .74em; line-height: 1.35; color: var(--ink-soft); }
 .prompt .txt b{ color: var(--c-red); font-family: var(--fs-num); font-size: 1.25em; }
 
 .playfield{
@@ -1394,8 +1396,9 @@ body::before{
   position: absolute; left:0; right:0; bottom:0; height: 58%;
   background: color-mix(in srgb, var(--c-green) 22%, var(--card));
 }
+/* fish stand in up to three rows: the water is deep enough for the top one */
 .scene .pond{
-  position: absolute; left:0; right:0; bottom:0; height: 58%;
+  position: absolute; left:0; right:0; bottom:0; height: 88%;
   background: color-mix(in srgb, var(--c-blue) 26%, var(--card));
 }
 .actor{
@@ -2783,6 +2786,9 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
   .transfer-collection-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .treasure-collection-row{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .treasure-keepsake .pokemon-sticker{ --pokemon-size:clamp(75px,20vw,110px); }
+  /* a name of five or six letters on one line: ピカチュ／ウ is not how it is read */
+  .sticker-mission-pick .pokemon-name, .world-palette-sticker .pokemon-name{ max-width:none; white-space:nowrap; letter-spacing:-.05em; }
+  .world-palette-sticker{ width:max(calc(var(--u)*8),74px); }
   .treasure-keepsake small{ font-size:11px; }
   .transfer-collectible .pokemon-sticker{ --medal-size:clamp(75px,20vw,110px); }
 }
@@ -2896,6 +2902,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-objects{display:grid;grid-template-columns:repeat(5,64px);justify-content:center;gap:10px;min-height:74px;align-content:center;padding:14px 0;}
 .review-tray{background:var(--paper-2);border:2px solid var(--card-edge);border-radius:20px;padding:12px;min-width:0;}
 .review-tray-label{font-size:17px;font-weight:900;}
+.review-tray .review-art.gone{opacity:.32;filter:grayscale(.6);}
 .review-tray .review-objects:empty{min-height:110px;border:2px dashed var(--card-edge);border-radius:24px;margin-top:10px;}
 .review-select-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;}
 .review-object-choice,.review-pair-target,.review-pair-object,.review-piece{font:inherit;color:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:68px;min-height:68px;background:var(--paper);border:2px solid var(--card-edge);border-radius:16px;padding:4px;cursor:pointer;}
@@ -4281,6 +4288,7 @@ button.sticker:active{ transform: scale(.96); }
 }
 .sg-play-tab.selected{ border-color: var(--c-green); background: color-mix(in srgb, var(--c-green) 20%, var(--card));
   box-shadow: 0 0 0 calc(var(--u)*.2) color-mix(in srgb, var(--c-green) 40%, transparent); }
+.sg-offnote{ text-align: center; font-size: calc(var(--u)*1.3); font-weight: 800; margin-top: calc(var(--u)*.4); }
 .sg-chase-note{ font-size: calc(var(--u)*1.4); font-weight: 800; margin-top: calc(var(--u)*.6); }
 /* with an adult's piece to pick as well, the goal game's setup needs every row a little shorter */
 /* Split View, standing up: half the screen was empty while the choices were 24px high */

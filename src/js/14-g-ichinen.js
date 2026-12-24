@@ -413,12 +413,14 @@ function pairWhichMore(api){
   pairUp(api, na, nb, made => {
     const A = made.na, B = made.nb;
     const ans = A === B ? 'おなじ' : (A > B ? made.a.e : made.b.e);
-    api.setPrompt('ペアに ならなかったのは どっち？　どちらが <b>おおい</b>？',
-                  'ペアにならなかったのは、どっち？　どちらが多い？');
+    /* the same words whether something is left over or not:「ペアに ならなかったのは
+       どっち？」 told a child who had paired everything that they had missed one */
+    api.setPrompt('あまりは あるかな？　どちらが <b>おおい</b>？',
+                  '余りは、あるかな？　どちらが多い？');
     api.buildChoices(shuffle([made.a.e, made.b.e, 'おなじ']), ans);
     api.coach({
-      text: 'ペアに なれなかった のは どっちの れつ？',
-      say: 'ペアになれなかったのは、どっちの列？',
+      text: 'ペアに なって いない ものを さがそう。ひとつも なければ おなじ だよ',
+      say: 'ペアになっていないものを、探そう。一つもなければ、同じだよ。',
       tool(){ Coach.pulse($$('.pairitem.leftover', made.board)); },
       walk(){
         const left = $$('.pairitem.leftover', made.board);
@@ -705,13 +707,16 @@ function pickEquation(api){
   const ans = (plus ? a + '＋' + b : a + '−' + b);
   api.item((plus ? 'shiki+:' : 'shiki-:') + a + '_' + b,
     a + (plus ? ' ＋ ' : ' − ') + b + ' の しき');
-  api.setPrompt(
-    plus ? `${thingMark(thing)} が ${thingCountTag(thing, a)} いるよ。${thingCountTag(thing, b)} やってきたよ`
-         : `${thingMark(thing)} が ${thingCountTag(thing, a)} いるよ。${thingCountTag(thing, b)} いなくなるよ`,
-    plus ? `${thing.n}が${thingCountKana(thing, a)}いるよ。${thingCountKana(thing, b)}、やってきたよ。`
-         : `${thing.n}が${thingCountKana(thing, a)}いるよ。${thingCountKana(thing, b)}、いなくなるよ。`);
+  const story = plus ? `${thingMark(thing)} が ${thingCountTag(thing, a)} いるよ。${thingCountTag(thing, b)} やってきたよ`
+                     : `${thingMark(thing)} が ${thingCountTag(thing, a)} いるよ。${thingCountTag(thing, b)} いなくなるよ`;
+  const storySay = plus ? `${thing.n}が${thingCountKana(thing, a)}いるよ。${thingCountKana(thing, b)}、やってきたよ。`
+                        : `${thing.n}が${thingCountKana(thing, a)}いるよ。${thingCountKana(thing, b)}、いなくなるよ。`;
+  api.setPrompt(story, storySay);
   storyScene(api, a, b, plus ? '+' : '-', thing, () => {
-    api.setPrompt('この おはなしの <b>しき</b> は どれ？', 'このお話の式は、どれ？');
+    /* The story stays above the question, and 🔊 tells it again: with three of the six
+       fish gone, the 6 of「6−3」was nowhere, and the question was one of memory. */
+    api.setPrompt(`<span class="story">${story}</span>この おはなしの <b>しき</b> は どれ？`,
+      'このお話の式は、どれ？', storySay + 'このお話の式は、どれ？');
     // a third option with a different second number, kept inside 1..a-1 so that
     // 「5−6」 never appears on a screen a six-year-old is reading
     const pool = range(1, plus ? 9 - a : a - 1).filter(v => v !== b);
@@ -735,15 +740,24 @@ function pickEquation(api){
           if (plus) n.style.left = n.dataset.homeLeft;
           else { n.classList.add('leaving'); n.style.transform = 'translate(160%,-160%)'; }
         });
-      }, 700);
+      }, 1600);                         // all of them there, long enough to be counted
+    };
+    /* ＋ or − was right and only a number was not: then the hint is about the numbers */
+    const signRight = () => {
+      const w = $('.choice.wrong', api.choices);
+      return !!w && w.textContent.trim().startsWith(a + (plus ? '＋' : '−'));
     };
     api.coach({
-      text: plus ? 'もういちど みてね。ふえた ときは ＋（たす）' : 'もういちど みてね。へった ときは −（ひく）',
-      say: plus ? 'もう一度見てね。増えた時は、たす、だよ。' : 'もう一度見てね。減った時は、ひく、だよ。',
+      text: () => signRight() ? (plus ? 'はじめは いくつ？ あとから きたのは いくつ？'
+                                      : 'はじめは いくつ？ いなく なったのは いくつ？')
+        : plus ? 'もういちど みてね。ふえた ときは ＋（たす）' : 'もういちど みてね。へった ときは −（ひく）',
+      say: () => signRight() ? (plus ? 'もう一度見てね。初めは、いくつ？後から来たのは、いくつ？'
+                                     : 'もう一度見てね。初めは、いくつ？いなくなったのは、いくつ？')
+        : plus ? 'もう一度見てね。増えた時は、たす、だよ。' : 'もう一度見てね。減った時は、ひく、だよ。',
       tool: replay,
       walk(){
         const btn = $$('.choice', api.choices).find(x => x.textContent === ans);
-        return [{ act: replay, say: plus ? '増えたね。' : '減ったね。', ms: 2200 },
+        return [{ act: replay, say: plus ? '増えたね。' : '減ったね。', ms: 3100 },
                 { at: btn, say: plus ? 'だから、たす、の式。' : 'だから、ひく、の式。', ms: 1900 }];
       }
     });

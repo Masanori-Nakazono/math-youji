@@ -495,9 +495,15 @@ const Sugoroku = (() => {
       label, icon, say, () => { opts[group] = value; delete parked[group]; });
     /* a choice this way of playing does not have stays where it is, pale, and says why
        when touched, so the rows do not jump about from one way of playing to the next */
-    const offChoice = (group, value, label, icon, say) => el('button.btn.sg-option.unavailable', {
+    const offChoice = (group, value, label, icon, why, say) => el('button.btn.sg-option.unavailable', {
       type: 'button', 'aria-disabled': 'true', dataset: { group, value: String(value) },
-      onclick(){ Sound.sfx.tap(); Sound.say(say, { delay: 60 }); }
+      onclick(e){
+        Sound.sfx.tap(); Sound.say(say, { delay: 60 });
+        // written under its row too, until something else is chosen
+        $$('.sg-offnote', setupEl).forEach(x => x.remove());
+        e.currentTarget.closest('.sg-options').after(el('div.sg-offnote', { role: 'status', text: why }));
+        fitSetup();
+      }
     }, icon, el('span', { text: label }));
     /* a board: its size, and whether it is the way home */
     const board = (size, way, label, icon, say) => option(opts.size === size && opts.way === way,
@@ -540,7 +546,7 @@ const Sugoroku = (() => {
         crowdOk() ? choice('rival', 'crowd', 'みんなで', el('span.sg-piece.sg-crowd-icon', { text: '👨‍👩‍👧' }),
           'みんなで、遊ぼう。三人か、四人で、iPadを、回してね。')
           : offChoice('rival', 'crowd', 'みんなで', el('span.sg-piece.sg-crowd-icon', { text: '👨‍👩‍👧' }),
-            'みんなでは、ゴールまでの、すごろくで、遊べるよ。'),
+            '「みんなで」は 🏁「ゴールまで」で あそべるよ', 'みんなでは、ゴールまでの、すごろくで、遊べるよ。'),
         (opts.rival === 'kazu' && opts.play !== 'treasure') || crowdOn() ? askToggle() : null,
         opts.rival === 'kazu' && opts.play !== 'treasure' && watchReady() ? watchToggle() : null),
       opts.rival === 'family' ? familyPicker() : null,
@@ -575,6 +581,7 @@ const Sugoroku = (() => {
         opts.way !== 'home' && !crowdOn() ? choice('dice', 'twin', 'コマ2つ', el('span.sg-dice-icon', { text: '👯' }),
           'コマが二つになるよ。サイコロ二つの目を、どっちのコマに使うか、決めよう。')
           : offChoice('dice', 'twin', 'コマ2つ', el('span.sg-dice-icon', { text: '👯' }),
+            opts.way === 'home' ? '「コマ2つ」は 「かえりみち」では おやすみだよ' : '「コマ2つ」は 「みんなで」の ときは おやすみだよ',
             opts.way === 'home' ? 'コマ二つは、かえりみちでは、お休みだよ。' : 'コマ二つは、みんなでの時は、お休みだよ。'),
         patternOk() ? patternToggle() : null) : null,
       goalGame && opts.size === 100 ? el('div.sg-question', { text: 'どこから？' }) : null,
@@ -2756,7 +2763,7 @@ const Sugoroku = (() => {
       g.phase = 'checked'; showButtons();
       setStatus('いっしょに かぞえて みよう');
       Sound.say('一緒に、数えてみよう。', { delay: 40 });
-      return later(() => recount(0, () => {
+      return laterSaid(() => recount(0, () => {
         setStatus('あってたね！ たしかめて くれて ありがとう');
         Sound.say('合ってたね。確かめてくれて、ありがとう！', { delay: 200 });
         laterSaid(watchDone, 1900);
@@ -2815,7 +2822,7 @@ const Sugoroku = (() => {
     g.phase = 'checked';
     setStatus('いっしょに かぞえて みよう');
     Sound.say('一緒に、数えてみよう。', { delay: 40 });
-    later(() => recount(0, () => {
+    laterSaid(() => recount(0, () => {
       g.phase = 'fix';
       const end = cellOf(right);
       if (end) end.classList.add('land');
@@ -3652,7 +3659,7 @@ const Sugoroku = (() => {
       Sound.sfx.correct();
       setStatus(n + 'は ' + f[0] + '！ あたり');
       Sound.say('あたり！' + numKana(n) + 'は、' + f[1] + '！', { delay: 0 });
-      return later(toChoose, 1300);
+      return laterSaid(toChoose, 1300);
     }
     t.wrong++; t.q.misses++;
     Sound.sfx.wrong(); nudge(n);

@@ -203,12 +203,12 @@ const TextbookReview = (() => {
       r.a=ri(5,8);r.n=ri(1,r.a);r.reverse=step%2===1;r.answer=r.reverse?r.a-r.n:r.n-1;
       r.cardinality=r.type==='cardinal'&&step%2===0;
       const dir=r.type==='vertical'?(r.reverse?'した':'うえ'):r.type==='train'?(r.reverse?'うしろ':'まえ'):(r.reverse?'みぎ':'ひだり');
-      r.prompt=r.cardinality?r.n+'こ えらぼう。':dir+'から '+r.n+'ばんめを えらぼう。';
+      r.prompt=r.cardinality?hikiText(r.n)+' えらぼう。':dir+'から '+r.n+'ばんめを えらぼう。';
     }else if(['splitSmall','splitLarge','hidden','makeTen'].includes(r.type)){
       r.a=r.type==='splitSmall'?5+step%2:r.type==='splitLarge'?7+step%2:r.type==='hidden'?9+step%2:10;
       r.b=ri(1,r.a-1);r.answer=r.a-r.b;
       r.prompt=r.type==='hidden'?r.a+'は '+r.b+'と いくつ？ かくれた かずを あてよう。'
-        :r.type==='makeTen'?r.b+'と いくつで 10？':r.a+'こを、ひだりに '+r.b+'こ、みぎに のこりを わけよう。';
+        :r.type==='makeTen'?r.b+'と いくつで 10？':nOf(r.a,r.thing)+'を、ひだりに '+nOf(r.b,r.thing)+'、みぎに のこりを わけよう。';
     }else if(['combine','increase','zeroAdd','subEquation','take','difference','subStory'].includes(r.type)){
       const sub=['subEquation','take','difference','subStory'].includes(r.type);
       r.a=ri(2,9);r.b=sub?ri(1,r.a):ri(1,10-r.a);
@@ -230,11 +230,16 @@ const TextbookReview = (() => {
     }
     return r;
   }
+  /* bears are counted ひき, flowers and umbrellas in the book's こ */
+  const nOf=(n,kind)=>kind==='animal'?hikiText(n):n+'こ';
   const equationTypes=['combine','increase','zeroAdd','subEquation'];
   function items(n,kind=q.thing,variant=0){return range(0,n-1).map((_,i)=>illustration(kind,variant+i%5));}
   function blocks(n){return el('div.review-blocks',{'aria-label':n+'この ブロック'},range(0,n-1).map(()=>el('span.review-block',{'aria-hidden':'true'})));}
-  function tray(n,label,kind=q.thing){return el('div.review-tray',null,el('span.review-tray-label',{text:label}),
-    el('div.review-objects',{role:'img','aria-label':({animal:'くま',flower:'おはな',umbrella:'かさ'})[kind]+' '+n+'こ'},items(n,kind)));}
+  /** `gone`: how many at the end of the row are drawn faint — the ones taken away */
+  function tray(n,label,gone=0){const kind=q.thing, art=items(n,kind);
+    art.slice(n-gone).forEach(a=>a.classList.add('gone'));
+    return el('div.review-tray',null,el('span.review-tray-label',{text:label}),
+    el('div.review-objects',{role:'img','aria-label':({animal:'くま',flower:'おはな',umbrella:'かさ'})[kind]+' '+nOf(n,kind)},art));}
   function action(fn){if(q.done) return;exitArmed=false;q.message='';Sound.sfx.tap();fn();renderQuestion(true);}
   function renderQuestion(restore=false){
     exitBtn.setAttribute('aria-label','もくじに もどる');
@@ -262,12 +267,12 @@ const TextbookReview = (() => {
       scene.append(row);
     }else if(q.type==='splitSmall'||q.type==='splitLarge'){
       const plates=[q.left,q.a-q.left].map((n,side)=>el('div.review-plate',null,
-        el('strong',{text:(side?'みぎ':'ひだり')+'　'+n+'こ'}),
+        el('strong',{text:(side?'みぎ':'ひだり')+'　'+nOf(n,q.thing)}),
         el('div.review-objects',null,range(0,n-1).map((_,i)=>el('button.review-piece',{
           type:'button','aria-label':side?'ひだりへ １つ':'みぎへ １つ',dataset:{focus:'piece'+side+i,repeat:'piece'+side},
           onclick:()=>action(()=>q.left+=side?1:-1)
         },illustration(q.thing,i))))));
-      scene.append(el('p.review-total',{text:'ぜんぶで '+q.a+'こ'}),el('div.review-plates',null,plates),
+      scene.append(el('p.review-total',{text:'ぜんぶで '+nOf(q.a,q.thing)}),el('div.review-plates',null,plates),
         el('p',{text:'ものを タップして もうひとつの おさらに うつそう。'}));
     }else if(q.type==='hidden'||q.type==='makeTen'||q.type==='five'){
       const known=q.type==='five'?5:q.b;
@@ -295,9 +300,12 @@ const TextbookReview = (() => {
         el('button.btn.btn-ghost.btn-round',{type:'button','aria-label':(i+1)+'ばんの おはなしを きく',text:'🔊',onclick:()=>Sound.say(s.text)})))));
     }else if(equationTypes.includes(q.type)||q.type==='take'||q.type==='difference'){
       if(q.type==='difference')scene.append(el('div.review-compare',null,tray(q.a,'うえ'),tray(q.b,'した')));
-      else if(q.type==='take'||q.type==='subEquation')scene.append(tray(q.a,'はじめに '+q.a+'こ'),tray(q.b,'とる '+q.b+'こ'),el('p',{text:'はじめの '+q.a+'こから、'+q.b+'こを とります。'}));
-      else scene.append(el('div.review-two-scenes',null,tray(q.a,'はじめに '+q.a+'こ'),el('span.review-action-arrow',{text:q.type==='combine'?'＋':'←','aria-hidden':'true'}),tray(q.b,(q.type==='combine'?'あわせる ': 'ふえる ')+q.b+'こ')),
-        el('p',{text:q.a+'こ'+(q.type==='combine'?'と '+q.b+'こを あわせます。':' あって、'+q.b+'こ ふえます。')}));
+      else if(q.type==='take'||q.type==='subEquation')
+        /* what is taken is drawn faint: in full colour under the first row it looked like
+           four more bears arriving. The hint fades the same number in the row itself. */
+        scene.append(tray(q.a,'はじめに '+nOf(q.a,q.thing),q.showHint&&!q.done?q.b:0),tray(q.b,'とる '+nOf(q.b,q.thing),q.b),el('p',{text:'はじめの '+nOf(q.a,q.thing)+'から、'+nOf(q.b,q.thing)+'を とります。'}));
+      else scene.append(el('div.review-two-scenes',null,tray(q.a,'はじめに '+nOf(q.a,q.thing)),el('span.review-action-arrow',{text:q.type==='combine'?'＋':'←','aria-hidden':'true'}),tray(q.b,(q.type==='combine'?'あわせる ': 'ふえる ')+nOf(q.b,q.thing))),
+        el('p',{text:nOf(q.a,q.thing)+(q.type==='combine'?'と '+nOf(q.b,q.thing)+'を あわせます。':(q.thing==='animal'?' いて、':' あって、')+nOf(q.b,q.thing)+' ふえます。')}));
       if(equationTypes.includes(q.type))scene.append(equation());
     }else scene.append(tray(q.a,q.type==='zeroCount'?'おさらの なか':'よく みて かぞえよう'));
     const numeric=['count','five','zeroCount','sequence','hidden','makeTen','take','difference'].includes(q.type)||equationTypes.includes(q.type);
@@ -398,19 +406,19 @@ const TextbookReview = (() => {
     zeroCount:()=>'おさらの なかを １つずつ かぞえよう。なにも ない ときは ０だよ。',
     five:()=>'うえの １れつは ５。５の つづきから かぞえて みよう。',
     sequence:()=>'てんせんの ブロックが ぬけた だんだよ。いくつ あるかな？',
-    splitSmall:()=>'ひだりが '+q.b+'こに なるまで、１つずつ うつそう。',
-    splitLarge:()=>'ひだりが '+q.b+'こに なるまで、１つずつ うつそう。',
+    splitSmall:()=>'ひだりが '+nOf(q.b,q.thing)+'に なるまで、１つずつ うつそう。',
+    splitLarge:()=>'ひだりが '+nOf(q.b,q.thing)+'に なるまで、１つずつ うつそう。',
     makeTen:()=>q.b+'の つぎから 10まで、ゆびを おりながら かぞえよう。',
-    take:()=>'はじめの えから、'+q.b+'こを ゆびで かくそう。のこりは いくつ？',
+    take:()=>'うすく なった '+nOf(q.b,q.thing)+'が、とった ぶんだよ。のこりは いくつ？',
     sumCards:()=>'カードの ２つの かずを たして みよう。'+q.a+'に なるのは ２まい あるよ。',
     combine:()=>'ひだりの かずと みぎの かずを しきに しよう。あわせると ふえるよ。',
     increase:()=>'はじめの かずと、ふえる かずを しきに しよう。',
     zeroAdd:()=>'０は １つも ない かず。０を たすと、かずは かわるかな？',
-    subEquation:()=>'はじめの かずと、とる かずを しきに しよう。とると へるよ。'
+    subEquation:()=>'はじめの かずと、とる かずを しきに しよう。うすく なった ぶんだけ へるよ。'
   };
   function hint(lead=''){
     if(!q||q.done) return;q.supported=true;q.showHint=true;q.message='';
-    q.hintText=q.cardinality?'どれを えらんでも いいよ。'+q.n+'こに なるまで えらぼう。'
+    q.hintText=q.cardinality?'どれを えらんでも いいよ。'+hikiText(q.n)+'に なるまで えらぼう。'
       :HINTS[q.type]?HINTS[q.type]()
       :q.type==='hidden'?'ぜんぶの かずから、みえている かずを とると、かくれた かずが わかるよ。'
       :['horizontal','vertical','train','cardinal'].includes(q.type)?'「どちらから」と「なんばんめ」を たしかめて、１つずつ かぞえよう。'

@@ -252,7 +252,11 @@ const Parent = (() => {
       sec.append(el('p', { text: 'ここに出た項目は「きょうの れんしゅう」が自動で多めに出します。声かけに使うなら、答えを教えるより、おはじきやお菓子で同じ数を作ってみせるほうが早いです。' }));
     } else {
       sec.append(el('p', { style: { marginTop: 'calc(var(--u)*.8)' },
-        text: '取りこぼしている項目はいまのところありません。' }));
+        /* levels are judged on eight questions, facts on two misses of the same one:
+           「50%」 and「取りこぼしはありません」 stood one under the other */
+        text: focus.acc < .75
+          ? 'くり返しまちがえている問題は、まだ特定できていません。同じ問題を2回以上まちがえると、ここに出ます。'
+          : '取りこぼしている項目はいまのところありません。' }));
     }
 
     sec.append(missSection());

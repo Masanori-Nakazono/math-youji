@@ -417,7 +417,11 @@ const LabHakaru = (() => {
       const B = bottles[i], W = waters[i], row = cupRows[i];
       const cx = i === 0 ? 27 : 83;
       const step = () => {
-        if (B.poured >= B.cups){ if (!quiet) api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0); return; }
+        if (B.poured >= B.cups){
+          // answered while it was pouring: the line that says why is not cut off by this one
+          if (!quiet && api.playing) api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0);
+          return;
+        }
         B.poured++;
         const k = B.poured - 1, col = k % 4, line = Math.floor(k / 4);
         const x = cx - 16 + col * 8.4, y = 52 + line * 9;

@@ -186,19 +186,19 @@ const LabTonneru = (() => {
         hint(n, v){
           if (n >= 2) api0.helped();
           /* the child's own number goes in, and what came out is set beside what was wanted */
+          /* the second time it goes on to the ones the tunnel made — in the same line: said
+             as a second one it silenced the first before a word of it was heard */
+          const more = n < 2 ? '' : rule > 0 ? '光っているのが、トンネルで増えた木の実だよ。光っていないのが、入れた木の実。'
+            : 'トンネルで、' + koKana(-rule) + '、減ったんだね。入れたときは、もっと多かったよ。';
           const after = out => {
             if (out != null) api0.hint(v + 'こ いれると ' + out + 'こ。' + target + 'こに したいね'
-              + (n < 2 ? '' : rule > 0 ? '。ひかって いる ' + rule + 'こは ふえた ぶんだよ' : '。トンネルで ' + (-rule) + 'こ へるよ'), koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。');
+              + (n < 2 ? '' : rule > 0 ? '。ひかって いる ' + rule + 'こは ふえた ぶんだよ' : '。トンネルで ' + (-rule) + 'こ へるよ'), koKana(v) + '入れると、' + koKana(out) + '。' + koKana(target) + 'に、したいね。' + more);
             m.setOut(target, 'goal');
-            if (n >= 2){
-              /* the ones the tunnel made: the last few berries of what was wanted */
-              if (rule > 0) $$('.tn-b', m.outEl).slice(-rule).forEach(b => b.classList.add('plus', 'show'));
-              api0.say(rule > 0 ? '光っているのが、トンネルで増えた木の実だよ。光っていないのが、入れた木の実。'
-                : 'トンネルで、' + koKana(-rule) + '、減ったんだね。入れたときは、もっと多かったよ。', 2200);
-            }
+            /* the ones the tunnel made: the last few berries of what was wanted */
+            if (n >= 2 && rule > 0) $$('.tn-b', m.outEl).slice(-rule).forEach(b => b.classList.add('plus', 'show'));
           };
           if (v != null && v + rule >= 0) m.send(v, after, true);
-          else { api0.hint('それだと きのみが たりなく なっちゃうよ', 'それだと、木の実が、足りなくなっちゃうよ。'); after(null); }
+          else { api0.hint('それだと きのみが たりなく なっちゃうよ', 'それだと、木の実が、足りなくなっちゃうよ。' + more); after(null); }
         }
       });
     }

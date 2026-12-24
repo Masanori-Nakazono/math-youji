@@ -240,12 +240,22 @@ const Labs = (() => {
       if (run) run.hint = say || text;
       Sound.say(say || text, { delay: delay == null ? 60 : delay });
     },
+    /** why nothing happened (「さきに つみきを えらんでね」): said, and written on the strip
+        for as long as it holds. Not a mistake and not a hint: 🔊 does not repeat it, and
+        note(null) puts back whatever the strip said before. */
+    note(text, say){
+      if (text == null){ if (noted){ const was = noted.was; noted = null; showHint(was); } return; }
+      const was = noted ? noted.was : hintText;
+      showHint(text); noted = { was };
+      Sound.say(say || text, { delay: 60 });
+    },
     /** a mistake that is not a key or a choice (a gap left, a share uneven).
         → how many in this part of the question. A question of two or three parts (share
         out, then count) starts its hints again with each: mistakes in the sharing used to
         carry over, and the counting began past its own hint, or with the answer lit up. */
     miss(){
       if (!run) return 0;
+      api.note(null);
       run.misses++; run.part++;
       Sound.sfx.wrong();
       /* The lessons answer a mistake with the 💡 strip; here it was a line of grey
@@ -317,9 +327,9 @@ const Labs = (() => {
     if (o.hint) o.hint(n, v);
     if (n >= 3){ run.helped = true; point(); showHint('ひかった ボタンを よく みてね'); }
   }
-  let hintText = null, backGuard = null;
+  let hintText = null, noted = null, backGuard = null;
   function showHint(text){
-    hintText = text || null;
+    hintText = text || null; noted = null;
     if (!hintEl) return;
     clear(hintEl);
     hintEl.hidden = !text;

@@ -88,8 +88,12 @@ function keepApart(field, objs, pts){
     if (!placed){
       placed = true;
       pts = scatterIn(objs.length, W, H, size).pts;
-      pts.forEach((p, i) => { objs[i].style.left = (p[0] * 100) + '%'; objs[i].style.top = (p[1] * 100) + '%'; });
     }
+    /* A thing's number sits in the top right corner of its own box: the whole box is kept
+       on the board (whose size still changes as the page settles), or the edge cuts it. */
+    const mx = Math.min(.45, (objs[0].offsetWidth / 2 + 3) / W), my = Math.min(.45, (objs[0].offsetHeight / 2 + 3) / H);
+    pts = pts.map(p => [clamp(p[0], mx, 1 - mx), clamp(p[1], my, 1 - my)]);
+    pts.forEach((p, i) => { objs[i].style.left = (p[0] * 100) + '%'; objs[i].style.top = (p[1] * 100) + '%'; });
     let gap = Infinity;
     pts.forEach((p, i) => { for (let j = 0; j < i; j++) gap = Math.min(gap, dist(p[0] * W, p[1] * H, pts[j][0] * W, pts[j][1] * H)); });
     const os = Math.max(.6, Math.min(1, gap / (size * .95)));

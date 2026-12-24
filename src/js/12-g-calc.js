@@ -206,6 +206,8 @@ function makeTwoWays(api){
       paint(k); Sound.sfx.tap();
       Sound.say(`${numKana(k)}と${numKana(whole - k)}。`, { delay: 0 });
     }));
+    // wider gaps, a longer row: upright, the dots at both ends went off the screen
+    api.refit();
   });
   api.coach({
     text: () => { const a = unused(); return 'まるの あいだを タップして わけて みよう。' + a + ' と ' + (whole - a) + ' も できるよ'; },
@@ -355,7 +357,9 @@ function pairHunt(api){
   const others = [];
   while (others.length < 3){
     const v = ri(1, 9);
-    if (v !== a && v !== b && others.indexOf(v) < 0) others.push(v);
+    /* one pair only: with 6 and 4 beside 1 and 9, a child who chose 6 and 4 was
+       recorded as knowing「1 と 9」, which was not what they had answered */
+    if (v !== a && v !== b && others.indexOf(v) < 0 && others.indexOf(10 - v) < 0) others.push(v);
   }
   const cards = shuffle([a, b].concat(others));
   api.item('pair:' + Math.min(a, b), Math.min(a, b) + ' と ' + Math.max(a, b) + ' の ペア');

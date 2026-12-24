@@ -28,8 +28,9 @@ const KEY = 'kazu-no-bouken.v1';
     await ctx.route('https://**', r => r.abort());
     return ctx;
   };
-  const load = async (ctx, reset = true) => {
+  const load = async (ctx, reset = true, clock = false) => {
     const page = await ctx.newPage();
+    if (clock) await page.clock.install();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.evaluate(reset => {
@@ -50,15 +51,19 @@ const KEY = 'kazu-no-bouken.v1';
 
   /* 1. one wrong answer tapped twice in a moment is one mistake */
   const doubleTap = async () => {
-    const page = await open();
+    const page = await load(await context(), true, true);
     const at = await page.evaluate(async () => {
       await find('numeral', 0, () => all('#play .choices button').length >= 3 && KazuApp.Session._test.answer != null);
       const a = String(KazuApp.Session._test.answer), b = all('#play .choices button').find(x => x.textContent.trim() !== a), r = b.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     });
-    await page.touchscreen.tap(...at); await page.touchscreen.tap(...at); await page.waitForTimeout(100);
+    /* the page's clock stands still here, and moves only when told: on a busy machine the
+       two taps came more than 400 ms apart, and were two presses */
+    for (let ms = 500; ; ms *= 2){ try{ await page.clock.pauseAt(await page.evaluate(() => Date.now()) + ms); break; }
+      catch(e){ if (ms > 8000 || !/past/.test(e.message)) throw e; } }
+    await page.touchscreen.tap(...at); await page.clock.runFor(150); await page.touchscreen.tap(...at); await page.clock.runFor(100);
     assert.equal(await page.evaluate(() => KazuApp.Session._test.mistakes), 1);
-    await page.waitForTimeout(500); await page.touchscreen.tap(...at); await page.waitForTimeout(100);
+    await page.clock.runFor(500); await page.touchscreen.tap(...at); await page.clock.runFor(100);
     assert.equal(await page.evaluate(() => KazuApp.Session._test.mistakes), 2, 'the same answer again, later, still counts');
     await page.context().close(); passed('a double tap on one wrong answer is one mistake');
   };

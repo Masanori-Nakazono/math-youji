@@ -195,14 +195,21 @@ const Teacher = (() => {
       const room = add ? MAX - q.a : q.a - 1;
       controlsEl.append(...[
         btn('← もどる', () => { q.phase = 'first'; q.b = 0; step(); }, 'tc-less'),
-        btn(add ? '＋ ひとつ くる' : '＋ ひとつ かえる', () => { if (q.b < room) grow('b'); else full(); }, 'btn-accent.tc-more', 'more-b'),
+        btn(add ? '＋ ひとつ くる' : '＋ ひとつ かえる', () => { if (q.b < room) grow('b'); else full('b'); }, 'btn-accent.tc-more', 'more-b'),
         q.b >= 1 ? btn('できた！ もんだいに する ▶', () => ask(), 'tc-next') : null].filter(Boolean));
       return;
     }
   }
-  function full(){ Sound.sfx.wrong(); Sound.say(q.kind === '+' ? '全部で、十までにしよう。' : '一匹は、残しておこう。', { delay: 40 }); }
+  /* no more can be put out: why, written where the question was as well as said (the next
+     press of any button brings the question back) */
+  function full(which){
+    const keep = which === 'b' && q.kind === '-';
+    Sound.sfx.wrong();
+    guideEl.textContent = keep ? '1ぴきは のこして おこう' : 'ぜんぶで 10ぴきまでに しよう';
+    Sound.say(keep ? '一匹は、残しておこう。' : '全部で、十までにしよう。', { delay: 40 });
+  }
   function grow(which){
-    if (which === 'a' && q.a >= (q.kind === '+' ? MAX_FIRST : MAX)) return full();
+    if (which === 'a' && q.a >= (q.kind === '+' ? MAX_FIRST : MAX)) return full('a');
     q[which]++;
     Sound.sfx.count(q[which] - 1);
     step();
