@@ -184,7 +184,10 @@ const LabMichi = (() => {
         right: sp.say + 'に、いるね！',
         hint(n){
           if (n === 1){ api.hint('まわりの ものを みて みよう', 'まわりのものを、見てみよう。'); sp.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
-          if (n === 2){ api.helped(); pulse(me); }
+          if (n === 2){
+            api.helped(); pulse(me); sp.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s)));
+            api.hint('ボタンの ことばを ひとつずつ たしかめて みよう', 'ボタンの言葉を、一つずつ、確かめてみよう。');
+          }
         }
       });
     }
@@ -447,7 +450,7 @@ const LabMichi = (() => {
       api.prompt('どっちの みちが ちかい？（すくない ほすう）', '青い道と、オレンジの道。木の実まで、歩く数が少ないのは、どっちかな。');
       api.pick([{ label: '🔵 あおの みち' }, { label: '🟠 オレンジの みち' }], right, {
         then(){ numberSteps(); api0.done('青は、' + poKana(routes[0].length) + '。オレンジは、' + poKana(routes[1].length) + '。' + (right ? 'オレンジ' : '青') + 'が、近いね！'); },
-        hint(n){ if (n === 1){ api0.hint('あるく かずを かいたよ。かぞえて みよう', '歩く数を、書いたよ。数えてみよう。'); numberSteps(); } if (n === 2) api0.helped(); }
+        hint(n){ if (n === 1){ api0.hint('あるく かずを かいたよ。かぞえて みよう', '歩く数を、書いたよ。数えてみよう。'); numberSteps(); } if (n === 2){ api0.helped(); api0.hint('さいごの すうじを くらべよう。ちいさい ほうが ちかいよ', '最後の数字を、くらべよう。小さいほうが、近いよ。'); } }
       });
     }
     function numberSteps(){

@@ -284,7 +284,7 @@ const LabIroita = (() => {
       api0.ask(solution.length, {
         label: 'いろいた なんまい？', max: 10,
         right: '色板、' + numKana(solution.length) + 'まい！',
-        hint(n){ if (n === 1){ api0.hint('いろいたを ひとつずつ かぞえよう', '色板を、一つずつ数えよう。'); number(); } }
+        hint(n){ if (n <= 2) api0.hint('いろいたを ひとつずつ かぞえよう', '色板を、一つずつ数えよう。'); if (n === 1) number(); }
       });
     }
     function number(){

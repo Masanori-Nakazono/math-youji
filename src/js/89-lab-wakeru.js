@@ -152,7 +152,7 @@ const LabWakeru = (() => {
         label: '1ぴき なんこ？',
         right: rest ? null : '一匹、' + koKana(each) + 'ずつ！',
         then: rest ? askRest : null,
-        hint(n){ if (n === 1){ api0.hint('ひとつの おさらの きのみを かぞえよう', '一つのお皿の木の実を、数えよう。'); numberRow(0); } }
+        hint(n){ if (n <= 2) api0.hint('ひとつの おさらの きのみを かぞえよう', '一つのお皿の木の実を、数えよう。'); if (n === 1) numberRow(0); }
       });
     }
     function askRest(){
@@ -160,7 +160,7 @@ const LabWakeru = (() => {
       api0.ask(rest, {
         label: 'あまりは いくつ？', max: 5,
         right: koKana(each) + 'ずつ分けて、' + koKana(rest) + '余ったね！',
-        hint(n){ if (n === 1) api0.hint('おさらに のらなかった きのみを かぞえよう', 'お皿に乗らなかった木の実を、数えよう。'); }
+        hint(n){ if (n <= 2) api0.hint('おさらに のらなかった きのみを かぞえよう', 'お皿に乗らなかった木の実を、数えよう。'); }
       });
     }
     function numberRow(i){
@@ -252,7 +252,7 @@ const LabWakeru = (() => {
       api0.ask(bags, {
         label: 'ふくろは いくつ？',
         right: koKana(per) + 'ずつで、袋が' + tsuKana(bags) + '！',
-        hint(n){ if (n === 1){ api0.hint('ふくろを ひとつずつ かぞえよう', '袋を、一つずつ数えよう。'); $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
+        hint(n){ if (n <= 2) api0.hint('ふくろを ひとつずつ かぞえよう', '袋を、一つずつ数えよう。'); if (n === 1){ $$('.wk-bag', area).forEach((g, i) => g.append(el('span.ctag', { text: String(i + 1) }))); } }
       });
     }
     return { kind: 'bags', render, per, bags, get filled(){ return filled.slice(); }, get pile(){ return pile; }, put, newBag,
@@ -283,7 +283,7 @@ const LabWakeru = (() => {
         '同じ木の実を、' + hikiKana(k1) + 'で分けると、' + koKana(total / k1) + 'ずつ。' + hikiKana(k2) + 'で分けると、一匹分は、増える？減る？');
       api.pick([{ label: '⬆️ ふえる' }, { label: '⬇️ へる' }, { label: '↔️ おなじ' }], right, {
         then(){ show(k2, true); },
-        hint(n){ if (n === 1){ api.helped(); api.hint('くばって たしかめて みよう', '配って、確かめてみよう。'); show(k2, false); } }
+        hint(n){ if (n === 1){ api.helped(); api.hint('くばって たしかめて みよう', '配って、確かめてみよう。'); show(k2, false); } if (n === 2) api.hint('1ぴきぶんの かずを、まえと くらべて みよう', '一匹分の数を、前と、くらべてみよう。'); }
       });
     }
     /** deal it out again for the new number, to see */

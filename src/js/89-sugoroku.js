@@ -325,7 +325,8 @@ const Sugoroku = (() => {
     if (instant) return later(fn, ms);
     later(() => {
       const t = token;
-      Sound.afterSpeech(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); });
+      // hidden, the voice stops and the wait is over: then it waits to be seen, as `later` does
+      Sound.afterSpeech(() => whenShown(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); }));
     }, ms);
   }
   function stop(){ token++; timers.forEach(clearTimeout); timers = []; }
@@ -1326,17 +1327,20 @@ const Sugoroku = (() => {
     if (g.treasure) return;
     if (g.river) layWater();
     const busy = new Set([1, g.size, g.startAt].concat(g.water, m.jump, m.back, m.slide || [], m.ladder || []));
-    const seated = playing();
-    const pool = shuffle(ownPokemon().filter(p => !seated.includes(p.key)));
+    const pool = notPieces(playing());
     const stand = shuffle(STAND_INS.slice());
+    const take = p => {                        // …and no two alike on the board
+      for (let i = pool.length - 1; i >= 0; i--) if (pool[i].name === p.name) pool.splice(i, 1);
+      return p;
+    };
     const next = place => {
       if (place){
         /* the Pokémon the child put in this place on their island, first */
         const w = Store.stickerWorld();
         const here = pool.filter(p => { const at = w.items[p.key]; return at && StickerWorld.placeAt(w.background, at.x, at.y) === place; });
-        if (here.length){ const p = pick(here); pool.splice(pool.indexOf(p), 1); return p; }
+        if (here.length) return take(pick(here));
       }
-      if (pool.length) return pool.shift();
+      if (pool.length) return take(pool[0]);
       return { key: '', name: '', emoji: stand.shift() || '⭐' };
     };
     if (g.mode === 'sum'){
@@ -1451,7 +1455,7 @@ const Sugoroku = (() => {
   /** who to catch, or to find: the child's own, not the companion or the adult's piece */
   function friendsFor(count){
     const taken = [Store.buddy(), game.players[1].id === 'family' ? opts.family : ''];
-    const own = shuffle(ownPokemon().filter(p => !taken.includes(p.key)));
+    const own = notPieces(taken).filter((p, i, all) => all.findIndex(x => x.name === p.name) === i);
     const stand = shuffle(STAND_INS.slice()).map(e => ({ key: '', name: '', emoji: e }));
     return own.concat(stand).slice(0, count);
   }
@@ -1551,6 +1555,12 @@ const Sugoroku = (() => {
   /** the stickers that are pieces in this game */
   const playing = () => [Store.buddy()].concat(game.players.map(p => p.poke), game.players.map(p => p.twinKey),
     game.players.some(p => p.id === 'family') ? opts.family : '').filter(Boolean);
+  /** the child's own, shuffled, without the Pokémon that are pieces: by name, not by
+      sticker — the same one comes on more than one sticker, and which is mine? */
+  function notPieces(keys){
+    const names = keys.filter(Boolean).map(k => PokemonStickers.owned(k).name);
+    return shuffle(ownPokemon().filter(p => !names.includes(p.name)));
+  }
   /** a Pokémon the child already has, the same one on the same square all game */
   function pokeFor(n){
     // never the picture of a piece in this game: which one is mine?
@@ -1789,8 +1799,8 @@ const Sugoroku = (() => {
   function twinName(p, k){ return k ? p.label2 : p.label; }
   /** the second piece of each: for the child one more of their own Pokémon, for かずぴょん a rabbit */
   function seatTwins(){
-    const g = game, used = [Store.buddy(), opts.family].filter(Boolean);
-    const own = ownPokemon().filter(x => !used.includes(x.key));
+    const g = game, used = [Store.buddy(), opts.family].filter(Boolean).map(k => PokemonStickers.owned(k).name);
+    const own = ownPokemon().filter((x, i, all) => !used.includes(x.name) && all.findIndex(y => y.name === x.name) === i);
     g.players.forEach((p, i) => {
       p.pos2 = p.pos; p.piece = 0;
       const info = p.auto ? null : own.shift();
@@ -2610,7 +2620,7 @@ const Sugoroku = (() => {
       if (wantsAsk(predictTurn())) return askPredict(numKana(g.dice[0]) + 'と、' + numKana(g.dice[1]) + '！');
       paintDice(); showButtons();
       Sound.say(numKana(g.dice[0]) + 'と' + numKana(g.dice[1]) + 'で、' + numKana(total) + '！', { delay: 40 });
-      autoGo(AUTO_STEP_MS + 500);
+      autoGo(AUTO_STEP_MS + 500, true);
       return;
     }
     const c = crossing();
@@ -2629,7 +2639,7 @@ const Sugoroku = (() => {
       showButtons(); showTip();
       setStatus(n + '！ あたり');
       Sound.say(numKana(n) + '！当たり！', { delay: 0 });
-      return later(autoStep, AUTO_STEP_MS);
+      return laterSaid(autoStep, AUTO_STEP_MS);
     }
     g.misses++;
     Sound.sfx.wrong();
@@ -2654,7 +2664,7 @@ const Sugoroku = (() => {
     showButtons(); showTip();
     setStatus('おおきい サイコロの ' + big + ' から すすむよ');
     Sound.say((missed ? 'おしい！' : '') + '大きいサイコロの、' + numKana(big) + 'から進むよ。そのあと、' + tsuKana(small) + '、数えよう。', { delay: 40 });
-    later(autoStep, 1300);
+    laterSaid(autoStep, 1300);           // the whole of「大きい数から」, not its first fifth
   }
 
   /* ---------------- みはりばん: かずぴょん counts, the child checks ---------------- */
@@ -2667,12 +2677,14 @@ const Sugoroku = (() => {
   ];
   let forcedSlip = null;                    // test seam: 'here', 'skip' or 'none' for かずぴょん's next move
   /** かずぴょん's move: plain, or counted out loud in front of the lookout */
-  function autoGo(ms){
+  /** `said`: what was just said is a line to be heard out, not only a number called */
+  function autoGo(ms, said){
     const g = game, p = g.players[g.turn], path = pathLeft(), n = g.left;
     /* a move that ends at the goal, at an edge or back off home is left alone */
     const plain = !g.watching || g.askedNow || n < 2 || path.length !== n || p.pos < 1
       || path.some(x => x === goalPos() && !g.chase) || path.some((x, i) => x !== p.pos + g.dir * (i + 1));
-    if (plain) return later(autoStep, ms);
+    const wait = said ? laterSaid : later;
+    if (plain) return wait(autoStep, ms);
     const beyond = p.pos + g.dir * (n + 1);
     const canSkip = beyond >= 1 && beyond <= g.size && (g.chase || beyond !== goalPos());
     let kind = '';
@@ -2686,7 +2698,7 @@ const Sugoroku = (() => {
       : kind === 'skip' ? path.slice(0, gap).concat(path.slice(gap).map(x => x + g.dir)) : path.slice();
     g.watch = { kind, path, seq, from: p.pos, misses: 0, asked: 0 };
     setStatus('みはりばん！ かずぴょんの かぞえかたを みてね');
-    later(() => watchStep(0), ms);
+    wait(() => watchStep(0), ms);
   }
   function clearCounts(){
     $$('.sg-count, .sg-guessmark', boardEl).forEach(x => x.remove());
@@ -2977,7 +2989,7 @@ const Sugoroku = (() => {
     }
     setStatus(n + 'かな？ みててね');
     Sound.say(numKana(n) + 'だね。見ててね！', { delay: 40 });
-    autoGo(AUTO_STEP_MS + 300);
+    autoGo(AUTO_STEP_MS + 300, true);
   }
   /** the move is over: was it where the child said? The count stays on every square */
   function settleGuess(then){
@@ -3014,7 +3026,7 @@ const Sugoroku = (() => {
       if (!p.auto){ setStatus(p.label + 'の ばん　ひかっている マスから 1つずつ タップ'); return showNext(); }
       setStatus(p.label + 'の ばん　みててね');
       Sound.say('じゃあ、見ててね。', { delay: 40 });
-      return autoGo(AUTO_STEP_MS + 300);
+      return autoGo(AUTO_STEP_MS + 300, true);
     }
     afterAdvice(ownChoice(), false);
   }
@@ -3049,17 +3061,17 @@ const Sugoroku = (() => {
     if (g.river){
       g.kind = id; g.phase = 'kind';
       showMaybe(); showButtons();
-      return later(throwKind, 1500);
+      return laterSaid(throwKind, 1500);
     }
     if (g.hide){
       g.phase = 'choose';
       clearReach(); aimAt(id, true); showButtons();
-      return later(searchGo, 1400);
+      return laterSaid(searchGo, 1400);
     }
     g.phase = 'choose';
-    if (g.twin){ previewTwin(id, true); showButtons(); return later(() => commitTwin(id), 1400); }
+    if (g.twin){ previewTwin(id, true); showButtons(); return laterSaid(() => commitTwin(id), 1400); }
     preview(id, true); showButtons();
-    later(() => commit(id), 1400);
+    laterSaid(() => commit(id), 1400);
   }
   function paintAdvise(){
     const g = game, on = !!g && !g.done && (g.phase === 'advise' || g.phase === 'predict');
@@ -3542,7 +3554,7 @@ const Sugoroku = (() => {
     showButtons(); showTip();
     setStatus('🚉 ' + q.s + 'まで すすむよ　そこから のこりを かぞえよう');
     Sound.say('おしい！まず、駅の、' + numKana(q.s) + 'まで、進むよ。そこから、残りを、数えよう。', { delay: 40 });
-    later(autoStep, 1300);
+    laterSaid(autoStep, 1300);
   }
   function paintStation(){
     const g = game, on = !!g && !g.done && g.phase === 'station';
@@ -4324,7 +4336,7 @@ const Sugoroku = (() => {
     Sound.say(by > 0 ? 'すべり台！十、進むよ。' : 'はしごで、十、戻るよ。', { delay: 40 });
     const fromSq = cellOf(from);
     if (fromSq){ fromSq.classList.remove('tenfrom'); void fromSq.offsetWidth; fromSq.classList.add('tenfrom'); }
-    later(() => {
+    laterSaid(() => {
       p.pos = to;
       placePieces();
       const piece = $('.sg-piece.on-board.p' + g.turn, boardEl);

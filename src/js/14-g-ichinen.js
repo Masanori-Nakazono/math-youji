@@ -61,7 +61,7 @@ function collectSame(api){
     if (o.dataset.hit !== '1'){
       o.classList.add('notmine');
       api.later(() => o.classList.remove('notmine'), 460);
-      if (!api.wrong(o)) Sound.say(`それは${target.lbl}の仲間じゃないね。`, { delay: 260 });
+      api.wrong(o, null, { text: `それは ${target.lbl}の なかまじゃ ないね`, say: `それは${target.lbl}の仲間じゃないね。` });
       return;
     }
     done++;
@@ -195,6 +195,8 @@ function oddOneOut(api){
   api.setPrompt('なかまはずれは どれ？', '仲間はずれは、どれ？');
   api.field.append(el('div.hintline', { text: 'ほかの 4つと ちがう なかまを さがそう' }));
   api.buildChoices(shuffle(four.concat([odd])), odd);
+  // the picture in a box of its own: in the dark a black ant needs an edge (.glyph)
+  $$('.choice', api.choices).forEach(b => { const e = b.textContent; clear(b).append(el('span.glyph', { text: e })); });
   const btnOf = e => $$('.choice', api.choices).find(b => b.textContent === e);
   api.coach({
     text: '4つは ' + CATS[kA].lbl + ' の なかまだよ',
@@ -251,7 +253,7 @@ function ownGroup(api){
     if (o.dataset.cat !== chosen){
       o.classList.add('notmine');
       api.later(() => o.classList.remove('notmine'), 460);
-      if (!api.wrong(o)) Sound.say(`それは${CATS[chosen].lbl}の仲間じゃないね。`, { delay: 260 });
+      api.wrong(o, null, { text: `それは ${CATS[chosen].lbl}の なかまじゃ ないね`, say: `それは${CATS[chosen].lbl}の仲間じゃないね。` });
       return;
     }
     done++;

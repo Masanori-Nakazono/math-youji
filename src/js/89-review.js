@@ -305,7 +305,7 @@ const TextbookReview = (() => {
       if(!equationTypes.includes(q.type)) body.append(el('div.review-answer',{text:'こたえ　'+(q.value===undefined?'□':q.value)}));
       body.append(el('div.review-keypad',{'aria-label':'０から10の こたえ'},range(0,10).map(n=>el('button.review-number',{type:'button',disabled:q.done,text:n,dataset:{number:n,focus:'number'+n},'aria-label':String(n),'aria-pressed':String(equationTypes.includes(q.type)?q.values[q.active]===n:q.value===n),onclick:()=>action(()=>{if(equationTypes.includes(q.type)){q.values[q.active]=n;if(q.active<2)q.active++;}else q.value=n;})}))));
     }
-    const feedback=el('p.review-feedback',{role:'status','aria-live':'polite',text:q.done?q.result:q.message||''});
+    const feedback=el('p.review-feedback'+(q.again&&q.message?'.again':''),{role:'status','aria-live':'polite',text:q.done?q.result:q.message||''});
     /* What the app says back — the message, the hint — is held at the foot with the
        buttons. Below them, it opened off the screen:「たしかめる」seemed to do nothing. */
     const foot=el('div.review-foot',null,feedback);
@@ -375,13 +375,13 @@ const TextbookReview = (() => {
     const incomplete=equationTypes.includes(q.type)?q.values.some(v=>v===null)||!q.op:
       ['count','five','zeroCount','sequence','hidden','makeTen','take','difference'].includes(q.type)?q.value===undefined:
       q.type==='match'?q.pairs.length<q.a:['splitSmall','splitLarge'].includes(q.type)?false:q.selected.length===0;
-    if(incomplete){q.message='まだ えらんでいない ところが あるよ。';renderQuestion();$('.review-check',body).focus({preventScroll:true});tell(q.message);return;}
+    if(incomplete){q.again=false;q.message='まだ えらんでいない ところが あるよ。';renderQuestion();$('.review-check',body).focus({preventScroll:true});tell(q.message);return;}
     if(!correct()){
       q.missed=true;q.misses++;Sound.sfx.tap();
       /* help at the second mistake, as in the lessons: it waited for 👀 to be pressed,
          however many times the answer was wrong */
       if(q.misses>=2&&!q.showHint){hint('まだ ちがうね。');return;}
-      q.message=q.showHint?'まだ ちがうね。ヒントを つかって みよう。':'もういちど、えや むきを よく みてみよう。';
+      q.again=q.showHint;q.message=q.showHint?'まだ ちがうね。ヒントを つかって みよう。':'もういちど、えや むきを よく みてみよう。';
       renderQuestion();$('.review-check',body).focus({preventScroll:true});
       tell(q.message+(q.showHint?q.hintText:''));return;
     }

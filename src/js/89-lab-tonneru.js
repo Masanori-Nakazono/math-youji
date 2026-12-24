@@ -280,7 +280,7 @@ const LabTonneru = (() => {
         then(){ play(() => api0.done('増えて、同じだけ減ると、元に戻るね！')); },
         hint(n){
           if (n === 1){ api0.hint('ひとつめの トンネルを とおって みよう', '一つ目のトンネルを、通ってみよう。'); showMid(); }
-          if (n === 2){ api0.helped(); play(null); }
+          if (n === 2){ api0.helped(); play(null); api0.hint('ふたつめの トンネルも とおるよ。さいごは いくつかな', '二つ目のトンネルも、通るよ。最後は、いくつかな。'); }
         }
       });
     }

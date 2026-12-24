@@ -251,7 +251,8 @@ const Labs = (() => {
       /* The lessons answer a mistake with the 💡 strip; here it was a line of grey
          under the board, or nothing on screen at all. The question's own hint is
          still what the board shows and the voice says. */
-      showHint('よく みて、もういちど やってみよう');
+      // …and a hint already given stays: the plain line used to take its place at the second mistake
+      if (run.part === 1 || !hintText) showHint('よく みて、もういちど やってみよう');
       return run.part;
     },
     /** a hint or a demonstration was used: the question is not "alone" */
@@ -295,7 +296,7 @@ const Labs = (() => {
       if (sayText) Sound.say(sayText, { delay: 60 });
       /* the line says what the question was for; the next one waits for its end */
       const mine = token, next = () => { if (mine !== token || !run) return; run.i++; if (run.i < N) ask(); else finish(); };
-      later(() => { if (instant || !sayText) next(); else Sound.afterSpeech(next); }, sayText ? 2200 : 1500);
+      later(() => { if (instant || !sayText) next(); else Sound.afterSpeech(() => whenShown(next)); }, sayText ? 2200 : 1500);
     }
   };
   /** `v` is the key or choice pressed: a hint can try the child's own wrong answer */

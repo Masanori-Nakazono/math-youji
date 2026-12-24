@@ -173,7 +173,7 @@ function makeTwoWays(api){
         accepting = false;                    // a double tap is one construction
         const same = made.some(x => Math.min(x, whole - x) === Math.min(a, whole - a));
         if (same){
-          if (!api.wrong(b)) Sound.say('同じ分け方だね。違う分け方も作ってみよう。', { delay: 250 });
+          api.wrong(b, null, { text: 'おなじ わけかただね。ちがう わけかたも つくって みよう', say: '同じ分け方だね。違う分け方も作ってみよう。' });
           api.later(() => { accepting = true; }, 360);
           return;
         }
@@ -376,7 +376,7 @@ function pairHunt(api){
         if (sum === 10){ picked.forEach(p => p.classList.add('correct')); api.correct(); }
         else {
           picked.forEach(p => { p.classList.add('wrong'); p.style.borderColor = ''; api.later(() => p.classList.remove('wrong'), 460); });
-          if (!api.wrong()) Sound.say(`合わせて${numKana(sum)}になったよ。`, { delay: 320 });
+          api.wrong(null, null, { text: `あわせて ${sum}に なったよ`, say: `合わせて${numKana(sum)}になったよ。` });
           picked.length = 0;
         }
       }
@@ -466,7 +466,7 @@ function threeMakeTen(api){
         b.classList.add('correct');
         api.correct({ delay: 1400 });
       } else {
-        if (!api.wrong(b)) Sound.say(`合わせると${numKana(sum)}だね。10になるように変えてみよう。`, { delay: 280 });
+        api.wrong(b, null, { text: `あわせると ${sum}だね。10に なるように かえて みよう`, say: `合わせると${numKana(sum)}だね。10になるように変えてみよう。` });
         api.later(() => { picked.length = 0; accepting = true; redraw(); }, 650);
       }
     });

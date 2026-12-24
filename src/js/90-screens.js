@@ -1071,7 +1071,7 @@ const Result = (() => {
     Sound.say(lastSpoken, { delay: 700 });
     for (let i = 0; i < (ballVisit ? 0 : r.stars); i++) setTimeout(() => Sound.sfx.star(i), 400 + i * 260);
   }
-  return { show, build, showMore };
+  return { show, build, showMore, sayAgain(){ if (lastSpoken) Sound.say(lastSpoken, { delay: 0 }); } };
 })();
 
 /* ---------------------------------------------------------- STICKER BOOK */

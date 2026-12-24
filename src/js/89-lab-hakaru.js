@@ -67,7 +67,7 @@ const LabHakaru = (() => {
         right: (right === 0 ? '縦の棒' : '横の棒') + 'のほうが、長いね！',
         hint(n){
           if (n === 1){ api.hint('テープで くらべよう。ぼうを タップしてね', 'テープで比べよう。棒をタップしてね。'); $$('.hk-obj', s).forEach(flash); }
-          if (n === 2){ api.helped(); lay(V, api, true); api.later(() => lay(H, api, true), 900); }
+          if (n === 2){ api.helped(); api.hint('テープを あてて みるね。はみだしたら、その ぼうの ほうが みじかいよ', 'テープを、当ててみるね。はみ出したら、その棒のほうが、短いよ。'); lay(V, api, true); api.later(() => lay(H, api, true), 900); }
         }
       });
     }
@@ -288,7 +288,7 @@ const LabHakaru = (() => {
         right: (right ? 'オレンジ' : '青') + 'のほうが、広いね！',
         hint(n){
           if (n === 1){ api.hint('はしを そろえて かさねて みよう。はみだした ほうが ひろいよ', 'はしをそろえて、重ねてみよう。はみ出したほうが、広いよ。'); flash(mv); }
-          if (n === 2){ api.helped(); fit(); }
+          if (n === 2){ api.helped(); fit(); api.hint('かさねたよ。はみだしたのは どっちかな', '重ねたよ。はみ出したのは、どっちかな。'); }
         }
       });
     }
@@ -354,7 +354,7 @@ const LabHakaru = (() => {
         right: '緑は、ます、' + koKana(A.w * A.h) + '。紫は、' + koKana(B.w * B.h) + '。' + (right ? '紫' : '緑') + 'のほうが、広いね！',
         hint(k){
           if (k === 1) api.hint('ますを ひとつずつ タップして かぞえよう', 'ますを、一つずつタップして、数えよう。');
-          if (k === 2){ api.helped(); labels(); }
+          if (k === 2){ api.helped(); labels(); api.hint('ますの かずを かいたよ。おおいのは どっちかな', 'ますの数を、書いたよ。多いのは、どっちかな。'); }
         }
       });
     }
@@ -383,7 +383,7 @@ const LabHakaru = (() => {
       return { cups, w: tall ? 13 : 24, h: tall ? 40 : 26, color: i === 0 ? COLORS[1] : COLORS[2], poured: 0, name: i === 0 ? 'あお' : 'みどり', say: i === 0 ? '青' : '緑' };
     });
     const right = a > b ? 0 : 1;
-    let s, cupRows = [], waters = [];
+    let s, cupRows = [], waters = [], quiet = false;
     function render(api){
       s = svg('svg', { viewBox: '0 0 110 70', class: 'hk-svg hk-pour' });
       bottles.forEach((B, i) => {
@@ -404,7 +404,11 @@ const LabHakaru = (() => {
         right: '青は、コップ、' + haiKana(a) + '。緑は、' + haiKana(b) + '。' + (right ? '緑' : '青') + 'のほうが、多いね！',
         hint(n){
           if (n === 1){ api.hint('せが たかい ほうが おおいとは かぎらないよ。おなじ コップに そそいで みよう', '背が高いほうが、多いとは限らないよ。同じコップに注いでみよう。'); $$('.hk-pourbtn', api.controls).forEach(flash); }
-          if (n === 2){ api.helped(); [0, 1].forEach(i => { const b = $(`.hk-pourbtn[data-b="${i}"]`, api.controls); if (b && !b.disabled){ b.disabled = true; pour(i, api); } }); }
+          if (n === 2){
+            api.helped(); quiet = true;            // one line when both are done, not one cutting the other
+            api.hint('おなじ コップに そそいだよ。コップが おおいのは どっちかな', '同じコップに、注いだよ。コップが多いのは、どっちかな。',
+              Math.max(...bottles.map(B => B.cups - B.poured)) * 380 + 250);
+            [0, 1].forEach(i => { const b = $(`.hk-pourbtn[data-b="${i}"]`, api.controls); if (b && !b.disabled){ b.disabled = true; pour(i, api); } }); }
         }
       });
     }
@@ -413,7 +417,7 @@ const LabHakaru = (() => {
       const B = bottles[i], W = waters[i], row = cupRows[i];
       const cx = i === 0 ? 27 : 83;
       const step = () => {
-        if (B.poured >= B.cups){ api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0); return; }
+        if (B.poured >= B.cups){ if (!quiet) api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0); return; }
         B.poured++;
         const k = B.poured - 1, col = k % 4, line = Math.floor(k / 4);
         const x = cx - 16 + col * 8.4, y = 52 + line * 9;
@@ -461,7 +465,7 @@ const LabHakaru = (() => {
         right: '赤は、小さい積み木なら、' + koKana(A.len) + '分。' + (right ? '青' : '赤') + 'のほうが、長いね！',
         hint(n){
           if (n === 1){ api.hint('つみきの おおきさが ちがうよ。かずだけでは くらべられないね', '積み木の大きさが、違うよ。数だけでは、比べられないね。'); $$('.hk-u2', s).forEach(flash); }
-          if (n === 2){ api.helped(); redo(); }
+          if (n === 2){ api.helped(); redo(); api.hint('ちいさい つみきで はかりなおしたよ。かずを くらべて みよう', '小さい積み木で、測りなおしたよ。数を、くらべてみよう。'); }
         }
       });
     }
@@ -545,7 +549,7 @@ const LabHakaru = (() => {
         right: 'きみは、' + numKana(mine) + 'ます。かずぴょんは、' + numKana(his) + 'ます。' + (right === 2 ? '同じ広さだね！' : (right ? 'かずぴょん' : 'きみ') + 'のほうが、広いね！'),
         hint(n){
           if (n === 1) api0.hint('ますを ひとつずつ タップして かぞえよう', 'ますを、一つずつタップして、数えよう。');
-          if (n === 2){ api0.helped(); clear(die); die.append(el('span.hk-who', { text: 'きみ ' + mine + 'ます　かずぴょん ' + his + 'ます' })); }
+          if (n === 2){ api0.helped(); clear(die); die.append(el('span.hk-who', { text: 'きみ ' + mine + 'ます　かずぴょん ' + his + 'ます' })); api0.hint('ますの かずを かいたよ。おおいのは どっちかな', 'ますの数を、書いたよ。多いのは、どっちかな。'); }
         }
       });
       jin.right = right;

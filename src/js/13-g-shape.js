@@ -80,7 +80,10 @@ function findAllShapes(api){
       // a dot on every corner, the thing to look for in the others
       const pts = SHAPES[name] && SHAPES[name].pts;
       if (pts) pts.forEach(p => s.append(svg('circle', { cx: p[0], cy: p[1], r: 8, fill: 'var(--accent)', stroke: 'var(--ink)', 'stroke-width': 2, class: 'corner' })));
-      tally.before(s);
+      // beside the tally, not above it: a row of its own made everything on the board smaller
+      const row = el('div.tallyrow');
+      tally.before(row);
+      row.append(s, tally);
       Coach.pulse(s);
     },
     walk(){
@@ -93,7 +96,7 @@ function findAllShapes(api){
 const OBJ_SHAPE = [
   { e: '⚽️', k: 'circle' }, { e: '⏰', k: 'circle' }, { e: '🍪', k: 'circle' },
   { e: '🍩', k: 'circle' }, { e: '🏀', k: 'circle' },
-  { e: '🍕', k: 'triangle' }, { e: '⛺️', k: 'triangle' }, { e: '🍙', k: 'triangle' },
+  { e: '🍕', k: 'triangle' }, { e: '📐', k: 'triangle' }, { e: '🍙', k: 'triangle' },
   { e: '📕', k: 'square' }, { e: '🪟', k: 'square' }, { e: '📺', k: 'square' },
   /* square seen from the front: 🎁 and 🧊 are drawn as boxes at an angle, and their
      shadows had six corners, not four */
@@ -459,7 +462,7 @@ function sortGame(api, catset, nBins, byColor){
       sv.setAttribute('width', 'calc(var(--u)*3.4)'); sv.setAttribute('height', 'calc(var(--u)*3.4)');
       t = el('button.tile.shapetile2', { type: 'button', 'aria-label': (index + 1) + 'ばんの ' + catset[p.k].lbl + 'の ' + (SHAPES[p.shape] || {}).ja }, sv);
     } else {
-      t = el('button.tile', { type: 'button', text: p.e, 'aria-label': (index + 1) + 'ばんの ピース、' + p.e });
+      t = el('button.tile', { type: 'button', 'aria-label': (index + 1) + 'ばんの ピース、' + p.e }, el('span.glyph', { text: p.e }));
     }
     t.dataset.cat = p.k;
     dd.bindItem(t);

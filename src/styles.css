@@ -2550,7 +2550,10 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 /* what does not pair up in「ちがいは いくつ」 */
 .item.coachleft{ outline: calc(var(--u)*.2) dashed var(--accent); outline-offset: calc(var(--u)*.1); border-radius: .3em; }
 /* the corners are what it is there to show: big enough to count them */
-.swatch{ width: calc(var(--u)*7); height: calc(var(--u)*7); }
+/* the example and the ○○○ found so far, side by side */
+.tallyrow{ flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.6); max-width: 100%; }
+/* never squeezed: in the column it was the one thing that gave way, down to nothing */
+.swatch{ flex: 0 0 auto; width: calc(var(--u)*7); height: calc(var(--u)*7); }
 polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 @keyframes polyPulse{ 50%{ stroke: var(--accent); stroke-width: 2.6px; } }
 .dot .ctag{ font-size: calc(var(--u)*1.1); }
@@ -2918,7 +2921,10 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-body:has(.review-order.vertical.tight) .review-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:6px 0;}
 .review-body:has(.review-order.vertical.tight) .review-foot>.review-actions{grid-column:2;grid-row:1/3;margin-top:0;flex-wrap:nowrap;}
 .review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback{grid-column:1;min-height:0;font-size:17px;line-height:1.4;}
-.review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback:not(:empty)+.review-hint p{display:none;}
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback:not(:empty):not(.again)+.review-hint p{display:none;}
+/* a mistake with the hint already out: the hint is what is needed, so it is the one that is kept */
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback.again{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.review-body:has(.review-order.vertical.tight) .review-foot>.review-feedback.again+.review-hint p::before{content:'まだ ちがうね。';font-weight:900;}
 .review-body:has(.review-order.vertical.tight) .review-foot>.review-hint{grid-column:1;margin-top:0;padding:4px 10px;font-size:15px;}
 .review-order.vertical.tight{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr auto;column-gap:10px;justify-content:center;align-items:start;}
 .review-order.vertical.tight>.review-direction:first-child{grid-column:1;grid-row:1;}
@@ -3203,6 +3209,9 @@ polygon.slot-focus{ stroke:var(--ring); stroke-width:2.8; stroke-dasharray:none;
   transition: filter .5s, opacity .5s;
 }
 .trail-mon.shadow{ filter: brightness(0); opacity: .38; }
+/* in the dark, the shadow is light, as in the book: black on the night was not there */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .trail-mon.shadow{ filter: brightness(0) invert(1); } }
+:root[data-theme="dark"] .trail-mon.shadow{ filter: brightness(0) invert(1); }
 .trail-mon.gold:not(.shadow){ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--star)); }
 .trail-mon:not(.shadow){ animation: pop .6s cubic-bezier(.2,.9,.3,1.6); }
 .trail-walker{
@@ -5507,7 +5516,30 @@ button.three-slot{
 .countrows .item{ position: relative; --pw: min(calc(var(--u)*3), calc((100cqw - var(--u)*.25*(var(--cn, 10) - 1))/var(--cn, 10)));
   flex: 0 0 auto; width: var(--pw); text-align: center; font-size: calc(var(--pw)*.78); }
 /* in the dark a spider or an ant was black on black */
+.glyph{ display: inline-block; line-height: 1; pointer-events: none; }
 @media (prefers-color-scheme: dark){
-  :where(:root:not([data-theme="light"]) :is(.chartboard .item, .objfield .obj)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
+  :where(:root:not([data-theme="light"]) :is(.chartboard .item, .objfield .obj, .tile .glyph, .choice .glyph)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
 }
-:where(:root[data-theme="dark"] :is(.chartboard .item, .objfield .obj)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
+:where(:root[data-theme="dark"] :is(.chartboard .item, .objfield .obj, .tile .glyph, .choice .glyph)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
+/* かずの じゅんばん: five to a row on every screen (upright it was 4, 4 and 2 in the middle) */
+.numline.fives{ display: grid; grid-template-columns: repeat(5, auto); justify-content: center;
+  padding-inline: calc(var(--u)*.6); }      /* the one asked about is drawn larger */
+/* half a screen: the question itself was 12px to 15px, under a hint of 20 */
+@media (max-width: 600px){
+  .prompt .txt{ font-size: max(20px, calc(var(--u)*2.1)); }
+  .choice.story{ font-size: max(17px, calc(var(--u)*2)); }
+}
+@media (max-width: 420px){ .prompt .txt{ font-size: max(18px, calc(var(--u)*2.1)); } }
+/* a 13-inch iPad upright is 1024 across, as a 10-inch one on its side: no room on one
+   line for かずぴょん's words, but height to spare. Two lines, as under 960px. */
+@media (min-width: 960px) and (max-width: 1120px) and (orientation: portrait){
+  .home-head{ flex-wrap: wrap; justify-content: flex-end; row-gap: calc(var(--u)*.5); }
+  .home-head .spacer{ display: none; }
+  .home-head .home-kazu{ flex: 1 1 0; }
+  .home-head::after{ content: ""; flex-basis: 100%; order: 1; height: 0; }
+  .home-head .btn-round{ order: 2; width: var(--tap); height: var(--tap); }
+}
+/* and「かずの すごろく」whole beside the games left: the note takes two lines */
+@media (min-width: 901px) and (max-width: 1120px){
+  .sg-left:not(.none) .sg-left-note{ max-width: 9.5em; line-height: 1.25; white-space: normal; word-break: keep-all; text-align: center; }
+}

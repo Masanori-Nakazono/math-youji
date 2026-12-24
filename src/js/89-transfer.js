@@ -128,11 +128,18 @@ const TransferAdventure = (() => {
   }
   function nextQuestion(){
     const m = missions[run.id];
-    const total = ri(6, 10), a = ri(2, total - 2);
-    question = { total, a, b: total - a, value: 0, phase: 0, left: 0, previous: null,
+    // not the numbers just answered, as in the book's lessons: it looked as if nothing had moved
+    let total, a, b, key;
+    for (let i = 0; i < 12; i++){
+      total = ri(6, 10); a = ri(2, total - 2); b = total - a;
+      if (m.kind === 'sub'){ b = a; a = total; }
+      key = m.kind === 'split' ? String(total) : a + ',' + b;
+      if (key !== run.last) break;
+    }
+    run.last = key;
+    question = { total, a, b, value: 0, phase: 0, left: 0, previous: null,
       supported: false, mistakes: 0, tries: 0, done: false, hint: '', subject: m.thing };
     if (m.kind === 'split') question.left = total;
-    if (m.kind === 'sub') { question.a = total; question.b = ri(2, total - 2); }
     exitArmed = false;
     renderQuestion(); say(prompt());
   }

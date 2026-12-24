@@ -230,9 +230,10 @@ function giveQuestion(api, lo, hi){
     if (picked.size === target){ doneBtn.classList.add('choice', 'correct'); api.correct(); }
     else {
       // one too many / one too few is a counting slip, not "does not know 7"
-      const helping = api.wrong(doneBtn, picked.size === target + 1 ? 'up'
-                       : picked.size === target - 1 ? 'down' : null);
-      if (!helping) Sound.say(picked.size > target ? 'ちょっと多いみたい。' : 'ちょっと足りないみたい。', { delay: 300 });
+      api.wrong(doneBtn, picked.size === target + 1 ? 'up'
+                       : picked.size === target - 1 ? 'down' : null,
+        picked.size > target ? { text: 'ちょっと おおいみたい', say: 'ちょっと多いみたい。' }
+                             : { text: 'ちょっと たりないみたい', say: 'ちょっと足りないみたい。' });
     }
   });
   api.coach({
@@ -550,7 +551,7 @@ function lineFill(api, lo, hi, gaps){
   const inner = nums.slice(1, -1);
   const holes = sample(inner, Math.min(gaps, inner.length)).sort((a, b) => a - b);
   api.item('fill:' + holes[0], holes[0] + ' が ぬけた ならび');
-  const line = el('div.numline');
+  const line = el('div.numline.fives');      // ten numbers, always five to a row: 6 under 1, 10 under 5
   const cells = {};
   nums.forEach(v => {
     const isHole = holes.indexOf(v) >= 0;

@@ -632,12 +632,14 @@ const Session = (() => {
   /** Automatic teaching waits for both the board's animation and its narration.
       Observe speech after the minimum delay: an action can replace the prompt,
       and that replacement must finish too. Leaving a question invalidates even
-      callbacks whose audio has already begun. */
-  function afterNarration(fn, ms, valid){
-    const mine = epoch;
-    later(() => Sound.afterSpeech(() => {
-      if (mine === epoch && (!valid || valid())) fn();
-    }), ms);
+      callbacks whose audio has already begun.
+      Hiding the app stops the voice, which ends the wait — so with the iPad put down
+      during「やったね！」the next question came, and was read, to nobody. It waits for
+      the child to be back; only the end of a run (`away`) goes on, because the record
+      is written there and a hidden app may never come back. */
+  function afterNarration(fn, ms, valid, away){
+    const mine = epoch, go = () => { if (mine === epoch && (!valid || valid())) fn(); };
+    later(() => Sound.afterSpeech(() => { if (away) go(); else whenShown(go); }), ms);
   }
   function killTimers(){
     epoch++;
@@ -1112,7 +1114,7 @@ const Session = (() => {
         Sound.say(lastSpeech, { delay: 220, onend(){ if (!stale()) spokenAt = performance.now(); } });
       },
       say(t, o){ if (stale()) return; lastSpeech = t; Sound.say(t, o); },
-      afterSpeech(fn){ return Sound.afterSpeech(() => { if (!stale()) fn(); }); },
+      afterSpeech(fn){ return Sound.afterSpeech(() => whenShown(() => { if (!stale()) fn(); })); },
       /** The board was re-arranged without adding anything (classes, sizes): fit it
           to its box again. Added nodes are noticed on their own. */
       refit(){ if (!stale() && refit) refit(); },
@@ -1187,7 +1189,10 @@ const Session = (() => {
           diagnosis, never the behaviour. */
       /* true when the engine has already spoken its help: a line of the game's own on
          top of it would cut that help off, and the child would only see it written */
-      wrong(target, given){ return stale() ? true : onWrong(target, given) === true; },
+      /* `own` = { text, say }: this game's own reason, shown and said in place of
+         「もういちど やってみよう」. It used to be only said, and with the voice off
+         「1と7」then「7と1」was a ✕ with no reason at all. */
+      wrong(target, given, own){ return stale() ? true : onWrong(target, given, own) === true; },
       /** delayed work that dies with the question */
       later(fn, ms){ return later(fn, ms); },
       get locked(){ return locked; },
@@ -1709,7 +1714,7 @@ const Session = (() => {
   }
 
   let missedEl = null, missedAt = 0;
-  function onWrong(target, given){
+  function onWrong(target, given, own){
     // once the answer is being shown, taps on the old surface are not attempts
     if (locked || taught) return true;
     /* the second half of a double tap is the same answer, not another mistake: it
@@ -1761,6 +1766,7 @@ const Session = (() => {
     }
     /* Before the hint: name the mistake if we can read it. 「1つ多く数えた」 and
        「見えている方を言った」 need different words, and the generic line said neither. */
+    if (own){ showFeedback('oops', own.text); Sound.say(own.say, { delay: 280 }); return; }
     const line = missChild(missType, hasCountables());
     showFeedback('oops', line || 'もういちど やってみよう');
     Sound.say(line ? line.replace(/\s+/g, '') : '惜しいね。もう一度やってみよう。', { delay: 260 });
@@ -1888,9 +1894,11 @@ const Session = (() => {
     finishing = idx + 1 >= plan.length;
     afterNarration(() => {
       idx++;
-      if (idx >= plan.length) finish();
-      else nextQuestion();
-    }, Math.max(o.delay || 950, met || opened ? 2500 : closer ? 1500 : 0));
+      if (idx < plan.length){ nextQuestion(); return; }
+      const away = document.hidden;
+      finish();
+      if (away) whenShown(() => { if (UI.currentName() === 'result') Result.sayAgain(); });
+    }, Math.max(o.delay || 950, met || opened ? 2500 : closer ? 1500 : 0), null, finishing);
   }
 
   /** 3 = every question right first time, 0 = under half. Levels vary in length,
@@ -1993,7 +2001,9 @@ const Session = (() => {
       const recommended = Diagnostic.recommendFrom(sessionOutcomes);
       Store.recordDiagnostic(sessionOutcomes, recommended);
     } else if (mode === 'check'){
-      /* the Pokémon that came out is the reward; a visit earns no sticker of its own */
+      /* the Pokémon that came out is the reward; a visit earns no sticker of its own.
+         Its questions were answered today, though: a day of only this was a day not played */
+      Store.countToday(total);
     } else {
       if (mode === 'daily'){
         Store.recordPractice(firstTryRight, total);
