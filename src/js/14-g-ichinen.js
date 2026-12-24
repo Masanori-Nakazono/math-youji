@@ -592,8 +592,9 @@ function tenAndSome(api){
   const [ten, rest] = $$('.tenframe', frames);
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', rest), { from: 10 }));
   api.coach({
-    text: 'ひだりは ぴったり 10。じゅうの つぎから かぞえよう',
-    say: '左は数えなくていいよ。ぴったり10。じゅうの次から、数えよう。',
+    // the frames stand side by side or one above the other: they are told apart by what is in them
+    text: 'いっぱいの わくは ぴったり 10。じゅうの つぎから かぞえよう',
+    say: 'いっぱいの枠は、数えなくていいよ。ぴったり10。じゅうの次から、数えよう。',
     tool(){ Coach.pulse(ten); cnt(); },
     walk(){ return [{ at: ten, say: 'じゅう', ms: 1000 }].concat(cnt().steps()); }
   });
@@ -614,8 +615,8 @@ function teenSplit(api){
   const [ten, rest] = $$('.tenframe', frames);
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', rest)));
   api.coach({
-    text: 'ひだりは 10。みぎの あかい まるを かぞえよう',
-    say: '左は、10。右の赤い丸を、数えよう。',
+    text: 'いっぱいの わくは 10。あかい まるを かぞえよう',
+    say: 'いっぱいの枠は、10。赤い丸を、数えよう。',
     tool(){ Coach.pulse(ten); cnt(); },
     walk(){ return [{ at: ten, say: 'じゅう', ms: 1000 }].concat(cnt().steps()); }
   });
@@ -723,6 +724,12 @@ function pickEquation(api){
     const other = pool.length ? pick(pool) : b + 1;
     const opts = [ans, (plus ? a + '−' + b : a + '＋' + b), a + (plus ? '＋' : '−') + other];
     api.buildChoices(shuffle(opts), ans);
+    /* the last wrong one, kept: its red mark is gone in half a second, and 👀 after that
+       went back to talking about ＋ and − */
+    let tried = '';
+    $$('.choice', api.choices).forEach(x => x.addEventListener('click', () => {
+      if (x.textContent.trim() !== ans) tried = x.textContent.trim();
+    }, true));
     /* The story again, instead of a rule about it: seeing them arrive (or leave) a
        second time is what「ふえた」means. */
     const replay = () => {
@@ -743,10 +750,7 @@ function pickEquation(api){
       }, 1600);                         // all of them there, long enough to be counted
     };
     /* ＋ or − was right and only a number was not: then the hint is about the numbers */
-    const signRight = () => {
-      const w = $('.choice.wrong', api.choices);
-      return !!w && w.textContent.trim().startsWith(a + (plus ? '＋' : '−'));
-    };
+    const signRight = () => tried.startsWith(a + (plus ? '＋' : '−'));
     api.coach({
       text: () => signRight() ? (plus ? 'はじめは いくつ？ あとから きたのは いくつ？'
                                       : 'はじめは いくつ？ いなく なったのは いくつ？')

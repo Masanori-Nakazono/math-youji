@@ -5,7 +5,7 @@
 
 const Games = {
   list: [],
-  byId: {},
+  byId: Object.create(null),   // names come from read-in records too:「constructor」is no game
   add(def){ this.list.push(def); this.byId[def.id] = def; return def; }
 };
 
@@ -551,6 +551,13 @@ const Session = (() => {
     choicesEl.classList.remove('pad');
     choicesEl.classList.add('spot-judging');
     choicesEl.append(panel);
+    /* two numbers to compare are only on the answer buttons, which are out of sight now:
+       they are shown on the board and said, or there is nothing to judge by */
+    if (/numcmp:/.test(curItem)){
+      $('.hintline', node).after(el('div.spot-nums', { role: 'img', 'aria-label': values.join(' と ') },
+        values.map(v => el('b.spot-value', { text: String(v) }))));
+      spot.base = values.map(v => numKana(v)).join('と、') + '。' + spot.base;
+    }
     // the question, and then what かずぴょん made of it
     lastSpeech = spot.base + 'かずぴょんは、' + numKana(k) + 'だと思うって。合ってるかな？';
     Sound.say(lastSpeech, { delay: 220 });

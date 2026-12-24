@@ -12,7 +12,7 @@
    less likely to throw away the localStorage the records live in. */
 'use strict';
 
-const VERSION = '499713c3f0fc';
+const VERSION = '495ed213da87';
 const CACHE   = 'kazu-no-bouken-' + VERSION;
 /* Every name the app itself is served under. Pages publishes the one file twice
    (index.html and kazu-no-bouken.html), and a name missing here was only cached
@@ -57,10 +57,20 @@ self.addEventListener('install', e => {
   );
 });
 
+/* The rounded letters come from Google Fonts and are not part of a deploy. An update that
+   arrived in the middle of play threw them away with the old cache, and the next launch
+   with no network had plain letters: they are carried over. Never a reason to fail. */
+function keepFonts(name){
+  return Promise.all([caches.open(name), caches.open(CACHE)]).then(([from, to]) => from.keys()
+    .then(reqs => Promise.all(reqs.filter(r => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.url))
+      .map(r => to.match(r).then(has => has || from.match(r).then(res => res && to.put(r, res))))))).catch(() => {});
+}
+
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('kazu-no-bouken-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => keys.filter(k => k.startsWith('kazu-no-bouken-') && k !== CACHE))
+      .then(old => Promise.all(old.map(keepFonts)).then(() => Promise.all(old.map(k => caches.delete(k)))))
       .then(() => self.clients.claim())
   );
 });

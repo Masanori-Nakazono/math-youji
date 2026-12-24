@@ -76,27 +76,44 @@ function thingFace(thing){
 }
 
 /* Once the board has its real size (before it is first painted) the things are placed
-   for that size; after that they stay where the child saw them. If the room is too
+   for that size; after that they stay where the child saw them — unless the iPad is turned
+   and the new shape would push them onto each other: then they are placed again. If the room is too
    small for them all to stand clear of each other, they are drawn a little smaller. */
 function keepApart(field, objs, pts){
-  let placed = false;
+  let placed = '', sized = null;
   const settle = () => {
     const W = field.clientWidth, H = field.clientHeight;
     if (!field.isConnected || W < 60 || H < 60 || !objs.length) return;
     const now = parseFloat(field.style.getPropertyValue('--os')) || 1;
     const size = parseFloat(getComputedStyle(objs[0]).fontSize) / now * 1.15;
+    const closest = at => {
+      let g = Infinity;
+      at.forEach((p, i) => { for (let j = 0; j < i; j++) g = Math.min(g, dist(p[0] * W, p[1] * H, at[j][0] * W, at[j][1] * H)); });
+      return g;
+    };
     if (!placed){
-      placed = true;
+      placed = W + 'x' + H;
       pts = scatterIn(objs.length, W, H, size).pts;
     }
     /* A thing's number sits in the top right corner of its own box: the whole box is kept
-       on the board (whose size still changes as the page settles), or the edge cuts it. */
+       on the board (whose size still changes as the page settles), or the edge cuts it.
+       How large they are drawn is decided once for a board: being shrunk calls this again,
+       and deciding again from the smaller boxes made them grow, and shrink, and grow. */
+    const again = sized && sized.W === W && sized.H === H && Math.abs(sized.size - size) < 1;
     const mx = Math.min(.45, (objs[0].offsetWidth / 2 + 3) / W), my = Math.min(.45, (objs[0].offsetHeight / 2 + 3) / H);
-    pts = pts.map(p => [clamp(p[0], mx, 1 - mx), clamp(p[1], my, 1 - my)]);
-    pts.forEach((p, i) => { objs[i].style.left = (p[0] * 100) + '%'; objs[i].style.top = (p[1] * 100) + '%'; });
-    let gap = Infinity;
-    pts.forEach((p, i) => { for (let j = 0; j < i; j++) gap = Math.min(gap, dist(p[0] * W, p[1] * H, pts[j][0] * W, pts[j][1] * H)); });
-    const os = Math.max(.6, Math.min(1, gap / (size * .95)));
+    /* `pts` itself is kept: moved in for a narrow board and written back, the ones at the
+       edges ended on one line, and stayed there when the board was wide again. */
+    const inside = () => pts.map(p => [clamp(p[0], mx, 1 - mx), clamp(p[1], my, 1 - my)]);
+    let at = inside();
+    if (!again && closest(at) < size * .8 && placed !== W + 'x' + H){
+      placed = W + 'x' + H;
+      pts = scatterIn(objs.length, W, H, size).pts;
+      at = inside();
+    }
+    at.forEach((p, i) => { objs[i].style.left = (p[0] * 100) + '%'; objs[i].style.top = (p[1] * 100) + '%'; });
+    if (again) return;
+    sized = { W, H, size };
+    const os = Math.max(.6, Math.min(1, closest(at) / (size * .95)));
     if (Math.abs(os - now) > .01) field.style.setProperty('--os', os.toFixed(3));
   };
   const ro = new ResizeObserver(settle);

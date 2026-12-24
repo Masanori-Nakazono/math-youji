@@ -95,7 +95,8 @@ const Orientation = (() => {
     next.textContent = step === pages.length - 1 ? 'ぼうけんを はじめる' : 'つぎへ';
     Sound.say(p.say, { delay: 180 });
   }
-  function open(){ build(); step = 0; render(); UI.show('orientation', { replace: true }); }
+  // shown first: changing screens hushes the voice, and the first page was silent
+  function open(){ build(); step = 0; UI.show('orientation', { replace: true }); render(); }
   return { build, open };
 })();
 

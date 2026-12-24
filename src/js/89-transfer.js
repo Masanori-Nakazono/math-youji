@@ -165,10 +165,15 @@ const TransferAdventure = (() => {
     $('.transfer-feedback', body).textContent = text;
     if (question && !question.done) tell(text); else say(text);
   }
+  let drawn = {};
   function renderQuestion(){
     const focusLabel = body.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
-    clear(body); body.scrollTop = 0;
     const m = missions[run.id], q = question;
+    /* the same question drawn again after a tap stays where the child had scrolled to;
+       only a new one (or its second half) starts at the top */
+    const part = q.phase + '/' + q.previous, top = drawn.q === q && drawn.part === part ? body.scrollTop : 0;
+    drawn = { q, part };
+    clear(body);
     heading.textContent = m.title;
     body.append(el('div.transfer-progress', { text: '●'.repeat(run.step) + '○'.repeat(QUESTIONS - run.step), 'aria-label': (run.step + 1) + 'もんめ／５もん' }),
       el('h3.transfer-prompt', { text: prompt() }));
@@ -214,6 +219,7 @@ const TransferAdventure = (() => {
       const replacement = $$('button', body).find(b => b.getAttribute('aria-label') === focusLabel && !b.disabled);
       if (replacement) replacement.focus({ preventScroll: true });
     }
+    body.scrollTop = top;
   }
   function controls(max){
     return el('div.transfer-controls', null,
@@ -222,7 +228,8 @@ const TransferAdventure = (() => {
       el('button.btn.btn-ghost', { type: 'button', text: '＋１', dataset: { repeat: 'more' }, 'aria-label': '１つ うごかす', disabled: question.value >= max,
         onclick(){ if (question.done) return; exitArmed = false; question.value++; renderQuestion(); } }));
   }
-  function hint(){
+  /** `lead`: what was wrong with this child's own answer, in one line with the hint */
+  function hint(lead){
     question.supported = true;
     const m = missions[run.id], q = question;
     let text;
@@ -236,7 +243,7 @@ const TransferAdventure = (() => {
       : (m.kind === 'add' ? '＋は あそびにくる かず。「あそびにきた」' : '−は とんでいく かず。「とんでいった」')
         + 'が ' + q.b + ' に なるように、＋１や −１を おしてみよう。';
     q.hint = text;
-    feedback(text);
+    feedback((typeof lead === 'string' ? lead : '') + text);
     showExample();
   }
   function showExample(){
@@ -282,8 +289,8 @@ const TransferAdventure = (() => {
     if (!correct){
       // `mistakes` is the whole question's, for the record; help comes at the second
       // mistake of the half being worked on
-      q.mistakes++; q.tries++; feedback(message);
-      if (q.tries >= 2) hint();
+      q.mistakes++; q.tries++;
+      if (q.tries >= 2) hint(message); else feedback(message);
       return;
     }
     q.done = true;

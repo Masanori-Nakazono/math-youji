@@ -746,7 +746,8 @@ const Store = (() => {
     }
     for (const k of ['backupAt', 'schoolYear', 'createdAt']){
       if (data[k] !== undefined){
-        if (!isCount(data[k])) return null;
+        // …nor a time no calendar has (1e300 was drawn as「NaN/NaN」)
+        if (!isCount(data[k]) || data[k] > 8.64e15) return null;
         out[k] = data[k];
       }
     }

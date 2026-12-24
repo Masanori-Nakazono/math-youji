@@ -114,8 +114,9 @@ const UI = (() => {
     n.classList.add('enter');
     current = name;
     n.scrollTop = 0;
-    const sc = $('.home-content, .worlds, .sheet, .levels, .book', n);
-    if (sc) sc.scrollTop = o.keepScroll ? sc.scrollTop : 0;
+    // every part of a screen that scrolls: read to the end once, it opened there the next time
+    if (!o.keepScroll) $$('.home-content, .worlds, .sheet, .levels, .book, #result .inner, .ss-list, .transfer-body, .sg-setup, .sg-end', n)
+      .forEach(sc => { sc.scrollTop = 0; });
     /* A visual transition is otherwise silent to screen readers and leaves
        keyboard/switch focus on a control that just became hidden. */
     if (o.focus !== false){

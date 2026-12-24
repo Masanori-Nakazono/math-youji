@@ -267,7 +267,7 @@ const ProgressAlbum = (() => {
       cards.append(el('button.album-card', { type: 'button',
         onclick(){ Sound.sfx.tap(); Sound.say(g.name + '。' + (m.label || lv.t) + '。'
           + Store.milestoneText(m.kind), { delay: 80 }); } },
-        el('span.album-icon', { text: g.ico, 'aria-hidden': 'true' }),
+        el('span.album-icon' + (/[➕➖🔗🧮]/u.test(g.ico) ? '.ico.inky' : ''), { text: g.ico, 'aria-hidden': 'true' }),
         el('div', null, el('b', { text: g.name + '　' + (m.label || lv.t) }),
           // a picture for each kind, for a child who cannot read which one it was
           el('span', null, el('span.album-kind', { text: KIND_ICON[m.kind] || '⭐', 'aria-hidden': 'true' }),
@@ -282,8 +282,8 @@ const ProgressAlbum = (() => {
 
 const IslandJobs = (() => {
   const SCENES = {
-    boat: { icon: '⛵️', item: '🐥', label: 'ふねに のせる', count: hikiText },
-    snack: { icon: '🧺', item: '🍎', label: 'おやつを つめる', count: n => n + 'こ' }
+    boat: { icon: '⛵️', item: '🐥', label: 'ふねに のせる', count: hikiText, there: 'いるよ' },
+    snack: { icon: '🧺', item: '🍎', label: 'おやつを つめる', count: n => n + 'こ', there: 'あるよ' }
   };
   let node, sceneButtons, prompt, slots, actions, message, scene = 'boat';
   function build(){
@@ -307,10 +307,10 @@ const IslandJobs = (() => {
     if (!j) return '島のお仕事を選んでね。';
     if (j.done) return j.start + 'と' + (j.size - j.start) + 'で' + j.size + '。できた場面が島に残ったよ。';
     if (j.placed === j.size - j.start) return 'いくつ増やしたかな。新しく置いたものを数えてね。';
-    return tsuKana(j.size) + 'の場所に、' + s.count(j.start) + 'いるよ。空いているところに一つずつ置こう。';
+    return tsuKana(j.size) + 'の場所に、' + s.count(j.start) + s.there + '。空いているところに一つずつ置こう。';
   }
-  const action = (label, fn, accent) => el('button.btn' + (accent ? '.btn-accent' : ''),
-    { type: 'button', onclick(){ Sound.sfx.tap(); fn(); } }, label);
+  const action = (label, fn, accent, repeat) => el('button.btn' + (accent ? '.btn-accent' : ''),
+    { type: 'button', dataset: repeat ? { repeat } : {}, onclick(){ Sound.sfx.tap(); fn(); } }, label);
   function render(){
     build();
     const j = Store.startIslandJob(scene), s = SCENES[scene];
@@ -340,7 +340,7 @@ const IslandJobs = (() => {
     } else if (j.placed < j.size - j.start){
       actions.append(action('+1 ' + s.item + ' ひとつ いれる', () => {
         Store.addIslandJobPiece(scene); render(); Sound.say(jobSpeech(), { delay: 100 });
-      }, true));
+      }, true, 'job-add'));           // pressed again and again: every press is one thing
     } else {
       const answer = j.size - j.start;
       const options = [answer, answer - 1, answer + 1].filter(x => x >= 1 && x <= 10).sort((a, b) => a - b);
@@ -368,7 +368,7 @@ const StickerWorld = (() => {
     { id: 'sea', label: 'うみ', icon: '🌊' },
     { id: 'sky', label: 'そら', icon: '☁️' }
   ];
-  let node, board, palette, hint, selected = null, hopKey = null;
+  let node, board, palette, hint, selected = null, hopKey = null, paletteOf = null;
   /* ---------- a place that is alive ----------
      The island was two bands of colour with a sun and a house: a Pokémon put down
      anywhere did the same thing, and nothing on it ever changed. Three additions,
@@ -607,11 +607,22 @@ const StickerWorld = (() => {
     });
     hopKey = null; fedKey = null;
     $$('.world-background', node).forEach(b => b.classList.toggle('selected', b.dataset.background === world.background));
-    clear(palette);
-    keys.forEach(k => palette.append(el('button.world-palette-sticker' + (isTreasure(k) ? '.world-palette-treasure' : '') + (selected === k ? '.selected' : ''), {
-      type: 'button', title: itemName(k) + 'を おく', 'aria-label': itemName(k) + 'を おく', 'aria-pressed': String(selected === k),
-      onclick(){ selected = k; Sound.sfx.tap(); render(); Sound.say('島の置きたい場所をタップしてね。', { delay: 60 }); }
-    }, itemArt(k))));
+    /* a year of stickers is over a thousand pictures: they are drawn when what the child
+       has changes, and a tap only moves the mark from one to another */
+    const has = keys.join();
+    if (has !== paletteOf){
+      paletteOf = has;
+      clear(palette);
+      keys.forEach(k => palette.append(el('button.world-palette-sticker' + (isTreasure(k) ? '.world-palette-treasure' : ''), {
+        type: 'button', title: itemName(k) + 'を おく', 'aria-label': itemName(k) + 'を おく', dataset: { key: k },
+        onclick(){ selected = k; Sound.sfx.tap(); render(); Sound.say('島の置きたい場所をタップしてね。', { delay: 60 }); }
+      }, itemArt(k))));
+    }
+    $$('.world-palette-sticker', palette).forEach(b => {
+      const on = selected === b.dataset.key;
+      if (b.getAttribute('aria-pressed') === String(on)) return;
+      b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on));
+    });
     const next = SCENERY.find(s => friends < s.at);
     hint.textContent = feeding ? '🍓　きのみを あげたい ポケモンを タップしてね'
       : keys.length

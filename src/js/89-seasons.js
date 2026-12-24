@@ -181,7 +181,7 @@ const Seasons = (() => {
       const pile = el('div.ss-pile'), box = el('div.ss-box', null, el('span.ss-boxlabel', { text: o.boxLabel }));
       for (let i = 0; i < 10; i++) pile.append(pic('button.ss-item.ss-bean', o.e, { type: 'button', 'aria-label': o.item || 'まめ' }));
       const board = el('div.ss-take', null, pile, box);
-      return { board, text: o.text, say: o.say, ans: o.n, take: { pile, box }, hint: o.hint || ['いれた まめを かぞえて みよう', '入れた豆を、数えてみよう。'] };
+      return { board, text: o.text, say: o.say, ans: o.n, take: { pile, box, count: o.count || (n => n + 'こ'), countSay: o.countSay || koKana }, hint: o.hint || ['いれた まめを かぞえて みよう', '入れた豆を、数えてみよう。'] };
     }
   };
 
@@ -203,8 +203,8 @@ const Seasons = (() => {
       k('make10', { e: '🎁', lo: 6, hi: 9, text: n => 'ふくろに 10こ はいるよ。いま ' + n + 'こ。あと いくつ？',
         say: n => '袋に、十個入るよ。今、' + koKana(n) + '。あと、いくつ？' }),
       k('pattern', { unit: ['🔴', '⭐'], pool: ['🔴', '⭐', '🔔'], text: 'かざりの つぎは どれ？', say: '飾りの、次は、どれ？' }),
-      k('add', { e: '🍓', a: [2, 5], b: [1, 4], text: (a, b) => 'ケーキに いちごが ' + a + 'こ。' + b + 'こ のせたよ。ぜんぶで？',
-        say: (a, b) => 'ケーキに、いちごが' + koKana(a) + '。' + koKana(b) + '、のせたよ。全部で、いくつ？' }),
+      k('add', { e: '🍓', a: [2, 5], b: [1, 4], text: (a, b) => 'ケーキに いちごが ' + a + 'こ。あと ' + b + 'こ のせたよ。ぜんぶで？',
+        say: (a, b) => 'ケーキに、いちごが' + koKana(a) + '。あと、' + koKana(b) + '、のせたよ。全部で、いくつ？' }),
       k('pair', { eTop: '🎁', eBot: '🧦', b: [3, 5], text: 'くつしたに 1つずつ いれたよ。プレゼントは いくつ あまる？',
         say: '靴下に、一つずつ入れたよ。プレゼントは、いくつ余る？' })
     ],
@@ -229,7 +229,7 @@ const Seasons = (() => {
         say: (a, b) => 'いわしが、' + hikiKana(a) + 'と、' + hikiKana(b) + '。全部で、何匹？' })
     ],
     hina: [
-      k('ordinal', { down: true, items: ['🎎', '🏮', '🌸', '🍡', '🍑', '🎵'], text: n => 'ひなだんの うえから ' + n + 'ばんめは どれ？',
+      k('ordinal', { down: true, items: ['🎎', '🏮', '🌸', '🍡', '🍑', '🍵'], text: n => 'ひなだんの うえから ' + n + 'ばんめは どれ？',
         say: n => 'ひな壇の、上から' + banmeKana(n) + 'は、どれ？' }),
       k('pattern', { unit: ['🌸', '⬜', '🟩'], pool: ['🌸', '⬜', '🟩'], text: 'ひしもちの いろ。つぎは どれ？', say: 'ひし餅の色。次は、どれ？' }),
       k('make10', { e: '🌸', lo: 5, hi: 9, text: n => 'ももの はなが ' + n + 'こ さいたよ。あと いくつで 10こ？',
@@ -257,8 +257,8 @@ const Seasons = (() => {
         say: n => 'チョコの箱に、十個入るよ。今、' + koKana(n) + '。あと、いくつ？' }),
       k('count', { e: '💝', lo: 6, hi: 10, text: 'プレゼントは いくつ？', say: 'プレゼントは、いくつ？' }),
       k('pair', { eTop: '🍫', eBot: '🧒', b: [3, 5], text: 'ひとりに 1こずつ。チョコは いくつ あまる？', say: '一人に、一つずつ。チョコは、いくつ余る？' }),
-      k('add', { e: '🍪', a: [3, 6], b: [2, 4], text: (a, b) => 'クッキーが ' + a + 'こ。' + b + 'こ やいたよ。ぜんぶで？',
-        say: (a, b) => 'クッキーが、' + koKana(a) + '。' + koKana(b) + '、焼いたよ。全部で、いくつ？' }),
+      k('add', { e: '🍪', a: [3, 6], b: [2, 4], text: (a, b) => 'クッキーが ' + a + 'こ。あと ' + b + 'こ やいたよ。ぜんぶで？',
+        say: (a, b) => 'クッキーが、' + koKana(a) + '。あと、' + koKana(b) + '、焼いたよ。全部で、いくつ？' }),
       k('pattern', { unit: ['💗', '💛', '💙'], pool: ['💗', '💛', '💙'], text: 'ハートの かざり。つぎは どれ？', say: 'ハートの飾り。次は、どれ？' })
     ],
     ohanami: [
@@ -333,7 +333,7 @@ const Seasons = (() => {
       k('ordinal', { items: ['⭐', '🌙', '🎋', '☁️', '🌠', '👘'], text: n => 'よぞらだよ。ひだりから ' + n + 'ばんめは どれ？', say: n => '夜空だよ。左から、' + banmeKana(n) + 'は、どれ？' })
     ],
     natsu: [
-      k('take', { e: 'art:kingyo', n: 7, boxLabel: 'おわん', item: 'きんぎょ', text: 'きんぎょを 7ひき すくおう', say: '金魚を、ななひき、お椀にすくおう。すくったら、できたを押してね。',
+      k('take', { e: 'art:kingyo', n: 7, boxLabel: 'おわん', item: 'きんぎょ', count: hikiText, countSay: hikiKana, text: 'きんぎょを 7ひき すくおう', say: '金魚を、ななひき、お椀にすくおう。すくったら、できたを押してね。',
         hint: ['すくった きんぎょを かぞえて みよう', 'すくった金魚を、数えてみよう。'] }),
       k('count', { e: '🎆', lo: 8, hi: 12, text: 'はなびは いくつ あがった？', say: '花火は、いくつ上がった？' }),
       k('sub', { e: '🍧', a: [9, 13], b: [3, 5], text: (a, b) => 'かきごおりが ' + a + 'こ。' + b + 'こ うれたよ。のこりは？',
@@ -574,7 +574,7 @@ const Seasons = (() => {
 
   /* 節分: the beans are taken one at a time into the ます, and one can be put back */
   function setupTake(){
-    const { pile, box } = run.q.take;
+    const { pile, box, count, countSay } = run.q.take;
     const tally = () => $$('.ss-bean', box).length;
     $$('.ss-bean', pile).forEach(b => b.addEventListener('click', () => {
       if (!run || !run.q || run.q.solved) return;
@@ -583,7 +583,7 @@ const Seasons = (() => {
       if (b.parentNode === box) Sound.say(numKana(tally()), { delay: 0, rate: 1.08 });
     }));
     choicesEl.append(el('button.btn.btn-accent.ss-done', { type: 'button', text: 'できた！',
-      onclick(e){ if (!run || !run.q || run.q.solved) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + n + 'こ だよ。', '今、' + koKana(n) + 'だよ。'); } }));
+      onclick(e){ if (!run || !run.q || run.q.solved) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + count(n) + ' だよ。', '今、' + countSay(n) + 'だよ。'); } }));
   }
 
   function pick(v, btn){

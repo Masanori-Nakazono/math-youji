@@ -100,7 +100,10 @@ const LabWakeru = (() => {
       if (phase !== 'deal' || dealing) return;
       if (tipEl) tipEl.style.visibility = 'hidden';
       if (pile <= 0){ api0.note('もう きのみが ないよ', 'もう、木の実がないよ。'); return; }
-      if (plates[i] >= cols) return;
+      if (plates[i] >= cols){
+        api0.note('この おさらは いっぱい。ほかの おさらにも わけよう', 'このお皿は、いっぱいだよ。ほかのお皿にも、分けよう。'); return;
+      }
+      api0.note(null);
       plates[i]++; pile--;
       Sound.sfx.count(Math.min(10, plates[i] - 1));
       draw();

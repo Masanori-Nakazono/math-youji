@@ -210,6 +210,7 @@ const LabIroita = (() => {
     }
     function lift(i){
       if (finished) return;
+      api0.note(null);               // it said to do just this
       const pc = placed.splice(i, 1)[0];
       tray.push({ o: pc.p[2], color: pc.color });
       sel = tray.length - 1;

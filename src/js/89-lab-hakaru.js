@@ -419,7 +419,11 @@ const LabHakaru = (() => {
       const step = () => {
         if (B.poured >= B.cups){
           // answered while it was pouring: the line that says why is not cut off by this one
-          if (!quiet && api.playing) api.say(B.say + 'は、コップ、' + haiKana(B.cups) + '分。', 0);
+          // both at once: one line when the second is done, not one line cutting the other off
+          const O = bottles[1 - i], line = Z => Z.say + 'は、コップ、' + haiKana(Z.cups) + '分。';
+          B.done = true;                 // not「the last cup is out」: one cup apart, both were, and both spoke
+          if (O.poured && !O.done) return;
+          if (!quiet && api.playing) api.say(O.poured ? line(bottles[0]) + line(bottles[1]) : line(B), 0);
           return;
         }
         B.poured++;

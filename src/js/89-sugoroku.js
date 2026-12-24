@@ -245,7 +245,7 @@ const Sugoroku = (() => {
     kazu: { label: 'かずぴょん', auto: true, make: () => mascotSVG('happy') },
     family: { label: 'おうちのひと', auto: false, make: () => {
       const p = familyPoke();
-      return p ? el('img.sg-piece-img', { src: p.image, alt: '', draggable: 'false' }) : el('span.sg-piece-emoji', { text: '🧑' });
+      return p ? el('img.sg-piece-img', { src: p.image, alt: '', draggable: 'false' }) : el('span.sg-piece-emoji.adult', { text: '🧑' });
     } }
   };
   /** Pokémon the child could hand the adult: their own, the companion last */
@@ -481,7 +481,14 @@ const Sugoroku = (() => {
     if (diceShown && opts.dice === 'twin' && !twinOk()){ opts.dice = 'one'; parked.dice = 'twin'; }
     else if (diceShown && parked.dice === 'twin' && opts.dice === 'one' && twinOk()){ opts.dice = 'twin'; delete parked.dice; }
   }
+  /** the iPad woke on another day with the choices up:「あと 0かい」was yesterday's */
+  let setupDay = null;
+  function newDay(){
+    if (UI.currentName() !== 'sugoroku' || !setupEl || setupEl.hidden || setupDay === Store.dayNumber()) return;
+    renderSetup(); fitSetup();
+  }
   function renderSetup(){
+    setupDay = Store.dayNumber();
     settleChoices();
     clear(setupEl); paintLeft();
     setupEl.classList.toggle('spent', !Store.sugorokuLeft());
@@ -778,7 +785,7 @@ const Sugoroku = (() => {
       dataset: { family: value },
       onclick(){ Sound.sfx.tap(); opts.family = value; renderSetup(); Sound.say(say, { delay: 60 }); }
     }, inner);
-    row.append(pickBtn('', el('span.sg-piece-emoji', { text: '🧑' }), 'いつもの コマ', 'いつものコマだね。'));
+    row.append(pickBtn('', el('span.sg-piece-emoji.adult', { text: '🧑' }), 'いつもの コマ', 'いつものコマだね。'));
     ownPokemon().forEach(p => row.append(pickBtn(p.key,
       el('img', { src: p.image, alt: '', draggable: 'false', loading: 'lazy' }), p.name, 'おうちの人は、' + p.name + '！')));
     /* the row is drawn again after each pick: keep the picked one in view */
@@ -4492,7 +4499,7 @@ const Sugoroku = (() => {
     game.rewarded = { berry, bond: !!bond, followers: game.follow.length };
     const patUp = !!game.pat && patternLevelUp();
     if (game.pat) revealNear();
-    clear(endEl); endEl.hidden = false;
+    clear(endEl); endEl.hidden = false; endEl.scrollTop = 0;
     const first = game.players[game.finish[0]], caught = game.caught;
     const chaseTitle = caught >= CHASE_NEED ? 'ぜんぶ つかまえた！' : caught ? hikiText(caught) + ' つかまえた！' : 'おにごっこ おしまい！';
     const hideTitle = caught >= HIDE_NEED ? 'ぜんぶ みつけた！' : caught ? hikiText(caught) + ' みつけた！' : 'かくれんぼ おしまい！';
@@ -4563,7 +4570,7 @@ const Sugoroku = (() => {
   }
   const grewText = (name, hearts) => Buddy.grewLine(name, hearts)[0];
 
-  return {
+  return { newDay,
     homeCard, open, build,
     get state(){ return game ? JSON.parse(JSON.stringify({ size: game.size, mode: game.mode, home: !!game.home, ny: !!game.ny,
       chase: !!game.chase, runner: game.runner, caught: game.caught, round: game.round, asking: game.asking, askedNow: game.askedNow, guessAt: game.guessAt, advice: game.advice || null,

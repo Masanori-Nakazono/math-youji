@@ -319,8 +319,11 @@ const LabMichi = (() => {
       api.prompt('やじるしを ならべて 🍓まで いこう',
         h.name + 'を、木の実まで、歩かせよう。やじるしを押すと、カードが並ぶよ。並べたら、進むボタンを押してね。岩は、通れないよ。');
     }
-    function add(d){ if (busy || !api0.playing || prog.length >= 14) return; api0.note(null); prog.push(d); bad = null; clear(g.marks); drawStrip(strip, prog); }
-    function del(){ if (busy || !prog.length) return; prog.pop(); bad = null; drawStrip(strip, prog); }
+    function add(d){
+      if (busy || !api0.playing) return;
+      if (prog.length >= 14){ api0.note('やじるしは 14まいまで。▶ で すすんで みよう', '矢印は、十四枚まで。進むボタンを、押してみよう。'); return; }
+      api0.note(null); prog.push(d); bad = null; clear(g.marks); drawStrip(strip, prog); }
+    function del(){ if (busy || !prog.length) return; api0.note(null); prog.pop(); bad = null; drawStrip(strip, prog); }
     function go(){
       if (busy || !api0.playing) return;
       if (!prog.length){ api0.note('やじるしを ならべてね', 'やじるしを、並べてね。'); return; }

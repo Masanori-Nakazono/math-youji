@@ -107,10 +107,11 @@ const VOICE = speed => {
         one.hint = q('#play .fbtx').textContent; one.number = number; out.shiki.push(one);
       }
       // one pair of ten, and no other
-      out.pairs = [];
+      out.pairs = []; out.pairsSeen = 0;
       for (let i = 0; i < 1500; i++){
         S.startLevel(KazuApp.Games.byId.ten, 2);
         if (!/ten:pair:/.test(T.item)) continue;
+        out.pairsSeen++;
         const v = all('#play .choices .choice').map(x => Number(x.textContent)); let n = 0;
         v.forEach((x, k) => v.slice(k + 1).forEach(y => { if (x + y === 10) n++; }));
         if (n !== 1) out.pairs.push(v.join());
@@ -124,7 +125,7 @@ const VOICE = speed => {
       assert.equal(/はじめは いくつ/.test(s.hint), s.number, s.hint);
     }
     passed('the story of a sentence stays beside the question, and a wrong number gets a hint about numbers');
-    assert.deepEqual(r.pairs, []); passed('ペアを さがす has one pair of ten');
+    assert.ok(r.pairsSeen > 0, 'ペアを さがす never came up'); assert.deepEqual(r.pairs, []); passed('ペアを さがす has one pair of ten');
     await page.context().close();
   };
 
@@ -277,7 +278,7 @@ const VOICE = speed => {
       return out;
     });
     assert.equal(r.kind, 'build'); assert.match(r.none, /つみきを えらんで/); assert.doesNotMatch(r.picked, /えらんで/);
-    assert.match(r.empty, /やじるしを ならべて/); assert.equal(r.laid, ''); assert.match(r.full, /10ぴきまで/);
+    assert.match(r.empty, /やじるしを ならべて/); assert.equal(r.laid, ''); assert.match(r.full, /のこして/);   // nine are out, one is left to come
     assert.ok(r.pale); assert.match(r.off, /ゴールまで/);
     passed('with the sound off, why nothing happened is written, and goes when it is put right');
     assert.equal(r.prints, 2); passed('はこ・つつ・ボール: one try at a time beside the print');

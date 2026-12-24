@@ -204,9 +204,11 @@ const Teacher = (() => {
      press of any button brings the question back) */
   function full(which){
     const keep = which === 'b' && q.kind === '-';
+    // nine are out and one has to be left to come:「10ぴきまで」was not what had happened
+    const room = which === 'a' && q.kind === '+';
     Sound.sfx.wrong();
-    guideEl.textContent = keep ? '1ぴきは のこして おこう' : 'ぜんぶで 10ぴきまでに しよう';
-    Sound.say(keep ? '一匹は、残しておこう。' : '全部で、十までにしよう。', { delay: 40 });
+    guideEl.textContent = keep ? '1ぴきは のこして おこう' : room ? 'あとから くる ぶんを のこして おこう' : 'ぜんぶで 10ぴきまでに しよう';
+    Sound.say(keep ? '一匹は、残しておこう。' : room ? '後から来る分を、残しておこう。' : '全部で、十までにしよう。', { delay: 40 });
   }
   function grow(which){
     if (which === 'a' && q.a >= (q.kind === '+' ? MAX_FIRST : MAX)) return full('a');

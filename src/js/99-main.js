@@ -54,7 +54,7 @@
     if (document.hidden){ Sound.hush(); return; }
     resize();
     if (UI.currentName() === 'home'){ if (Home.drawnDay !== Store.dayNumber()) Home.render(); }
-    else Seasons.newDay();
+    else { Seasons.newDay(); Sugoroku.newDay(); }
   });
 
   /* Offline. The app is one self-contained file, so caching it is a few lines —

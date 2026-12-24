@@ -303,7 +303,7 @@ const TextbookReview = (() => {
       else if(q.type==='take'||q.type==='subEquation')
         /* what is taken is drawn faint: in full colour under the first row it looked like
            four more bears arriving. The hint fades the same number in the row itself. */
-        scene.append(tray(q.a,'はじめに '+nOf(q.a,q.thing),q.showHint&&!q.done?q.b:0),tray(q.b,'とる '+nOf(q.b,q.thing),q.b),el('p',{text:'はじめの '+nOf(q.a,q.thing)+'から、'+nOf(q.b,q.thing)+'を とります。'}));
+        scene.append(tray(q.a,'はじめに '+nOf(q.a,q.thing),q.showHint||q.done?q.b:0),tray(q.b,'とる '+nOf(q.b,q.thing),q.b),el('p',{text:'はじめの '+nOf(q.a,q.thing)+'から、'+nOf(q.b,q.thing)+'を とります。'}));
       else scene.append(el('div.review-two-scenes',null,tray(q.a,'はじめに '+nOf(q.a,q.thing)),el('span.review-action-arrow',{text:q.type==='combine'?'＋':'←','aria-hidden':'true'}),tray(q.b,(q.type==='combine'?'あわせる ': 'ふえる ')+nOf(q.b,q.thing))),
         el('p',{text:nOf(q.a,q.thing)+(q.type==='combine'?'と '+nOf(q.b,q.thing)+'を あわせます。':(q.thing==='animal'?' いて、':' あって、')+nOf(q.b,q.thing)+' ふえます。')}));
       if(equationTypes.includes(q.type))scene.append(equation());
