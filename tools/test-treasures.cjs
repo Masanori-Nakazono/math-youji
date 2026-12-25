@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
     const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route('https://**', r => r.abort()); // all new artwork must work offline
+    await page.route(/^https:/, r => r.abort()); // all new artwork must work offline
     await page.goto(`http://127.0.0.1:${server.address().port}/dist/kazu-no-bouken.html`);
     const checks = await page.evaluate(() => {
       const K = window.KazuApp, store = K.Store, T = K.Treasures, names = [];

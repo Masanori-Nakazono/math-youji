@@ -240,6 +240,12 @@ const TextbookReview = (() => {
     art.slice(n-gone).forEach(a=>a.classList.add('gone'));
     return el('div.review-tray',null,el('span.review-tray-label',{text:label}),
     el('div.review-objects',{role:'img','aria-label':({animal:'くま',flower:'おはな',umbrella:'かさ'})[kind]+' '+nOf(n,kind)},art));}
+  /** 「１つずつ むすんで」: the two rows joined one to one, and the ones left over ringed */
+  function paired(a,b){
+    const up=items(a), down=items(b), joined=Math.min(a,b);
+    return el('div.review-compare.review-tray.review-pairs',{role:'img','aria-label':'うえ '+nOf(a,q.thing)+'、した '+nOf(b,q.thing)+'。'+joined+'くみ むすんだよ'},
+      range(0,Math.max(a,b)-1).map(i=>el('div.review-pair'+(i<joined?'':'.left'),null,up[i]||null,el('i.line'),down[i]||null)));
+  }
   function action(fn){if(q.done) return;exitArmed=false;q.message='';Sound.sfx.tap();fn();renderQuestion(true);}
   function renderQuestion(restore=false){
     exitBtn.setAttribute('aria-label','もくじに もどる');
@@ -299,7 +305,7 @@ const TextbookReview = (() => {
         el('button.review-story',{type:'button','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'story'+i},text:s.text,onclick:()=>action(()=>q.selected=[i])}),
         el('button.btn.btn-ghost.btn-round',{type:'button','aria-label':(i+1)+'ばんの おはなしを きく',text:'🔊',onclick:()=>Sound.say(s.text)})))));
     }else if(equationTypes.includes(q.type)||q.type==='take'||q.type==='difference'){
-      if(q.type==='difference')scene.append(el('div.review-compare',null,tray(q.a,'うえ'),tray(q.b,'した')));
+      if(q.type==='difference')scene.append(q.showHint||q.done?paired(q.a,q.b):el('div.review-compare',null,tray(q.a,'うえ'),tray(q.b,'した')));
       else if(q.type==='take'||q.type==='subEquation')
         /* what is taken is drawn faint: in full colour under the first row it looked like
            four more bears arriving. The hint fades the same number in the row itself. */

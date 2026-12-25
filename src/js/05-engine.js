@@ -713,6 +713,7 @@ const Session = (() => {
     node.addEventListener('pointerdown', touch, true);
     node.addEventListener('click', touch, true);
     refit = UI.watchFit(fieldEl);
+    if (window.ResizeObserver) new ResizeObserver(() => placeWalker()).observe(trailEl);   // its place is in px: turned, it stood beside the wrong stone
     return node;
   }
 
@@ -1958,7 +1959,7 @@ const Session = (() => {
        distinguish from nine seconds of counting. Only on the games where speed is
        the stated goal, and never on きょうの れんしゅう, which mixes them all. */
     const swift = stars === 3 && total > 0 && mode !== 'daily' && mode !== 'check'
-                  && plan.every(p => p.game.fluent) && swiftCount / total >= 0.75;
+                  && plan.every(p => p.check || p.game.fluent) && swiftCount / total >= 0.75;
     // a session that did not pass should not get a party; it gets an invitation
     if (mode === 'check'){ if (!ballOpened) Sound.sfx.place(); }
     else if (stars >= 1){ Sound.sfx.finish(); UI.confetti(60); }
@@ -1971,15 +1972,15 @@ const Session = (() => {
        child has to be told so on the screen they are already looking at. Read the
        gate before the sticker is handed out, so「もう開いていた」and「いま開いた」
        stay distinguishable. */
-    const wasOpen = Progress.g1Open();
-    const confirmed = confirmedNow.slice();
+    const wasOpen = Progress.g1Open(), lapWasOpen = !!Store.data.roundTwoReached;
+    const confirmed = confirmedNow.slice(), waiting = [];
     Object.keys(checkTally).forEach(k => {
       if (confirmedNow.indexOf(k) >= 0) return;          // its ball opened on the question
       const t = checkTally[k];
       /* a ball visit stops at the second right answer: two of three is already met */
       if (t.n < CHECK_N && !(mode === 'check' && t.right >= CHECK_PASS)) return;
       if (t.right >= CHECK_PASS){ if (Store.confirmSticker(k)) confirmed.push(k); }
-      else Store.failCheck(k);
+      else { Store.failCheck(k); waiting.push(k); }
     });
     if (mode === 'level'){
       const key = curGame.id + ':' + curLevelIdx;
@@ -2041,6 +2042,8 @@ const Session = (() => {
       : Object.keys(gameCounts).sort((a, b) => gameCounts[b] - gameCounts[a])[0] || null;
     Result.show({ stars, right: firstTryRight, total, mode, game: curGame, levelIndex: curLevelIdx,
                   stickers: newStickers, confirmed: confirmed.map(k => ({ key: k, emoji: stickerFor(k) })),
+                  /* the ball this sitting set out to open, and that stayed shut */
+                  waiting: mode === 'check' ? [] : waiting.filter(k => confirmed.indexOf(k) < 0).map(stickerFor), lapWasOpen,
                   shaky: mode === 'diagnostic' ? [] : shaky.slice(0, 3),
                   focusKeys: focusKeys.slice(), swift, unlockedG1: justOpenedG1,
                   recommended: mode === 'diagnostic' ? Diagnostic.recommendFrom(sessionOutcomes) : null,

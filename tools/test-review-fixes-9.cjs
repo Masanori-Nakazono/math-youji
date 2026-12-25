@@ -27,7 +27,7 @@ const KEY = 'kazu-no-bouken.v1';
   const context = async (o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 }, hasTouch: true,
       reducedMotion: 'reduce', colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block' });
-    await ctx.route('https://**', r => r.abort());
+    await ctx.route(/^https:/, r => r.abort());
     return ctx;
   };
   const load = async (ctx, reset = true) => {
@@ -212,7 +212,12 @@ const KEY = 'kazu-no-bouken.v1';
       tags.forEach(t => { const a = t.getBoundingClientRect(), b = t.parentNode.getBoundingClientRect(), hid = Math.max(0, a.bottom - b.top) / b.height; if (hid > .25) out.bad.push('a number hides its picture ' + hid.toFixed(2)); });
       tags.slice(1).forEach((t, i) => { if (cross(t.getBoundingClientRect(), tags[i].getBoundingClientRect())) out.bad.push('numbers on each other'); });
       for (const l of [1, 2]){
-        await play('g1pair', l); await sleep(60); eye(); await sleep(40); eye(); await walk(); await sleep(350);
+        await play('g1pair', l); await sleep(60);
+        // the marks are for the ones left over: join the pairs first, or there is nothing to mark
+        for (let g = 0; g < 12; g++){ const two = all('#play .pairrow').map(x => [...x.querySelectorAll('.pairitem:not(.paired):not(.leftover)')][0]); if (two.length < 2 || !two[0] || !two[1]) break; two[0].click(); two[1].click(); }
+        for (let g = 0; g < 40 && !q('#play .leftover'); g++) await sleep(50);
+        eye(); await sleep(40); eye(); await walk(); await sleep(350);
+        if (l === 1 && !q('#play .pairitem > .ctag')) out.bad.push('1たい1: no marks to look at');
         all('#play .pairitem > .ctag').forEach(t => { const a = t.getBoundingClientRect(), b = t.parentNode.getBoundingClientRect(); if (a.width > b.width * .5) out.bad.push('1たい1 L' + (l + 1) + ': the number is ' + (a.width / b.width).toFixed(2) + ' of its thing'); });
       }
       // how it ends, with a companion beside a long heading

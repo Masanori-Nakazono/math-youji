@@ -17,7 +17,7 @@ const passed = name => console.log('PASS ' + name);
   const errors = [];
   const open = async (w = 1180, h = 820, dark = false) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light' });
-    await ctx.route('https://**', r => r.abort());
+    await ctx.route(/^https:/, r => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url, { waitUntil: 'domcontentloaded' });

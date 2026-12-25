@@ -26,7 +26,7 @@ const server = http.createServer((req, res) => {
     const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route('https://**', r => r.abort());
+    await page.route(/^https:/, r => r.abort());
     await page.goto(`http://127.0.0.1:${server.address().port}/dist/kazu-no-bouken.html`, { waitUntil: 'domcontentloaded' });
     const legacy = await page.evaluate(() => {
       const store = KazuApp.Store;

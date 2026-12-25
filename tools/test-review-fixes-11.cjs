@@ -44,7 +44,7 @@ const VOICE = speed => {
   const open = async (o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 }, hasTouch: true,
       reducedMotion: 'reduce', colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block' });
-    await ctx.route('https://**', r => r.abort());
+    await ctx.route(/^https:/, r => r.abort());
     if (o.voice) await ctx.addInitScript(VOICE, 8);
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));

@@ -177,34 +177,59 @@ function compareNumerals(api){
 }
 
 /** The quantity stays the same when the spacing changes. This asks about
-    conservation directly instead of merely making large icons look numerous. */
+    conservation directly instead of merely making large icons look numerous.
+    The answer was always「おなじ」: a child could press the left button without looking.
+    In four rounds of ten one really comes, or goes, in plain sight while they spread —
+    and「まえに もどす」 puts the row back as it was, to look at both and to count. */
 function conserveNumber(api){
-  const n = ri(4, 8), thing = pick(THINGS);
-  api.item('conserve:' + n, n + 'こを ひろげても おなじ');
+  const change = chance(.6) ? 0 : pick([1, -1]);
+  const n = ri(change < 0 ? 5 : 4, change > 0 ? 7 : 8), after = n + change, thing = pick(THINGS);
+  api.item('conserve:' + n + (change > 0 ? '+1' : change < 0 ? '-1' : ''),
+    n + 'こを ひろげ' + (change > 0 ? 'て、1こ ふえる' : change < 0 ? 'て、1こ へる' : 'ても おなじ'));
   api.setPrompt('よく みていてね。ならびかたを かえるよ', 'よく見ていてね。並び方を変えるよ。');
-  const row = el('div.conserve-row');
-  for (let i = 0; i < n; i++) row.append(el('span', { text: thing.e, style: { '--k': String(i - (n - 1) / 2) } }));
+  const row = el('div.conserve-row'), all = Math.max(n, after);
+  for (let i = 0; i < all; i++) row.append(el('span', { text: thing.e, style: { '--k': String(i - (n - 1) / 2) } }));
+  const things = Array.from(row.children), extra = change ? things[all - 1] : null;
+  const tags = () => {
+    $$('.ctag', row).forEach(t => t.remove());
+    things.filter(x => !x.classList.contains('away')).forEach((x, i) => Coach.tag(x, i + 1));
+  };
+  let isAfter = false, counted = false;
+  const back = el('button.btn.btn-ghost.conserve-back', { type: 'button', onclick(){
+    if (api.locked) return;
+    Sound.sfx.swoosh();
+    turn(!isAfter);
+  } });
+  /** before or after: how they stand, and which ones are there */
+  function turn(to){
+    isAfter = to;
+    row.classList.toggle('spread', to);
+    if (extra) extra.classList.toggle('away', change > 0 ? !to : to);
+    if (counted) tags();
+    back.textContent = to ? '↩️ まえに もどす' : '↔️ もういちど ひろげる';
+  }
+  turn(false);
   api.field.append(row);
   api.later(() => {
-    row.classList.add('spread');
+    turn(true);
     Sound.sfx.swoosh();
     api.later(() => api.afterSpeech(() => {
       api.setPrompt('ひろげたら、かずは かわった？', '広げたら、数は変わった？');
-      api.buildChoices(['おなじ', 'かわった'], 'おなじ');
+      row.after(back);
+      api.buildChoices(['おなじ', 'かわった'], change ? 'かわった' : 'おなじ',
+        { speech: v => v === 'おなじ' ? '同じ。' : '変わった。' });
     }), 650);
   }, 650);
-  const things = Array.from(row.children);
   api.coach({
-    text: 'ひろげる まえと あとで かぞえて みよう',
-    say: '広げる前と後で、数えてみよう。',
-    tool(){ things.forEach((x, i) => Coach.tag(x, i + 1)); },
+    text: 'まえに もどして、ひろげる まえと あとを かぞえて みよう',
+    say: '前に戻して、広げる前と後を、数えてみよう。',
+    tool(){ counted = true; tags(); },
     walk(){
-      const steps = [{ act(){ row.classList.remove('spread'); $$('.ctag', row).forEach(t => t.remove()); }, ms: 900 }];
-      things.forEach((x, i) => steps.push({ at: x, act(){ Coach.tag(x, i + 1); }, say: numKana(i + 1), ms: 480 }));
-      steps.push({ act(){ row.classList.add('spread'); Sound.sfx.swoosh(); }, say: '広げても…', ms: 1300 });
-      things.forEach((x, i) => steps.push({ at: x, say: numKana(i + 1), ms: 480 }));
-      steps.push({ say: `どちらも、${koKana(n)}。`, ms: 1700 });
-      return steps;
+      const bare = to => { counted = false; turn(to); $$('.ctag', row).forEach(t => t.remove()); };
+      const count = m => range(0, m - 1).map(i => ({ at: things[i], act(){ Coach.tag(things[i], i + 1); }, say: numKana(i + 1), ms: 480 }));
+      return [{ act(){ bare(false); }, ms: 900 }].concat(count(n),
+        { act(){ bare(true); Sound.sfx.swoosh(); }, say: '広げると…', ms: 1300 }, count(after),
+        { act(){ counted = true; }, say: change ? `前は、${koKana(n)}。今は、${koKana(after)}。` : `どちらも、${koKana(n)}。`, ms: 1700 });
     }
   });
 }

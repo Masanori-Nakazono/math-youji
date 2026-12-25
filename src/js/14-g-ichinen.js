@@ -473,7 +473,7 @@ function pairMakeSame(api){
   // child answer from where the gap is rather than from how big it is
   const flip = chance(.5);
   const na = flip ? small : big, nb = flip ? big : small;
-  const byTapping = chance(.5);
+  const byTapping = !api.check && chance(.5);
   api.item('same1to1:' + big + '-' + small, small + ' を ' + big + ' に そろえる');
   // the tapping version grows the short row past the long one, so hold the columns
   pairUp(api, na, nb, made => {
@@ -801,7 +801,7 @@ function plusOrMinus(api){
   const card = el('div.storycard', null,
     el('div.e', { text: thing.e }),
     el('div.lines', null,
-      el('div.tx', { text: st.t(a, b, thing) }),
+      el('div.tx', null, ...(st.t(a, b, thing).match(/[^。]+。?/g) || []).map(x => el('span.one', { text: x }))),
       el('div.qx', { text: st.q })));
   api.field.append(card);
   const eq = el('div.eq', null,
@@ -831,8 +831,9 @@ function plusOrMinus(api){
     const s = tx.textContent;
     const m = /(もらいました|いれました|たべました|あげました)/.exec(s);
     if (!m) return;
-    clear(tx);
-    tx.append(s.slice(0, m.index), el('mark', { text: m[1] }), s.slice(m.index + m[1].length));
+    const one = $$('.one', tx).find(x => x.textContent.includes(m[1])), t = one.textContent, i = t.indexOf(m[1]);
+    clear(one);
+    one.append(t.slice(0, i), el('mark', { text: m[1] }), t.slice(i + m[1].length));
   };
   /* the word marked was a rule to learn by heart (たべた → −). Under it now, the
      story happening: the ones there, and the ones that came or went */
@@ -854,13 +855,16 @@ function plusOrMinus(api){
     (marked) or went (faded, still there to see) */
 function storyPicture(thing, a, b, plus){
   const row = el('div.shiki-pic', { 'aria-hidden': 'true' });
+  const there = el('span.shiki-set'), came = el('span.shiki-set');
+  row.append(there);
   for (let i = 0; i < a; i++){
     const gone = !plus && i >= a - b;
-    row.append(el('span.item' + (gone ? '.moved.coachgone' : ''), { text: thing.e }));
+    there.append(el('span.item' + (gone ? '.moved.coachgone' : ''), { text: thing.e }));
   }
   if (plus){
-    row.append(el('span.shiki-plus', { text: '＋' }));
-    for (let i = 0; i < b; i++) row.append(el('span.item.moved.shiki-came', { text: thing.e }));
+    came.append(el('span.shiki-plus', { text: '＋' }));
+    for (let i = 0; i < b; i++) came.append(el('span.item.moved.shiki-came', { text: thing.e }));
+    row.append(came);
   }
   return row;
 }

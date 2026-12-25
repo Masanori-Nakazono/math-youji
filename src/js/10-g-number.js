@@ -80,7 +80,7 @@ function thingFace(thing){
    and the new shape would push them onto each other: then they are placed again. If the room is too
    small for them all to stand clear of each other, they are drawn a little smaller. */
 function keepApart(field, objs, pts){
-  let placed = '', sized = null;
+  let placed = '', placedW = 0, sized = null;
   const settle = () => {
     const W = field.clientWidth, H = field.clientHeight;
     if (!field.isConnected || W < 60 || H < 60 || !objs.length) return;
@@ -92,7 +92,7 @@ function keepApart(field, objs, pts){
       return g;
     };
     if (!placed){
-      placed = W + 'x' + H;
+      placed = W + 'x' + H; placedW = W;
       pts = scatterIn(objs.length, W, H, size).pts;
     }
     /* A thing's number sits in the top right corner of its own box: the whole box is kept
@@ -105,8 +105,8 @@ function keepApart(field, objs, pts){
        edges ended on one line, and stayed there when the board was wide again. */
     const inside = () => pts.map(p => [clamp(p[0], mx, 1 - mx), clamp(p[1], my, 1 - my)]);
     let at = inside();
-    if (!again && closest(at) < size * .8 && placed !== W + 'x' + H){
-      placed = W + 'x' + H;
+    if (!again && closest(at) < size * .8 && Math.abs(W - placedW) > placedW * .1){
+      placed = W + 'x' + H; placedW = W;
       pts = scatterIn(objs.length, W, H, size).pts;
       at = inside();
     }
@@ -360,6 +360,7 @@ function flashQuestion(api, o){
     if (shown || api.locked) return;
     shown = true;
     go.disabled = true;
+    Sound.hush();              // 「みる、を 押して…」 has been done: the answers must not wait for its end
     Sound.sfx.tap();
     board.classList.add('open');
     api.later(() => {
@@ -613,7 +614,8 @@ function lineFill(api, lo, hi, gaps){
       }
     });
     api.coach({
-      text: 'ひだりの かずから かぞえて みよう',
+      /* not「ひだりの かず」: a hole that starts the second row has nothing on its left */
+      text: `${target - 1}の つぎは？ じゅんばんに かぞえて みよう`,
       say: `${numKana(target - 1)}の、次は？`,
       tool(){ [target - 1, target + 1].forEach(v => { if (cells[v]) cells[v].classList.add('near'); }); },
       walk(){ return Coach.readAlong(nums.map(v => cells[v]), cells[target]); }

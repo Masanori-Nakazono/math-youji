@@ -166,6 +166,19 @@ const Parent = (() => {
     return sec;
   }
 
+  /** the level the first lap left weakest, if it was under the line */
+  function firstLapWeak(enough){
+    const recent = (Store.roundData(1) || {}).recent || {};
+    let worst = null;
+    Games.list.forEach(g => g.levels.forEach((lv, i) => {
+      const s = recent[g.id + ':' + i] || '', n = s.length;
+      if (n < enough) return;
+      const acc = (s.split('1').length - 1) / n;
+      if (acc < .75 && (!worst || acc < worst.acc)) worst = { g, lv, i, n, acc };
+    }));
+    return worst;
+  }
+
   /* ---- 今週やること ----
      The dashboard used to be a table plus an essay, and deciding what the child
      should practise was left entirely to the reader. The app has the data. */
@@ -184,6 +197,18 @@ const Parent = (() => {
       levels.push({ g, lv, i, n, acc: Store.recentAccuracy(g.id, i), cold: Store.daysSince(g.id, i) });
     }));
 
+    /* the second lap starts from an empty record: what the first one had found hard is
+       still the best thing to go on until there is enough of the new one */
+    const lap1 = Store.round() === 2 ? firstLapWeak(ENOUGH) : null;
+    const lap1Line = lap1 && !levels.some(x => x.g === lap1.g && x.i === lap1.i)
+      ? el('div.todo.lap1', null, el('div.mk', { text: '○' }), el('div', null,
+          el('b', { text: '1周目で いちばん低かったのは　' + lap1.g.name + '　《' + lap1.lv.t + '》' }),
+          el('div', { text: '1周目の直近' + lap1.n + '問の初回正答率は ' + pct(lap1.acc) + 'でした。2周目でそこまで来たら、1回いっしょに見てあげてください。' }))) : null;
+    if (!levels.length && Store.round() === 2){
+      sec.append(el('p', { text: '2周目の記録は、判断できるだけの回数がまだありません（1レベル＝8問を、どれか1つ最後まで）。1日1レベルで十分です。' }));
+      if (lap1Line) sec.append(lap1Line);
+      return sec;
+    }
     if (!levels.length){
       sec.append(el('p', { text: '判断できるだけの回数がまだありません（1レベル＝8問を、どれか1つ最後まで）。「かずの しま」の《かぞえよう》から始めてください。1日1レベルで十分です。' }));
       return sec;
@@ -222,7 +247,8 @@ const Parent = (() => {
           : 'いちばん低いところがこれなら、よく仕上がっています。次のレベルに進んで構いません。')));
     }
     // what that game is actually for — the one place a parent is most likely to read it
-    if (focus.g.aim) sec.append(el('div.aimnote', { html: focus.g.aim }));
+    if (focus.lv.aim || focus.g.aim) sec.append(el('div.aimnote', { html: focus.lv.aim || focus.g.aim }));
+    if (lap1Line) sec.append(lap1Line);
     if (stale && stale !== focus){
       sec.append(line('○', stale.g.name + '　《' + stale.lv.t + '》',
         stale.cold + '日ふれていません。できていたことなので、思い出す時間として1回だけ。'));
@@ -371,7 +397,7 @@ const Parent = (() => {
       row('今日といた問題', Store.todayCount() + '問'),
       row('集めた ★', Store.totalStars() + ' / ' + levels * 3),
       row('集めたシール', Store.stickerCount() + '枚'),
-      row('クリアした入学前のレベル', pre.got + ' / ' + pre.total),
+      row('クリアした入学前のレベル' + (Store.round() === 2 ? '（2周目）' : ''), pre.got + ' / ' + pre.total),
       row('かりのクリア（別の日の確かめ待ち）', Progress.pendingCount('pre') + 'レベル'),
       row('「きょうの れんしゅう」初回正答率', pct(Store.practiceAccuracy())));
     return s;

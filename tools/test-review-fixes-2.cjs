@@ -41,7 +41,7 @@ const passed = name => console.log('PASS ' + name);
     const newPage = async (ctxOpts, init) => {
       const ctx = await browser.newContext(Object.assign({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce',
         serviceWorkers: 'block' }, ctxOpts || {}));
-      await ctx.route('https://**', r => r.abort());
+      await ctx.route(/^https:/, r => r.abort());
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(e.message));
       if (init) await page.addInitScript(init);
@@ -287,7 +287,7 @@ const passed = name => console.log('PASS ' + name);
     /* 9. an old tab that is hidden does not write its stale record over a newer one */
     {
       const two = await browser.newContext({ serviceWorkers: 'block' });
-      await two.route('https://**', r => r.abort());
+      await two.route(/^https:/, r => r.abort());
       const A = await two.newPage(); await A.goto(url);
       await A.evaluate(() => { KazuApp.Store.reset(); KazuApp.Store.flush(); });
       const B = await two.newPage(); await B.goto(url);
@@ -311,7 +311,7 @@ const passed = name => console.log('PASS ' + name);
     /* 10. the deploy's worker downloads the 10 MB page once, not once per name */
     {
       const sw = await browser.newContext();
-      await sw.route('https://**', r => r.abort());
+      await sw.route(/^https:/, r => r.abort());
       const page2 = await sw.newPage();
       htmlBytes = 0;
       await page2.goto(base + '/site/kazu-no-bouken.html');

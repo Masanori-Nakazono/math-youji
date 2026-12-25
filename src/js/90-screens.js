@@ -908,6 +908,14 @@ const Result = (() => {
                           : gold ? 'きんの シール を ゲット！' : 'シール を ゲット！' }),
         toDoor));
     }
+    /* a ball that did not open is still waiting: it used to vanish without a word */
+    const waiting = r.waiting || [];
+    if (waiting.length) rewardSlot.append(el('div.ball-waiting', null, el('span.pokeball', { 'aria-hidden': 'true' }),
+      el('span', { text: waiting.join('と ') + 'は ボールの なかで まってるよ' })));
+    /* the last of the 156 stickers can be won here, and not only in the book's review */
+    const lap2 = Store.round() === 1 && Rounds.unlocked(), lapOpened = lap2 && r.lapWasOpen === false;
+    if (lapOpened) inner.append(el('div.enough.lap-opened', null, el('span.mk', { text: '🚀', 'aria-hidden': 'true' }),
+      'シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！'));
     /* the berry this sitting earned: small, under the Pokémon, and a way to the island */
     if (r.berry) inner.append(el('button.berry-news', { type: 'button',
       'aria-label': 'きのみを 1こ もらったよ。しまへ いく',
@@ -1032,7 +1040,7 @@ const Result = (() => {
     actions.prepend(cueEl);
     inner.append(actions);
     if (TextbookReview.unlocked()) actions.append(act('', '📖', 'ほんを うらがえす', () => TextbookReview.open()));
-    if (Store.round() === 1 && Rounds.unlocked()) actions.append(act('', '🚀', '２しゅうめへ', () => Rounds.go(2)));
+    if (lap2) actions.append(act('', '🚀', '２しゅうめへ', () => Rounds.go(2)));
     /* everything under the Pokémon waits its turn; what must be read now does not */
     const held = inner.classList.contains('rewarded');
     const stays = c => c === rewardSlot || c === actions || c.classList.contains('unlocked')
@@ -1060,10 +1068,12 @@ const Result = (() => {
        joined with「と」would need a recording for every pair there could be */
     const named = gotNames.map(n => n + 'の、シールだよ！').join('');
     const outNames = coloured.map(nameOf).filter(Boolean);
-    const news = named + (coloured.length ? (outNames.length
-          ? outNames.map(n => n + 'が、ボールから、出てきたね！').join('') : 'ボールから、出てきたね！') : '')
+    const news = (coloured.length ? (outNames.length
+          ? outNames.map(n => n + 'が、ボールから、出てきたね！').join('') : 'ボールから、出てきたね！') : '') + named
       + (stickers.some(x => x.pending) ? 'ボールに入ったよ。別の日にまたできたら、出てくるよ。' : '')
-      + (treasureReady ? '金のシールが全部そろったね！宝箱を開けられるよ。' : '');
+      + waiting.map(n => n + 'は、ボールの中で、待ってるよ。').join('')
+      + (treasureReady ? '金のシールが全部そろったね！宝箱を開けられるよ。' : '')
+      + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : '');
     const albumNews = r.milestone ? (r.milestone.label ? r.milestone.label + '。' : '')
       + Store.milestoneText(r.milestone.kind) + '。' : '';
     // said once a day: after that the berry is a picture the child already knows

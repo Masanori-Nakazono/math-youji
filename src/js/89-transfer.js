@@ -205,7 +205,10 @@ const TransferAdventure = (() => {
             'aria-pressed': String(q.subject === s), onclick(){ if (q.done) return; exitArmed = false; q.subject = s; renderQuestion(); } }))));
       }
       const count = !q.phase ? q.value : m.kind === 'add' ? q.a + q.value : q.a - q.value;
-      scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, objects(count, q.subject)));
+      /* the ones who came stand apart from the ones already there, or「ならびを みて」 has nothing to see */
+      const came = q.phase && m.kind === 'add' ? q.value : 0, here = objects(count, q.subject);
+      here.slice(count - came).forEach(n => n.classList.add('brought'));
+      scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, here));
       if (q.phase && m.kind === 'sub') scene.append(el('div.transfer-departed', null, 'とんでいった → ', objects(q.value, q.subject)));
       scene.append(el('p', { text: (q.phase ? (m.kind === 'add' ? 'あそびにきた：' : 'とんでいった：') : 'はじめに：') + q.value }),
         controls(!q.phase ? 10 : m.kind === 'sub' ? q.a : 10 - q.a));
@@ -310,10 +313,12 @@ const TransferAdventure = (() => {
     Store.earnSugoroku();
     Store.setPref('transferRecords', Object.assign({}, Store.data.transferRecords, { [id]: record }));
     const passed = record.independent >= REQUIRED;
+    const lapWasOpen = !!Store.data.roundTwoReached;
     const fresh = passed && Store.addSticker(key(id));
     const owned = Store.hasSticker(key(id));
     Store.flush(); run = null; clear(body);
     const done = missions.filter((m, i) => Store.hasSticker(key(i))).length;
+    const lap2 = Store.round() === 1 && Rounds.unlocked(), lapOpened = lap2 && !lapWasOpen;
     heading.textContent = '５もん やりとげたね！';
     body.append(el('div.transfer-result', null, artwork(key(id), !owned),
       el('h3', { text: fresh ? 'とくべつな シール ゲット！' : passed ? 'もういちど できたね！' : 'さいごまで できたね！' }),
@@ -323,18 +328,20 @@ const TransferAdventure = (() => {
       el('p', { text: owned && done === 6 ? '６つの ぼうけんの シールが ぜんぶ そろったね！'
         : passed ? '「' + m.title + '」を じぶんで できたね。'
           : 'ヒントを つかっても だいじょうぶ。べつのひに また やってみよう。' }),
+      lapOpened ? el('p.lap-opened', { text: '🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！' }) : null,
       el('div.transfer-actions', null,
         owned ? button('じぶんの しまに かざる', () => StickerWorld.open(key(id)), 'btn-accent')
           : button('もういちど あそぶ', () => start(id), 'btn-accent'),
         button('きょうは ここまで', () => { Home.render(); UI.show('home'); }),
         button('ぼうけんを えらぶ', menu),
         TextbookReview.unlocked() ? button('ほんを うらがえす', () => TextbookReview.open(), 'btn-accent') : null,
-        Store.round() === 1 && Rounds.unlocked() ? button('２しゅうめへ', () => Rounds.go(2), 'btn-accent') : null)));
-    if (fresh) UI.confetti(45);
-    say(fresh ? m.reward + 'の、特別なシールをもらったよ！自分の島に飾れるよ。'
+        lap2 ? button('２しゅうめへ', () => Rounds.go(2), 'btn-accent') : null)));
+    if (fresh) UI.confetti(lapOpened ? 90 : 45);
+    say((fresh ? m.reward + 'の、特別なシールをもらったよ！自分の島に飾れるよ。'
       : passed ? '５問中' + record.independent + '問、じぶんでできたね！'
         : owned ? '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。'
-        : '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。４問できたらシールがもらえるよ。');
+        : '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。４問できたらシールがもらえるよ。')
+      + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : ''));
   }
   return { open, homeCard, collection, artwork, missionFor, parentSummary, unlocked, progress };
 })();

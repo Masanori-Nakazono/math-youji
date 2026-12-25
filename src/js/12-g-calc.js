@@ -264,6 +264,7 @@ function fillToTen(api){
     if (i < start) return;
     cell.addEventListener('click', () => {
       if (api.locked || cell.firstChild) return;
+      cell.classList.remove('coachhole');
       cell.append(el('div.dot.b'));
       count++;
       Sound.sfx.count(count - 1);
@@ -293,8 +294,16 @@ function fillToTen(api){
     });
   });
   api.field.append(el('div.frameset', null, f), readout);
-  api.coach({ walk(){ return cells.filter(c => !c.firstChild).map(c => ({ at: c, act(){ c.click(); }, ms: 620 })); } });
-  api.onHint(() => { readout.textContent = 'いま ' + count + 'こ　／　あと ' + (10 - count) + 'こ'; });
+  api.coach({
+    text: 'あいて いる ところを 1つずつ タップして みよう',
+    say: '空いているところを、一つずつ、タップしてみよう。',
+    // (an onHint after this would take the tool's place)
+    tool(){
+      cells.forEach(c => { if (!c.firstChild) c.classList.add('coachhole'); });
+      readout.textContent = 'いま ' + count + 'こ　／　あと ' + (10 - count) + 'こ';
+    },
+    walk(){ return cells.filter(c => !c.firstChild).map(c => ({ at: c, act(){ c.click(); }, ms: 620 })); }
+  });
   api.onShow(() => {
     cells.filter(c => !c.firstChild).forEach(c => c.click());
     api.later(() => api.afterSpeech(() => { const b = $('.choice.correct') || $$('.choice', api.choices).find(x => x.textContent === String(10 - start)); if (b) b.click(); }), 650);
@@ -767,12 +776,14 @@ Games.add({
   ]
 });
 
+const SUB_LEFT_AIM = '「いなくなると、のこりは いくつ」（求残）の場面です。<b>へったあとに残っている方を見る</b>力で、ひき算の最初の意味になります。おやつを食べる前と食べたあとを一緒に数えると、式より先に意味がつかめます。';
 Games.add({
   id: 'sub', name: 'ひきざん', ico: '➖', world: 'yama', color: 'var(--c-red)', focus: 1.25, fluent: true,
   aim: '「のこりはいくつ」（求残）と「どちらがいくつ多い」（求差）の<b>2つの意味</b>にふれます。求差はつまずきやすいので、1対1に並べて余りを見る経験を早めに。',
   levels: [
-    { t: '5まで', d: 'いなくなると のこりは', make: api => subStory(api, 5) },
-    { t: '10まで', d: 'すこし おおきい かず', make: api => subStory(api, 10) },
+    // `aim`: what this level is for, where the game's own line is about another one
+    { t: '5まで', d: 'いなくなると のこりは', aim: SUB_LEFT_AIM, make: api => subStory(api, 5) },
+    { t: '10まで', d: 'すこし おおきい かず', aim: SUB_LEFT_AIM, make: api => subStory(api, 10) },
     { t: 'ちがいは いくつ', d: 'くらべて ひきざん', make: api => chance(.5) ? differenceQ(api, 10, true) : symbolCalc(api, '-', 10, true) }
   ]
 });

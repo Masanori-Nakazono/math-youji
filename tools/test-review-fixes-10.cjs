@@ -25,7 +25,7 @@ const KEY = 'kazu-no-bouken.v1';
   const context = async (o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 }, hasTouch: true,
       reducedMotion: 'reduce', colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block' });
-    await ctx.route('https://**', r => r.abort());
+    await ctx.route(/^https:/, r => r.abort());
     return ctx;
   };
   const load = async (ctx, reset = true, clock = false) => {
@@ -150,9 +150,11 @@ const KEY = 'kazu-no-bouken.v1';
       S.open(); T.instant(true); await sleep(50);
       const walk = async () => { for (let i = 0; i < 20 && q('.sg-sq.next'); i++){ q('.sg-sq.next').click(); await sleep(15); } };
       // the die itself rolls, and no friend on the board wears the child's own picture
-      T.start(20, 'family', 'one', '', {}); await sleep(30);
+      T.start(20, 'family', 'pick', '', {}); await sleep(30);      // the board with friends on it
       const me = q('.sg-piece.on-board.p0 img'), src = me && me.getAttribute('src');
+      out.pokes = all('.sg-poke').length;
       out.piece = !!src; out.same = all('.sg-poke').filter(x => x.getAttribute('src') === src).length;
+      T.start(20, 'family', 'one', '', {}); await sleep(30);
       T.force(3); q('.sg-die').click(); await sleep(30); out.rolled = S.state.phase;
       // つくる: a ⏩ to a Pokémon, with one die
       T.make({ size: 20, jump: [4], back: [], pokes: { 6: 'star' } }); await sleep(20);
@@ -162,7 +164,7 @@ const KEY = 'kazu-no-bouken.v1';
       out.heard = heard.join('|'); out.phase = S.state.phase; out.pos = S.state.players && S.state.players[0].pos;
       return out;
     });
-    assert.equal(r.piece, true); assert.equal(r.same, 0); assert.notEqual(r.rolled, 'roll');
+    assert.equal(r.piece, true); assert.ok(r.pokes > 0, 'no friends on the board to compare'); assert.equal(r.same, 0); assert.notEqual(r.rolled, 'roll');
     assert.match(r.heard, /会えたね/, JSON.stringify(r));
     await page.context().close(); passed('すごろく: the die is a die, nobody is a double, and a jump reaches the Pokémon it was set for');
   };

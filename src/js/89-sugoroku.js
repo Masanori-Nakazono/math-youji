@@ -257,7 +257,7 @@ const Sugoroku = (() => {
 
   /* ---------------- how many games are left ---------------- */
   const KAI = ['', 'いっかい', 'にかい', 'さんかい', 'よんかい', 'ごかい', 'ろっかい', 'ななかい', 'はっかい', 'きゅうかい', 'じゅっかい'];
-  const kaiKana = n => KAI[n] || numKana(n) + 'かい';
+  const kaiKana = n => KAI[n] || (n % 10 ? numKana(n - n % 10) + KAI[n % 10] : numKana(n).replace(/う$/, 'っ') + 'かい');
   const leftText = () => 'あと ' + Store.sugorokuLeft() + 'かい';
   const leftSay = () => Store.sugorokuLeft() ? 'あと、' + kaiKana(Store.sugorokuLeft()) + '、遊べるよ。'
     : 'すごろくは、あとゼロかい。レッスンを一つすると、もう一回、遊べるよ。';
@@ -553,7 +553,9 @@ const Sugoroku = (() => {
         crowdOk() ? choice('rival', 'crowd', 'みんなで', el('span.sg-piece.sg-crowd-icon', { text: '👨‍👩‍👧' }),
           'みんなで、遊ぼう。三人か、四人で、iPadを、回してね。')
           : offChoice('rival', 'crowd', 'みんなで', el('span.sg-piece.sg-crowd-icon', { text: '👨‍👩‍👧' }),
-            '「みんなで」は 🏁「ゴールまで」で あそべるよ', 'みんなでは、ゴールまでの、すごろくで、遊べるよ。'),
+            /* on the race to the goal already: it is the long boards it cannot have */
+            opts.play === 'goal' ? '「みんなで」は 「1→20」か 「1→30」で あそべるよ' : '「みんなで」は 🏁「ゴールまで」で あそべるよ',
+            opts.play === 'goal' ? 'みんなでは、20までか、30までの、すごろくで、遊べるよ。' : 'みんなでは、ゴールまでの、すごろくで、遊べるよ。'),
         (opts.rival === 'kazu' && opts.play !== 'treasure') || crowdOn() ? askToggle() : null,
         opts.rival === 'kazu' && opts.play !== 'treasure' && watchReady() ? watchToggle() : null),
       opts.rival === 'family' ? familyPicker() : null,
@@ -744,7 +746,7 @@ const Sugoroku = (() => {
     const c = crowdConf(), keys = seatPokes();
     const setC = patch => { opts.crowd = Object.assign(crowdConf(), patch); };
     const nBtn = n => el('button.btn.sg-crowd-n' + (c.n === n ? '.selected' : ''), { type: 'button', 'aria-pressed': String(c.n === n), dataset: { crowd: String(n) },
-      onclick(){ Sound.sfx.tap(); setC({ n }); renderSetup(); Sound.say(numKana(n) + 'にんで、遊ぼう。', { delay: 60 }); } }, n + 'にん');
+      onclick(){ Sound.sfx.tap(); setC({ n }); renderSetup(); Sound.say(n + 'にんで、遊ぼう。', { delay: 60 }); } }, n + 'にん');
     const kazuBtn = el('button.btn.sg-crowd-kazu' + (c.kazu ? '.selected' : ''), { type: 'button', 'aria-pressed': String(c.kazu),
       onclick(){ Sound.sfx.tap(); setC({ kazu: !c.kazu }); renderSetup(); Sound.say(c.kazu ? 'かずぴょんは、お休み。' : 'かずぴょんも、入るよ。', { delay: 60 }); } },
       el('span.sg-piece', null, RIVALS.kazu.make()), el('span', { text: 'かずぴょんも' }), el('span.sg-look-check', { text: c.kazu ? '✓' : '' }));
@@ -1281,7 +1283,7 @@ const Sugoroku = (() => {
       boxes: river && !!opts.boxes, inBox: shuffle(KINDS.map(k => k.id)), boxObs: [[], [], []], boxOpen: [false, false, false],
       box: -1, boxQ: null, boxAsks: 0, boxAskIn: 0,
       car: 0, moves: [], flagging: false, counted: false, winner: -1,
-      asking: opts.ask !== false && (r.auto || crowd) && !treasure, askedNow: false, askTick: 0, guessAt: 0
+      asking: opts.ask !== false && (r.auto || crowd) && !treasure, askedNow: false, askTick: 0, guessAt: null
     };
     if (game.twin) seatTwins();
     placePokemon();
@@ -2315,7 +2317,7 @@ const Sugoroku = (() => {
     g.phase = 'roll'; g.left = 0; g.used = 0; g.extra = null; g.dice = []; g.chosen = -1; g.die = 0; g.tenPair = null;
     g.pending = 0; g.watch = null; g.aim = 0; g.kind = ''; g.asked = false; g.box = -1; g.boxQ = null; g.stationQ = null; g.stationUsed = 0;
     g.misses = 0; g.tipText = null; g.walking = false; g.walkTo = 0; g.dir = baseDir();
-    g.askedNow = false; g.guessAt = 0; g.twinNow = null; g.twinDone = []; g.twinQueue = [];
+    g.askedNow = false; g.guessAt = null; g.twinNow = null; g.twinDone = []; g.twinQueue = [];
     if (g.mode === 'card'){ refillHand(p); g.phase = 'choose'; }
     if (g.river) g.phase = 'kind';
     applyWindow();
@@ -2743,6 +2745,10 @@ const Sugoroku = (() => {
     setStatus('かずぴょんの かぞえかた、あってる？');
     Sound.say(WATCH_ASK, { delay: 60 });
   }
+  /** an answer in words only: a 🔊 beside it, for a child who does not read yet */
+  const withHear = (btn, say) => el('div.sg-hear', null, btn,
+    el('button.choice-hear', { type: 'button', 'aria-label': 'この こたえを きく',
+      onclick(){ Sound.sfx.tap(); Sound.say(say, { delay: 0 }); } }, '🔊'));
   function paintWatch(){
     const g = game, on = !!g && !g.done && !!g.watch && (g.phase === 'watch' || g.phase === 'why');
     watchEl.hidden = !on;
@@ -2751,8 +2757,8 @@ const Sugoroku = (() => {
     if (g.phase === 'watch') watchEl.append(
       el('button.btn.sg-judge', { type: 'button', dataset: { judge: 'ok' }, onclick(){ judge(true); } }, '◯ あってる'),
       el('button.btn.sg-judge', { type: 'button', dataset: { judge: 'wait' }, onclick(){ judge(false); } }, '✋ まって！'));
-    else WHYS.forEach(y => watchEl.append(el('button.btn.sg-judge.why', { type: 'button', dataset: { why: y.kind },
-      onclick(){ explain(y); } }, y.text)));
+    else WHYS.forEach(y => watchEl.append(withHear(el('button.btn.sg-judge.why', { type: 'button', dataset: { why: y.kind },
+      onclick(){ explain(y); } }, y.text), y.say)));
   }
   function judge(ok){
     const g = game, w = g && g.watch;
@@ -2973,7 +2979,7 @@ const Sugoroku = (() => {
   /** かずぴょん asks where it will stop: one die, or two added */
   function askPredict(said){
     const g = game, p = g.players[g.turn];
-    g.phase = 'predict'; g.askedNow = true; g.guessAt = 0;
+    g.phase = 'predict'; g.askedNow = true; g.guessAt = null;
     paintDice(); showButtons(); showTip();
     if (!p.auto){
       /* an adult's turn at みんなで: the child says first, then the adult walks it */
@@ -3008,8 +3014,8 @@ const Sugoroku = (() => {
   /** the move is over: was it where the child said? The count stays on every square */
   function settleGuess(then){
     const g = game, p = g.players[g.turn], n = g.guessAt;
-    if (!n || g.extra) return then();
-    g.guessAt = 0;
+    if (n == null || g.extra) return then();
+    g.guessAt = null;
     if (p.pos === n){
       Sound.sfx.correct();
       setStatus(n + '！ あたり！');
@@ -3408,7 +3414,7 @@ const Sugoroku = (() => {
     throwKind();
   }
   const SURE_ASK = 'このサイコロで、川に落ちること、あるかな？';
-  const SURES = [['no', 'ぜったい おちない'], ['maybe', 'おちるかも'], ['yes', 'ぜったい おちる']];
+  const SURES = [['no', 'ぜったい おちない', '絶対、落ちない。'], ['maybe', 'おちるかも', '落ちるかも。'], ['yes', 'ぜったい おちる', '絶対、落ちる。']];
   function sureTapped(v){
     const g = game;
     if (!g || !g.river || g.phase !== 'sure') return;
@@ -3498,8 +3504,8 @@ const Sugoroku = (() => {
     /* kept as they are while the question stands, so the one touched can shake */
     if (!on) return void clear(sureEl);
     if (sureEl.firstChild) return;
-    SURES.forEach(([v, text]) => sureEl.append(el('button.btn.sg-judge', { type: 'button', dataset: { sure: v },
-      onclick(){ sureTapped(v); } }, text)));
+    SURES.forEach(([v, text, say]) => sureEl.append(withHear(el('button.btn.sg-judge', { type: 'button', dataset: { sure: v },
+      onclick(){ sureTapped(v); } }, text), say)));
   }
   function riverSpeech(){
     const g = game;
@@ -4084,7 +4090,7 @@ const Sugoroku = (() => {
     Sound.sfx.tap();
     g.flagging = !g.flagging;
     showButtons();
-    if (!g.flagging) return setStatus(g.phase === 'take' ? g.players[g.turn].label + 'の ばん　1マス？ 2マス？' : 'また たからさがしを する？');
+    if (!g.flagging) return setStatus(g.phase === 'take' ? g.players[g.turn].label + 'の ばん　' + (g.size - g.car > 1 ? '1マス？ 2マス？' : 'あと 1マス！') : 'また たからさがしを する？');
     setStatus('だいじだと おもう マスに はたを たてよう');
     Sound.say('大事だと思うマスを触って、旗を立てよう。', { delay: 40 });
   }
@@ -4247,7 +4253,7 @@ const Sugoroku = (() => {
     if (piece) Buddy.hop(piece);
     if (tens && p.pos < 100){ const t = $('.sg-tens[data-row="' + (p.pos / 10) + '"]', boardEl); if (t) Buddy.hop(t); }
     paintDice();
-    if (g.guessAt && !g.extra) putCount(p.pos, g.used);               // そうだん: each square keeps its count
+    if (g.guessAt != null && !g.extra) putCount(p.pos, g.used);               // そうだん: each square keeps its count
     if (g.chase && p.pos === (g.dir > 0 ? g.size : 1)) g.left = 0;        // the end of the board
     if (hasGoal() && p.pos >= g.size){ g.left = 0; g.walking = false; g.walkTo = 0; clearPath();
       return laterSaid(() => settleGuess(g.twin && pieceAt(p, 1 - p.piece) < g.size ? pieceHome : arrived), 450); }

@@ -180,13 +180,13 @@ const LabMichi = (() => {
       s.append(me);
       api.stage.append(el('div.mc-roomwrap', null, scene.lr ? lrHands() : null, s));
       api.prompt(h.name + 'は どこに いる？', h.name + 'は、どこに、いるかな。');
-      api.pick(choices.map(c => ({ label: c.d })), choices.indexOf(sp), {
+      api.pick(choices.map(c => ({ label: c.d, say: c.say + '。' })), choices.indexOf(sp), {
         right: sp.say + 'に、いるね！',
         hint(n){
           if (n === 1){ api.hint('まわりの ものを みて みよう', 'まわりのものを、見てみよう。'); sp.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
           if (n === 2){
             api.helped(); pulse(me); sp.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s)));
-            api.hint('ボタンの ことばを ひとつずつ たしかめて みよう', 'ボタンの言葉を、一つずつ、確かめてみよう。');
+            api.hint('🔊を おして、ことばを ひとつずつ たしかめて みよう', 'スピーカーを押して、言葉を、一つずつ、確かめてみよう。');
           }
         }
       });

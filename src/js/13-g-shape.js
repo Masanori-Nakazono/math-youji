@@ -506,11 +506,21 @@ const PAT_TOKENS = ['🔴','🔵','🟡','🟢','🟣','🟠','⭐️','🌙','�
 const TOKEN_NAME = { '🔴': 'あか', '🔵': 'あお', '🟡': 'きいろ', '🟢': 'みどり', '🟣': 'むらさき', '🟠': 'オレンジ',
                      '⭐️': 'ほし', '🌙': 'つき', '🍎': 'りんご', '🍌': 'バナナ', '🐰': 'うさぎ', '🐻': 'くま' };
 
+const LOOK_ALIKE = ['🔴🟢🟠', '🔵🟣'];
+function pickApart(n, had){
+  const got = (had || []).slice(), want = got.length + n;
+  shuffle(PAT_TOKENS).forEach(t => {
+    if (got.length >= want || got.indexOf(t) >= 0) return;
+    if (LOOK_ALIKE.some(g => g.indexOf(t) >= 0 && got.some(x => g.indexOf(x) >= 0))) return;
+    got.push(t);
+  });
+  return got.slice((had || []).length);
+}
 function patternQuestion(api, unitKind, blanks){
   const kinds = { AB: [0, 1], AAB: [0, 0, 1], ABB: [0, 1, 1], ABC: [0, 1, 2], ABBA: [0, 1, 1, 0] };
   const unit = kinds[unitKind];
   const need = Math.max.apply(null, unit) + 1;
-  const toks = sample(PAT_TOKENS, need);
+  const toks = pickApart(need);
   const seq = [];
   const wanted = Math.min(10, unit.length * 3 + ri(0, unit.length - 1));   // must stay on one line
   while (seq.length < wanted) seq.push(toks[unit[seq.length % unit.length]]);
@@ -536,7 +546,7 @@ function patternQuestion(api, unitKind, blanks){
     cars.forEach(c => c.classList.remove('now'));
     cars[at].classList.add('blank', 'now');
     const ans = seq[at];
-    const opts = shuffle(toks.concat(sample(PAT_TOKENS.filter(t => toks.indexOf(t) < 0), Math.max(0, 3 - need))));
+    const opts = shuffle(toks.concat(pickApart(Math.max(0, 3 - need), toks)));
     api.buildChoices(opts.slice(0, Math.max(3, need)), ans, {
       cls: 'pic',
       render: v => el('span', { text: v, style: { fontSize: 'calc(var(--u)*3.2)' } }),
@@ -578,7 +588,7 @@ function patternQuestion(api, unitKind, blanks){
 
 /** Let the child author the repeating unit, then show the rule they created. */
 function createPattern(api){
-  const opts = sample(PAT_TOKENS, 5), chosen = [];
+  const opts = pickApart(5), chosen = [];
   api.item('create:AB', 'じぶんで 2つの くりかえしを つくる');
   api.setPrompt('すきな 2つを えらんで、きまりを つくろう',
                 '好きな二つを選んで、きまりを作ろう。');

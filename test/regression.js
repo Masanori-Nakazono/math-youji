@@ -451,7 +451,8 @@
   (function coverage(){
     const worst = [];
     // [game, level, questions, floor for the mean number of distinct facts]
-    [['ten', 1, 7.0], ['clock', 0, 7.0], ['bond', 0, 6.5], ['trace', 0, 3]].forEach(([id, li, floor]) => {
+    // (trace: all three every time but once in some ten thousand, so not「3」 to the letter)
+    [['ten', 1, 7.0], ['clock', 0, 7.0], ['bond', 0, 6.5], ['trace', 0, 2.7]].forEach(([id, li, floor]) => {
       const g = K.Games.byId[id], per = g.levels[li].n || 8;
       let total = 0;
       const RUNS = 10;
@@ -1911,6 +1912,7 @@
       K.Store.reset();
       ['count', 'flash', 'numeral', 'seq', 'trace'].forEach(id => [0, 1, 2].forEach(i => K.Store.addSticker(id + ':' + i)));
       K.Store.addPending('compare:0');
+      K.Store.markIntroduced('compare', 0);          // only a level once met is asked again
       K.Store.data.pending['compare:0'][0] = today - 1;
       const before = K.Diagnostic.current();
       d.movedOnMeanwhile = !(before.gameId === 'compare' && before.levelIndex === 0);
@@ -1937,7 +1939,8 @@
     leavePlay();
     check('a pass below ★★★ is provisional until two of three right on another day, and a failed check sends おすすめ back',
       d.stars >= 1 && d.stars < 3 && d.provisional && d.saysLater && d.notSameDay
-        && d.levelGradedAlone && d.movedOnMeanwhile && d.onceADay,
+        && d.checksFirst && d.confirmed && d.saysColour && d.levelGradedAlone && d.movedOnMeanwhile
+        && d.threePlates && d.stillWaiting && d.backToIt && d.onceADay,
       JSON.stringify(d));
     K.Store.reset();
   })();

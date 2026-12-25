@@ -277,7 +277,7 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(errors, []);
     // Open the distributed single file itself, with every network request denied.
     const filePage = await browser.newPage();
-    await filePage.route('https://**', r => r.abort());
+    await filePage.route(/^https:/, r => r.abort());
     await filePage.goto('file://' + path.join(root, 'dist/kazu-no-bouken.html'), {waitUntil:'domcontentloaded'});
     assert.equal(await filePage.evaluate(async () => {
       const K=KazuApp; K.Sound.voiceOn=false; K.Sound.sfxOn=false; K.Store.reset(); K.Store.addSticker('count:0'); K.Book.open();

@@ -239,7 +239,11 @@ const UI = (() => {
     if (box.width < 60 || box.height < 60) return;      // off-screen or mid-transition
     const base = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 12;
     // the search only changes sizes, never the tree, so collect the nodes once
-    const kids = field.querySelectorAll('*');
+    const kids = [...field.querySelectorAll('*')].filter(n => !n.parentElement.closest('.scene'));
+    /* a row in the middle of its「pop」 or shake is measured as it stands at rest */
+    const moving = field.getAnimations ? field.getAnimations({ subtree: true }).filter(x => x.playState === 'running')
+      .map(x => [x, x.currentTime, x.effect.getComputedTiming().endTime]) : [];
+    moving.forEach(m => { m[0].currentTime = isFinite(m[2]) ? Math.max(0, m[2] - .01) : 0; });
     const at = m => {
       field.style.setProperty('--u', (base * m).toFixed(2) + 'px');
       return fitsInside(field, kids);
@@ -250,6 +254,7 @@ const UI = (() => {
       if (at(m)) lo = m; else hi = m;
     }
     at(lo);
+    moving.forEach(m => { m[0].currentTime = m[1]; });
   }
 
   /** Re-fit whenever the question's contents change — story scenes, hints and

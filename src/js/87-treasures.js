@@ -82,7 +82,7 @@ const Treasures = (() => {
     return UI.register('treasure', node);
   }
 
-  function render(celebrate){
+  function render(celebrate, lapOpened){
     build();
     const w = WORLDS.find(w => w.id === worldId), s = status(worldId);
     heading.textContent = w.name + 'の たからばこ';
@@ -91,6 +91,7 @@ const Treasures = (() => {
       el('h3', { text: s.opened ? REWARDS[worldId].name : s.ready ? 'きんの シールが ぜんぶ そろった！' : 'きんの シールで ひらくよ' }),
       el('p', { role: 'status', text: s.opened ? 'とくべつな たからものを ゲット！ じぶんの しまに かざれるよ'
         : s.ready ? 'どんな たからものが でるかな？' : 'きんの シール ' + s.got + '／' + s.total + '　あと ' + (s.total - s.got) + 'まい' }));
+    if (lapOpened) sheet.append(el('p.lap-opened', { role: 'status', text: '🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！' }));
     if (s.opened){
       if (TextbookReview.unlocked()) sheet.append(el('button.btn.btn-accent', { type:'button', text:'ほんを うらがえす', onclick(){ TextbookReview.open(); } }));
       if (Store.round() === 1 && Rounds.unlocked()) sheet.append(el('button.btn.btn-accent', { type:'button', text:'２しゅうめへ', onclick(){ Rounds.go(2); } }));
@@ -98,9 +99,12 @@ const Treasures = (() => {
         onclick(){ Sound.sfx.tap(); StickerWorld.open('treasure:' + worldId); } }));
     } else if (s.ready){
       sheet.append(el('button.btn.btn-accent.treasure-open', { type: 'button', text: 'たからばこを あける', onclick(){
+        const lapWasOpen = !!Store.data.roundTwoReached;
         if (!Store.claimTreasure(worldId)) return;
-        Sound.sfx.unlockSfx(); render(true); UI.confetti(70);
-        Sound.say(REWARDS[worldId].name + 'を手に入れたよ！自分の島に飾れるよ。', { delay: 150 });
+        /* the chest can be the last of the 156: the second lap opened without a word */
+        const lapOpened = Store.round() === 1 && !lapWasOpen && Rounds.unlocked();
+        Sound.sfx.unlockSfx(); render(true, lapOpened); UI.confetti(lapOpened ? 90 : 70);
+        Sound.say(REWARDS[worldId].name + 'を手に入れたよ！自分の島に飾れるよ。' + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : ''), { delay: 150 });
         const next = $('button', sheet); if (next) next.focus();
       } }));
     } else {

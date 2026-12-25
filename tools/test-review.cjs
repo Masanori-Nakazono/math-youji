@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
     browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
     const page=await browser.newPage({viewport:{width:1024,height:768},serviceWorkers:'block',reducedMotion:'reduce'}),errors=[];
-    page.on('pageerror',e=>{errors.push(e.message);console.error('BROWSER '+e.message);});await page.route('https://**',r=>r.abort());
+    page.on('pageerror',e=>{errors.push(e.message);console.error('BROWSER '+e.message);});await page.route(/^https:/,r=>r.abort());
     await page.goto(`http://127.0.0.1:${server.address().port}/dist/kazu-no-bouken.html`,{waitUntil:'domcontentloaded'});
     const checks=await page.evaluate(()=>{
       const K=KazuApp,S=K.Store,R=K.TextbookReview,names=[];

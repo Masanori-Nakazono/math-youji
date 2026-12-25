@@ -582,12 +582,13 @@ const LabHako = (() => {
       clear(ghostG);
       const mx = placed.length ? Math.min.apply(null, placed.map(p => p[1])) : Math.min.apply(null, plan.p.map(p => p[1]));
       const pmx = Math.min.apply(null, plan.p.map(p => p[1]));
-      const sh = Math.max(0, Math.min(COLS - 1, mx)) - pmx;
-      plan.p.forEach(([k, x, y]) => { const g = pieceSVG(k, Math.max(0, Math.min(COLS - PIECES[k].w, x + sh)), y, 'hk3-ghost'); ghostG.append(g); });
+      const wide = Math.max.apply(null, plan.p.map(p => p[1] + PIECES[p[0]].w)) - pmx;
+      const sh = Math.max(0, Math.min(COLS - wide, mx)) - pmx;
+      plan.p.forEach(([k, x, y]) => { const g = pieceSVG(k, x + sh, y, 'hk3-ghost'); ghostG.append(g); });
       api0.hint('おてほんを かさねて みたよ。てんせんの ところを くらべて みよう', 'お手本を、重ねてみたよ。点線のところを、くらべてみよう。');
       if (n >= 2){
         api0.helped();
-        const need = plan.p.find(([k, x, y]) => !placed.some(p => p[0] === k && p[1] - mx === x - pmx && p[2] === y));
+        const need = plan.p.find(([k, x, y]) => !placed.some(p => p[0] === k && p[1] === x + sh && p[2] === y));
         if (need){ const b = $('.hk3-pick[data-kind="' + need[0] + '"]', trayEl); pulse(b); }
       }
     }

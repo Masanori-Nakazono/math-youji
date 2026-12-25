@@ -110,7 +110,7 @@ const Labs = (() => {
       onclick(){ Sound.sfx.tap(); open(l.id); } },
       el('span.lab-new', { text: 'あたらしい', 'aria-hidden': 'true' }),
       el('div.ico', { text: l.ico }),
-      el('div.nm', { text: l.name }), st);
+      el('div.nm', { text: l.name.replace(/・/g, '・\u200b') }), st);
   }
 
   /* ---------------- screen ---------------- */
@@ -280,16 +280,19 @@ const Labs = (() => {
         onclick(e){ answer(v === ans, e.currentTarget, o, () => pointKey(ans), v); } }));
       if (o.label) padEl.prepend(el('div.tc-padlabel', { text: o.label }));
     },
-    /** pictures or words to choose from: [{label, node, say}], `right` the index */
+    /** pictures or words to choose from: [{label, node, say}], `right` the index.
+        `say`: a choice in words only gets a 🔊 beside it that reads it */
     pick(choices, right, opts){
       const o = opts || {};
       if (run) run.part = 0;
       clear(padEl);
       const row = el('div.lab-choices');
-      choices.forEach((c, i) => row.append(el('button.btn.lab-choice' + (c.node ? '.pic' : ''), {
+      choices.forEach((c, i) => { const b = el('button.btn.lab-choice' + (c.node ? '.pic' : ''), {
         type: 'button', dataset: { i: String(i) }, 'aria-label': c.aria || c.label || null,
         onclick(e){ answer(i === right, e.currentTarget, o, () => pointChoice(right), i); } },
-        c.node || null, c.label ? el('span', { text: c.label }) : null)));
+        c.node || null, c.label ? el('span', { text: c.label }) : null);
+        row.append(c.say ? el('div.lab-hear', null, b, el('button.choice-hear', { type: 'button', 'aria-label': 'この こたえを きく',
+          onclick(){ Sound.sfx.tap(); Sound.say(c.say, { delay: 0 }); } }, '🔊')) : b); });
       padEl.append(row);
     },
     /** the question is over, right: ◯, a little friendship, and on to the next */
