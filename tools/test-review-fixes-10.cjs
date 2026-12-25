@@ -25,7 +25,7 @@ const KEY = 'kazu-no-bouken.v1';
   const context = async (o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 }, hasTouch: true,
       reducedMotion: 'reduce', colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block' });
-    await ctx.route(/^https:/, r => r.abort());
+    await ctx.route(/^https:\/\/(?!fonts\.(googleapis|gstatic)\.com\/)/, r => r.abort());
     return ctx;
   };
   const load = async (ctx, reset = true, clock = false) => {

@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
     const newPage = async () => {
       const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
       page.on('pageerror', e => errors.push(e.message));
-      await page.route(/^https:/, route => route.abort());
+      await page.route(/^https:\/\/(?!fonts\.(googleapis|gstatic)\.com\/)/, route => route.abort());
       return page;
     };
     const quiet = page => page.evaluate(() => {

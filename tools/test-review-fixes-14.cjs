@@ -41,7 +41,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
   const open = async (o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 }, hasTouch: true,
       reducedMotion: o.motion ? 'no-preference' : 'reduce', serviceWorkers: 'block' });
-    await ctx.route(/^https:/, r => r.abort());
+    await ctx.route(/^https:\/\/(?!fonts\.(googleapis|gstatic)\.com\/)/, r => r.abort());
     if (o.voice) await ctx.addInitScript(VOICE, 1);
     if (o.date) await ctx.addInitScript(DAY, o.date);
     const page = await ctx.newPage();

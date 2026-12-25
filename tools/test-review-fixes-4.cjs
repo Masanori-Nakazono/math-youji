@@ -18,7 +18,7 @@ const passed = name => console.log('PASS ' + name);
   const open = async (o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 }, hasTouch: true,
       reducedMotion: o.motion ? 'no-preference' : 'reduce', colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block' });
-    await ctx.route(/^https:/, r => r.abort());
+    await ctx.route(/^https:\/\/(?!fonts\.(googleapis|gstatic)\.com\/)/, r => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
     if (o.clock) await page.clock.install({ time: new Date('2027-02-10T10:00:00') });

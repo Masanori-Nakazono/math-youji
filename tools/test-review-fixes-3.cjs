@@ -59,7 +59,7 @@ const hide = (page, h) => page.evaluate(h => {
     const newPage = async (o = {}) => {
       const ctx = await browser.newContext(Object.assign({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce',
         serviceWorkers: 'block' }, o.ctx || {}));
-      await ctx.route(/^https:/, r => r.abort());
+      await ctx.route(/^https:\/\/(?!fonts\.(googleapis|gstatic)\.com\/)/, r => r.abort());
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(e.message));
       if (o.clock) await page.clock.install({ time: new Date(o.time || '2027-02-10T10:00:00') });
