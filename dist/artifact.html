@@ -5608,6 +5608,9 @@ button.three-slot{
 .conserve-row > span{ transition: transform .6s cubic-bezier(.2,.8,.3,1), opacity .45s; }
 .conserve-row > span.away{ opacity: 0; transform: translateY(calc(var(--u)*-3)); }
 .conserve-back{ font-size: calc(var(--u)*1.5); }
+/* 10, 20, 30 on cards that shrink to keep one line: inside them in a wider fallback font too */
+.numline.oneline .nn{ letter-spacing: -.06em; }
+@media (max-width: 480px){ .numline.oneline .nn{ font-size: min(calc(var(--u)*2.6), 6.2vw); } }
 </style>
 <div id="stage"></div>
 <div id="fx" aria-hidden="true"></div>

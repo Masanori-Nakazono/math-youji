@@ -209,8 +209,9 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         out.sure = listen('.sg-sure'); out.phase = S.state.phase;
         out.wide = all('.sg-sure .sg-hear').every(x => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; });
         G.start(20, 'kazu', 'one', '', { watch: true }); G.clearPokes(); G.ask(false); G.at(0, 1); G.at(1, 4);
-        for (let i = 0; i < 80 && !q('.sg-judge[data-judge]'); i++){ if (q('.sg-sq.next')) q('.sg-sq.next').click(); else if (S.state.turn === 0){ G.force(3); q('.sg-die').click(); } else { G.slip('here'); G.force(3); } await sleep(40); }
-        G.judge(false); await sleep(40); for (let n = 2; n <= 20 && !q('[data-why]'); n++){ if (S.state.phase === 'fix') G.tap(n); await sleep(60); }
+        // the child moves one square; かずぴょん rolls 3 and counts the square it is on
+        G.slip('here'); G.roll(1); G.force(3); for (let i = 0; i < 80 && S.state.phase !== 'watch'; i++){ if (q('.sg-sq.next')) q('.sg-sq.next').click(); await sleep(30); }
+        const w = S.state.watch; G.judge(false); await sleep(40); G.tap(w.path[w.path.length - 1]); await until(() => q('[data-why]'), 40);
         out.why = listen('.sg-watch:not(.sg-sure)');
         const L = lab('michi', 0); for (let i = 0; i < 40 && !(L.q && L.q.kind === 'where'); i++){ L.solve(); await sleep(5); }
         await sleep(40); out.where = all('.lab-choice').map(b => b.textContent.trim()); out.whereSaid = listen('#lab');
@@ -231,7 +232,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       const r = await run({ date: '2026-12-26T16:00:00' }, async () => {
         const S = K.Store, out = {}; ['bond', 'numeral'].forEach(g => { S.data.stars[g + ':0'] = 1; S.addPending(g + ':0'); }); S.markIntroduced('bond', 0); S.markIntroduced('numeral', 0);
         const go = async miss => { window.later = (window.later || 0) + 864e5; heard.length = 0; K.Session.startLevel(K.Games.byId.count, 0); const key = T.planChecks[0]; out.checks = T.planChecks.filter(Boolean).length;
-          for (let i = 0; i < 40 && K.UI.currentName() === 'play'; i++){ const wrong = miss ? T.planChecks[T.idx] : T.idx > 3 && T.idx < 7; if (wrong) { const b = all('#play .choices .choice, #play .choices .plate, #play .playfield .plate').find(b => { const n = T.mistakes; b.click(); return T.mistakes > n; }); void b; } T.forceCorrect(); flush(); }
+          for (let i = 0; i < 40 && K.UI.currentName() === 'play'; i++){ const wrong = miss ? T.planChecks[T.idx] : T.idx > 3 && T.idx < 7; if (miss && wrong) eye(); else if (wrong) { const b = all('#play .choices .choice, #play .choices .plate, #play .playfield .plate').find(b => { const n = T.mistakes; b.click(); return T.mistakes > n; }); void b; } T.forceCorrect(); flush(); }
           await sleep(60); return { key, name: K.stickerFor(key), wait: (q('#result .ball-waiting') || {}).textContent || '', said: heard.join('') }; };
         out.shut = await go(true); out.open = await go(false); return out;
       });
@@ -301,8 +302,8 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           return { a, b, pairs: pair.filter(x => !x.classList.contains('left')).length, left: all('.review-pair.left').length, lines: all('.review-pair:not(.left) .line').every(x => x.getBoundingClientRect().height > 8), out }; });
         await snap(page, 'pairs-' + w); assert.equal(p.pairs, Math.min(p.a, p.b)); assert.equal(p.left, Math.abs(p.a - p.b)); assert.ok(p.lines); assert.equal(p.out, 0); await page.context().close(); }
       const came = await run({}, async () => { unlock(); K.TransferAdventure.open(); const m = all('[data-mission]').map(b => b.dataset.mission); for (const id of m){ K.TransferAdventure.open(); const b = q('[data-mission="' + id + '"]'); if (!b || b.disabled) continue; b.click(); await sleep(30); if (!/あひる/.test((q('.transfer-subjects') || {}).innerHTML || '')) continue;
-          const more = n => { for (let i = 0; i < n; i++) all('.transfer-controls .btn')[1].click(); }; const n = q('.transfer-prompt').textContent.match(/\d+/g).map(Number); more(n[0]); q('.transfer-check').click(); await sleep(30); more(3); return [all('.transfer-object').length, all('.transfer-object.brought').length, n[0]]; } return null; }, null, 'came');
-      assert.ok(came); assert.equal(came[1], 3, came.join()); assert.equal(came[0], came[2] + 3);
+          const more = n => { for (let i = 0; i < n; i++) all('.transfer-controls .btn')[1].click(); }; const n = q('.transfer-prompt').textContent.match(/\d+/g).map(Number); more(n[0]); q('.transfer-check').click(); await sleep(30); const came = Math.min(3, 10 - n[0]); more(came); return [all('.transfer-object').length, all('.transfer-object.brought').length, n[0], came]; } return null; }, null, 'came');
+      assert.ok(came); assert.ok(came[3] > 0); assert.equal(came[1], came[3], came.join()); assert.equal(came[0], came[2] + came[3]);
     },
     /* 18.「かずは かわった？」: sometimes it did, in plain sight, and the row can be put back */
     conserve: async () => {
