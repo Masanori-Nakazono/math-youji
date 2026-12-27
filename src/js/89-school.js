@@ -22,14 +22,14 @@
 
    Nothing here touches the first two laps: the record is `school` (02-store.js), it
    is not in Games.list, and Store.round() stays 1 or 2. The lessons themselves are in
-   89-schoolunits.js, the question boards in 89-schoolkit.js. */
+   89-schoolunits.js, the question boards in 89-schoolkit.js and 89-schoolsums.js. */
 const School = (() => {
   /* the ten places of the half-year; the ones without lessons yet are shown, dark */
   const PLACES = [
     { ico: '🏫', name: 'きょうしつ', say: '教室', t: 'なかまづくりと かず', month: '4月中旬〜5月上旬', deco: '🌷' },
     { ico: '👟', name: 'げたばこ', say: '靴箱', t: 'なんばんめ', month: '5月中旬', deco: '🌂' },
-    { ico: '🍽️', name: 'きゅうしょくしつ', t: 'あわせて いくつ ふえると いくつ', month: '5月下旬〜6月上旬' },
-    { ico: '📚', name: 'としょしつ', t: 'のこりは いくつ ちがいは いくつ', month: '6月中旬〜下旬' },
+    { ico: '🍽️', name: 'きゅうしょくしつ', say: '給食室', t: 'あわせて いくつ ふえると いくつ', month: '5月下旬〜6月上旬', deco: '🍞' },
+    { ico: '📚', name: 'としょしつ', say: '図書室', t: 'のこりは いくつ ちがいは いくつ', month: '6月中旬〜下旬', deco: '🌍' },
     { ico: '🎨', name: 'ずこうしつ', t: 'どちらが ながい', month: '7月' },
     { ico: '🐇', name: 'しいくごや', t: 'わかりやすく せいりしよう', month: '9月上旬' },
     { ico: '🚩', name: 'こうてい', t: '10より おおきい かず', month: '9月上旬〜中旬' },
@@ -621,7 +621,7 @@ const School = (() => {
       box.append(el('p', { text: '2周目の確定シール156枚がそろうと開きます（いま ' + p.got + '／' + p.total + '枚）。小学1年生の4〜9月の内容を、教科書の順番で先に学ぶコースです。' }));
       return box;
     }
-    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1・2の' + lessons().length + 'レッスンです。続きは準備中です。' }));
+    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。続きは準備中です。' }));
     PLACES.forEach((pl, u) => {
       const ls = unitLessons(u);
       if (!ls.length) return;

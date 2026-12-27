@@ -24,6 +24,22 @@ const SchoolUnits = (() => {
   /** the hole anywhere in the run lo..hi */
   const run = (lo, len, down) => { const c = range(lo, lo + len - 1); if (down) c.reverse(); return K.seqQ(c, ri(1, len - 2)); };
   const line = (n, k, d, all) => K.lineQ({ n, k, d, all });
+  /* ---- たしざん and ひきざん (89-schoolsums.js). A pair is [a, b] of a ＋ b or a − b;
+     some(lo, hi) is already one to take from: out of lo〜hi, some but not all ---- */
+  const S = SchoolSums, P = S.PLUS, M = S.MINUS, THREE = ['less', 'rest', 'diff'];
+  const calc = (k, [a, b], view, o) => S.calcQ(Object.assign({ k, a, b, view }, o));
+  const equation = (k, [a, b], view, o) => S.equationQ(Object.assign({ k, a, b, view }, o));
+  const act = (k, [a, b], o) => S.actQ(Object.assign({ k, a, b }, o));
+  const which = (k, [a, b], view) => S.whichEqQ({ k, a, b, view });
+  /** two that make lo〜hi together, neither of them 0 */
+  const parts = (lo, hi) => { const [n, a] = some(lo, hi); return [a, n - a]; };
+  /** the same but not a double: with 3 and 3 there is no seeing which number went where */
+  const uneven = (lo, hi) => { let p; do p = parts(lo, hi); while (p[0] === p[1]); return p; };
+  /** two rows, the second shorter by one to four */
+  const apart = (lo, hi) => { const a = ri(lo, hi); return [a, a - ri(1, Math.min(4, a - 2))]; };
+  /** the same two can also be added within 10: ＋ stands among the choices */
+  const few = () => { const a = ri(5, 8); return [a, ri(2, Math.min(a - 2, 10 - a))]; };
+  const lent = () => ({ t: pick(S.THINGS.lent) }), books = { t: S.THINGS.rest[0] };
 
   const list = [
     /* ---------- 1 きょうしつ「なかまづくりと かず」 ---------- */
@@ -100,7 +116,102 @@ const SchoolUnits = (() => {
       drill: i => { const n = 6 + (i & 1), k = pick(range(2, n - 1).filter(x => x * 2 !== n + 1));
         return i === 0 ? K.otherQ(n, k, 'まえ') : i === 1 ? K.otherQ(n, k, pick(['ひだり', 'みぎ', 'うしろ']))
           : K.shelfQ({ R: 3, C: i === 2 ? 4 : 5, r: ri(1, 3), c: ri(2, 4), v: i === 2 ? 'うえ' : 'した', h: i === 2 ? 'ひだり' : pick(['ひだり', 'みぎ']) }); },
-      use: () => K.myBoxQ(3, 5) }
+      use: () => K.myBoxQ(3, 5) },
+    /* ---------- 3 きゅうしょくしつ「あわせて いくつ ふえると いくつ」 ---------- */
+    { unit: 2, title: 'あわせる → しきに する', say: '合わせて、式にする', known: true, below: '5までの かずの わけかた',
+      warm: i => split(5 + i, 6 + i, 'cover'),
+      easy: i => split(3 + i, 4 + i, 'blocks'),
+      try: () => act('join', parts(4, 5)),
+      find: () => equation('join', uneven(4, 6), 'pic'),
+      drill: i => i === 0 ? equation('join', uneven(5, 7), 'pic') : i === 1 ? calc('join', parts(5, 7), 'pic') : i === 2 ? calc('join', parts(5, 8), 'cover') : calc('join', parts(5, 8), 'eq'),
+      use: () => equation('join', uneven(5, 8), 'words') },
+    { unit: 2, title: 'ふえる → しきに する', say: '増えると、いくつ。式にする', known: true, below: 'つぎの かず',
+      warm: i => K.seqQ(range(3 + i, 6 + i), 3),
+      easy: i => run(1 + i, 4),
+      try: () => act('more', [ri(3, 5), 2]),
+      find: () => equation('more', [ri(4, 6), ri(1, 3)], 'pic'),
+      drill: i => { const p = [ri(4, 6), ri(1, 3)]; return i === 0 ? equation('more', p, 'pic') : calc('more', p, ['', 'pic', 'cover', 'eq'][i]); },
+      use: () => equation('more', [ri(4, 7), ri(1, 3)], 'words') },
+    { unit: 2, title: '10までの たしざん', say: '答えが、十までのたし算', known: true, below: '5と いくつ',
+      warm: i => { const n = ri(6, 9); return i ? split(10, 10, 'frame') : K.splitQ({ n, a: 5, view: 'frame' }); },
+      easy: i => split(5 + i, 6 + i, 'blocks'),
+      try: () => act('more', [5, ri(3, 4)]),
+      find: () => { const a = ri(4, 8); return calc('join', [a, 10 - a], 'blocks'); },
+      drill: i => i === 0 ? calc('join', parts(7, 10), 'blocks') : i === 1 ? calc('more', [ri(5, 7), ri(2, 3)], 'cover') : i === 2 ? calc('join', parts(6, 9), 'eq') : calc('join', parts(8, 10), 'eq'),
+      use: () => equation('more', uneven(8, 10), 'words') },
+    { unit: 2, title: 'たしざんカードの きまり', say: 'たし算カードの、決まり', below: '5までの たしざん',
+      warm: () => S.sameAnsQ(P, ...parts(4, 6)),
+      easy: i => calc('join', parts(3 + i, 4 + i), 'blocks'),
+      try: () => S.gatherQ(P, ri(5, 6)),
+      find: () => { const v = ri(6, 8); return S.ruleQ(P, v, ri(1, v - 4)); },
+      drill: i => { const v = i ? ri(7, 10) : ri(6, 7);
+        return i === 0 ? S.columnQ(P, v, ri(1, v - 4), 3) : i === 1 ? S.growQ(P, ri(2, 5), ri(1, 2)) : i === 2 ? S.sameAnsQ(P, ...parts(6, 9)) : S.columnQ(P, v, ri(1, v - 4), ri(1, 2)); },
+      use: () => S.gatherQ(P, ri(8, 10)) },
+    { unit: 2, title: '0の たしざん', say: 'ゼロの、たし算', known: true, below: '0は ひとつも ない',
+      warm: i => i ? K.seqQ(range(0, 3), 0) : K.zeroQ(3),
+      easy: i => K.zeroQ(1 + i),
+      try: () => act('join', [ri(3, 5), 0]),
+      find: () => equation('join', [ri(2, 6), 0], 'pic'),
+      drill: i => { const n = ri(3, 9), m = ri(3, 6); return i === 0 ? calc('join', [m, 0], 'pic') : i === 1 ? calc('join', [0, m], 'pic') : calc('join', i === 2 ? [n, 0] : [0, n], 'eq'); },
+      use: () => { const n = ri(4, 9); return equation('join', chance(.5) ? [0, n] : [n, 0], 'words'); } },
+    { unit: 2, title: 'たしざんの おはなし', say: 'たし算の、お話', below: 'えを みて たしざん',
+      warm: i => which(i ? 'more' : 'join', uneven(4, 6), 'pic'),
+      easy: i => calc(i ? 'more' : 'join', parts(3 + i, 5), 'pic'),
+      try: () => S.makerQ(['more']),
+      find: () => S.whichPicQ(P, ...uneven(5, 7)),
+      drill: i => { const p = uneven(5, 8); return i === 0 ? S.whichPicQ(P, ...p) : i === 1 ? which('more', p, 'pic') : i === 2 ? which(pick(['join', 'more']), p, 'words') : S.whichStoryQ(P, ...p); },
+      use: () => S.makerQ(['join', 'more']) },
+    /* ---------- 4 としょしつ「のこりは いくつ ちがいは いくつ」 ---------- */
+    { unit: 3, title: 'へる → しきに する', say: '減ると、いくつ。式にする', known: true, below: '5までの かずの わけかた',
+      warm: i => split(5 + i, 6 + i, 'cover'),
+      easy: i => split(3 + i, 4 + i, 'blocks'),
+      try: () => act('less', [ri(4, 6), 2]),
+      find: () => equation('less', some(5, 7), 'pic'),
+      drill: i => i === 0 ? equation('less', some(5, 8), 'pic', lent()) : i === 1 ? calc('less', some(5, 8), 'pic') : i === 2 ? calc('less', some(5, 8), 'cover', lent()) : calc('less', some(5, 8), 'eq'),
+      use: () => equation('less', some(6, 9), 'words', lent()) },
+    { unit: 3, title: 'のこりの なかま', say: '残りの仲間は、いくつ', below: 'かくれた かずを あてる',
+      warm: i => split(6 + i, 7 + i, 'cover'),
+      easy: i => split(5 + i, 6 + i, 'blocks'),
+      try: () => act('rest', [7, ri(2, 4)], books),
+      find: () => equation('rest', some(6, 7), 'cover'),
+      drill: i => i === 0 ? equation('rest', some(6, 8), 'cover') : i === 1 ? calc('rest', some(6, 8), 'pic') : i === 2 ? calc('rest', some(6, 9), 'cover') : calc('rest', some(6, 9), 'words'),
+      use: () => equation('rest', some(7, 10), 'words', books) },
+    { unit: 3, title: '10までの ひきざん', say: '十までのひき算', known: true, below: '10より ちいさい かずの わけかた',
+      warm: i => i ? split(10, 10, 'cover') : split(9, 9, 'frame'),
+      easy: i => split(6 + i, 7 + i, 'blocks'),
+      try: () => act('less', [10, ri(2, 4)]),
+      find: () => calc('less', [10, ri(3, 7)], 'blocks'),
+      drill: i => i === 0 ? calc('less', some(7, 9), 'blocks') : i === 1 ? calc('less', some(8, 10), 'cover') : i === 2 ? calc('less', some(6, 9), 'eq') : calc('less', [10, ri(2, 8)], 'eq'),
+      use: () => equation('less', some(8, 10), 'words') },
+    { unit: 3, title: 'ひきざんカードの きまり', say: 'ひき算カードの、決まり', below: '5までの ひきざん',
+      warm: i => { const v = ri(6, 8); return i ? calc('less', some(5, 7), 'eq') : S.columnQ(P, v, ri(1, v - 4), 3); },
+      easy: i => calc('less', some(4 + i, 5 + i), 'blocks'),
+      try: () => S.gatherQ(M, ri(2, 3)),
+      find: () => S.ruleQ(M, ri(2, 5), 1),
+      drill: i => i === 0 ? S.columnQ(M, ri(2, 5), 1, 3) : i === 1 ? S.growQ(M, ri(7, 9), ri(1, 3)) : i === 2 ? S.sameAnsQ(M, ...some(5, 9)) : S.columnQ(M, ri(2, 5), ri(1, 2), ri(1, 2)),
+      use: () => S.gatherQ(M, ri(4, 6)) },
+    { unit: 3, title: '0の ひきざん', say: 'ゼロの、ひき算', below: '0は ひとつも ない',
+      warm: i => { const n = ri(3, 7); return i ? calc('join', [0, n], 'eq') : calc('join', [n, 0], 'pic'); },
+      easy: i => K.zeroQ(1 + i),
+      try: () => { const n = ri(3, 4); return act('less', [n, n]); },
+      find: () => equation('less', [ri(3, 6), 0], 'pic'),
+      drill: i => { const n = ri(3, 6), m = ri(4, 9); return i === 0 ? calc('less', [n, n], 'pic') : i === 1 ? calc('less', [n, 0], 'pic') : calc('less', i === 2 ? [m, m] : [m, 0], 'eq'); },
+      use: () => { const n = ri(4, 9); return equation('less', [n, chance(.5) ? n : 0], 'words'); } },
+    { unit: 3, title: 'ちがい → しきに する', say: '違いは、いくつ。式にする', below: '1つずつ くばって あまりを みる',
+      warm: i => { const a = 3 + i; return K.giveQ({ a, b: a + ri(1, 2), mode: 'diff' }); },
+      easy: i => K.giveQ({ a: 2 + i, b: 3 + i, mode: 'try' }),
+      try: () => act('diff', apart(5, 6)),
+      find: () => equation('diff', apart(5, 7), 'pic'),
+      drill: i => i === 0 ? equation('diff', apart(6, 8), 'pic') : i === 1 ? calc('diff', apart(6, 8), 'pic') : i === 2 ? calc('diff', apart(6, 9), 'cover') : calc('diff', apart(6, 9), 'words'),
+      use: () => equation('diff', apart(7, 10), 'words', { rev: true }) },
+    { unit: 3, title: 'どの おはなし？', say: 'どのお話かな', below: 'えを みて ひきざん',
+      warm: i => i ? calc('diff', apart(5, 7), 'pic') : calc('less', some(5, 7), 'pic'),
+      easy: i => calc('less', some(4 + i, 5 + i), i ? 'pic' : 'blocks'),
+      try: () => act(pick(['rest', 'diff']), apart(6, 7)),
+      find: () => S.whichKindQ(pick(THREE), ...apart(5, 7), 'pic'),
+      drill: i => { const k = pick(THREE), a = ri(6, 9), p = [a, ri(2, a - 2)];
+        return i === 0 ? S.whichKindQ(k, ...p, 'name') : i === 1 ? which(k, few(), 'words') : i === 2 ? equation(k, p, 'words') : chance(.3) ? calc('join', parts(6, 9), 'words') : calc(k, p, 'words'); },
+      use: () => S.makerQ(['less', 'diff']) }
   ];
   function num10(a){ return numKana(a) + 'と、いくつで、十になるかな？'; }
   const lessons = list.map((l, id) => Object.assign({ id }, l));
