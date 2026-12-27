@@ -286,8 +286,10 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
             const p = q('.sc-prompt'); if (board && p.scrollWidth > p.clientWidth + 2) o.push('prompt cut'); return [...new Set(o)].slice(0, 4); }; });
         const names = ['warm', 'easy', 'try', 'find', 'd0', 'd1', 'd2', 'd3', 'use'];
         for (const [n, go] of [['room', () => G.open()], ['map', () => tap('.sc-mapbtn')], ['lesson', () => G.openLesson(6)]]){
-          await page.evaluate(go); await page.waitForTimeout(120); // measured once the screen has finished coming in, not while it is still a little smaller
-          await page.evaluate(() => until(() => !document.getAnimations().some(x => x.playState === 'running' && x.animationName === 'screenIn'))); (await page.evaluate(() => flaws(false))).forEach(x => bad.push(n + ' ' + x)); await snap(page, w + '-' + n); }
+          await page.evaluate(go); await page.waitForTimeout(120);
+          /* the screen comes in a little smaller (.985): its animation is ended and the screen measured
+             in one go. Waiting for the end and measuring in a second call let a 44px desk be read as 43 on CI */
+          (await page.evaluate(() => { document.getAnimations().filter(x => x.animationName === 'screenIn').forEach(x => x.finish()); return flaws(false); })).forEach(x => bad.push(n + ' ' + x)); await snap(page, w + '-' + n); }
         for (let id = Number(process.env.SCHOOL_FROM || 0); id < Number(process.env.SCHOOL_TO || 22); id++) for (const name of names){
           const res = await page.evaluate(async ([id, name]) => { const l = K.SchoolUnits.lessons[id]; H.show(id, name[0] === 'd' ? () => l.drill(Number(name[1])) : name === 'warm' || name === 'easy' ? () => l[name](1) : l[name]);
             /* the board is sized a frame after what is on it, and again when the hint or a late
