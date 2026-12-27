@@ -4405,12 +4405,12 @@ button.sticker:active{ transform: scale(.96); }
 @media (prefers-reduced-motion: reduce){ .sg-bag.hop{ animation: none; } }
 
 /* ---- そうだん: かずぴょん asks the child on its own turn ---- */
-.sg-ask-toggle, .sg-tally-toggle{
+.sg-ask-toggle, .sg-tally-toggle, .sg-slow-toggle{
   display: inline-flex; align-items: center; gap: calc(var(--u)*.45); align-self: center; white-space: nowrap;
   font-size: calc(var(--u)*1.25); padding: calc(var(--u)*.4) calc(var(--u)*.9);
 }
-.sg-ask-toggle.selected, .sg-tally-toggle.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.sg-ask-toggle .sg-look-check, .sg-tally-toggle .sg-look-check{ min-width: calc(var(--u)*1); color: var(--accent); }
+.sg-ask-toggle.selected, .sg-tally-toggle.selected, .sg-slow-toggle.selected{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+.sg-ask-toggle .sg-look-check, .sg-tally-toggle .sg-look-check, .sg-slow-toggle .sg-look-check{ min-width: calc(var(--u)*1); color: var(--accent); }
 .sg-advise[hidden]{ display: none !important; }
 .sg-advise .sg-judge{ border-color: var(--card-edge); }
 .sg-advise .sg-advise-go{ border-color: var(--accent); }

@@ -4761,7 +4761,9 @@
     try{
       ['count:0', 'count:1', 'count:2', 'flash:0'].forEach(k => K.Store.addSticker(k));
       G.open();
-      d.onAtFirst = G.options.ask === true && !!q('#sugoroku .sg-ask-toggle') && q('#sugoroku .sg-ask-toggle').getAttribute('aria-pressed') === 'true';
+      d.offAtFirst = G.options.ask === false && !!q('#sugoroku .sg-ask-toggle') && q('#sugoroku .sg-ask-toggle').getAttribute('aria-pressed') === 'false';
+      q('#sugoroku .sg-ask-toggle').click();
+      d.turnsOn = G.options.ask === true && q('#sugoroku .sg-ask-toggle').getAttribute('aria-pressed') === 'true';
       q('#sugoroku .sg-ask-toggle').click();
       d.turnsOff = G.options.ask === false && q('#sugoroku .sg-ask-toggle').getAttribute('aria-pressed') === 'false';
       q('#sugoroku .sg-ask-toggle').click();
@@ -5621,6 +5623,96 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* The game going by itself (2026-12-27): no tap for each square, no question on the way. */
+  function sugorokuGoesByItself(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const { G, T, tip } = sugorokuKit(), d = {}, s = () => G.state;
+    const play = (size, rival, dice, more) => { heard.length = 0; T.start(size, rival, dice, '', Object.assign({ slow: false }, more)); T.clearPokes(); };
+    const status = () => q('#sugoroku .sg-status').textContent;
+    try{
+      K.Store.markIntroduced('add', 0);
+      ['count:0', 'count:1', 'count:2', 'flash:0'].forEach(k => K.Store.addSticker(k));
+      K.Store.setBuddy('count:0');
+      /* a record from before the switch had both questions on without a choice */
+      K.Store.setSugoroku({ play: 'goal', size: 50, ask: true, station: true });
+      G.open();
+      d.oldRecord = !G.options.slow && !G.options.ask && !G.options.station;
+      K.Store.setSugoroku({ play: 'goal', size: 50, slow: true, ask: true, station: true });
+      d.chosenKept = K.Store.sugoroku().slow && K.Store.sugoroku().ask && K.Store.sugoroku().station;
+      T.instant(true);
+
+      play(20, 'family', 'one');
+      T.roll(2);
+      d.oneDie = s().players[0].pos === 2 && s().turn === 1 && heard.includes('いち') && heard.includes('に');
+      d.noCard = !tip();
+      T.roll(3);                                   // 3 is ⏩: on to 5 by itself
+      d.jump = s().players[1].pos === 5 && s().turn === 0;
+      heard.length = 0; T.at(0, 0); T.roll(1);
+      d.howToOnce = !heard.some(t => /サイコロを振ってね/.test(t));
+
+      play(50, 'family', 'one');
+      T.at(0, 8); T.rollPair(3, 4);
+      d.added = s().players[0].pos === 15 && s().turn === 1;
+      d.pastTenOnlyTheEnd = heard.includes('じゅうご') && !heard.includes('じゅういち');
+      T.at(1, 28 - 9); T.rollPair(4, 5);          // 28 is a ladder: back to 18
+      d.ladder = s().players[1].pos === 18 && s().turn === 0;
+
+      play(20, 'family', 'pick');
+      T.rollPair(5, 2); T.choose(0);
+      T.choose(0);
+      d.doubleTapWaits = s().phase === 'choose' && s().players[0].pos === 0;
+      T.go();
+      d.picked = s().players[0].pos === 5 && s().turn === 1;
+
+      play(20, 'family', 'one', { play: 'collect' });
+      T.nut(4, 3); T.has(0, 8); T.at(0, 2); T.rollPair(2, 6); T.choose(0); T.go();
+      d.nuts = s().players[0].bags === 1 && s().players[0].loose === 1 && s().turn === 1;
+
+      play(20, 'family', 'one', { play: 'chase' });
+      T.rollPair(1, 2);
+      d.chase = !/いくつ/.test(status()) && s().phase === 'choose';
+
+      play(20, 'family', 'one', { play: 'hide' });
+      T.hideAt(15); T.at(0, 4); T.rollPair(2, 3); T.tap(6); T.go();
+      d.grass = s().grass.join() === '1,2,3,4,5,6' && s().turn === 1;
+
+      play(20, 'family', 'one', { play: 'river' });
+      T.water([5, 6, 7]); T.at(0, 1); T.kind('big'); T.roll(4);
+      d.riverNotAsked = s().phase !== 'sure' && s().players[0].pos === 4;
+
+      /* every way of playing gets to its end with only the taps that choose */
+      d.stuck = '';
+      const ways = [[20, 'one'], [30, 'pick'], [20, 'card'], [20, 'twin'], [50, 'one'], [100, 'one'], [20, 'one', { way: 'home' }],
+        [20, 'one', { play: 'chase' }], [20, 'one', { play: 'collect' }], [20, 'one', { play: 'hide' }], [20, 'one', { play: 'river' }]];
+      ways.forEach(([size, dice, more], w) => {
+        heard.length = 0; T.start(size, 'kazu', dice, '', Object.assign({ slow: false }, more));
+        for (let i = 0; i < 600 && !s().done; i++){
+          const g = s(), p = g.phase;
+          if (p === 'roll') T.roll();
+          else if (p === 'kind') { T.kind('usual'); T.roll(); }
+          else if (p === 'point') T.tap(Array.from({ length: 20 }, (_, k) => k + 1).find(n => !g.grass.includes(n)));
+          else if (p === 'choose'){
+            if (g.mode === 'hide') T.tap(Number(q('#sugoroku .sg-sq.reach').dataset.n));
+            else if (g.twin) T.twin(g.twinOpts[0]);
+            else if (g.mode === 'card') T.card(0); else T.choose(0);
+            T.go();
+          } else { d.stuck += w + ':' + p + ' '; break; }
+        }
+        if (!s().done && !d.stuck) d.stuck += w + ':long ';
+        if (heard.some(t => /あと、?いくつ/.test(t))) d.stuck += w + ':asked ';
+      });
+      d.stuckWhere = d.stuck || 'nowhere'; d.stuck = !d.stuck;
+      d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0;
+    } finally {
+      T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('すごろく goes by itself: after the choice the piece walks, nothing is asked on the way, and every way of playing reaches its end',
+      Object.values(d).every(Boolean), JSON.stringify(d));
+  }
+
   /* 10の えき: on the adding boards, a turn going past the end of a row first asks how
      many to the station; the dots that get there go pale, and a missed square walks to
      the station first. Not on 20 or 30, and every other one on the hundred board. */
@@ -5637,8 +5729,10 @@
       G.open();
       d.noToggleOn20 = !q('#sugoroku .sg-station-toggle');
       q('#sugoroku .sg-option[data-group="size"][data-value="50"]').click();
+      d.notInAGameThatGoesByItself = !q('#sugoroku .sg-station-toggle');
+      q('#sugoroku .sg-slow-toggle').click();
       const toggle = q('#sugoroku .sg-station-toggle');
-      d.onByDefault = !!toggle && toggle.getAttribute('aria-pressed') === 'true';
+      d.offByDefault = !!toggle && toggle.getAttribute('aria-pressed') === 'false';
       T.instant(true);
 
       T.start(50, 'kazu', 'one', '', { play: 'goal', station: true });
@@ -6197,8 +6291,8 @@
       d.imported = !!back && back.size === 100 && back.from === 51 && back.rival === 'family';
       // a damaged choice falls back to the first one
       K.Store.setSugoroku({ size: 7, dice: 'x', play: 'zz', family: 5, way: 'home' });
-      d.cleaned = JSON.stringify(K.Store.sugoroku()) === JSON.stringify({ play: 'goal', size: 20, rival: 'kazu', dice: 'one', way: 'home', from: 1, watch: false, ask: true, tally: false,
-        boxes: false, pattern: false, patLv: 0, station: true, family: '',
+      d.cleaned = JSON.stringify(K.Store.sugoroku()) === JSON.stringify({ play: 'goal', size: 20, rival: 'kazu', dice: 'one', way: 'home', from: 1, watch: false, slow: false, ask: false, tally: false,
+        boxes: false, pattern: false, patLv: 0, station: false, family: '',
         river: 20, cup: 10, lead: 0, flags: {}, crowd: { n: 3, kazu: false, pokes: [] } });
       d.noRecord = K.Store.todayCount() === 0 && K.Store.totalStars() === 0;
     } finally {
@@ -6894,6 +6988,7 @@
     sugorokuBoxes();
     sugorokuPattern();
     sugorokuStation();
+    sugorokuGoesByItself();
     sugorokuTimingWindows();
     childSetsTheQuestion();
     seasonalAdventure();

@@ -478,10 +478,13 @@ const Store = (() => {
     const one = (x, allowed) => allowed.includes(x) ? x : allowed[0];
     const out = { play: one(v.play, ['goal', 'chase', 'collect', 'hide', 'river', 'treasure', 'make']), size: one(v.size, [20, 30, 50, 100]), rival: one(v.rival, ['kazu', 'family', 'crowd']),
       dice: one(v.dice, ['one', 'pick', 'card', 'twin']), way: one(v.way, ['', 'home']), from: one(v.from, [1, 51]), watch: v.watch === true,
-      /* そうだん: かずぴょん asks the child on its own turn; on unless it was turned off */
-      ask: v.ask !== false, tally: v.tally === true,
-      /* なぞの はこ (かわわたり); きまりの みち and how far along its patterns; 10の えき (on unless turned off) */
-      boxes: v.boxes === true, pattern: v.pattern === true, patLv: one(v.patLv, [0, 1, 2]), station: v.station !== false,
+      /* 「1つずつ タップ」. Records from before it (2026-12-27) have そうだん and 10の えき on
+         without anybody having chosen them, so those two start off there */
+      slow: v.slow === true,
+      /* そうだん: かずぴょん asks the child on its own turn */
+      ask: v.slow !== undefined && v.ask === true, tally: v.tally === true,
+      /* なぞの はこ (かわわたり); きまりの みち and how far along its patterns; 10の えき */
+      boxes: v.boxes === true, pattern: v.pattern === true, patLv: one(v.patLv, [0, 1, 2]), station: v.slow !== undefined && v.station === true,
       family: typeof v.family === 'string' && v.family.length <= 64 && safeKey(v.family) ? v.family : '',
       river: one(v.river, [20, 30]), cup: one(v.cup, [10, 11, 12]),
       /* たからばこ: how far ahead the child is (it sets how かずぴょん plays), and the flags left on each board */
