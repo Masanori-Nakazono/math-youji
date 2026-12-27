@@ -171,7 +171,7 @@ function compareNumerals(api){
       // the walk ends on the number that was asked for
       return (most ? sorted : sorted.slice().reverse()).map((v, i) => i === sorted.length - 1
         ? { at: cells[v - 1], say: `${numKana(v)}が、一番${most ? '後ろ' : '前'}。`, ms: 1900 }
-        : { at: cells[v - 1], say: numKana(v), ms: 1100 });
+        : { at: cells[v - 1], say: (most ? countUpKana : numKana)(v), ms: 1100 });
     }
   });
 }
@@ -226,7 +226,7 @@ function conserveNumber(api){
     tool(){ counted = true; tags(); },
     walk(){
       const bare = to => { counted = false; turn(to); $$('.ctag', row).forEach(t => t.remove()); };
-      const count = m => range(0, m - 1).map(i => ({ at: things[i], act(){ Coach.tag(things[i], i + 1); }, say: numKana(i + 1), ms: 480 }));
+      const count = m => range(0, m - 1).map(i => ({ at: things[i], act(){ Coach.tag(things[i], i + 1); }, say: countUpKana(i + 1), ms: 480 }));
       return [{ act(){ bare(false); }, ms: 900 }].concat(count(n),
         { act(){ bare(true); Sound.sfx.swoosh(); }, say: '広げると…', ms: 1300 }, count(after),
         { act(){ counted = true; }, say: change ? `前は、${koKana(n)}。今は、${koKana(after)}。` : `どちらも、${koKana(n)}。`, ms: 1700 });
@@ -291,7 +291,7 @@ function ordinalRow(api, n, dir, target){
     walk(){
       return fromStart().slice(0, target).map((it, i) => ({
         at: it, act(){ Coach.tag(it, i + 1, 'alt'); },
-        say: i + 1 === target ? banmeKana(target) : numKana(i + 1), ms: i + 1 === target ? 1600 : 600 }));
+        say: i + 1 === target ? banmeKana(target) : countUpKana(i + 1), ms: i + 1 === target ? 1600 : 600 }));
     }
   });
 }
@@ -347,7 +347,7 @@ function ordinalVsCount(api, n){
     tool(){ Coach.tag($$('.qi', q)[0], 1, 'alt'); Coach.pulse($('.dirmark', api.field)); },
     walk(){
       const its = $$('.qi', q);
-      return its.slice(0, k).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: numKana(i + 1), ms: 600 }))
+      return its.slice(0, k).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 600 }))
         .concat([{ at: its[k - 1], act(){ Coach.pulse(countMode ? its.slice(0, k) : its[k - 1]); },
                    say: countMode ? `ここまで、全部で${koKana(k)}。` : `${banmeKana(k)}は、この子だけ。`, ms: 1900 }]);
     }
@@ -404,9 +404,9 @@ function gridPosition(api, cols, rows){
     tool(){ rowItems().forEach(it => it.classList.add('rowhint')); Coach.pulse($('.axis-y', api.field)); },
     walk(){
       const firstCol = items.filter((it, i) => cells[i].c === 0);
-      const steps = firstCol.slice(0, tr).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: numKana(i + 1), ms: 600 }));
+      const steps = firstCol.slice(0, tr).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 600 }));
       steps.push({ act(){ rowItems().forEach(it => it.classList.add('rowhint')); }, say: `上から${banmeKana(tr)}。次は、左から。`, ms: 1800 });
-      rowItems().slice(0, tc).forEach((it, i) => steps.push({ at: it, act(){ Coach.tag(it, i + 1); }, say: numKana(i + 1), ms: 600 }));
+      rowItems().slice(0, tc).forEach((it, i) => steps.push({ at: it, act(){ Coach.tag(it, i + 1); }, say: countUpKana(i + 1), ms: 600 }));
       return steps;
     }
   });

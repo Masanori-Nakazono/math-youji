@@ -10,7 +10,7 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../src/voices');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-const allowed = new Map(manifest.voices.map(v => ['/' + path.basename(v.file), path.join(root, path.basename(v.file))]));
+const allowed = new Map(manifest.voices.flatMap(v => v.files).map(part => ['/' + path.basename(part.file), path.join(root, path.basename(part.file))]));
 const server = http.createServer((req, res) => {
   if (req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><title>Voice asset audit</title>'); return; }
   const file = allowed.get(req.url);
@@ -27,15 +27,26 @@ const server = http.createServer((req, res) => {
     await page.goto('http://127.0.0.1:' + server.address().port);
     for (const voice of manifest.voices) {
       const report = await page.evaluate(async voice => {
-        const response = await fetch('/' + voice.file.split('/').pop());
-        if (!response.ok) throw new Error('Missing audio file');
-        const data = await response.arrayBuffer();
+        // offsets run on through the files of a voice
+        const parts = [];
+        for (const { file } of voice.files) {
+          const response = await fetch('/' + file.split('/').pop());
+          if (!response.ok) throw new Error('Missing audio file');
+          parts.push(await response.arrayBuffer());
+        }
+        const slice = (offset, length) => {
+          for (const data of parts) {
+            if (offset < data.byteLength) return data.slice(offset, offset + length);
+            offset -= data.byteLength;
+          }
+          throw new Error('clip outside the voice files');
+        };
         const audio = new OfflineAudioContext(1, 1, 24000);
         const errors = [];
         let count = 0, shortest = Infinity, longest = 0, quietestPeak = Infinity;
         for (const [text, [offset, length]] of Object.entries(voice.clips)) {
           try {
-            const clip = await audio.decodeAudioData(data.slice(offset, offset + length));
+            const clip = await audio.decodeAudioData(slice(offset, length));
             const samples = clip.getChannelData(0);
             let peak = 0;
             for (let i = 0; i < samples.length; i++) {

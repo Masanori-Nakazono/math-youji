@@ -173,7 +173,7 @@ const Sound = (() => {
      between Japanese characters. */
   const JA = /[\u3000-\u30FF\u3400-\u9FFF\uFF00-\uFF9F]/;
   function forSpeech(text){
-    return String(text)
+    return mathYomi(text)
       .replace(/[ \u3000]+/g, ' ')
       .replace(/(.) (?=(.))/g, (m, a, b) => JA.test(a) && JA.test(b) ? a : m)
       .trim();

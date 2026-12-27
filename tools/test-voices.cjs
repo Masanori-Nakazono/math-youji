@@ -13,8 +13,10 @@ const ROOT = path.resolve(__dirname, '..');
 const packsSource = fs.readFileSync(path.join(ROOT, 'src/js/00-voice-packs.js'), 'utf8');
 const readingSource = ['00-util.js', '00-yomi.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8')).join('\n');
 const audioSource = fs.readFileSync(path.join(ROOT, 'src/js/01-audio.js'), 'utf8');
+// one voice's files in the manifest, and their total size
+const files = (...parts) => ({ files: parts, bytes: parts.reduce((n, part) => n + part.bytes, 0) });
 const fixture = { voices: ['a', 'b', 'c'].map((name, i) => ({
-  id: 'natural:' + name, name: '声' + name, description: 'テスト音声', file: 'voices/' + name + '.pack', bytes: 8,
+  id: 'natural:' + name, name: '声' + name, description: 'テスト音声', ...files({ file: 'voices/' + name + '.pack', bytes: 8 }),
   clips: { 'こんにちは': [0, 2], 'いっしょにあそぼう': [2, 2], '一つ': [4, 2],
     'こんにちは。今日も一緒に、数を数えよう': [6, 2] }, index: i
 })) };
@@ -123,7 +125,7 @@ function environment(options = {}){
     fetch:async(url,init)=>{log.fetch.push({url,init}); return options.fetch ? options.fetch(url,init) : new Response(byteBuffer());}
   });
   vm.runInContext(packsSource.replace(/\/\*__VOICE_PACK_MANIFEST__\*\/\s*\{ voices: \[\] \}/, JSON.stringify(options.manifest || fixture)) + '\nglobalThis.VoicePacks = VoicePacks;', context);
-  vm.runInContext(readingSource + '\nglobalThis.readings = { yomi, koKana, poKana, haiKana, hikiKana, honKana, tsuKana };', context);
+  vm.runInContext(readingSource + '\nglobalThis.readings = { yomi, mathYomi, numKana, countUpKana, koKana, poKana, haiKana, hikiKana, honKana, tsuKana };', context);
   vm.runInContext(audioSource + '\nglobalThis.Sound = Sound;', context);
   const Sound=context.Sound, VoicePacks=context.VoicePacks;
   return {Sound,VoicePacks,readings:context.readings,advance,log,speech,cacheData,options,
@@ -290,20 +292,21 @@ test('only two compressed packs remain in memory; evicted packs use browser cach
 });
 
 test('decoded cache evicts older phrases and retains a recently used phrase',async()=>{
-  const manifest={voices:[{...fixture.voices[0],bytes:40,
-    clips:Object.fromEntries(Array.from({length:20},(_,i)=>['文'+i,[i*2,2]]))}]};
+  const line=i=>'文'+String.fromCharCode(97+i);
+  const manifest={voices:[{...fixture.voices[0],...files({file:'voices/a.pack',bytes:40}),
+    clips:Object.fromEntries(Array.from({length:20},(_,i)=>[line(i),[i*2,2]]))}]};
   const env=environment({manifest,fetch:async()=>new Response(byteBuffer(40))});
   const play=async text=>{env.Sound.say(text,{delay:0});await env.advance(0);await env.endAudio();};
-  for(let i=0;i<18;i++) await play('文'+i);
-  await play('文0');assert.equal(env.log.decoded.length,18);
-  await play('文18');await play('文19');assert.equal(env.log.decoded.length,20);
-  await play('文0');assert.equal(env.log.decoded.length,20);
-  await play('文1');assert.equal(env.log.decoded.length,21);
+  for(let i=0;i<18;i++) await play(line(i));
+  await play(line(0));assert.equal(env.log.decoded.length,18);
+  await play(line(18));await play(line(19));assert.equal(env.log.decoded.length,20);
+  await play(line(0));assert.equal(env.log.decoded.length,20);
+  await play(line(1));assert.equal(env.log.decoded.length,21);
 });
 
 test('checksum detects same-length corruption before any audio is cached',async()=>{
   const sha256=createHash('sha256').update(Buffer.from(byteBuffer())).digest('hex');
-  const manifest={voices:[{...fixture.voices[0],sha256}]};
+  const manifest={voices:[{...fixture.voices[0],...files({file:'voices/a.pack',bytes:8,sha256})}]};
   const bad=environment({manifest,crypto:true,fetch:async()=>new Response(byteBuffer(8,9))});
   assert.equal(await bad.VoicePacks.load('natural:a'),null);assert.equal(bad.cacheData.size,0);assert.equal(bad.VoicePacks.status('natural:a').state,'error');
   const good=environment({manifest,crypto:true});assert.ok(await good.VoicePacks.load('natural:a'));assert.equal(good.log.cacheWrites,1);
@@ -371,7 +374,7 @@ test('streamed downloads report chunk progress and cache complete bytes only',as
     assert.match(env.VoicePacks.status('natural:a').text,new RegExp((i+1)*25+'%'));
     assert.equal(env.log.cacheWrites,0);
   }
-  stream.close();const bytes=await loaded;
+  stream.close();const [bytes]=await loaded;
   assert.deepEqual([...new Uint8Array(bytes)],[1,2,3,4,5,6,7,8]);
   assert.equal(progress.filter(text=>text.includes('%')).length,4);
   assert.equal(env.VoicePacks.status('natural:a').state,'ready');assert.equal(env.log.cacheWrites,1);
@@ -399,7 +402,7 @@ test('a stream aborts after 45 seconds without a new chunk',async()=>{
 });
 
 test('the five-minute overall deadline bounds an endlessly progressing stream',async()=>{
-  let stream;const manifest={voices:[{...fixture.voices[0],bytes:16}]};
+  let stream;const manifest={voices:[{...fixture.voices[0],...files({file:'voices/a.pack',bytes:16})}]};
   const env=environment({manifest,fetch:async(url,{signal})=>(stream=streamResponse(signal)).response});
   const loaded=env.VoicePacks.load('natural:a');await flush();
   for(let i=0;i<7;i++){
@@ -422,7 +425,7 @@ test('oversized and truncated streams never enter persistent audio storage',asyn
 
 test('successful replacement prunes only obsolete versions of the same voice',async()=>{
   const prefix='https://example.test/app/voices/';
-  const manifest={voices:[{...fixture.voices[0],id:'nemo-a',file:'voices/nemo-a-new.bin'}]};
+  const manifest={voices:[{...fixture.voices[0],id:'nemo-a',...files({file:'voices/nemo-a-new.bin',bytes:8})}]};
   const entries=[prefix+'nemo-a-old.bin',prefix+'nemo-b-old.bin',prefix+'unrelated.bin',
     'https://example.test/another-app/voices/nemo-a-old.bin'];
   const env=environment({manifest,cacheData:new Map(entries.map(url=>[url,byteBuffer()]))});
@@ -433,6 +436,73 @@ test('successful replacement prunes only obsolete versions of the same voice',as
   assert.equal(env.cacheData.has(prefix+'nemo-a-new.bin'),true);assert.equal(env.log.cacheDeletes,1);
   const full=environment({manifest,cacheWriteError:true,cacheData:new Map([[entries[0],byteBuffer()]])});
   assert.ok(await full.VoicePacks.load('nemo-a'));assert.equal(full.cacheData.has(entries[0]),true);assert.equal(full.log.cacheDeletes,0);
+});
+
+// A voice in two files of 4 bytes. Offsets run on: 一つ is the first recording of the second.
+const PART='https://example.test/app/voices/nemo-a-';
+const split={voices:[{...fixture.voices[0],id:'nemo-a',
+  ...files({file:'voices/nemo-a-1.bin',bytes:4},{file:'voices/nemo-a-2.bin',bytes:4})}]};
+const partBytes=url=>byteBuffer(4,url.endsWith('-1.bin')?1:5);
+
+test('a voice in several files is one download, and each line comes from its own file',async()=>{
+  const env=environment({manifest:split,fetch:async url=>new Response(partBytes(url))});
+  assert.equal(env.VoicePacks.voices[0].bytes,8);
+  assert.ok(await env.VoicePacks.load('nemo-a'));
+  assert.deepEqual(env.log.fetch.map(f=>f.url),[PART+'1.bin',PART+'2.bin']);assert.equal(env.cacheData.size,2);
+  for(const line of ['こんにちは','いっしょにあそぼう','一つ']){env.Sound.say(line,{delay:0});await env.advance(0);await env.endAudio();}
+  assert.deepEqual(env.log.decoded,[[1,2],[3,4],[5,6]]);
+  const offline=environment({manifest:split,cacheData:env.cacheData,fetch:()=>{throw new Error('offline');}});
+  offline.Sound.say('一つ',{delay:0});await offline.advance(0);
+  assert.deepEqual(offline.log.decoded,[[5,6]]);assert.equal(offline.log.fetch.length,0);
+  assert.match(offline.VoicePacks.status('nemo-a').text,/オフラインでも使えます/);assert.equal(offline.timers.size,1);
+});
+
+test('progress over several files is one percentage that never goes back',async()=>{
+  const streams=[];const env=environment({manifest:split,fetch:async(url,{signal})=>{const s=streamResponse(signal);streams.push(s);return s.response;}});
+  const seen=[];env.onVoiceChange(()=>{const m=/(\d+)%/.exec(env.VoicePacks.status('nemo-a').text);if(m)seen.push(+m[1]);});
+  const loaded=env.VoicePacks.load('nemo-a');await flush();
+  for(let i=0;i<2;i++){
+    streams[i].write(Uint8Array.from([1,2]));await flush();streams[i].write(Uint8Array.from([3,4]));await flush();
+    assert.equal(env.VoicePacks.status('nemo-a').state,'loading');
+    streams[i].close();await flush();
+  }
+  assert.ok(await loaded);assert.deepEqual(seen,[25,50,75,100]);assert.equal(env.timers.size,0);
+});
+
+test('when a later file fails, retrying fetches only the rest and the old version stays until then',async()=>{
+  let online=false;const old=PART+'old.bin';
+  const env=environment({manifest:split,cacheData:new Map([[old,byteBuffer()]]),fetch:async url=>{
+    if(url.endsWith('-2.bin')&&!online)throw new Error('offline');return new Response(partBytes(url));}});
+  assert.equal(await env.VoicePacks.load('nemo-a'),null);
+  assert.equal(env.VoicePacks.status('nemo-a').state,'error');
+  assert.deepEqual([...env.cacheData.keys()],[old,PART+'1.bin']);
+  online=true;assert.ok(await env.VoicePacks.load('nemo-a',true));
+  assert.deepEqual(env.log.fetch.map(f=>f.url.slice(-5)),['1.bin','2.bin','2.bin']);
+  assert.deepEqual([...env.cacheData.keys()],[PART+'1.bin',PART+'2.bin']);
+  assert.equal(env.VoicePacks.status('nemo-a').state,'ready');
+});
+
+test('one damaged file is fetched again by itself; one that cannot be kept is not called offline-ready',async()=>{
+  const cacheData=new Map([[PART+'1.bin',byteBuffer(4)],[PART+'2.bin',byteBuffer(3)]]);
+  const env=environment({manifest:split,cacheData,fetch:async url=>new Response(partBytes(url))});
+  assert.ok(await env.VoicePacks.load('nemo-a'));assert.deepEqual(env.log.fetch.map(f=>f.url),[PART+'2.bin']);
+  const full=environment({manifest:split,cacheWriteError:true,cacheData:new Map([[PART+'1.bin',byteBuffer(4)],[PART+'old.bin',byteBuffer()]]),
+    fetch:async url=>new Response(partBytes(url))});
+  assert.ok(await full.VoicePacks.load('nemo-a'));
+  assert.match(full.VoicePacks.status('nemo-a').text,/保存できなかった/);assert.equal(full.cacheData.has(PART+'old.bin'),true);
+});
+
+test('a recording said to lie across two files is refused, not half played',async()=>{
+  const env=environment({manifest:{voices:[{...split.voices[0],clips:{'こんにちは':[3,2]}}]},fetch:async url=>new Response(partBytes(url))});
+  env.Sound.say('こんにちは',{delay:0});await env.advance(0);
+  assert.equal(env.log.decoded.length,0);assert.equal(env.realSpoken().length,1);await env.endSpeech();
+});
+
+test('every shipped voice file stays far below the 100 MiB GitHub accepts',()=>{
+  const dir=path.join(ROOT,'src/voices'), manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
+  const named=manifest.voices.flatMap(v=>v.files.map(part=>path.basename(part.file))).sort();
+  assert.deepEqual(fs.readdirSync(dir).filter(f=>f.endsWith('.bin')).sort(),named,'src/voices has files the manifest does not name');
+  for(const f of fs.readdirSync(dir)) assert.ok(fs.statSync(path.join(dir,f)).size<=60*1048576,f);
 });
 
 test('afterSpeech is immediate when narration is already idle or muted',async()=>{
@@ -528,6 +598,30 @@ test('counters change their sound with the number, past ten as well',async()=>{
   assert.deepEqual([1,3,6,10].map(haiKana),['いっぱい','さんばい','ろっぱい','じゅっぱい']);
   assert.equal(hikiKana(13),'じゅうさんびき');assert.equal(honKana(10),'じゅっぽん');
   assert.equal(tsuKana(4),'よっつ');assert.equal(tsuKana(11),'じゅういっこ');
+});
+
+test('sums and a bare 0 are said as 算数 lessons say them, in every voice',()=>{
+  const {mathYomi}=environment().readings;
+  const said={
+    '2 ＋ 3 ＝ 5。':'に、たす、さんは、ご。',
+    '答えは、5−1だよ':null,
+    '1〜5':'1から5',
+    '８・９・０':null,
+    '10こ':'じゅっこ','6ぽん':'ろっぽん','2にん':'ふたり','3こたえ':'3こたえ','12がつ1にち':'じゅうにがつついたち',
+  };
+  for(const [text,want] of Object.entries(said)) if(want) assert.equal(mathYomi(text).replace(/、/g,''),want.replace(/、/g,''),text);
+  assert.ok(!/[−・0-9]/.test(mathYomi('5−1')),mathYomi('5−1'));
+  assert.ok(/ひく/.test(mathYomi('答えは、5−1だよ')));
+  assert.ok(/れい/.test(mathYomi('0は、ないこと'))&&!/ゼロ/.test(mathYomi('0は、ないこと')));
+  assert.ok(!/プラス|イコール|マイナス/.test(mathYomi('＋と−と＝')));
+});
+
+test('0 is れい, 4・7・9 change only while counting up, and nothing of something is ゼロ',()=>{
+  const {numKana,countUpKana,koKana,hikiKana}=environment().readings;
+  assert.deepEqual([0,4,7,9].map(numKana),['れい','よん','なな','きゅう']);
+  assert.deepEqual([1,2,3,4,5,6,7,8,9,10].map(countUpKana),['いち','に','さん','し','ご','ろく','しち','はち','く','じゅう']);
+  assert.deepEqual([14,17,19].map(countUpKana),['じゅうよん','じゅうなな','じゅうきゅう']);
+  assert.equal(koKana(0),'ゼロこ');assert.equal(hikiKana(0),'ゼロひき');
 });
 
 (async()=>{

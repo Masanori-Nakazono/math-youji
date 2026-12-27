@@ -1478,7 +1478,7 @@ const Sugoroku = (() => {
     p.loose++; g.pending--;
     drawBaskets();
     Sound.sfx.place();
-    if (!p.auto && g.slow) Sound.say(numKana(p.loose), { delay: 0, rate: 1.1 });
+    if (!p.auto && g.slow) Sound.say(countUpKana(p.loose), { delay: 0, rate: 1.1 });
     later(fillFrame, p.auto ? 170 : pace(520, 170));
   }
   function wrapTen(){
@@ -2797,7 +2797,7 @@ const Sugoroku = (() => {
     p.pos = w.seq[i]; g.used = i + 1;
     putCount(p.pos, i + 1);
     Sound.sfx.place();
-    Sound.say(numKana(i + 1), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(i + 1), { delay: 0, rate: 1.08 });
     placePieces(); paintDice();
     const piece = $('.sg-piece.on-board.p' + g.turn, boardEl);
     if (piece) Buddy.hop(piece);
@@ -2865,7 +2865,7 @@ const Sugoroku = (() => {
     if (i >= w.path.length) return then();
     putCount(w.path[i], i + 1, true);
     Sound.sfx.place();
-    Sound.say(numKana(i + 1), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(i + 1), { delay: 0, rate: 1.08 });
     later(() => recount(i + 1, then), AUTO_STEP_MS);
   }
   /** the child says where it should have stopped */
@@ -4101,7 +4101,7 @@ const Sugoroku = (() => {
       g.car++;
       placePieces();
       Sound.sfx.place();
-      Sound.say(numKana(g.car), { delay: 0, rate: 1.08 });
+      Sound.say(countUpKana(g.car), { delay: 0, rate: 1.08 });
       const car = $('.sg-piece.sg-car', boardEl);
       if (car) Buddy.hop(car);
       if (g.car < to) return later(roll, WALK_MS + 100);
@@ -4320,7 +4320,7 @@ const Sugoroku = (() => {
        on the big boards say the tens and where it stops, so nobody waits ten seconds. */
     const word = g.slow ? !(p.auto && !g.extra && p.pos > 10 && g.used + g.left > 6 && g.left > 0 && !tens)
       : p.pos <= 10 || g.left === 0;          // going by itself: past ten, where it stops
-    if (word) Sound.say(numKana(p.pos) + (tens ? '。じゅうが、' + tsuKana(p.pos / 10) : ''), { delay: 0, rate: 1.08 });
+    if (word) Sound.say((g.dir > 0 ? countUpKana : numKana)(p.pos) + (tens ? '。じゅうが、' + tsuKana(p.pos / 10) : ''), { delay: 0, rate: 1.08 });
     placePieces();
     const piece = $('.sg-piece.on-board.p' + g.turn, boardEl);
     if (piece) Buddy.hop(piece);

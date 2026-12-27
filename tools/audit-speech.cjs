@@ -19,7 +19,7 @@ const recording = String.raw`
   const auditLines = new Map();
   function auditRecord(text){
     if (text == null) return;
-    const line = String(text);
+    const line = mathYomi(text);   // as Sound does before it looks a recording up
     auditLines.set(line, (auditLines.get(line) || 0) + 1);
   }
   // Tests sometimes replace Sound.say to inspect a particular utterance. Wrap

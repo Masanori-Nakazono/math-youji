@@ -168,7 +168,7 @@ function countQuestion(api, lo, hi, layout){
     if (old) old.remove();
     o.append(el('span.tag', { text: String(done) }));
     Sound.sfx.count(done - 1);
-    Sound.say(numKana(done), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(done), { delay: 0, rate: 1.08 });
     if (done !== count) return;
     if (!asked){ asked = true; api.later(() => api.afterSpeech(ask), 620); }
     else api.later(() => Coach.pulse(o), 300);     // a recount ends on the number that answers
@@ -242,7 +242,7 @@ function giveQuestion(api, lo, hi){
     if (api.locked) return;
     const i = o.dataset.i;
     if (picked.has(i)){ picked.delete(i); o.classList.remove('picked'); Sound.sfx.tap(); }
-    else { picked.add(i); o.classList.add('picked'); Sound.sfx.count(picked.size - 1); Sound.say(numKana(picked.size), { delay: 0, rate: 1.08 }); }
+    else { picked.add(i); o.classList.add('picked'); Sound.sfx.count(picked.size - 1); Sound.say(countUpKana(picked.size), { delay: 0, rate: 1.08 }); }
     refresh();
   };
   objs.forEach(o => tappable(o, () => toggle(o)));

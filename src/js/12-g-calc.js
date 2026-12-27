@@ -89,7 +89,7 @@ function decompose(api, whole, pad){
       walking = true;
       showFrame();
       const steps = fill().steps();
-      $$('.cell', frame).slice(known).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: numKana(i + 1), ms: 620 }));
+      $$('.cell', frame).slice(known).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 620 }));
       steps.push({ say: `${numKana(known)}と${numKana(ans)}で、${numKana(whole)}。`, ms: 2100 });
       return steps;
     }
@@ -268,7 +268,7 @@ function fillToTen(api){
       cell.append(el('div.dot.b'));
       count++;
       Sound.sfx.count(count - 1);
-      Sound.say(numKana(count), { delay: 0, rate: 1.08 });
+      Sound.say(countUpKana(count), { delay: 0, rate: 1.08 });
       readout.textContent = 'いま ' + count + 'こ';
       if (count === 10){
         api.later(() => api.afterSpeech(() => {
@@ -353,7 +353,7 @@ function partnerOfTen(api, pad){
       walking = true;
       showFrame();
       const steps = fill().steps();
-      cells.slice(a).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: numKana(i + 1), ms: 620 }));
+      cells.slice(a).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 620 }));
       steps.push({ say: `${numKana(a)}と${numKana(ans)}で、10。`, ms: 1900 });
       return steps;
     }

@@ -46,7 +46,7 @@ const YOMI = [
   [/はち(?=[、。！？はにのとでだもをこまひわじふ]|ばん|が(?!う)|から|より|$)/g, 'ハチ'],
   [/(に|よん|ご|なな|きゅう)はい(?=[。、！？ぶ]|$)/g, (m, n) => CUP_KANJI[n] + '杯'],
   [/([0-9０-９])は(?![いちっ])/g, '$1わ'], [/(^|[、。！？う])には(?=[、？?]|$)/g, '$1にわ'],
-  [/(いち|さん|よん|ご|ろく|なな|ハチ|きゅう|じゅう|ゼロ|ぴょん|ざん|だち|にち|いろいた)は(?=[、？?]|$)/g, '$1わ'], [/へ(?=、|帰|戻|行)/g, 'え']
+  [/(いち|さん|よん|ご|ろく|なな|ハチ|きゅう|じゅう|れい|ぴょん|ざん|だち|にち|いろいた)は(?=[、？?]|$)/g, '$1わ'], [/へ(?=、|帰|戻|行)/g, 'え']
 ];
 
 /* Digits written straight onto a kana counter are read one by one:「2にん」ににん,
@@ -55,6 +55,7 @@ const DIGIT_COUNTERS = {
   'こ': koKana, '個': koKana,
   'ひき': hikiKana, 'びき': hikiKana, 'ぴき': hikiKana, '匹': hikiKana,
   'ほん': honKana, 'ぼん': honKana, 'ぽん': honKana,
+  'ふさ': n => countKana(COUNTERS.fusa.say, n, 'ふさ'),
   'にん': n => ({ 1: 'ひとり', 2: 'ふたり', 4: 'よにん' })[n] || (n % 10 === 4 ? numKana(n - 4) + 'よにん' : numKana(n) + 'にん'),
   'がつ': n => ({ 4: 'し', 7: 'しち', 9: 'く' }[n] || numKana(n)) + 'がつ',
   'にち': n => ({ 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか',
@@ -62,8 +63,34 @@ const DIGIT_COUNTERS = {
     24: 'にじゅうよっか', 27: 'にじゅうしちにち', 29: 'にじゅうくにち' })[n] || numKana(n) + 'にち'
 };
 // but not「3こたえ」
-const DIGIT_COUNTER = /(^|[^0-9０-９])([0-9０-９]{1,2})(こ(?!た|れ|ん)|個|匹|[ひびぴ]き|[ほぼぽ]ん|にん|がつ|にち)/g;
+const DIGIT_COUNTER = /(^|[^0-9０-９])([0-9０-９]{1,2})(こ(?!たえ|れ|ん)|個|匹|[ひびぴ]き|[ほぼぽ]ん|ふさ|にん|がつ|にち)/g;
 const halfWidth = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+// twice:「12がつ15にち」shares the character between its two counters
+const digitCounters = s => [0, 1].reduce(t => t.replace(DIGIT_COUNTER,
+  (m, before, n, c) => before + (c === 'にち' && halfWidth(n) === '1' && before !== 'つ' ? 'いちにち'   // 「1にち 1まい」, not 1がつ1にち
+    : DIGIT_COUNTERS[c](Number(halfWidth(n))))), s);
+
+/* ---- signs, a bare 0 and counted digits, for every voice ----
+   A line that is also shown on the screen can carry the signs themselves:「3 ＋ 2 ＝ 5。」.
+   A voice reads those as プラス and イコール, or not at all — the recordings had dropped
+   every −, so「答えは、5−1だよ」said「ご、いちだよ」. In 算数 it is「3たす2は5」, and 0 is「れい」.
+   「6こ」and「10ぽん」were recorded as ろくこ and じゅうぽん,「8・9」as はってんきゅう. */
+const MATH_NUM = '[0-9０-９]{1,2}';
+const MATH_SUM = new RegExp('(' + MATH_NUM + ') *([＋+−－]) *(' + MATH_NUM + ')(?: *[＝=] *(' + MATH_NUM + ')?)?', 'g');
+const MATH_SIGN = { '＋': 'たす', '+': 'たす', '−': 'ひく', '－': 'ひく' };
+const BARE_ZERO = /(^|[^0-9０-９.．])[0０](?![0-9０-９.．]| *(?:こ|個|ひき|匹|ほん|本|まい|枚|だい|台|さつ|冊|ふさ|わ|にん|人|かい|回|ます|マス|もん|問|ほ|歩|はい|杯))/g;
+function mathYomi(text){
+  const kana = d => numKana(Number(halfWidth(d)));
+  return digitCounters(String(text))
+    .replace(/([0-9０-９]) *[〜～] *(?=[0-9０-９])/g, '$1から')
+    .replace(/([0-9０-９]) *・ *(?=[0-9０-９])/g, '$1、')
+    .replace(MATH_SUM, (m, a, op, b, ans) => kana(a) + '、' + MATH_SIGN[op] + '、' + kana(b) + (/[＝=]/.test(m) ? 'は' + (ans ? '、' + kana(ans) : '') : ''))
+    .replace(/([＋−－])（(?:たす|ひく)）/g, '$1')
+    .replace(/([＋−－])([0-9０-９]{1,2})/g, (m, op, n) => MATH_SIGN[op] + kana(n))
+    .replace(/([＋−－])は */g, (m, op) => MATH_SIGN[op] + 'は、')
+    .replace(/[＋−－]/g, op => MATH_SIGN[op])
+    .replace(BARE_ZERO, '$1れい');
+}
 
 /** the same sentence, spelled so that the device voice reads it right */
 function yomi(text){
@@ -71,9 +98,7 @@ function yomi(text){
     // a space beside a digit cuts the particle off its word:「5 は 4 と 1」
     .replace(/([0-9０-９]) +(?=[぀-ヿ㐀-鿿])/g, '$1')
     .replace(/([぀-ヿ㐀-鿿]) +(?=[0-9０-９])/g, '$1');
-  // twice:「12がつ15にち」shares the character between its two counters
-  for (let i = 0; i < 2; i++)
-    s = s.replace(DIGIT_COUNTER, (m, before, n, c) => before + DIGIT_COUNTERS[c](Number(halfWidth(n))));
+  s = digitCounters(s);
   for (const [re, to] of YOMI) s = s.replace(re, to);
   return s;
 }

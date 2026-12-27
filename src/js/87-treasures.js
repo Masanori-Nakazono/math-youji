@@ -116,7 +116,7 @@ const Treasures = (() => {
         choices.append(el('button.btn.btn-ghost', { type: 'button', text: g.ico + ' ' + g.name + '　あと ' + remaining + 'まい',
           onclick(){
             Sound.sfx.tap();
-            if (!stageOpen(g)){ Book.open(); Sound.say(Progress.unlockHint(g), { delay: 150 }); return; }
+            if (!stageOpen(g)){ Book.open(); Sound.say(Progress.unlockSay(g), { delay: 150 }); return; }
             Levels.render(g); UI.show('levels'); Sound.say(Levels.speech(), { delay: 120 });
           }
         }));

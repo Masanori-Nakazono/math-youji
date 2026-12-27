@@ -580,7 +580,7 @@ const Seasons = (() => {
       if (!run || !run.q || run.q.solved) return;
       (b.parentNode === pile ? box : pile).append(b);
       Sound.sfx.count(Math.max(0, tally() - 1));
-      if (b.parentNode === box) Sound.say(numKana(tally()), { delay: 0, rate: 1.08 });
+      if (b.parentNode === box) Sound.say(countUpKana(tally()), { delay: 0, rate: 1.08 });
     }));
     choicesEl.append(el('button.btn.btn-accent.ss-done', { type: 'button', text: 'できた！',
       onclick(e){ if (!run || !run.q || run.q.solved) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + count(n) + ' だよ。', '今、' + countSay(n) + 'だよ。'); } }));
@@ -653,7 +653,7 @@ const Seasons = (() => {
         x.classList.add('ss-counted');
         x.append(el('span.ctag', { text: String(n) }));
         Sound.sfx.count(n - from - 1);
-        Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+        Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
       });
     });
   }

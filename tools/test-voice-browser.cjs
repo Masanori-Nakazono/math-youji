@@ -130,6 +130,9 @@ async function preview(page){
     await page.getByLabel('読み上げの声', { exact: true }).selectOption(voice.id);
     await preview(page);
     assert.equal(await page.evaluate(() => KazuApp.Store.data.voiceId), voice.id);
+    // all the files of the voice are kept, not only the ones these sentences came from
+    const kept = await page.evaluate(async () => (await (await caches.open('kazu-natural-voices-v1')).keys()).map(r => r.url.split('/').pop()));
+    assert.deepEqual(kept.filter(name => name.startsWith(voice.id + '-')).sort(), voice.files.map(part => path.basename(part.file)).sort());
     console.log('PASS real decoding and playback: ' + voice.name);
     if (process.env.VOICE_DEBUG) console.log('Cache diagnostics:', await page.evaluate(async () => ({
       status: KazuApp.Sound.voiceStatus, operations: window.cacheOps, audio: window.audioStarts,
@@ -161,6 +164,15 @@ async function preview(page){
   assert.equal(await page.locator('#reading-voice').inputValue(), manifest.voices.at(-1).id);
   await context.setOffline(true);
   await preview(page);
+  assert.deepEqual(await page.evaluate(() => window.deviceLines), []);
+  // the last line of the pack lies in the last file, the first line in the first
+  const lines = Object.entries(manifest.voices.at(-1).clips).sort((a, b) => a[1][0] - b[1][0]).map(([line]) => line);
+  for (const line of [lines[0], lines.at(-1)]){
+    const before = await page.evaluate(() => window.audioStarts.length);
+    await page.evaluate(line => { KazuApp.Sound.voiceOn = true; KazuApp.Sound.say(line, { delay: 0 }); }, line);
+    await page.waitForFunction(n => window.audioStarts.length > n, before, { timeout: 30000 });
+  }
+  await page.evaluate(() => { KazuApp.Sound.hush(); KazuApp.Sound.voiceOn = false; });
   assert.deepEqual(await page.evaluate(() => window.deviceLines), []);
   console.log('PASS saved selection and audio survive reload without network');
   await context.setOffline(false);

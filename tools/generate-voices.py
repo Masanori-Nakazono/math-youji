@@ -29,10 +29,108 @@ VOICES = [
 CONFIG = {"core": "0.17.0", "model": "0.16.3/n0.vvm", "speed": 0.95,
           "sampleRate": 24000, "bitrate": "48k", "prePause": 0.06, "postPause": 0.12,
           "encodingVersion": 1}
+# GitHub refuses a push with a file over 100 MiB, so a voice is several files.
+# tools/bundle-voices.cjs fails the build at the same size.
+MAX_FILE = 60 * 1048576
 
 
 def phrase_key(text):
     return re.sub(r"[。！？!?]+$", "", re.sub(r"\s+", "", text))
+
+
+def synthesis_text(text):
+    """What the engine is given, where the kana of the line itself comes out wrong.
+
+    れい alone is taken for 例 and said flat; 零 gives the number its own accent. はち after a
+    comma or a noun is read as the particle は: 「いちとななで、はち」 said わち.
+    """
+    text = re.sub(r"(?<![きぞ])れい", "零", text)
+    if phrase_key(text) == "ピチュー":   # by itself 男声1 says it with no voice at all
+        return text.replace("ピチュー", "ピチュウ")
+    return re.sub(r"はち(?!が[いう])", "ハチ", text)
+
+
+# By itself「く」(nine, counting up) is so short that 男声1 only breathes it.
+VOWEL_LENGTH = {"く": 0.16}
+
+
+def read_pack(voice, source):
+    """Every recording of a voice in a manifest, by key. Offsets run on through its files."""
+    data = b""
+    for part in voice.get("files") or [voice]:   # one file per voice until 2026-12-28
+        audio = (Path(source) / Path(part["file"]).name).read_bytes()
+        if len(audio) != part["bytes"] or hashlib.sha256(audio).hexdigest() != part["sha256"]:
+            raise RuntimeError("The pack does not match its manifest: " + part["file"])
+        data += audio
+    return {key: data[offset:offset + length] for key, (offset, length) in voice["clips"].items()}
+
+
+def split_clips(clips):
+    """(key, audio) pairs in order, as few and as even runs as fit MAX_FILE each."""
+    total = sum(len(audio) for _, audio in clips)
+    for count in range(max(1, -(-total // MAX_FILE)), len(clips) + 1):
+        parts, done = [[] for _ in range(count)], 0
+        for key, audio in clips:
+            parts[min(count - 1, done * count // total)].append((key, audio))
+            done += len(audio)
+        if all(parts) and all(sum(len(audio) for _, audio in part) <= MAX_FILE for part in parts):
+            return parts
+    raise RuntimeError(f"The recordings do not fit files of {MAX_FILE / 1048576:.0f} MiB")
+
+
+def write_pack(voice, clips, output):
+    """Write the files of one voice, and return its entry in the manifest."""
+    files, offsets, offset = [], {}, 0
+    for part in split_clips(clips):
+        data = b"".join(audio for _, audio in part)
+        digest = hashlib.sha256(data).hexdigest()
+        filename = voice["id"] + "-" + digest[:12] + ".bin"
+        atomic_write(Path(output) / filename, data)
+        files.append({"file": "voices/" + filename, "bytes": len(data), "sha256": digest})
+        for key, audio in part:
+            offsets[key] = [offset, len(audio)]
+            offset += len(audio)
+    print(voice["id"] + ": " + ", ".join(f"{f['bytes'] / 1048576:.1f} MiB" for f in files), flush=True)
+    return {**voice, "files": files, "bytes": offset, "clips": offsets}
+
+
+def write_manifest(voices, output):
+    manifest = {"version": 2, "credit": "VOICEVOX Nemo", "generation": CONFIG, "voices": voices}
+    atomic_write(output / "manifest.json", (json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
+    print("Wrote " + str(output / "manifest.json"), flush=True)
+    used = {Path(part["file"]).name for voice in voices for part in voice["files"]}
+    for old in sorted(p.name for p in output.glob("nemo-*.bin") if p.name not in used):
+        print("No longer used, delete before committing: " + str(output / old), flush=True)
+
+
+def repack(output):
+    """Lay the shipped recordings out again, byte for byte; nothing is recorded."""
+    manifest = json.loads((output / "manifest.json").read_text())
+    if manifest["generation"] != CONFIG:
+        raise RuntimeError("These packs were recorded with other settings")
+    voices = []
+    for voice in VOICES:
+        old = next(v for v in manifest["voices"] if v["id"] == voice["id"])
+        clips = read_pack(old, output)
+        voices.append(write_pack(voice, list(clips.items()), output))
+        if read_pack(voices[-1], output) != clips:
+            raise RuntimeError("Repacking changed a recording: " + voice["id"])
+    write_manifest(voices, output)
+
+
+def previous_clips(voice, phrases, source):
+    """Clips already in the shipped pack, for the phrases whose spoken text is unchanged."""
+    if source is None:
+        return {}
+    source = Path(source)
+    manifest = json.loads((source / "manifest.json").read_text())
+    if manifest["generation"] != CONFIG:
+        return {}
+    old = next(v for v in manifest["voices"] if v["id"] == voice["id"])
+    clips = read_pack(old, source)
+    texts = {p["key"]: p["text"] for p in json.loads((source / "phrases.json").read_text())["phrases"]}
+    return {p["key"]: clips[p["key"]] for p in phrases
+            if p["key"] in clips and texts.get(p["key"]) == p["text"] == synthesis_text(p["text"])}
 
 
 def atomic_write(path, data):
@@ -43,7 +141,7 @@ def atomic_write(path, data):
     temporary.replace(path)
 
 
-def generate_voice(voice, phrases, runtime, output, cache, threads):
+def generate_voice(voice, phrases, runtime, output, cache, threads, previous=None):
     from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
     import imageio_ffmpeg
 
@@ -60,63 +158,70 @@ def generate_voice(voice, phrases, runtime, output, cache, threads):
     encoder = imageio_ffmpeg.get_ffmpeg_exe()
     cache.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
-    offsets, offset, reused = {}, 0, 0
+    clips, size, reused = [], 0, 0
+    kept = previous_clips(voice, phrases, previous)
     started = time.monotonic()
-    pack_temp = output / (voice["id"] + ".tmp")
-    try:
-        with pack_temp.open("wb") as pack:
-            for index, phrase in enumerate(phrases):
-                cache_key = hashlib.sha256(json.dumps(
-                    {"config": CONFIG, "style": voice["styleId"], "text": phrase["text"]},
-                    sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-                clip_file = cache / (cache_key + ".mp3")
-                if clip_file.exists():
-                    encoded = clip_file.read_bytes()
-                    reused += 1
-                else:
-                    query = synthesizer.create_audio_query(phrase["text"], voice["styleId"])
-                    query.speed_scale = CONFIG["speed"]
-                    query.pre_phoneme_length = CONFIG["prePause"]
-                    query.post_phoneme_length = CONFIG["postPause"]
-                    query.output_sampling_rate = CONFIG["sampleRate"]
-                    query.output_stereo = False
-                    wav = synthesizer.synthesis(query, voice["styleId"])
-                    with wave.open(io.BytesIO(wav)) as audio:
-                        if audio.getnframes() < 1200 or audio.getnchannels() != 1:
-                            raise RuntimeError("Unexpected generated audio for " + phrase["key"])
-                    encoded = subprocess.run([
-                        encoder, "-v", "error", "-nostdin", "-i", "pipe:0", "-map_metadata", "-1",
-                        "-ac", "1", "-ar", str(CONFIG["sampleRate"]), "-c:a", "libmp3lame",
-                        "-b:a", CONFIG["bitrate"], "-write_xing", "0", "-f", "mp3", "pipe:1"
-                    ], input=wav, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
-                    if len(encoded) < 100:
-                        raise RuntimeError("Empty encoded audio for " + phrase["key"])
-                    atomic_write(clip_file, encoded)
-                offsets[phrase["key"]] = [offset, len(encoded)]
-                pack.write(encoded)
-                offset += len(encoded)
-                if (index + 1) % 100 == 0 or index + 1 == len(phrases):
-                    print(f"{voice['id']}: {index + 1}/{len(phrases)} ({reused} cached), "
-                          f"{time.monotonic() - started:.0f}s, {offset / 1048576:.1f} MiB", flush=True)
-        with pack_temp.open("rb") as generated:
-            digest = hashlib.file_digest(generated, "sha256").hexdigest()
-        filename = voice["id"] + "-" + digest[:12] + ".bin"
-        pack_temp.replace(output / filename)
-        return {**voice, "file": "voices/" + filename, "bytes": offset,
-                "sha256": digest, "clips": offsets}
-    finally:
-        pack_temp.unlink(missing_ok=True)
+    for index, phrase in enumerate(phrases):
+        vowel = VOWEL_LENGTH.get(phrase["key"])
+        cache_key = hashlib.sha256(json.dumps(
+            {"config": CONFIG, "style": voice["styleId"], "text": synthesis_text(phrase["text"]),
+             **({"vowel": vowel} if vowel else {})},
+            sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        clip_file = cache / (cache_key + ".mp3")
+        if phrase["key"] in kept:
+            encoded = kept[phrase["key"]]
+            reused += 1
+        elif clip_file.exists():
+            encoded = clip_file.read_bytes()
+            reused += 1
+        else:
+            query = synthesizer.create_audio_query(synthesis_text(phrase["text"]), voice["styleId"])
+            if vowel:
+                for mora in (m for part in query.accent_phrases for m in part.moras):
+                    mora.vowel_length = max(mora.vowel_length, vowel)
+            query.speed_scale = CONFIG["speed"]
+            query.pre_phoneme_length = CONFIG["prePause"]
+            query.post_phoneme_length = CONFIG["postPause"]
+            query.output_sampling_rate = CONFIG["sampleRate"]
+            query.output_stereo = False
+            wav = synthesizer.synthesis(query, voice["styleId"])
+            with wave.open(io.BytesIO(wav)) as audio:
+                if audio.getnframes() < 1200 or audio.getnchannels() != 1:
+                    raise RuntimeError("Unexpected generated audio for " + phrase["key"])
+            encoded = subprocess.run([
+                encoder, "-v", "error", "-nostdin", "-i", "pipe:0", "-map_metadata", "-1",
+                "-ac", "1", "-ar", str(CONFIG["sampleRate"]), "-c:a", "libmp3lame",
+                "-b:a", CONFIG["bitrate"], "-write_xing", "0", "-f", "mp3", "pipe:1"
+            ], input=wav, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
+            if len(encoded) < 100:
+                raise RuntimeError("Empty encoded audio for " + phrase["key"])
+            atomic_write(clip_file, encoded)
+        clips.append((phrase["key"], encoded))
+        size += len(encoded)
+        if (index + 1) % 100 == 0 or index + 1 == len(phrases):
+            print(f"{voice['id']}: {index + 1}/{len(phrases)} ({reused} cached), "
+                  f"{time.monotonic() - started:.0f}s, {size / 1048576:.1f} MiB", flush=True)
+    return write_pack(voice, clips, output)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime", type=Path, required=True)
+    parser.add_argument("--runtime", type=Path, help="needed unless --repack")
+    parser.add_argument("--repack", action="store_true",
+                        help="only divide the recordings in --output into files again, without recording")
     parser.add_argument("--corpus", type=Path, default=ROOT / "src/voices/phrases.json")
     parser.add_argument("--output", type=Path, default=ROOT / "src/voices")
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "math-youji-voice-cache")
+    parser.add_argument("--previous", type=Path,
+                        help="a folder with the shipped manifest.json, phrases.json and packs: only changed phrases are recorded")
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--threads", type=int, default=2)
     args = parser.parse_args()
+    if args.repack:
+        repack(args.output)
+        return
+    if args.runtime is None:
+        parser.error("--runtime is required to record")
     if version("voicevox-core") != CONFIG["core"] or version("imageio-ffmpeg") != "0.6.0":
         raise RuntimeError("Use voicevox-core 0.17.0 and imageio-ffmpeg 0.6.0 so cached audio stays reproducible")
     corpus = json.loads(args.corpus.read_text())
@@ -129,11 +234,9 @@ def main():
     print(f"Generating {len(phrases)} phrases in {len(VOICES)} voices", flush=True)
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, min(args.jobs, len(VOICES)))) as workers:
         futures = [workers.submit(generate_voice, voice, phrases, args.runtime, args.output,
-                                  args.cache, max(1, args.threads)) for voice in VOICES]
+                                  args.cache, max(1, args.threads), args.previous) for voice in VOICES]
         voices = [future.result() for future in futures]
-    manifest = {"version": 1, "credit": "VOICEVOX Nemo", "generation": CONFIG, "voices": voices}
-    atomic_write(args.output / "manifest.json", (json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
-    print("Wrote " + str(args.output / "manifest.json"), flush=True)
+    write_manifest(voices, args.output)
 
 
 if __name__ == "__main__":

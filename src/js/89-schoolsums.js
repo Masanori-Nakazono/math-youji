@@ -109,7 +109,7 @@ const SchoolSums = (() => {
     [...f.children].forEach(x => { x.classList.add('sk-tap');
       tappable(x, () => {
         if (api.locked || gone() >= b || x.classList.contains('hole')) return;
-        takeOff(x); const k = gone(); Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(num(k), { delay: 0, rate: 1.08 });
+        takeOff(x); const k = gone(); Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(countUpKana(k), { delay: 0, rate: 1.08 });
       }); });
   }
   const takeOff = x => { x.classList.remove('a'); x.classList.add('hole'); };

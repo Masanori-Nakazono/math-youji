@@ -20,16 +20,55 @@ const VoicePacks = (() => {
     return states.get(id) || { state: 'idle', text: '初めて使う声は音声データを読み込みます。' };
   }
 
-  async function valid(data, voice){
-    if (data.byteLength !== voice.bytes) return false;
-    if (window.crypto && crypto.subtle && voice.sha256){
+  async function valid(data, part){
+    if (data.byteLength !== part.bytes) return false;
+    if (window.crypto && crypto.subtle && part.sha256){
       const digest = await crypto.subtle.digest('SHA-256', data);
       const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-      if (hex !== voice.sha256) return false;
+      if (hex !== part.sha256) return false;
     }
     return true;
   }
 
+  async function fromCache(cache, url, part){
+    if (!cache) return null;
+    try{
+      const hit = await cache.match(url);
+      if (!hit) return null;
+      const data = await hit.arrayBuffer();
+      if (await valid(data, part)) return data;
+      await cache.delete(url);
+    }catch(e){}
+    return null;
+  }
+
+  /* One file of a voice. `alive` is called whenever bytes arrive, with how many of this
+     file are here; the caller aborts `signal` when they stop coming. */
+  async function download(url, part, signal, alive){
+    const response = await fetch(url, { signal, cache: 'no-cache' });
+    if (!response.ok) throw new Error('voice download failed');
+    let data;
+    if (response.body && response.body.getReader){
+      const reader = response.body.getReader(), bytes = new Uint8Array(part.bytes);
+      let count = 0;
+      try{
+        for (;;){
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (count + value.byteLength > part.bytes) throw new Error('oversized voice pack');
+          bytes.set(value, count); count += value.byteLength;
+          alive(count);
+        }
+        if (count !== part.bytes) throw new Error('incomplete voice pack');
+        data = bytes.buffer;
+      } finally { reader.cancel().catch(() => {}); }
+    } else data = await response.arrayBuffer();
+    if (!await valid(data, part)) throw new Error('incomplete voice pack');
+    return data;
+  }
+
+  /* A voice is several files, because GitHub takes none over 100 MiB. To the family it
+     is one download: one size, one percentage, ready only when every file is here. */
   function load(id, retry){
     const voice = get(id);
     if (!voice || !supported()) return Promise.resolve(null);
@@ -37,80 +76,74 @@ const VoicePacks = (() => {
     if (pending.has(id)) return pending.get(id);
     // A failed download must not be retried for every count tapped by a child.
     if (!retry && status(id).state === 'error') return Promise.resolve(null);
-    state(id, { state: 'loading', text: '自然な声を読み込み中です…（約' + Math.ceil(voice.bytes / 1048576) + ' MB）' });
+    const size = '約' + Math.ceil(voice.bytes / 1048576) + ' MB';
+    state(id, { state: 'loading', text: '自然な声を読み込み中です…（' + size + '）' });
     const job = (async () => {
-      const url = new URL(voice.file, document.baseURI).href;
-      let cache = null, data = null, saved = false;
+      const abort = new AbortController();
+      let stalled = null, lastPercent = -1;
+      const watch = () => { clearTimeout(stalled); stalled = setTimeout(() => abort.abort(), 45000); };
+      const deadline = setTimeout(() => abort.abort(), 300000);
       try{
+        let cache = null, before = 0, fetched = false, saved = true;
         try{ if (window.caches) cache = await caches.open(CACHE); }catch(e){}
-        if (cache){
-          try{
-            const hit = await cache.match(url);
-            if (hit){
-              data = await hit.arrayBuffer();
-              if (await valid(data, voice)) saved = true;
-              else { data = null; await cache.delete(url); }
-            }
-          }catch(e){ data = null; saved = false; }
-        }
-        if (!data){
-          const abort = new AbortController();
-          let timeout = setTimeout(() => abort.abort(), 45000);
-          const deadline = setTimeout(() => abort.abort(), 300000);
-          try{
-            const response = await fetch(url, { signal: abort.signal, cache: 'no-cache' });
-            if (!response.ok) throw new Error('voice download failed');
-            if (response.body && response.body.getReader){
-              const reader = response.body.getReader(), bytes = new Uint8Array(voice.bytes);
-              let count = 0, lastPercent = -1;
-              try{
-                for (;;){
-                  const { done, value } = await reader.read();
-                  if (done) break;
-                  if (count + value.byteLength > voice.bytes) throw new Error('oversized voice pack');
-                  bytes.set(value, count); count += value.byteLength;
-                  clearTimeout(timeout);
-                  timeout = setTimeout(() => abort.abort(), 45000);
-                  const percent = Math.floor(count * 100 / voice.bytes);
-                  if (percent !== lastPercent){
-                    lastPercent = percent;
-                    state(id, { state: 'loading', text: '自然な声を読み込み中です… ' + percent + '%（約'
-                      + Math.ceil(voice.bytes / 1048576) + ' MB）' });
-                  }
-                }
-                if (count !== voice.bytes) throw new Error('incomplete voice pack');
-                data = bytes.buffer;
-              } finally { reader.cancel().catch(() => {}); }
-            } else data = await response.arrayBuffer();
-            if (!await valid(data, voice)) throw new Error('incomplete voice pack');
-          } finally { clearTimeout(timeout); clearTimeout(deadline); }
-          if (cache){
+        const urls = voice.files.map(part => new URL(part.file, document.baseURI).href), parts = [];
+        for (let i = 0; i < urls.length; i++){
+          const url = urls[i], part = voice.files[i];
+          let data = await fromCache(cache, url, part);
+          if (!data){
+            fetched = true;
+            watch();
+            data = await download(url, part, abort.signal, count => {
+              watch();
+              const percent = Math.floor((before + count) * 100 / voice.bytes);
+              if (percent === lastPercent) return;
+              lastPercent = percent;
+              state(id, { state: 'loading', text: '自然な声を読み込み中です… ' + percent + '%（' + size + '）' });
+            });
+            clearTimeout(stalled);
+            // Kept at once: if a later file fails, trying again asks only for the rest.
             try{
+              if (!cache) throw new Error('no cache');
               await cache.put(url, new Response(data, { headers: { 'Content-Type': 'application/octet-stream' } }));
-              saved = true;
-              const old = await cache.keys();
-              const directory = new URL('.', url).href;
-              await Promise.all(old.filter(r => r.url !== url && r.url.startsWith(directory)
-                && new URL(r.url).pathname.split('/').pop().startsWith(voice.id + '-'))
-                .map(r => cache.delete(r)));
-            }catch(e){}
+            }catch(e){ saved = false; }
           }
+          parts.push(data);
+          before += part.bytes;
+        }
+        // The version before this one goes only once every file of this one is kept.
+        if (fetched && saved){
+          try{
+            const directory = new URL('.', urls[0]).href;
+            await Promise.all((await cache.keys()).filter(r => !urls.includes(r.url) && r.url.startsWith(directory)
+              && new URL(r.url).pathname.split('/').pop().startsWith(voice.id + '-'))
+              .map(r => cache.delete(r)));
+          }catch(e){}
         }
         // Keep at most two compressed packs in memory; all downloaded voices
         // remain in CacheStorage and can be reloaded without the network.
         if (buffers.size >= 2) buffers.delete(buffers.keys().next().value);
-        buffers.set(id, data);
+        buffers.set(id, parts);
         state(id, { state: 'ready', text: saved
           ? '準備できました。この声はオフラインでも使えます。'
           : '準備できました。端末に保存できなかったため、次回は通信が必要です。' });
-        return data;
+        return parts;
       }catch(e){
         state(id, { state: 'error', text: '音声を読み込めませんでした。端末の声で読み上げます。通信を確認して「試しに聴く」で再試行できます。' });
         return null;
-      }
+      } finally { clearTimeout(stalled); clearTimeout(deadline); }
     })().finally(() => pending.delete(id));
     pending.set(id, job);
     return job;
+  }
+
+  /* Offsets run on through the files of a voice, and no recording lies across two. */
+  function clip(parts, [offset, length]){
+    if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length <= 0) return null;
+    for (const data of parts){
+      if (offset < data.byteLength) return offset + length <= data.byteLength ? data.slice(offset, offset + length) : null;
+      offset -= data.byteLength;
+    }
+    return null;
   }
 
   function has(id, text){ const v = get(id); return !!(v && Object.prototype.hasOwnProperty.call(v.clips, key(text))); }
@@ -121,14 +154,13 @@ const VoicePacks = (() => {
       const value = decoded.get(cacheKey); decoded.delete(cacheKey); decoded.set(cacheKey, value);
       return value;
     }
-    const data = await load(id);
+    const parts = await load(id);
+    const data = parts && clip(parts, v.clips[k]);
     if (!data) return null;
-    const [offset, length] = v.clips[k];
-    if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length <= 0 || offset + length > data.byteLength) return null;
     try{
       // Each slice is an entire MP3, including its own header, not an arbitrary
       // fragment of a long recording. Safari can decode it independently.
-      const audio = await context.decodeAudioData(data.slice(offset, offset + length));
+      const audio = await context.decodeAudioData(data);
       if (decoded.size >= 18) decoded.delete(decoded.keys().next().value);
       decoded.set(cacheKey, audio);
       return audio;

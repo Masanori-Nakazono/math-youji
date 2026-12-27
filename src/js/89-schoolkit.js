@@ -52,7 +52,7 @@ const SchoolKit = (() => {
       tappable(h, () => {
         if (api.locked || h.classList.contains('b')) return;
         k++; h.classList.remove('hole'); h.classList.add('b'); Coach.tag(h, k);
-        Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(num(k), { delay: 0, rate: 1.08 });
+        Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(countUpKana(k), { delay: 0, rate: 1.08 });
       }); });
     api.stage.append(f);
   }
@@ -75,7 +75,7 @@ const SchoolKit = (() => {
     return box;
   }
   /* counting by twos: how far each pair but the last reaches */
-  const PAIR_HINTS = [['ゆびで さわって かぞえて みよう', '指で触って、数えてみよう。'], ['2、4、6 と、2つずつ かぞえて みよう', '二、四、六、と、二つずつ数えてみよう。']];
+  const PAIR_HINTS = [['ゆびで さわって かぞえて みよう', '指で触って、数えてみよう。'], ['2、4、6 と、2つずつ かぞえて みよう', 'に、よん、ろく、と、二つずつ数えてみよう。']];
   const COUNT_HINTS = [['ゆびで さわって かぞえて みよう', '指で触って、数えてみよう。'], ['5こずつ ならべたよ。かぞえて みよう', '五こずつ、並べたよ。数えてみよう。']];
   const countHints = n => n > 5 ? COUNT_HINTS : [COUNT_HINTS[0], ['1れつに ならべたよ。かぞえて みよう', '一列に、並べたよ。数えてみよう。']];
   function countQ(o){
@@ -271,7 +271,8 @@ const SchoolKit = (() => {
   /* ---------------- the row of numbers ---------------- */
   function seqQ(cells, hole, o){
     const ans = cells[hole], opts = o || {}, known = cells.filter((v, i) => i !== hole);
-    const heard = cells.map((v, i) => i === hole ? '、なに' : num(v)).join('、').replace('、、', '、');
+    const kana = cells[1] === cells[0] + 1 ? countUpKana : num;     // one at a time, going up
+    const heard = cells.map((v, i) => i === hole ? '、なに' : kana(v)).join('、').replace('、、', '、');
     return { key: 'seq:' + cells.join() + '/' + hole, text: opts.text || '□に はいる かずは？', say: (opts.say || '四角に入る数は、なにかな？'),
       hints: [['ブロックの かいだんを みて みよう', 'ブロックの階段を、見てみよう。'], ['じゅんばんに よんで みよう', '順番に、読んでみよう。' + heard + '。']],
       right: num(ans) + 'だね。',
@@ -303,7 +304,7 @@ const SchoolKit = (() => {
     return { key: 'zero:' + n, text: 'クッキーを 1まいずつ たべよう', say: 'クッキーを、一枚ずつ食べよう。お皿を押してね。',
       get hints(){ return left ? [['おさらを おすと、1まい たべるよ', 'お皿を押すと、一枚、食べるよ。']]
         : [['おさらの うえを よく みて みよう', 'お皿の上を、よく見てみよう。'], ['ひとつも ない ことを あらわす すうじが あるよ', '一つもないことを表す、数字があるよ。']]; },
-      right: '一つもないことを、ゼロと言うよ。',
+      right: '一つもないことを、れい、と言うよ。',
       render(api){
         left = n;
         const draw = () => { clear(plate); range(1, left).forEach(() => plate.append(el('span', { text: '🍪' }))); };

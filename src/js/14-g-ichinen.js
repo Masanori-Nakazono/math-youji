@@ -68,7 +68,7 @@ function collectSame(api){
     o.classList.add('counted');
     o.append(el('span.tag', { text: String(done) }));
     Sound.sfx.count(done - 1);
-    Sound.say(numKana(done), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(done), { delay: 0, rate: 1.08 });
     if (done === n) api.later(() => api.afterSpeech(ask), 640);
   }));
 
@@ -84,7 +84,7 @@ function collectSame(api){
       text: 'あつめた かずを もういちど みよう',
       say: '集めた数を、もう一度見よう。',
       tool(){ Coach.pulse(counted); },
-      walk(){ return counted.map((o, i) => ({ at: o, say: numKana(i + 1), ms: 620 })); }
+      walk(){ return counted.map((o, i) => ({ at: o, say: countUpKana(i + 1), ms: 620 })); }
     });
   }
 
@@ -260,7 +260,7 @@ function ownGroup(api){
     o.classList.add('counted');
     o.append(el('span.tag', { text: String(done) }));
     Sound.sfx.count(done - 1);
-    Sound.say(numKana(done), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(done), { delay: 0, rate: 1.08 });
     if (done === per){
       api.later(() => api.afterSpeech(() => {
         api.setPrompt(`${CATS[chosen].lbl} の なかまが <b>${per}</b>こ あつまったね！`,
@@ -358,7 +358,7 @@ function pairUp(api, na, nb, onSettled, opts){
     });
     marked = null;
     Sound.sfx.count(made.pairs - 1);
-    Sound.say(numKana(made.pairs), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(made.pairs), { delay: 0, rate: 1.08 });
     if (made.pairs === Math.min(na, nb)) api.later(() => api.afterSpeech(settle), 620);
   }
 
@@ -513,7 +513,7 @@ function pairMakeSame(api){
         walk(){
           const left = $$('.pairitem.leftover', made.board);
           const slot = $$('.pairslot', short).find(s => s.dataset.filled !== '1');
-          return left.map((x, i) => ({ at: x, say: numKana(i + 1), ms: 650 }))
+          return left.map((x, i) => ({ at: x, say: countUpKana(i + 1), ms: 650 }))
             .concat(slot ? [{ at: slot, say: 'その分、ここに足そう。', ms: 1900 }] : []);
         }
       });

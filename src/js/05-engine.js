@@ -106,6 +106,12 @@ const Progress = (() => {
     return p.total ? 'じゅんびの あそびを ' + p.got + '／' + p.total + ' できたら ひらくよ' : 'じゅんびが できたら ひらくよ';
   }
 
+  /** the same, said: a voice reads「1／3」as a fraction */
+  function unlockSay(g){
+    const p = pathProgress(g), left = p.total - p.got;
+    return left > 0 ? '準備の遊びが、あと、' + tsuKana(left) + '、できたら、開くよ。' : '準備ができたら、開くよ。';
+  }
+
   /** true when at least one classroom game is open, including legacy/manual entrances */
   function g1Open(){
     if (Store.data.g1Open || Store.data.g1Reached) return true;
@@ -122,7 +128,7 @@ const Progress = (() => {
     g1GameOpen,
     preparation,
     pathProgress,
-    unlockHint,
+    unlockHint, unlockSay,
     /** levels cleared provisionally, waiting for another day */
     pendingCount: stage => gateSlots(stage).filter(k => Store.isPending(k)).length,
     g1Open,

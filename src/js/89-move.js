@@ -65,7 +65,7 @@ const Move = (() => {
     back(){
       const k = r(1, 4);
       return { kind: 'back', beats: Array(k).fill(1), ans: 10 - k, k,
-        before: ['いまは 10。ドンの たびに ひとつ もどるよ', '今は、十。ドンのたびに、九、八、と、一つずつ戻って数えよう。'],
+        before: ['いまは 10。ドンの たびに ひとつ もどるよ', '今は、十。ドンのたびに、きゅう、はち、と、一つずつ戻って数えよう。'],
         ask: ['いま いくつ？', '今、いくつ？'] };
     },
     ten(){
@@ -332,7 +332,7 @@ const Move = (() => {
         x.classList.add('ss-counted');
         x.append(el('span.ctag', { text: String(n) }));
         Sound.sfx.count(n - 1);
-        Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+        Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
       });
     });
   }

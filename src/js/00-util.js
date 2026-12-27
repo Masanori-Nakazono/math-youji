@@ -87,8 +87,13 @@ function distractors(answer, n, lo, hi, spread){
   return Array.from(out).slice(0, n);
 }
 
-/* ---- japanese number readings (for speech) ---- */
-const KANA_ONES = ['ゼロ','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
+/* ---- japanese number readings (for speech) ----
+   The readings of a first-year classroom. 0 on its own is「れい」— 日本文教出版's guide to
+   teaching the numerals:「算数の場合，一般的に0は「れい」と読ませたい」, and 教育出版's plan for
+   the lesson:「ないことを「れい」といい，0と書く」. In front of a counter it stays「ゼロこ」,
+   as people say it. 4, 7 and 9 are よん・なな・きゅう as numbers and in sums, and
+   し・しち・く when counted up (countUpKana). */
+const KANA_ONES = ['れい','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
 function numKana(n){
   n = Math.round(n);
   if (n < 0) return String(n);
@@ -101,6 +106,13 @@ function numKana(n){
   }
   return String(n);
 }
+/** a number in front of a counter that never changes its sound */
+const numWith = (n, end) => (n === 0 ? 'ゼロ' : numKana(n)) + end;
+/** One, two, three … said in order, one at a time: いち・に・さん・し・ご・ろく・しち・はち・く・じゅう,
+    the way the textbooks count up. Only upwards and only to ten: counting back is
+    きゅう・はち・なな, and past ten it is じゅうよん. */
+const UP = { 4: 'し', 7: 'しち', 9: 'く' };
+const countUpKana = n => UP[n] || numKana(n);
 const KO = ['ゼロこ','いっこ','にこ','さんこ','よんこ','ごこ','ろっこ','ななこ','はっこ','きゅうこ','じゅっこ'];
 /** A counter's reading past ten is the reading of its last digit: じゅう＋いっこ,
     に＋じゅっこ. Gluing the counter onto the bare number says「じゅういちこ」. */
@@ -116,7 +128,7 @@ const PO = ['ゼロほ','いっぽ','にほ','さんぽ','よんほ','ごほ','�
 const poKana    = n => countKana(PO, n, 'ほ');
 const HAI = ['ゼロはい','いっぱい','にはい','さんばい','よんはい','ごはい','ろっぱい','ななはい','はっぱい','きゅうはい','じゅっぱい'];
 const haiKana   = n => countKana(HAI, n, 'はい');
-const TSU = ['ゼロ','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ','とお'];
+const TSU = ['ゼロこ','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ','とお'];
 const tsuKana   = n => (n >= 1 && n <= 10) ? TSU[n] : koKana(n);
 /* people: ひとり、ふたり、さんにん、よにん … and the one at a place, よにんめ */
 const NIN = ['ゼロにん','ひとり','ふたり','さんにん','よにん','ごにん','ろくにん','ななにん','はちにん','きゅうにん','じゅうにん'];
@@ -162,7 +174,7 @@ const COUNTERS = {
   },
   dai: {
     end: Array(11).fill('だい'),
-    say: range(0, 10).map(n => numKana(n) + 'だい')
+    say: range(0, 10).map(n => numWith(n, 'だい'))
   },
   fusa: {
     end: Array(11).fill('ふさ'),
@@ -174,11 +186,11 @@ const COUNTERS = {
   },
   mai: {
     end: Array(11).fill('まい'),
-    say: range(0, 10).map(n => numKana(n) + 'まい')
+    say: range(0, 10).map(n => numWith(n, 'まい'))
   },
   wa: {
     end: Array(11).fill('わ'),
-    say: range(0, 10).map(n => numKana(n) + 'わ')
+    say: range(0, 10).map(n => numWith(n, 'わ'))
   }
 };
 /** how the counter is written after n: 3びき, 6ぴき, and past ten by the last digit (20ぴき) */

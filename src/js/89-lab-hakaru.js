@@ -365,7 +365,7 @@ const LabHakaru = (() => {
       cell.classList.add('hk-counted');
       s.append(svg('text', { x: x + C / 2, y: y + C / 2 + 1.8, 'text-anchor': 'middle', 'font-size': 4.5, 'font-weight': 800, fill: 'var(--card)', 'pointer-events': 'none' }, String(n)));
       Sound.sfx.count(Math.min(10, n - 1));
-      Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+      Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
     }
     function labels(){
       [[A, XS[0]], [B, XS[1]]].forEach(([S, x0]) => s.append(svg('text', { x: x0 + S.w * C / 2, y: 6 + S.h * C + 7, 'text-anchor': 'middle', 'font-size': 6, 'font-weight': 800, fill: 'var(--ink)', class: 'hk-total' }, S.w * S.h + 'ます')));
@@ -555,7 +555,7 @@ const LabHakaru = (() => {
       $$('.hk-jcell', s).forEach(r => tappable(r, () => countCell(r)));
       api0.prompt('ぜんぶ ぬれた！ ひろいのは どっち？', '全部塗れたね。広いのは、どっち？ますを数えて比べよう。');
       api0.pick([{ node: chip('var(--c-orange)'), label: 'きみ' }, { node: chip('var(--c-blue)'), label: 'かずぴょん' }, { label: 'おなじ' }], right, {
-        right: 'きみは、' + numKana(mine) + 'ます。かずぴょんは、' + numKana(his) + 'ます。' + (right === 2 ? '同じ広さだね！' : (right ? 'かずぴょん' : 'きみ') + 'のほうが、広いね！'),
+        right: 'きみは、' + numWith(mine, 'ます') + '。かずぴょんは、' + numWith(his, 'ます') + '。' + (right === 2 ? '同じ広さだね！' : (right ? 'かずぴょん' : 'きみ') + 'のほうが、広いね！'),
         hint(n){
           if (n === 1) api0.hint('ますを ひとつずつ タップして かぞえよう', 'ますを、一つずつタップして、数えよう。');
           if (n === 2){ api0.helped(); clear(die); die.append(el('span.hk-who', { text: 'きみ ' + mine + 'ます　かずぴょん ' + his + 'ます' })); api0.hint('ますの かずを かいたよ。おおいのは どっちかな', 'ますの数を、書いたよ。多いのは、どっちかな。'); }
@@ -571,7 +571,7 @@ const LabHakaru = (() => {
       r.classList.add('hk-counted');
       const x = +r.getAttribute('x'), y = +r.getAttribute('y');
       s.append(svg('text', { x: x + C / 2 - .4, y: y + C / 2 + 1.6, 'text-anchor': 'middle', 'font-size': 4.6, 'font-weight': 800, fill: 'var(--card)', 'pointer-events': 'none' }, String(counted[who])));
-      Sound.say(numKana(counted[who]), { delay: 0, rate: 1.08 });
+      Sound.say(countUpKana(counted[who]), { delay: 0, rate: 1.08 });
     }
     const jin = { kind: 'jintori', render, right: null,
       get owner(){ return owner.slice(); }, get turn(){ return turn; }, get left(){ return left; }, get over(){ return over; },

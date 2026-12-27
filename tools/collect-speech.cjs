@@ -33,6 +33,8 @@ function literalSentences(source){
     if (c === '/' && n === '/'){ i = source.indexOf('\n', i); if (i < 0) break; continue; }
     if (c === '/' && n === '*'){ i = source.indexOf('*/', i + 2) + 1; continue; }
     if (c !== "'" && c !== '"' && c !== '`') continue;
+    // the notes for grown-ups, printed on the screen and never read aloud
+    const note = /(?:el\('p', ?\{ ?text: ?|adult: ?)$/.test(source.slice(Math.max(0, i - 40), i));
     let raw = '', interpolated = false;
     for (i++; i < source.length; i++){
       if (source[i] === c) break;
@@ -41,7 +43,7 @@ function literalSentences(source){
       raw += source[i];
     }
     if (interpolated || /^[、，]/.test(raw) || !/[\u3040-\u30ff\u3400-\u9fff]/.test(raw)
-        || !/[。！？!?]/.test(raw) || /[<>]/.test(raw) || raw.length > 180) continue;
+        || !/[。！？!?]/.test(raw) || /[<>]/.test(raw) || raw.length > (note ? 60 : 180)) continue;
     try{ result.push(Function('return ' + c + raw + c)()); }catch(e){}
   }
   return result;
@@ -59,7 +61,8 @@ const harness = String.raw`
 const corpus = new Map();
 function record(text){
   if (text == null) return;
-  const chunks = String(text).match(/[^。！？!?]+[。！？!?]*/g) || [];
+  // the signs and a bare 0 are put into words before a recording is looked up
+  const chunks = mathYomi(text).match(/[^。！？!?]+[。！？!?]*/g) || [];
   for (const text of chunks){
     const key = text.replace(/\s+/g, '').replace(/[。！？!?]+$/g, '');
     if (!key || !/[\p{L}\p{N}]/u.test(key)) continue;
@@ -159,7 +162,7 @@ window.collectSpeech = async function(samples, staticLines, pokemonNames){
    * random sampling from missing rare corners, such as 19 - 9 and 12:30.
    * The list mirrors the finite teaching domains in the question source. */
   for (let n = 0; n <= 20; n++){
-    record(numKana(n)); record(koKana(n)); record(tsuKana(n)); record(banmeKana(n));
+    record(numKana(n)); record(countUpKana(n)); record(koKana(n)); record(tsuKana(n)); record(banmeKana(n));
     record('答えは、' + n + 'だよ。');
     record(numKana(n) + 'だったね。');
     record(numKana(n) + 'の、次は？');
@@ -239,8 +242,13 @@ window.collectSpeech = async function(samples, staticLines, pokemonNames){
     record(g.name + 'を、4問だけやってみよう。');
     for (const lv of g.levels) record(g.name + 'の、' + lv.t + 'をクリアすると、もらえるよ。');
   }
-  for (let left = 0; left <= Progress.preStickers().total; left++) record('あと' + left + 'レベルで、1年生の教室が開くよ。');
-  for (const total of [2, 3]) for (let got = 0; got <= total; got++) record('じゅんびの あそびを ' + got + '／' + total + ' できたら ひらくよ');
+  for (let left = 1; left <= Progress.preStickers().total; left++) record('あと' + left + 'レベルで、1年生の教室が開くよ。');
+  for (let left = 1; left <= 3; left++) record('準備の遊びが、あと、' + tsuKana(left) + '、できたら、開くよ。');
+  // とくべつな ぼうけん: the sum of the story, before it is made and after
+  for (let a = 1; a <= 10; a++) for (let b = 1; b <= 10; b++){
+    if (a + b <= 10){ record(a + ' ＋ ' + b + ' の おはなしを つくろう。'); record(a + ' ＋ ' + b + ' ＝ ' + (a + b) + '。'); }
+    if (b < a){ record(a + ' − ' + b + ' の おはなしを つくろう。'); record(a + ' − ' + b + ' ＝ ' + (a - b) + '。'); }
+  }
   record('このシールを取りに行こう。');
   for (const action of ['もう一度特訓できるよ。', '特訓できるよ。', 'おすすめを遊べるよ。',
     'もう一度できるよ。', '次のレベルに行けるよ。', 'もう一度、小さな冒険ができるよ。',

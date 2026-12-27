@@ -71,9 +71,33 @@ node tools/audit-speech.cjs
 キャッシュキーには文・話者 ID・生成設定を含みます。3 話者を並行生成し、
 `--jobs 1 --threads 4` などでメモリ・CPU 使用量を調整できます。
 
+変わった文だけを録り直すときは、いまの `manifest.json`・`phrases.json`・`.bin` を別のフォルダーに
+写しておき、`--previous <フォルダー>` を付けます。文が同じクリップはそのまま使います。
+
+### ファイルの大きさ
+
+GitHub は 100 MiB を超えるファイルの push を受け付けません。そのため1つの声を、1つ 60 MiB 以下の
+`.bin` に分けます。数は `generate-voices.py` が大きさから決めるので、文が増えれば自動で増えます。
+60 MiB に収められないときは生成が失敗し、`src/voices/` に 60 MiB を超えるファイルがあれば
+`build.sh` も失敗します（上限は `generate-voices.py` と `bundle-voices.cjs` の `MAX_FILE`。変えるときは両方）。
+
+録り直さずに分け方だけをやり直すときは、次を使います。音声合成の準備は要りません。
+クリップはバイト列のまま移し、変わっていないことも確かめます。
+
+```sh
+python3 tools/generate-voices.py --repack
+```
+
+使わなくなった `.bin` は「No longer used」と表示されます。コミットする前に消してください。
+
+「れい」と「はち」は、かなのままだとエンジンが「例」や助詞の「は」と取りちがえます
+（「いちとななで、はち」→わち）。`generate-voices.py` の `synthesis_text()` が、エンジンに渡すときだけ
+「零」「ハチ」に置きかえます。`phrases.json` の文は変わりません。
+
 ## ファイル形式
 
-- `manifest.json`: 声の表示名、SHA-256、ファイルサイズ、一文ごとのバイト範囲。
+- `manifest.json`: 声の表示名、ファイルの並び（`files`：名前・サイズ・SHA-256）、合計サイズ、一文ごとのバイト範囲。
+  範囲は `files` を順につないだときの通し位置です。1つのクリップが2つのファイルにまたがることはありません。
 - `nemo-*-<sha256 の先頭12桁>.bin`: 24 kHz / mono / 48 kbps の独立した MP3 を連結。
   各クリップは完全な MP3 なので、manifest の範囲を切り出し Web Audio でデコードできます。
 - `phrases.json`: 再生成用の文一覧。

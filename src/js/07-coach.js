@@ -99,7 +99,7 @@ const Coach = (() => {
       node.classList.add('coachcounted');
       tag(node, n);
       Sound.sfx.count(Math.min(n - 1, 10));
-      Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+      Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
       if (counted.size === list.length && o.onDone) api.later(() => o.onDone(n), 450);
     }
     list.forEach(node => {
@@ -131,7 +131,7 @@ const Coach = (() => {
       cell.append(el('div.dot.' + (o.dot || 'b')));
       n++;
       Sound.sfx.count(Math.min(n - 1, 10));
-      Sound.say(numKana(n), { delay: 0, rate: 1.08 });
+      Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
       if (holes.every(c => c.firstChild) && o.onDone) api.later(() => api.afterSpeech(() => {
         if (!api.locked) o.onDone(n);
       }), 450);
@@ -149,13 +149,15 @@ const Coach = (() => {
     };
   }
 
-  /** The hand reading along a row of numbers: 「ご、ろく、なな…」 */
+  /** The hand reading along a row of numbers:「ご、ろく、しち…」 going up one at a time,
+      「きゅう、はち、なな…」 coming down */
   function readAlong(cells, upto){
-    const out = [];
+    const out = [], seen = cells.map(c => Number(c.textContent)).filter(Number.isFinite);
+    const kana = seen.length > 1 && seen[1] < seen[0] ? numKana : countUpKana;
     for (const c of cells){
       if (c === upto) break;
       const v = Number(c.textContent);
-      out.push({ at: c, say: Number.isFinite(v) ? numKana(v) : '', ms: 560 });
+      out.push({ at: c, say: Number.isFinite(v) ? kana(v) : '', ms: 560 });
     }
     if (upto) out.push({ at: upto, say: 'つぎは？', ms: 1300 });
     return out;

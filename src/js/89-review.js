@@ -69,7 +69,7 @@ const TextbookReview = (() => {
     if(k.startsWith('transfer:')){TransferAdventure.open();return;}
     const [id]=k.split(':'), g=Games.byId[id];
     if(!g) return;
-    if(!stageOpen(g)){Home.render();UI.show('home');say(Progress.unlockHint(g));return;}
+    if(!stageOpen(g)){Home.render();UI.show('home');say(Progress.unlockSay(g));return;}
     Levels.render(g);UI.show('levels');Sound.say(Levels.speech(),{delay:120});
   }
   function homeCard(){

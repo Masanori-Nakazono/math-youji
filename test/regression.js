@@ -4582,7 +4582,7 @@
       nutBtn().click();
       // 8 and 2 fill the frame; the child puts the ten in a basket, and the other 2 follow
       d.fullFrameWaits = G.state.phase === 'wrap' && G.state.pending === 2 && frame(0) === 10 && /かごに いれる/.test(nutBtn().textContent)
-        && heard.includes('きゅう') && heard.includes('じゅう');
+        && heard.includes('く') && heard.includes('じゅう');
       nutBtn().click();
       const p0 = G.state.players[0];
       d.baskets = p0.bags === 1 && p0.loose === 2 && G.state.turn === 1 && frame(0) === 2
@@ -5920,7 +5920,7 @@
       heard.length = 0;
       T.go();
       d.clue = G.state.players[0].pos === 8 && G.state.phase === 'grass' && clues() === '8より おおきい'
-        && ['ろく', 'なな', 'はち'].every(w => heard.includes(w)) && G.state.grass.length === 0;
+        && ['ろく', 'しち', 'はち'].every(w => heard.includes(w)) && G.state.grass.length === 0;
       // the wrong side: nothing is covered, and the second time the right side is lit
       T.tap(12);
       d.wrongSide = G.state.grass.length === 0 && G.state.phase === 'grass' && /12は 8より おおきいね/.test(status()) && !lit('reach');

@@ -179,7 +179,7 @@ const Teacher = (() => {
     if (q.phase === 'first'){
       drawScene();
       guide(nameOf() + 'を なんびき だす？　＋で ふやそう',
-        nameOf() + 'を、何匹出す？プラスのボタンで、増やそう。', q.a > 0);
+        nameOf() + 'を、何匹出す？たす、のボタンで、増やそう。', q.a > 0);
       // (append writes a null out as the text「null」, so the missing button is filtered away)
       controlsEl.append(...[
         btn('− ひとつ へらす', () => { if (q.a > 1){ q.a--; step(); } }, 'tc-less', 'less'),
@@ -215,7 +215,7 @@ const Teacher = (() => {
     q[which]++;
     Sound.sfx.count(q[which] - 1);
     step();
-    Sound.say(numKana(q[which]), { delay: 0, rate: 1.08 });
+    Sound.say(countUpKana(q[which]), { delay: 0, rate: 1.08 });
   }
 
   /* ---------------- setting it ---------------- */
@@ -322,7 +322,7 @@ const Teacher = (() => {
         n.classList.add('counted');
         n.append(el('span.ctag', { text: String(q.counted) }));
         Sound.sfx.count(q.counted - 1);
-        Sound.say(numKana(q.counted), { delay: 0, rate: 1.08 });
+        Sound.say(countUpKana(q.counted), { delay: 0, rate: 1.08 });
         if (q.counted === targets.length) later(() => counted(), 700);
       });
     });
