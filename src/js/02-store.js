@@ -91,6 +91,10 @@ const Store = (() => {
        Only the album and the parent page read it; nothing graded does. It belongs to
        the child across both laps. */
     labs: {},
+    /* しょうがっこうの さんすう, the third lap: its own record, so nothing it does can
+       move the stars, stickers or gates of the first two (see cleanSchool for the shape).
+       `reached` is set once, when the second lap's 156 are all there, and never unset. */
+    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {} },
     /* せいくらべ: the marks on the child's growth post. `marks` are things the
        child can now do that they could not before ({id, d: day number, k: kind,
        t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
@@ -414,6 +418,55 @@ const Store = (() => {
      like the games' own record */
   const LAB_STICKER = /^lab:(hakaru|iroita|wakeru|hako|michi|tonneru):[0-2]$/;
   /* a limited sticker: the event, the year it was won in, and which of its three */
+  const SCHOOL_STICKER = /^school:([0-9]|[1-3][0-9])$/;
+  const SCHOOL_LESSONS = 40, SCHOOL_UNITS = 10;
+  /** The third lap's record, whatever was handed in: what is sound is kept, the rest left
+      out. lessons: id -> { n: times gone through, b: most of the last five done alone,
+      d: day last done, last: [alone, on another go, with help],
+      pend: [day it went into the ball, day last checked, checks missed] or absent,
+      out: the day it took its seat (0 = not yet), knew: 1 when passed by「もう しってるよ」}.
+      units: id -> { n, b, d } for the まとめ. helps: lesson id -> times it stepped down. */
+  const cleanSchool = v => {
+    const out = blank().school;
+    if (!isRecord(v)) return out;
+    const int = (x, max) => isCount(x) ? Math.min(max, Math.floor(x)) : 0;
+    const each = (o, most, fn) => { const r = {}; if (isRecord(o)) for (let i = 0; i < most; i++)
+      if (Object.hasOwn(o, i)){ const x = fn(o[i]); if (x) r[i] = x; } return r; };
+    out.reached = v.reached === true;
+    out.welcomed = v.welcomed === true;
+    out.seated = int(v.seated, SCHOOL_LESSONS);
+    out.lessons = each(v.lessons, SCHOOL_LESSONS, l => {
+      if (!isRecord(l)) return null;
+      const r = { n: int(l.n, SEASON_MAX), b: int(l.b, 5), d: int(l.d, 1e6), last: [0, 1, 2].map(i => int(Array.isArray(l.last) ? l.last[i] : 0, 5)),
+        out: int(l.out, 1e6), knew: l.knew === 1 ? 1 : 0 };
+      if (!r.out && Array.isArray(l.pend) && l.pend.length >= 3 && l.pend.slice(0, 3).every(isCount)) r.pend = l.pend.slice(0, 3).map(Math.floor);
+      return r;
+    });
+    out.units = each(v.units, SCHOOL_UNITS, u => isRecord(u) ? { n: int(u.n, SEASON_MAX), b: int(u.b, 5), d: int(u.d, 1e6) } : null);
+    out.helps = each(v.helps, SCHOOL_LESSONS, n => int(n, BOND_MAX));
+    return out;
+  };
+  /** two copies of it: opened, seated or finished on either stays so; counts take the
+      larger, never the sum, so the same backup read twice adds nothing */
+  const mergeSchool = (a, b) => {
+    const x = cleanSchool(a), y = cleanSchool(b), out = cleanSchool(null);
+    const both = (p, q, fn) => { const r = {}; new Set(Object.keys(p).concat(Object.keys(q))).forEach(k => { r[k] = fn(p[k], q[k]); }); return r; };
+    out.reached = x.reached || y.reached; out.welcomed = x.welcomed || y.welcomed;
+    out.seated = Math.max(x.seated, y.seated);
+    out.lessons = both(x.lessons, y.lessons, (p, q) => {
+      if (!p || !q) return Object.assign({}, p || q);
+      const late = q.d > p.d ? q : p, r = Object.assign({}, late, { n: Math.max(p.n, q.n), b: Math.max(p.b, q.b), knew: p.knew || q.knew ? 1 : 0,
+        out: p.out && q.out ? Math.min(p.out, q.out) : p.out || q.out });
+      delete r.pend;
+      if (!r.out && (p.pend || q.pend)) r.pend = !p.pend || !q.pend ? (p.pend || q.pend).slice()
+        : [Math.min(p.pend[0], q.pend[0]), Math.max(p.pend[1], q.pend[1]), Math.max(p.pend[2], q.pend[2])];
+      return r;
+    });
+    out.units = both(x.units, y.units, (p, q) => !p || !q ? Object.assign({}, p || q)
+      : { n: Math.max(p.n, q.n), b: Math.max(p.b, q.b), d: Math.max(p.d, q.d) });
+    out.helps = both(x.helps, y.helps, (p, q) => Math.max(p || 0, q || 0));
+    return out;
+  };
   const EVENT_STICKER = /^event:[a-z0-9]{1,16}:20\d\d:[0-2]$/;
   /* A mark is taken off nowhere else, and one pushed out by a full post came straight back
      as today's news. There are some 700 different questions to have one for. */
@@ -644,6 +697,10 @@ const Store = (() => {
         if (!safeKey(k) || !LAB_KEY.test(k) || !isCount(data.labs[k])) return null;
         out.labs[k] = Math.min(k.endsWith('c') ? 5 : SEASON_MAX, Math.floor(data.labs[k]));
       }
+    }
+    if (data.school !== undefined){
+      if (!isRecord(data.school)) return null;
+      out.school = cleanSchool(data.school);
     }
     if (data.growth !== undefined){
       const g = data.growth;
@@ -1006,6 +1063,7 @@ const Store = (() => {
     out.labs = {};
     for (const src of [add.labs || {}, base.labs || {}])
       for (const k of Object.keys(src)) if (safeKey(k)) out.labs[k] = maxNum(out.labs[k], src[k]);
+    out.school = mergeSchool(base.school, add.school);
     /* a mark is the same mark from either copy: kept once, on the earlier day */
     const gb = isRecord(base.growth) ? base.growth : {}, ga = isRecord(add.growth) ? add.growth : {};
     const marks = new Map();
@@ -1174,6 +1232,12 @@ const Store = (() => {
     return item.source.stickers.includes(item.base)
       && !(item.source.pending && item.source.pending[item.base]);
   }
+  /* a record put in from outside (a backup, another tab, a damaged one) is looked over once */
+  let schoolSeen = null;
+  function schoolRec(){
+    if (record.school !== schoolSeen) record.school = schoolSeen = cleanSchool(record.school);
+    return record.school;
+  }
   function growthRec(){
     const g = record.growth;
     if (!isRecord(g) || !Array.isArray(g.marks) || !isRecord(g.months))
@@ -1208,12 +1272,12 @@ const Store = (() => {
     },
     /* the event and new-game Pokémon belong to no lap: one of each, in the first record.
        With the second lap showing, 「しまに おく」 looked for a lap2:event:… nobody has */
-    worldKey: base => typeof base === 'string' && !/^(lap2|event|lab):/.test(base) && round() === 2
+    worldKey: base => typeof base === 'string' && !/^(lap2|event|lab|school):/.test(base) && round() === 2
       ? 'lap2:' + base : base,
     /** 「あつめたよ」, the same number on the home screen and in the book: this lap's stickers and
         chest rewards, and the event and new-game ones that go with either lap */
     stickerCount: () => mem.stickers.length + mem.treasures.length
-      + (round() === 2 ? record.stickers.filter(k => /^(event|lab):/.test(k)).length : 0),
+      + (round() === 2 ? record.stickers.filter(k => /^(event|lab|school):/.test(k)).length : 0),
     ownedStickerKeys, hasOwnedSticker,
     /** the chosen companion's sticker key, or '' — also '' once it is no longer owned */
     buddy: () => record.buddy && canBeBuddy(record.buddy) ? record.buddy : '',
@@ -1292,6 +1356,15 @@ const Store = (() => {
       return true;
     },
     hasLabSticker: k => LAB_STICKER.test(k) && record.stickers.indexOf(k) >= 0,
+    /* ---- しょうがっこうの さんすう ---- */
+    /** the live record; whoever changes it calls saveSchool() */
+    school: () => schoolRec(),
+    saveSchool: save,
+    /** a classmate of the third lap, out of its ball: on the first lap's shelf in any lap */
+    addSchoolSticker(k){
+      if (!SCHOOL_STICKER.test(k) || record.stickers.indexOf(k) >= 0) return false;
+      record.stickers.push(k); save(); return true;
+    },
     /* ---- せいくらべ ---- */
     growthMarks(){ return growthRec().marks.slice(); },
     hasGrowthMark: id => growthRec().marks.some(m => m.id === id),

@@ -1067,6 +1067,7 @@ const Parent = (() => {
       statsSection(),
       stageSection(),
       Rounds.parentSummary(),
+      School.parentSummary(),
       ...[TransferAdventure.parentSummary()].filter(Boolean),
       ...[TextbookReview.parentSummary()].filter(Boolean),
       Labs.parentSummary(),

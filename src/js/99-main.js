@@ -54,7 +54,7 @@
     if (document.hidden){ Sound.hush(); return; }
     resize();
     if (UI.currentName() === 'home'){ if (Home.drawnDay !== Store.dayNumber()) Home.render(); }
-    else { Seasons.newDay(); Sugoroku.newDay(); }
+    else { Seasons.newDay(); Sugoroku.newDay(); School.newDay(); }
   });
 
   /* Offline. The app is one self-contained file, so caching it is a few lines —
@@ -98,7 +98,7 @@
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, Progress, Coach, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,

@@ -82,7 +82,7 @@ const Treasures = (() => {
     return UI.register('treasure', node);
   }
 
-  function render(celebrate, lapOpened){
+  function render(celebrate, lapOpened, schoolOpened){
     build();
     const w = WORLDS.find(w => w.id === worldId), s = status(worldId);
     heading.textContent = w.name + 'の たからばこ';
@@ -92,6 +92,7 @@ const Treasures = (() => {
       el('p', { role: 'status', text: s.opened ? 'とくべつな たからものを ゲット！ じぶんの しまに かざれるよ'
         : s.ready ? 'どんな たからものが でるかな？' : 'きんの シール ' + s.got + '／' + s.total + '　あと ' + (s.total - s.got) + 'まい' }));
     if (lapOpened) sheet.append(el('p.lap-opened', { role: 'status', text: '🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！' }));
+    if (schoolOpened) sheet.append(el('p.lap-opened', { role: 'status', text: School.NEWS.text }));
     if (s.opened){
       if (TextbookReview.unlocked()) sheet.append(el('button.btn.btn-accent', { type:'button', text:'ほんを うらがえす', onclick(){ TextbookReview.open(); } }));
       if (Store.round() === 1 && Rounds.unlocked()) sheet.append(el('button.btn.btn-accent', { type:'button', text:'２しゅうめへ', onclick(){ Rounds.go(2); } }));
@@ -102,9 +103,9 @@ const Treasures = (() => {
         const lapWasOpen = !!Store.data.roundTwoReached;
         if (!Store.claimTreasure(worldId)) return;
         /* the chest can be the last of the 156: the second lap opened without a word */
-        const lapOpened = Store.round() === 1 && !lapWasOpen && Rounds.unlocked();
-        Sound.sfx.unlockSfx(); render(true, lapOpened); UI.confetti(lapOpened ? 90 : 70);
-        Sound.say(REWARDS[worldId].name + 'を手に入れたよ！自分の島に飾れるよ。' + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : ''), { delay: 150 });
+        const lapOpened = Store.round() === 1 && !lapWasOpen && Rounds.unlocked(), schoolOpened = School.justOpened();
+        Sound.sfx.unlockSfx(); render(true, lapOpened, schoolOpened); UI.confetti(lapOpened ? 90 : 70);
+        Sound.say(REWARDS[worldId].name + 'を手に入れたよ！自分の島に飾れるよ。' + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : schoolOpened ? School.NEWS.say : ''), { delay: 150 });
         const next = $('button', sheet); if (next) next.focus();
       } }));
     } else {

@@ -42,6 +42,10 @@ const PokemonStickers = (() => {
     const lab = POKEMON_MANIFEST.labSlots && Object.hasOwn(POKEMON_MANIFEST.labSlots, baseKey(key))
       ? POKEMON_MANIFEST.labSlots[baseKey(key)] : null;
     if (lab) return Object.assign({}, POKEMON_MANIFEST.pokemon[lab.id], { key, rarity: lab.rarity, round: 1 });
+    /* しょうがっこうの さんすう: the classmates, one a lesson, the same in any lap */
+    const mate = POKEMON_MANIFEST.schoolSlots && Object.hasOwn(POKEMON_MANIFEST.schoolSlots, baseKey(key))
+      ? POKEMON_MANIFEST.schoolSlots[baseKey(key)] : null;
+    if (mate) return Object.assign({}, POKEMON_MANIFEST.pokemon[mate.id], { key, rarity: mate.rarity, round: 1 });
     /* 期間限定シール: the event's own three, the same in either lap; the year is on the frame */
     const ev = eventOf(key);
     if (ev) return Object.assign({}, POKEMON_MANIFEST.pokemon[ev.slot.id], { key, rarity: ev.slot.rarity, round: 1, event: ev });

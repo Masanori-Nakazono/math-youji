@@ -472,11 +472,11 @@ const TextbookReview = (() => {
       'じぶんで さいしょから '+(done.kind==='chapter'?'４／５':done.kind==='check'?'２／３':'４／８')+'もん できたら '+(done.kind==='check'?'ボールから でてくるよ。':'シールを もらえるよ。');
     /* the last sticker of the lap can be won here as well as on the map, and this screen
        said nothing: the second lap opened behind the child's back */
-    const lap2=Store.round()===1&&Rounds.unlocked(), lapOpened=lap2&&!lapWasOpen;
+    const lap2=Store.round()===1&&Rounds.unlocked(), lapOpened=lap2&&!lapWasOpen, schoolOpened=School.justOpened();
     const nextId=done.kind==='chapter'?(done.chapter+1)*4:done.id+1;
     body.append(el('div.review-result'+(pending?'.pending':''),null,has?PokemonStickers.artwork(done.key):illustration('animal'),
       el('h3',{text:note}),el('p',{text:'じぶんで '+record.independent+'もん・もういちど '+record.revised+'もん・ヒント '+record.supported+'もん'}),
-      lapOpened?el('p.review-lap',{text:'🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！'}):null,
+      lapOpened?el('p.review-lap',{text:'🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！'}):schoolOpened?el('p.review-lap',{text:School.NEWS.text}):null,
       el('div.review-actions',null,
         lap2?button('🚀 ２しゅうめへ',()=>Rounds.go(2),'btn-accent'):null,
         lessonOpen(nextId)?button('つぎの レッスン',()=>start(nextId),'btn-accent'):null,
@@ -484,7 +484,7 @@ const TextbookReview = (() => {
         button('もういちど あそぶ',()=>start(done.id,done.chapter,done.kind==='check'&&due(done.key))),button('ほんの もくじへ',menu),
         button('きょうは ここまで',()=>{Home.render();UI.show('home');}))));
     if(fresh||confirmed)UI.confetti(lapOpened?90:40);focusHeading();say((fresh?stickerFor(done.key)+'の シール。':'')+note
-      +(lapOpened?'シールが、全部そろったよ！２周目が、開いたよ！':''));
+      +(lapOpened?'シールが、全部そろったよ！２周目が、開いたよ！':schoolOpened?School.NEWS.say:''));
   }
   return {open,unlocked,progress,earned,homeCard,collection,parentSummary,lessons,chapters,generate,lessonOpen,chapterReady,rewardKeys,
     // Same debug surface as the first-round engine; answers are not attached to child-facing DOM.

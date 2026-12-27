@@ -118,6 +118,10 @@ const HAI = ['ゼロはい','いっぱい','にはい','さんばい','よんは
 const haiKana   = n => countKana(HAI, n, 'はい');
 const TSU = ['ゼロ','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ','とお'];
 const tsuKana   = n => (n >= 1 && n <= 10) ? TSU[n] : koKana(n);
+/* people: ひとり、ふたり、さんにん、よにん … and the one at a place, よにんめ */
+const NIN = ['ゼロにん','ひとり','ふたり','さんにん','よにん','ごにん','ろくにん','ななにん','はちにん','きゅうにん','じゅうにん'];
+const ninKana   = n => n <= 10 ? NIN[n] : n % 10 === 0 ? numKana(n) + 'にん' : numKana(n - n % 10) + ({ 1: 'いちにん', 2: 'ににん' }[n % 10] || NIN[n % 10]);
+const ninText   = n => n === 1 ? 'ひとり' : n === 2 ? 'ふたり' : n + 'にん';
 const banmeKana = n => numKana(n) + 'ばんめ';
 /* Clock hours have their own readings and they are NOT the counting readings. */
 const JI = ['','いちじ','にじ','さんじ','よじ','ごじ','ろくじ','しちじ','はちじ','くじ','じゅうじ','じゅういちじ','じゅうにじ'];

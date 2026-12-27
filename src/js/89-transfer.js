@@ -318,7 +318,7 @@ const TransferAdventure = (() => {
     const owned = Store.hasSticker(key(id));
     Store.flush(); run = null; clear(body);
     const done = missions.filter((m, i) => Store.hasSticker(key(i))).length;
-    const lap2 = Store.round() === 1 && Rounds.unlocked(), lapOpened = lap2 && !lapWasOpen;
+    const lap2 = Store.round() === 1 && Rounds.unlocked(), lapOpened = lap2 && !lapWasOpen, schoolOpened = School.justOpened();
     heading.textContent = '５もん やりとげたね！';
     body.append(el('div.transfer-result', null, artwork(key(id), !owned),
       el('h3', { text: fresh ? 'とくべつな シール ゲット！' : passed ? 'もういちど できたね！' : 'さいごまで できたね！' }),
@@ -328,7 +328,7 @@ const TransferAdventure = (() => {
       el('p', { text: owned && done === 6 ? '６つの ぼうけんの シールが ぜんぶ そろったね！'
         : passed ? '「' + m.title + '」を じぶんで できたね。'
           : 'ヒントを つかっても だいじょうぶ。べつのひに また やってみよう。' }),
-      lapOpened ? el('p.lap-opened', { text: '🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！' }) : null,
+      lapOpened ? el('p.lap-opened', { text: '🚀 シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！' }) : schoolOpened ? el('p.lap-opened', { text: School.NEWS.text }) : null,
       el('div.transfer-actions', null,
         owned ? button('じぶんの しまに かざる', () => StickerWorld.open(key(id)), 'btn-accent')
           : button('もういちど あそぶ', () => start(id), 'btn-accent'),
@@ -341,7 +341,7 @@ const TransferAdventure = (() => {
       : passed ? '５問中' + record.independent + '問、じぶんでできたね！'
         : owned ? '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。'
         : '５問やりとげたね。自分でできたのは' + record.independent + '問だよ。４問できたらシールがもらえるよ。')
-      + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : ''));
+      + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : schoolOpened ? School.NEWS.say : ''));
   }
   return { open, homeCard, collection, artwork, missionFor, parentSummary, unlocked, progress };
 })();

@@ -44,7 +44,7 @@ const Rounds = (() => {
         el('span.round-choice-copy',null,el('strong',{text:round === 1?'１しゅうめ':'２しゅうめ'}),
           el('small',{text:round === 1?'ちずも ほんも あそぼう':'ぜんぶ さいしょから'})),
         el('span.round-choice-progress',{text:selected?'いまここ':round === 2&&!open?'あと '+first.missing.length+'まい':p.got+'／'+p.total+'まい'}));
-    }));
+    }), School.door());
   }
   function collection(){
     const p = progress(1), open = unlocked();
@@ -62,7 +62,8 @@ const Rounds = (() => {
       }),el('p',{text:'地図60レベル、学んだことを使う冒険、教科書の復習20レッスンとまとめ5つを含めて1周です。2周目の進み具合・シールは1周目と別に保存します。'}));
   }
   function decorate(name,node){
-    if (name === 'title' || name === 'orientation') return;
+    // the third lap belongs to neither of these: its own screen says where it is
+    if (name === 'title' || name === 'orientation' || name === 'school') return;
     const round = current(); node.dataset.round = String(round);
     let status = Array.from(node.children).find(n=>n.classList.contains('round-status'));
     if (!status){

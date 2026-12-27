@@ -76,7 +76,17 @@ for (const [key, slot] of Object.entries(manifest.eventSlots)){
       || eventIds.has(slot.id) || ![1, 2].includes(slot.rarity)) throw new Error('Invalid event Pokémon: ' + key);
   eventIds.add(slot.id);
 }
-if (slotIds.size + freshSeen.size + labIds.size + eventIds.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
+// しょうがっこうの さんすう: one classmate a lesson, in the order of the lessons, found nowhere else
+const schoolIds = new Set();
+const schoolKeys = Object.keys(manifest.schoolSlots || {});
+if (!schoolKeys.length || schoolKeys.length > 40 || schoolKeys.some((k, i) => k !== 'school:' + i)) throw new Error('Invalid school slots');
+for (const [key, slot] of Object.entries(manifest.schoolSlots)){
+  const p = manifest.pokemon[slot.id];
+  if (!p || p.legendary || p.mythical || slotIds.has(slot.id) || freshSeen.has(slot.id) || labIds.has(slot.id)
+      || eventIds.has(slot.id) || schoolIds.has(slot.id) || ![1, 2].includes(slot.rarity)) throw new Error('Invalid classmate: ' + key);
+  schoolIds.add(slot.id);
+}
+if (slotIds.size + freshSeen.size + labIds.size + eventIds.size + schoolIds.size !== Object.keys(manifest.pokemon).length) throw new Error('A Pokémon is in no reward list');
 const marker ='/*__POKEMON_MANIFEST__*/ { pokemon: {}, slots: {}, dailyPool: [] }';
 const script = fs.readFileSync(input, 'utf8');
 if (!script.includes(marker)) throw new Error('Missing Pokémon manifest marker');

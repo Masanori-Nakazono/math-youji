@@ -172,6 +172,9 @@ const Home = (() => {
     return n;
   }
   function pickGreeting(){
+    /* the gate of the third lap has opened: said until it has been gone through */
+    const school = School.greeting(), gate = school && $('.school-door', roundsEl);
+    if (gate) return Object.assign(school, { target: gate });
     const ball = $('.ball-pick', questsEl);
     if (ball){
       const name = stickerFor(ball.dataset.ball);
@@ -913,7 +916,8 @@ const Result = (() => {
     if (waiting.length) rewardSlot.append(el('div.ball-waiting', null, el('span.pokeball', { 'aria-hidden': 'true' }),
       el('span', { text: waiting.join('と ') + 'は ボールの なかで まってるよ' })));
     /* the last of the 156 stickers can be won here, and not only in the book's review */
-    const lap2 = Store.round() === 1 && Rounds.unlocked(), lapOpened = lap2 && r.lapWasOpen === false;
+    const lap2 = Store.round() === 1 && Rounds.unlocked(), lapOpened = lap2 && r.lapWasOpen === false, schoolOpened = School.justOpened();
+    if (schoolOpened) inner.append(el('div.enough.lap-opened', { text: School.NEWS.text }));
     if (lapOpened) inner.append(el('div.enough.lap-opened', null, el('span.mk', { text: '🚀', 'aria-hidden': 'true' }),
       'シールが ぜんぶ そろったよ！ ２しゅうめが ひらいたよ！'));
     /* the berry this sitting earned: small, under the Pokémon, and a way to the island */
@@ -1073,7 +1077,7 @@ const Result = (() => {
       + (stickers.some(x => x.pending) ? 'ボールに入ったよ。別の日にまたできたら、出てくるよ。' : '')
       + waiting.map(n => n + 'は、ボールの中で、待ってるよ。').join('')
       + (treasureReady ? '金のシールが全部そろったね！宝箱を開けられるよ。' : '')
-      + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : '');
+      + (lapOpened ? 'シールが、全部そろったよ！２周目が、開いたよ！' : schoolOpened ? School.NEWS.say : '');
     const albumNews = r.milestone ? (r.milestone.label ? r.milestone.label + '。' : '')
       + Store.milestoneText(r.milestone.kind) + '。' : '';
     // said once a day: after that the berry is a picture the child already knows
@@ -1104,7 +1108,7 @@ const Book = (() => {
   }
   function showDetail(key){
     build();
-    const labInfo = Labs.stickerInfo(key) || Seasons.stickerInfo(key);
+    const labInfo = Labs.stickerInfo(key) || Seasons.stickerInfo(key) || School.stickerInfo(key);
     if (labInfo) return showLabDetail(key, labInfo);
     const name = stickerFor(key), has = Store.hasSticker(key), waiting = has && Store.isPending(key);
     const m = /^([a-z0-9]+):(\d+)(:g)?$/i.exec(key);
@@ -1264,6 +1268,8 @@ const Book = (() => {
     if (specialCollection) notes.push(specialCollection);
     notes.push(Seasons.collection());
     notes.push(Labs.collection());
+    const mates = School.collection();
+    if (mates) notes.push(mates);
     notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
       count, missing, preparation, PokemonStickers.legend(), Rounds.collection());
     const drawSlots = keys => keys.forEach(key => {

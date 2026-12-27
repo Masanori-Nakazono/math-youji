@@ -5272,6 +5272,87 @@
       "file": "460.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/460.png",
       "sha256": "85831744fa27358e74e24f792d03010c6af79a7aba8a9d9b1b5553c643b2d00b"
+    },
+    "517": {
+      "id": 517,
+      "name": "ムンナ",
+      "legendary": false,
+      "mythical": false,
+      "file": "517.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/517.png",
+      "sha256": "2fb43b52de1d56158986209792cdd5e4b5f2377e25cad69c513e04dccdd2c415"
+    },
+    "518": {
+      "id": 518,
+      "name": "ムシャーナ",
+      "legendary": false,
+      "mythical": false,
+      "file": "518.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/518.png",
+      "sha256": "4906d556203355049656ca8cdbb4d643764f2b53334ad090788d814f11090575"
+    },
+    "320": {
+      "id": 320,
+      "name": "ホエルコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "320.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/320.png",
+      "sha256": "0ed6d6d4125178f16e94dd76486847742aae7e07811900c12dcf58368cdae14a"
+    },
+    "321": {
+      "id": 321,
+      "name": "ホエルオー",
+      "legendary": false,
+      "mythical": false,
+      "file": "321.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/321.png",
+      "sha256": "36bec9900b0a304a2ee469471d501bd6ad09770bdcdfb82fd7fc551aab29e250"
+    },
+    "827": {
+      "id": 827,
+      "name": "クスネ",
+      "legendary": false,
+      "mythical": false,
+      "file": "827.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/827.png",
+      "sha256": "059959c4471db9d973bc096cc47c7bcea69b54b0eb30f1331d842c14a6e98f11"
+    },
+    "828": {
+      "id": 828,
+      "name": "フォクスライ",
+      "legendary": false,
+      "mythical": false,
+      "file": "828.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/828.png",
+      "sha256": "10896bb71a137f2339b88bcee5cd8114b82d9aaafd7271f35265350a0101aee6"
+    },
+    "627": {
+      "id": 627,
+      "name": "ワシボン",
+      "legendary": false,
+      "mythical": false,
+      "file": "627.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/627.png",
+      "sha256": "bd843562b30c3fcfb63eb8464d9e918acba140a8b2f3204496824e8147b81ff5"
+    },
+    "628": {
+      "id": 628,
+      "name": "ウォーグル",
+      "legendary": false,
+      "mythical": false,
+      "file": "628.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/628.png",
+      "sha256": "12331091879372af2c4de9f3894652409a3cb2f8096ba7a1fa165b4582d3b01d"
+    },
+    "749": {
+      "id": 749,
+      "name": "ドロバンコ",
+      "legendary": false,
+      "mythical": false,
+      "file": "749.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/749.png",
+      "sha256": "e2f9721d4efadc2669e9124428e1d6aa85d0cc5805d9f4244c6ea8a2f5f634a5"
     }
   },
   "dailyPool": [
@@ -6431,6 +6512,44 @@
     "event:xmas:2": {
       "id": 460,
       "rarity": 2
+    }
+  },
+  "schoolSlots": {
+    "school:0": {
+      "id": 517,
+      "rarity": 1
+    },
+    "school:1": {
+      "id": 518,
+      "rarity": 2
+    },
+    "school:2": {
+      "id": 320,
+      "rarity": 1
+    },
+    "school:3": {
+      "id": 321,
+      "rarity": 2
+    },
+    "school:4": {
+      "id": 827,
+      "rarity": 1
+    },
+    "school:5": {
+      "id": 828,
+      "rarity": 2
+    },
+    "school:6": {
+      "id": 627,
+      "rarity": 1
+    },
+    "school:7": {
+      "id": 628,
+      "rarity": 2
+    },
+    "school:8": {
+      "id": 749,
+      "rarity": 1
     }
   }
 }
