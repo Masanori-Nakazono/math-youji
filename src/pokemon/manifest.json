@@ -5470,6 +5470,105 @@
       "file": "975.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/975.png",
       "sha256": "51c07103d71490b8a0c1c00607f17fe1f1f3c50d32f248786484708a4cee1290"
+    },
+    "734": {
+      "id": 734,
+      "name": "ヤングース",
+      "legendary": false,
+      "mythical": false,
+      "file": "734.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/734.png",
+      "sha256": "3f2ddf34ee5ab80c966561e4a79b6f5e91bfdb6117bd06c2b7f8ad206c70d4c4"
+    },
+    "735": {
+      "id": 735,
+      "name": "デカグース",
+      "legendary": false,
+      "mythical": false,
+      "file": "735.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/735.png",
+      "sha256": "1951a2f25eeee1cef2216d85547203478f6ed8bc32c18a8fd17df3c1c158377c"
+    },
+    "753": {
+      "id": 753,
+      "name": "カリキリ",
+      "legendary": false,
+      "mythical": false,
+      "file": "753.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/753.png",
+      "sha256": "efe06b3a0de0e60a6bc26eb5672ccc8c8480bd21a2ce883504bb0ddfacb20e51"
+    },
+    "754": {
+      "id": 754,
+      "name": "ラランテス",
+      "legendary": false,
+      "mythical": false,
+      "file": "754.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/754.png",
+      "sha256": "eedcf50de1ab38135a08a3ff5e022a2933b247026a7963a8e8cd6245a40ad038"
+    },
+    "694": {
+      "id": 694,
+      "name": "エリキテル",
+      "legendary": false,
+      "mythical": false,
+      "file": "694.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/694.png",
+      "sha256": "8b3786c094ff40952052b5ba56e3f0123a482d36a916d626bd62e2bfcc71e9ea"
+    },
+    "695": {
+      "id": 695,
+      "name": "エレザード",
+      "legendary": false,
+      "mythical": false,
+      "file": "695.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/695.png",
+      "sha256": "6d8d6ec701fb2742125cc40dcda6122ecb30eb0bea189b5835641e9b4e5a3235"
+    },
+    "833": {
+      "id": 833,
+      "name": "カムカメ",
+      "legendary": false,
+      "mythical": false,
+      "file": "833.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/833.png",
+      "sha256": "41f24b733ef77f64ab56b73ee3f85d71ea38de19669d4247539f509ee30910a1"
+    },
+    "834": {
+      "id": 834,
+      "name": "カジリガメ",
+      "legendary": false,
+      "mythical": false,
+      "file": "834.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/834.png",
+      "sha256": "536f8d7058f20b52b0d17b530826d442be094007e8d3fbac9c485981be21b8aa"
+    },
+    "878": {
+      "id": 878,
+      "name": "ゾウドウ",
+      "legendary": false,
+      "mythical": false,
+      "file": "878.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/878.png",
+      "sha256": "645d54859c9e7d1d44ccaee0ae2424eaad5d18a56fdf5e52fc23c8f23ffb1ba3"
+    },
+    "879": {
+      "id": 879,
+      "name": "ダイオウドウ",
+      "legendary": false,
+      "mythical": false,
+      "file": "879.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/879.png",
+      "sha256": "1776d718feaa6457e92d2900b810c8d49b91be02920766a2636a7720efa81404"
+    },
+    "712": {
+      "id": 712,
+      "name": "カチコール",
+      "legendary": false,
+      "mythical": false,
+      "file": "712.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/712.png",
+      "sha256": "1a85b499a969bf621f524aeac287b6ac9aad6fdfd97171b5b323a70ea7ad0970"
     }
   },
   "dailyPool": [
@@ -6719,6 +6818,50 @@
     "school:21": {
       "id": 975,
       "rarity": 2
+    },
+    "school:22": {
+      "id": 734,
+      "rarity": 1
+    },
+    "school:23": {
+      "id": 735,
+      "rarity": 2
+    },
+    "school:24": {
+      "id": 753,
+      "rarity": 1
+    },
+    "school:25": {
+      "id": 754,
+      "rarity": 2
+    },
+    "school:26": {
+      "id": 694,
+      "rarity": 1
+    },
+    "school:27": {
+      "id": 695,
+      "rarity": 2
+    },
+    "school:28": {
+      "id": 833,
+      "rarity": 1
+    },
+    "school:29": {
+      "id": 834,
+      "rarity": 2
+    },
+    "school:30": {
+      "id": 878,
+      "rarity": 1
+    },
+    "school:31": {
+      "id": 879,
+      "rarity": 2
+    },
+    "school:32": {
+      "id": 712,
+      "rarity": 1
     }
   }
 }

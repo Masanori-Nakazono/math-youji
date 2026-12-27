@@ -98,7 +98,7 @@
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, SchoolSums, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, SchoolSums, SchoolMeasure, SchoolTens, Progress, Coach, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,

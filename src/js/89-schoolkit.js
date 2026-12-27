@@ -513,6 +513,6 @@ const SchoolKit = (() => {
       where(api){ return boxes(api)[0]; }, solve(api){ if (!mine) boxes(api)[1].click(); } };
   }
 
-  return { parts: { frame, countOnce }, THINGS, countQ, sameQ, makeQ, writeQ, giveQ, enoughQ, splitQ, freeQ, seqQ, bigQ, zeroQ, hatchQ, eggQ, tableQ, changeQ, seatsQ,
+  return { parts: { frame, countOnce, card, face, kids, THINGS }, THINGS, countQ, sameQ, makeQ, writeQ, giveQ, enoughQ, splitQ, freeQ, seqQ, bigQ, zeroQ, hatchQ, eggQ, tableQ, changeQ, seatsQ,
     lineQ, saysQ, otherQ, bothQ, shelfQ, myBoxQ };
 })();

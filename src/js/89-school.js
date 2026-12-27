@@ -22,7 +22,8 @@
 
    Nothing here touches the first two laps: the record is `school` (02-store.js), it
    is not in Games.list, and Store.round() stays 1 or 2. The lessons themselves are in
-   89-schoolunits.js, the question boards in 89-schoolkit.js and 89-schoolsums.js. */
+   89-schoolunits.js, the question boards in 89-schoolkit.js (units 1 and 2), 89-schoolsums.js
+   (3 and 4), 89-schoolmeasure.js (5 and 6) and 89-schooltens.js (7). */
 const School = (() => {
   /* the ten places of the half-year; the ones without lessons yet are shown, dark */
   const PLACES = [
@@ -30,9 +31,9 @@ const School = (() => {
     { ico: '👟', name: 'げたばこ', say: '靴箱', t: 'なんばんめ', month: '5月中旬', deco: '🌂' },
     { ico: '🍽️', name: 'きゅうしょくしつ', say: '給食室', t: 'あわせて いくつ ふえると いくつ', month: '5月下旬〜6月上旬', deco: '🍞' },
     { ico: '📚', name: 'としょしつ', say: '図書室', t: 'のこりは いくつ ちがいは いくつ', month: '6月中旬〜下旬', deco: '🌍' },
-    { ico: '🎨', name: 'ずこうしつ', t: 'どちらが ながい', month: '7月' },
-    { ico: '🐇', name: 'しいくごや', t: 'わかりやすく せいりしよう', month: '9月上旬' },
-    { ico: '🚩', name: 'こうてい', t: '10より おおきい かず', month: '9月上旬〜中旬' },
+    { ico: '🎨', name: 'ずこうしつ', say: '図工室', t: 'どちらが ながい', month: '7月', deco: '🖍️' },
+    { ico: '🐇', name: 'しいくごや', say: '飼育小屋', t: 'わかりやすく せいりしよう', month: '9月上旬', deco: '🥕' },
+    { ico: '🚩', name: 'こうてい', say: '校庭', t: '10より おおきい かず', month: '9月上旬〜中旬', deco: '⚽' },
     { ico: '🕰️', name: 'とけいだい', t: 'なんじ なんじはん', month: '9月中旬' },
     { ico: '🚌', name: 'えんそくバス', t: '3つの かずの けいさん', month: '9月中旬〜下旬' },
     { ico: '🚰', name: 'みずのみば', t: 'どちらが おおい', month: '9月下旬' }
@@ -398,12 +399,12 @@ const School = (() => {
       $$('.lab-key, .lab-choice', padEl).forEach(b => { b.disabled = true; });
       later(() => { if (!run) return; run.phase = 'play'; clear(padEl); clear(controlsEl); fn(); }, 750);
     },
-    /** the 0〜max keys; the right one ends the question, or runs `then` */
+    /** the min〜max keys, or just `keys`; the right one ends the question, or runs `then` */
     ask(ans, o){
       const opts = o || {};
       clear(padEl); want = { key: ans };
       const max = opts.max == null ? 10 : opts.max, min = opts.min || 0;
-      for (let v = min; v <= max; v++) padEl.append(el('button.btn.tc-key.lab-key', { type: 'button', dataset: { v: String(v) }, text: String(v),
+      for (const v of opts.keys || range(min, max)) padEl.append(el('button.btn.tc-key.lab-key', { type: 'button', dataset: { v: String(v) }, text: String(v),
         onclick(e){ answer(v === ans, e.currentTarget, opts, v); } }));
     },
     /** [{ label, node, aria, say }]; with `say`, a choice in words has its own 🔊 */

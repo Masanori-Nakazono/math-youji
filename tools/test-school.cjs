@@ -182,14 +182,14 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         o.rest = [G.seated(), all('.sc-period').map(b => b.dataset.kind + b.dataset.id), !!q('.sc-rest')];
         tap('.sc-mapbtn'); o.map = [all('.sc-place').length, all('.sc-place.lit').length, all('.sc-place.later').length, all('.sc-lesson').length];
         /* the kitchen and the library: their まとめ comes when all of their own are done, and its last two are from the place before */
-        for (let i = 9; i < 22; i++){ H.start('lesson', i); through(0); if (i === 14 || i === 21){ const u = i === 14 ? 2 : 3; o['done' + u] = [G.unitReady(u), G.timetable()[0].kind]; H.start('unit', u); o.heard = 0; through(0); o['lit' + u] = G.unitDone(u); } }
-        o.said = heard.filter(t => /室のまとめ/.test(t)).length; G.open(); o.all = [G.seated(), all('.sc-period').length, !!q('.sc-rest'), all('.sc-deco').length];
+        for (let i = 9; i < 33; i++){ H.start('lesson', i); through(0); const u = { 14: 2, 21: 3, 24: 4, 26: 5, 32: 6 }[i]; if (u){ o['done' + u] = [G.unitReady(u), G.timetable()[0].kind]; H.start('unit', u); o.heard = 0; through(0); o['lit' + u] = G.unitDone(u); } }
+        o.said = heard.filter(t => /(室|小屋|校庭)のまとめ/.test(t)).length; G.open(); o.all = [G.seated(), all('.sc-period').length, !!q('.sc-rest'), all('.sc-deco').length];
         return o; });
       assert.deepEqual(r.steps, ['drill', 'drill', 'drill', 'drill', 'use']); assert.deepEqual(r.short, ['none', 'none', 0]); assert.deepEqual(r.four, ['ball', 1]); assert.equal(r.five, 'out');
-      assert.deepEqual(r.known.map((x, i) => x ? i + 1 : 0).filter(Boolean), [1, 2, 3, 4, 5, 8, 10, 11, 12, 14, 16, 18]); assert.equal(r.early, false); assert.deepEqual(r.ready, [true, false]);
+      assert.deepEqual(r.known.map((x, i) => x ? i + 1 : 0).filter(Boolean), [1, 2, 3, 4, 5, 8, 10, 11, 12, 14, 16, 18, 23, 24, 28, 32]); assert.equal(r.early, false); assert.deepEqual(r.ready, [true, false]);
       assert.deepEqual([r.first, r.deco, r.sum, r.lit, r.lamp, r.deco2, r.sum2], ['unit', 0, 5, true, true, 1, 5]);
-      assert.deepEqual(r.rest, [8, ['lesson9'], false]); assert.deepEqual(r.map, [10, 2, 6, 26]);
-      assert.deepEqual([r.done2, r.done3, r.lit2, r.lit3], [[true, 'unit'], [true, 'unit'], true, true]); assert.equal(r.said, 3); assert.deepEqual(r.all, [21, 0, true, 4]);
+      assert.deepEqual(r.rest, [8, ['lesson9'], false]); assert.deepEqual(r.map, [10, 2, 3, 40]);
+      [2, 3, 4, 5, 6].forEach(u => assert.deepEqual([u, r['done' + u], r['lit' + u]], [u, [true, 'unit'], true])); assert.equal(r.said, 6); assert.deepEqual(r.all, [32, 0, true, 7]);
     },
     /* the first two laps are not touched by anything done here */
     lapsUntouched: async () => {
@@ -197,7 +197,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         secondBut(); const S = K.Store, o = {};
         const look = () => JSON.stringify([1, 2].map(n => { const d = S.roundData(n); return [d.stars, d.plays, d.stickers.filter(k => !/^school/.test(k)), d.facts, d.pending, d.treasures, K.Rounds.progress(n)]; }).concat([S.round(), S.data.reviewRecords]));
         o.open = G.unlocked(); enrol(); const was = look();
-        for (let i = 0; i < 22; i++){ H.start('lesson', i); through(i % 3); } H.start('unit', 0); through(1); G.open(); G.collection(); G.parentSummary();
+        for (let i = 0; i < 33; i++){ H.start('lesson', i); through(i % 3); } H.start('unit', 0); through(1); G.open(); G.collection(); G.parentSummary();
         o.same = was === look(); o.round = S.round(); o.seated = G.seated(); o.games = K.Games.list.some(g => /^school/.test(g.id)); return o; });
       assert.equal(r.open, true); assert.equal(r.same, true); assert.equal(r.round, 2); assert.ok(r.seated >= 2); assert.equal(r.games, false);
     },
@@ -214,7 +214,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
     /* every lesson's questions, many times over: the answer worked out again here from the
        question's own numbers, the right way through passes without a miss, a wrong one is one miss */
     questions: async () => {
-      const parts = [0, 1, 2, 3, 4, 5, 6].map(p => [0, 1, 2, 3].map(i => p + i * 7).filter(i => i < 22));
+      const parts = [0, 1, 2, 3, 4, 5, 6].map(p => [0, 1, 2, 3, 4].map(i => p + i * 7).filter(i => i < 33));
       const rs = await Promise.all(parts.map(ids => run({}, ids => {
         enrolAll();
         const o = { n: 0, bad: [], kinds: {} }, say = [];
@@ -222,7 +222,17 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           if (t === 'split' || t === 'egg') return a[0] - a[1]; if (t === 'count') return a[0]; if (t === 'enough') return a[0];
           if (t === 'table') return a[0] - (a[1] + Number(String(rest.split(',')[1]).slice(-1)) - 0) - 0; if (t === 'other') return a[0] + 1 - a[1]; if (t === 'seats') return a[0] - a[1];
           const m = /^(calc|act|equation|grow):[a-z]*?([pm])(\d+),(\d+)/.exec(k); if (m) return m[2] === 'p' ? +m[3] + +m[4] : m[3] - m[4];
-          const c = /^column:([pm])(\d+),(\d+),(\d+)$/.exec(k); if (c) return c[1] === 'p' ? c[2] - c[3] - c[4] : +c[3] + +c[4]; return null; };
+          const c = /^column:([pm])(\d+),(\d+),(\d+)$/.exec(k); if (c) return c[1] === 'p' ? c[2] - c[3] - c[4] : +c[3] + +c[4];
+          if (t === 'units' || t === 'tens' || t === 'place' || t === 'bundle' || t === 'group' || t === 'where' || t === 'class') return a[0]; if (t === 'gap') return Math.abs(a[0] - a[1]); if (t === 'part') return a[0] % 10;
+          if (t === 'hop') return a[0] + a[1] * (/-/.test(rest) ? -1 : 1); if (t === 'chart') return a[0] + a[1]; if (t === 'sum') return rest[0] === 'p' ? a[0] + a[1] : a[0] - a[1]; if (t === 'kind1') return a[a[a.length - 1]];
+          if (/^row:/.test(k)){ const L = rest.split('/')[0].split(',').map(Number), h = Number(rest.split('/')[1]); return h ? L[0] + h * (h > 1 ? L[1] - L[0] : L[2] - L[1]) : L[1] - (L[2] - L[1]); }
+          return null; };
+        /* the right choice of the boards of units 5〜7, worked out from the numbers in the key */
+        const chosen = k => { const [t, rest] = k.split(/:(.*)/s), top = (L, f) => L.indexOf(f(...L));
+          if (t === 'long'){ const [rank, r] = rest.split(':'), L = r.split('/')[0].split(',').map(Number), by = L.slice().sort((x, y) => y - x); return L.indexOf(rank === 'long' ? by[0] : rank === 'short' ? by[by.length - 1] : by[1]); }
+          if (t === 'sides'){ const [h, w] = rest.match(/\d+/g).map(Number); return h > w ? 0 : w > h ? 1 : 2; } if (t === 'pass'){ const [d, w] = rest.match(/\d+/g).map(Number); return w < d ? 0 : 1; } if (t === 'bigger'){ const [x, y] = rest.match(/\d+/g).map(Number); return (x > y) !== /s$/.test(rest) ? 0 : 1; }
+          if (t === 'read'){ const [ask, r] = rest.split(':'), [l, x] = r.split('/'), L = l.split(',').map(Number); return ask === 'most' ? top(L, Math.max) : ask === 'least' ? top(L, Math.min) : ask === 'same' ? L.findIndex((v, i) => i !== +x && v === L[x]) : null; }
+          if (t === 'two'){ const [ask, r] = rest.split(':'), [l, x] = r.split('/'), [A, B] = l.split('|').map(y => y.split(',').map(Number)); return ask === 'when' ? (A[x] > B[x] ? 0 : 1) : ask === 'most' ? top(x === 'd0' ? A : B, Math.max) : null; } return null; };
         const value = l => { const m = /^(\d+)([＋−])(\d+)$/.exec(l); return m ? (m[2] === '＋' ? +m[1] + +m[3] : m[1] - m[3]) : null; };
         for (const id of ids){ const l = K.SchoolUnits.lessons[id];
           const makes = { warm0: () => l.warm(0), warm1: () => l.warm(1), easy0: () => l.easy(0), easy1: () => l.easy(1), try: l.try, find: l.find, d0: () => l.drill(0), d1: () => l.drill(1), d2: () => l.drill(2), d3: () => l.drill(3), use: l.use };
@@ -234,7 +244,10 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
             if (Q.hints.length !== (/^(hatch|zero)/.test(key) ? 1 : 2)) flaw('hints'); if (!q('.sc-stage').children.length) flaw('empty stage');
             const t = truth(key); if (t !== null && !/^table/.test(key) && H.want && 'key' in H.want && H.want.key !== t) flaw('answer ' + H.want.key + ' is not ' + t);
             if (/^table/.test(key)){ const [, n, k] = /^table:(\d+),(\d+)$/.exec(key), from = Number(k.slice(0, -1)), hole = Number(k.slice(-1)); if (H.want.key !== n - from - hole) flaw('table'); }
-            if (/^big/.test(key)){ const [x, y] = key.match(/\d+/g).map(Number), small = /s$/.test(key); if (H.want.i !== ((x > y) !== small ? 0 : 1)) flaw('big'); }
+            { const c = chosen(key); if (c !== null && H.want && 'i' in H.want && H.want.i !== c) flaw('choice ' + H.want.i + ' is not ' + c); if (/^(numeral|reads)/.test(key)){ const n = Number(/\d+/.exec(key)[0]), b = all('#school .lab-choice')[H.want.i]; if ((b.getAttribute('aria-label') || b.textContent) !== (/^num/.test(key) ? String(n) : Q.right.split('、')[0])) flaw('not the numeral'); }
+              if (/^read:more/.test(key)){ const [l, x] = key.split(':')[2].split('/'), L = l.split(',').map(Number), [k, j] = x.split(',').map(Number); if (H.want.key !== L[k] - L[j] || H.want.key < 1) flaw('more'); } if (/^read:count/.test(key)){ const [l, x] = key.split(':')[2].split('/'); if (H.want.key !== Number(l.split(',')[x])) flaw('count'); } if (/^two:gap/.test(key)){ const [l, x] = key.split(':')[2].split('/'), [A, B] = l.split('|').map(y => y.split(',')); if (H.want.key !== Math.abs(A[x] - B[x]) || !H.want.key) flaw('gap'); }
+              if (/^sum:p/.test(key) && (+key.match(/\d+/g)[0]) % 10 + +key.match(/\d+/g)[1] > 9) flaw('carries'); if (/^sum:m/.test(key) && (+key.match(/\d+/g)[0]) % 10 < +key.match(/\d+/g)[1]) flaw('borrows'); }
+            if (/^big:/.test(key)){ const [x, y] = key.match(/\d+/g).map(Number), small = /s$/.test(key); if (H.want.i !== ((x > y) !== small ? 0 : 1)) flaw('big'); }
             if (/^seq/.test(key)){ const c = key.slice(4).split('/')[0].split(',').map(Number); if (new Set(c.slice(1).map((v, i) => v - c[i])).size !== 1) flaw('uneven'); }
             if (H.want && 'key' in H.want && !all('#school .lab-key').some(b => b.dataset.v === String(H.want.key))) flaw('no key for the answer');
             const sum = /^(calc|act|equation|which|pics|stories|kind):[a-z]*?([pm])(\d+),(\d+)/.exec(key);
@@ -254,8 +267,8 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
               for (let k = 0; k < 4; k++) H.solve(); if (G.state.phase !== 'end') flaw('stuck after misses ' + JSON.stringify(G.state)); }
           } }
         return o; }, ids)));
-      const bad = rs.flatMap(r => r.bad); assert.deepEqual(bad.slice(0, 8), []); assert.equal(rs.reduce((n, r) => n + r.n, 0), 22 * 11 * 24);
-      assert.equal(new Set(rs.flatMap(r => Object.keys(r.kinds))).size, 35);
+      const bad = rs.flatMap(r => r.bad); assert.deepEqual(bad.slice(0, 8), []); assert.equal(rs.reduce((n, r) => n + r.n, 0), 33 * 11 * 24);
+      assert.equal(new Set(rs.flatMap(r => Object.keys(r.kinds))).size, 62);
     },
     /* the equation made from cards: either order for ＋, one order for −, and what is not judged */
     equations: async () => {
@@ -277,7 +290,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       const sizes = [[1180, 820], [1024, 768], [820, 1180], [390, 844]];
       const out = await Promise.all(sizes.map(async ([w, h]) => {
         const page = await open({ w, h }), bad = [];
-        await page.evaluate(() => { enrol(); H.instant(false); const S = K.Store.school(); for (let i = 0; i < 22; i++) S.lessons[i] = { n: 3, b: 5, d: 1, last: [5, 0, 0], out: i < 6 ? 1 : 0, knew: 0 }; S.lessons[6].pend = [1, 0, 0]; S.lessons[7].pend = [1, 0, 0];
+        await page.evaluate(() => { enrol(); H.instant(false); const S = K.Store.school(); for (let i = 0; i < 33; i++) S.lessons[i] = { n: 3, b: 5, d: 1, last: [5, 0, 0], out: i < 6 ? 1 : 0, knew: 0 }; S.lessons[6].pend = [1, 0, 0]; S.lessons[7].pend = [1, 0, 0];
           window.flaws = (board) => { const o = [], W = innerWidth, V = innerHeight; if (document.documentElement.scrollWidth > W + 1) o.push('page wider than the window');
             const st = q('.sc-stage').getBoundingClientRect();
             if (board) all('.sc-stage *').forEach(n => { const r = n.getBoundingClientRect(); if (!r.width || n.closest('svg')) return; if (r.left < st.left - 3 || r.right > st.right + 3 || r.top < st.top - 3 || r.bottom > st.bottom + 3) o.push('out of the stage: ' + n.className); });
@@ -290,7 +303,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           /* the screen comes in a little smaller (.985): its animation is ended and the screen measured
              in one go. Waiting for the end and measuring in a second call let a 44px desk be read as 43 on CI */
           (await page.evaluate(() => { document.getAnimations().filter(x => x.animationName === 'screenIn').forEach(x => x.finish()); return flaws(false); })).forEach(x => bad.push(n + ' ' + x)); await snap(page, w + '-' + n); }
-        for (let id = Number(process.env.SCHOOL_FROM || 0); id < Number(process.env.SCHOOL_TO || 22); id++) for (const name of names){
+        for (let id = Number(process.env.SCHOOL_FROM || 0); id < Number(process.env.SCHOOL_TO || 33); id++) for (const name of names){
           const res = await page.evaluate(async ([id, name]) => { const l = K.SchoolUnits.lessons[id]; H.show(id, name[0] === 'd' ? () => l.drill(Number(name[1])) : name === 'warm' || name === 'easy' ? () => l[name](1) : l[name]);
             /* the board is sized a frame after what is on it, and again when the hint or a late
                row of answers takes its room: measured once it has kept its size for four frames */
@@ -310,9 +323,9 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
     bookAndParent: async () => {
       const r = await run({}, () => { const o = {}; o.shut = [G.collection(), G.parentSummary().textContent]; enrol(); H.start('lesson', 0); through(0); H.start('lesson', 1); through(1);
         K.Book.open(); o.mates = [all('#book .sc-mates button').length, all('#book .sc-mates .out').length]; K.Book.showDetail('school:0'); o.own = document.body.textContent.includes(K.School.stickerInfo('school:0').name);
-        K.Book.showDetail('school:1'); o.ball = G.stickerInfo('school:1').state; o.other = G.stickerInfo('school:30'); o.parent = G.parentSummary().textContent; return o; });
-      assert.equal(r.shut[0], null); assert.match(r.shut[1], /156枚がそろうと開きます/); assert.deepEqual(r.mates, [22, 1]); assert.equal(r.own, true); assert.equal(r.ball, 'ball'); assert.equal(r.other, null);
-      assert.match(r.parent, /仲間 1／40人。いま遊べるのは単元1〜4の22レッスン/); assert.match(r.parent, /自力で初回正解 5問/);
+        K.Book.showDetail('school:1'); o.ball = G.stickerInfo('school:1').state; o.other = G.stickerInfo('school:33'); o.parent = G.parentSummary().textContent; return o; });
+      assert.equal(r.shut[0], null); assert.match(r.shut[1], /156枚がそろうと開きます/); assert.deepEqual(r.mates, [33, 1]); assert.equal(r.own, true); assert.equal(r.ball, 'ball'); assert.equal(r.other, null);
+      assert.match(r.parent, /仲間 1／40人。いま遊べるのは単元1〜7の33レッスン/); assert.match(r.parent, /自力で初回正解 5問/);
     },
     /* with real waits and a voice: a right answer moves on by itself, ← asks first, and leaving stops everything */
     realTime: async () => {
