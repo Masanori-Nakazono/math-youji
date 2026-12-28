@@ -5623,6 +5623,46 @@
       Object.values(d).every(Boolean), JSON.stringify(d));
   }
 
+  /* Few words (2026-12-29): a button before the start says one short sentence, and
+     たからばこ says how to play once in the three chests. */
+  function sugorokuSaysLittle(){
+    K.Store.reset();
+    const say = K.Sound.say, heard = [];
+    K.Sound.say = (text, opts) => { heard.push(text); finishSpeech(text, opts); };
+    const { G, T } = sugorokuKit(), d = {};
+    const sentences = t => (t.match(/[^。！？]+[。！？]*/g) || []).length;
+    try{
+      ['add', 'sub', 'seq', 'flash', 'count'].forEach(g => [0, 1, 2].forEach(l => K.Store.markIntroduced(g, l)));
+      ['count:0', 'count:1', 'count:2', 'flash:0'].forEach(k => K.Store.addSticker(k));
+      G.open();
+      const long = [], seen = new Set();
+      const press = b => { heard.length = 0; b.click(); heard.forEach(t => { if (sentences(t) > 1) long.push(t); }); };
+      const tabs = qa('#sugoroku .sg-play-tab').map(b => b.dataset.value);
+      tabs.forEach(v => {
+        press(q('#sugoroku .sg-play-tab[data-value="' + v + '"]'));
+        for (let i = 0; i < 40; i++){                // each press draws the buttons again
+          const b = qa('#sugoroku .sg-setup .btn[aria-pressed]:not(.sg-play-tab)').find(x => !seen.has(v + x.textContent));
+          if (!b) break;
+          seen.add(v + b.textContent); press(b);
+        }
+      });
+      d.tabs = tabs.length === 7 && seen.size > 20 || tabs.length + ' ' + seen.size;
+      d.oneSentence = !long.length || long.join(' / ');
+
+      T.instant(true); heard.length = 0;
+      T.start(20, 'kazu', 'one', '', { play: 'treasure', cup: 10 });
+      T.order(0); T.kazuTakes(1); T.take(1); T.kazuTakes(1); T.take(1);
+      const said = re => heard.filter(t => re.test(t)).length;
+      d.howOnce = said(/一マス？二マス？/) === 1 && said(/の番。/) === 3;
+      d.partnerQuiet = !said(/^かずぴょんの番/);
+    } finally {
+      T.instant(false); T.start(20, 'kazu', 'one', ''); T.stop();
+      K.Sound.say = say; K.UI.show('home'); K.Store.reset();
+    }
+    check('すごろく says little: one sentence for a button before the start, and how to play たからばこ only once',
+      Object.values(d).every(v => v === true), JSON.stringify(d));
+  }
+
   /* The game going by itself (2026-12-27): no tap for each square, no question on the way. */
   function sugorokuGoesByItself(){
     K.Store.reset();
@@ -6989,6 +7029,7 @@
     sugorokuPattern();
     sugorokuStation();
     sugorokuGoesByItself();
+    sugorokuSaysLittle();
     sugorokuTimingWindows();
     childSetsTheQuestion();
     seasonalAdventure();

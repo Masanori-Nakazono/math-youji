@@ -26953,13 +26953,13 @@ const Sugoroku = (() => {
       board(20, '', '20まで', el('b.sg-size', { text: '1→20' }), '20までの、すごろく。'),
       board(30, '', '30まで（ながい）', el('b.sg-size', { text: '1→30' }), '30までの、長いすごろく。'),
       board(20, 'home', 'かえりみち', el('b.sg-size.home', { text: '20→0' }),
-        'かえりみちの、すごろく。20から、一つずつ戻って、0のおうちへ帰るよ。')
+        'かえりみちの、すごろく。')
     ];
     if (sumReady() && !crowdOn()){
       sizes.push(board(50, '', 'たしざん サイコロ', el('b.sg-size', { text: '1→50' }),
-        '50までの、たしざんすごろく。サイコロ二つを、合わせた数だけ進むよ。'));
+        '50までの、たしざんすごろく。'));
       sizes.push(board(100, '', '100まで', el('b.sg-size', { text: '1→100' }),
-        '100までの、すごろく。サイコロ二つを合わせて、100を目指そう。'));
+        '100までの、すごろく。'));
     }
     const goalGame = toGoal(), diceRow = goalGame && opts.size < 50;
     setupEl.classList.toggle('tight', (goalGame || opts.play === 'river' || opts.play === 'treasure' || opts.play === 'make')
@@ -26971,12 +26971,12 @@ const Sugoroku = (() => {
     setupEl.append(...[
       el('div.sg-play-tabs', { role: 'group', 'aria-label': 'あそびかた' },
         way('goal', '🏁', 'ゴールまで', 'ゴールまで進む、すごろく。'),
-        way('chase', '🏃', 'おにごっこ', 'おにごっこの、すごろく。逃げるポケモンを、追いかけて、つかまえよう。'),
-        way('collect', NUT, 'くりひろい', 'くりひろいの、すごろく。止まったマスのくりを拾って、十個ずつかごに入れよう。'),
-        way('hide', GRASS, 'かくれんぼ', 'かくれんぼの、すごろく。どこかのマスに隠れた仲間を、見つけよう。'),
-        way('river', '🌊', 'かわわたり', '川渡りの、すごろく。サイコロを選んで、川に落ちないように進もう。'),
-        way('treasure', CHEST, 'たからばこ', '宝箱の、すごろく。一マスか二マス進んで、宝箱にちょうど止まろう。'),
-        way('make', '✏️', 'つくる', '自分で作る、すごろく。ジャンプや、戻るマスや、ポケモンを置いて、試してみよう。')),
+        way('chase', '🏃', 'おにごっこ', 'おにごっこの、すごろく。'),
+        way('collect', NUT, 'くりひろい', 'くりひろいの、すごろく。'),
+        way('hide', GRASS, 'かくれんぼ', 'かくれんぼの、すごろく。'),
+        way('river', '🌊', 'かわわたり', '川渡りの、すごろく。'),
+        way('treasure', CHEST, 'たからばこ', '宝箱の、すごろく。'),
+        way('make', '✏️', 'つくる', '自分で作る、すごろく。')),
       el('div.sg-me', null, ...[el('span.sg-piece', null, me.make()),
         el('span', { text: me.buddy ? me.label + 'で すすむよ' : 'きみの コマ' }),
         nyNow() ? lookToggle() : null, tallyOk() ? tallyToggle() : null, opts.play !== 'treasure' ? slowToggle() : null].filter(Boolean)),
@@ -26985,7 +26985,7 @@ const Sugoroku = (() => {
         choice('rival', 'kazu', 'かずぴょん', el('span.sg-piece', null, RIVALS.kazu.make()), 'かずぴょんと、遊ぼう。'),
         choice('rival', 'family', 'おうちのひと', el('span.sg-piece', null, RIVALS.family.make()), 'おうちの人と、交代で遊ぼう。'),
         crowdOk() ? choice('rival', 'crowd', 'みんなで', el('span.sg-piece.sg-crowd-icon', { text: '👨‍👩‍👧' }),
-          'みんなで、遊ぼう。三人か、四人で、iPadを、回してね。')
+          'みんなで、遊ぼう。')
           : offChoice('rival', 'crowd', 'みんなで', el('span.sg-piece.sg-crowd-icon', { text: '👨‍👩‍👧' }),
             /* on the race to the goal already: it is the long boards it cannot have */
             opts.play === 'goal' ? '「みんなで」は 「1→20」か 「1→30」で あそべるよ' : '「みんなで」は 🏁「ゴールまで」で あそべるよ',
@@ -27018,11 +27018,11 @@ const Sugoroku = (() => {
       diceRow ? el('div.sg-options', null,
         choice('dice', 'one', '1つ', el('span.sg-dice-icon', { text: '🎲' }), 'サイコロ一つで、遊ぼう。'),
         choice('dice', 'pick', '2つから えらぶ', el('span.sg-dice-icon', { text: '🎲🎲' }),
-          'サイコロを二つ振って、どっちで進むか選ぶよ。ポケモンに、ぴったり止まると、ついてくるよ。'),
+          'サイコロを二つ振って、どっちで進むか選ぶよ。'),
         choice('dice', 'card', 'カード', el('span.sg-dice-icon', { text: '🃏' }),
-          'ポケモンのカードで進むよ。カードのポケモンを数えて、その数だけ進もう。'),
+          'ポケモンのカードで進むよ。'),
         opts.way !== 'home' && !crowdOn() ? choice('dice', 'twin', 'コマ2つ', el('span.sg-dice-icon', { text: '👯' }),
-          'コマが二つになるよ。サイコロ二つの目を、どっちのコマに使うか、決めよう。')
+          'コマが二つになるよ。')
           : offChoice('dice', 'twin', 'コマ2つ', el('span.sg-dice-icon', { text: '👯' }),
             opts.way === 'home' ? '「コマ2つ」は 「かえりみち」では おやすみだよ' : '「コマ2つ」は 「みんなで」の ときは おやすみだよ',
             opts.way === 'home' ? 'コマ二つは、かえりみちでは、お休みだよ。' : 'コマ二つは、みんなでの時は、お休みだよ。'),
@@ -27030,7 +27030,7 @@ const Sugoroku = (() => {
       goalGame && opts.size === 100 ? el('div.sg-question', { text: 'どこから？' }) : null,
       goalGame && opts.size === 100 ? el('div.sg-options', null,
         choice('from', 1, '1から', el('b.sg-size', { text: '1→100' }), '1から、100まで。'),
-        choice('from', 51, '51から（みじかい）', el('b.sg-size', { text: '51→100' }), '51から、100まで。短いすごろくだよ。')) : null,
+        choice('from', 51, '51から（みじかい）', el('b.sg-size', { text: '51→100' }), '51から、100まで。')) : null,
       Store.sugorokuLeft() && finishedPick() ? madeStartRow()
         : Store.sugorokuLeft() ? el('button.btn.btn-accent.sg-start-btn', { type: 'button',
         onclick(){ Sound.sfx.tap(); Store.setSugoroku(opts); chests = { games: 0, by: [0, 0], behind: 0 };
@@ -27050,6 +27050,7 @@ const Sugoroku = (() => {
   }
 
   const CUPS = [10, 11, 12];
+  /* a button says its name and no more; how to play is here, for whoever touches the 🔊 */
   const NOTES = {
     chase: 'にげる ポケモンに ぴったり とまると、つかまえられるよ',
     collect: 'とまった マスの くりを ひろって、10こずつ かごに いれよう',
@@ -27066,7 +27067,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': 'おしょうがつの すごろく',
       onclick(){
         Sound.sfx.tap(); opts.look = on ? 'plain' : 'newyear'; renderSetup();
-        Sound.say(on ? 'いつもの、すごろく。' : 'お正月の、すごろく！凧が飛んで、ゴールは初日の出だよ。', { delay: 60 });
+        Sound.say(on ? 'いつもの、すごろく。' : 'お正月の、すごろく！', { delay: 60 });
       }
     }, el('span', { text: NY.start, 'aria-hidden': 'true' }), el('span', { text: 'おしょうがつ' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -27102,7 +27103,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': 'きまりの みち',
       onclick(){
         Sound.sfx.tap(); opts.pattern = !on; if (!on) opts.dice = 'pick'; renderSetup();
-        Sound.say(on ? 'いつもの、すごろく。' : 'きまりの道だよ。マスに、くだものが、決まりで並んでいるよ。雲の下の、くだものを、当てよう。', { delay: 60 });
+        Sound.say(on ? 'いつもの、すごろく。' : 'きまりの道だよ。', { delay: 60 });
       }
     }, el('span', { text: '🍎', 'aria-hidden': 'true' }), el('span', { text: 'きまりの みち' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -27115,7 +27116,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': 'なぞの はこ',
       onclick(){
         Sound.sfx.tap(); opts.boxes = !on; renderSetup();
-        Sound.say(on ? 'サイコロは、いつもの、見えるサイコロ。' : 'なぞの箱だよ。三つのサイコロが、箱に一つずつ隠れるよ。出た目を見て、どの箱に、どのサイコロが入っているか、見抜こう。', { delay: 60 });
+        Sound.say(on ? 'サイコロは、いつもの、見えるサイコロ。' : 'なぞの箱だよ。', { delay: 60 });
       }
     }, el('span', { text: CHEST, 'aria-hidden': 'true' }), el('span', { text: 'はこに かくす' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -27128,7 +27129,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': 'かずぴょんの みはりばん',
       onclick(){
         Sound.sfx.tap(); opts.watch = !on; renderSetup();
-        Sound.say(on ? 'みはりばんは、お休み。' : 'みはりばんだよ。かずぴょんは、ときどき数えまちがえるから、見つけて、教えてあげてね。', { delay: 60 });
+        Sound.say(on ? 'みはりばんは、お休み。' : 'みはりばんだよ。', { delay: 60 });
       }
     }, el('span', { text: '🔍', 'aria-hidden': 'true' }), el('span', { text: 'みはりばん する' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -27141,7 +27142,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': 'かずぴょんと そうだん',
       onclick(){
         Sound.sfx.tap(); opts.ask = !on; renderSetup();
-        Sound.say(on ? 'そうだんは、お休み。かずぴょんは、自分で決めるよ。' : 'そうだんだよ。かずぴょんの番に、どっちがいいか、どこに止まるか、聞いてくるよ。', { delay: 60 });
+        Sound.say(on ? 'そうだんは、お休み。' : 'そうだんだよ。', { delay: 60 });
       }
     }, el('span', { text: '💬', 'aria-hidden': 'true' }), el('span', { text: 'そうだん する' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -27280,9 +27281,9 @@ const Sugoroku = (() => {
     }, icon, el('span', { text: label }));
     const row = el('div.sg-options.many');
     boards.forEach((b, i) => row.append(b.done
-      ? opt(i, b.size, madeName(b), el('b.sg-size.done', { text: '✅1→' + b.size }), madeName(b) + '。遊ぶか、直すか、選んでね。')
+      ? opt(i, b.size, madeName(b), el('b.sg-size.done', { text: '✅1→' + b.size }), madeName(b) + '。')
       : opt(i, b.size, madeName(b) + '（つくりかけ）', el('b.sg-size', { text: '✏️1→' + b.size }),
-        madeName(b) + '。作りかけだよ。続きを作って、できたを、押そう。')));
+        madeName(b) + '。作りかけだよ。')));
     if (boards.length < MADE_SLOTS){
       if (!opts.makeSize) opts.makeSize = 20;
       row.append(opt(-1, 20, 'あたらしく（20）', el('b.sg-size', { text: '✨1→20' }), '新しい、20までのすごろくを作ろう。'),
@@ -28411,7 +28412,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': 'サイコロしらべ',
       onclick(){
         Sound.sfx.tap(); opts.tally = !on; renderSetup();
-        Sound.say(on ? 'サイコロしらべは、お休み。' : 'サイコロしらべだよ。出た目が、横のグラフに、積み上がっていくよ。', { delay: 60 });
+        Sound.say(on ? 'サイコロしらべは、お休み。' : 'サイコロしらべだよ。', { delay: 60 });
       }
     }, el('span', { text: '📊', 'aria-hidden': 'true' }), el('span', { text: 'サイコロしらべ' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -30074,7 +30075,7 @@ const Sugoroku = (() => {
       type: 'button', 'aria-pressed': String(on), 'aria-label': '10の えき',
       onclick(){
         Sound.sfx.tap(); opts.station = !on; renderSetup();
-        Sound.say(on ? '駅は、お休み。' : '十の駅だよ。十、二十、三十の、マスが、駅になるよ。駅を越えるときは、駅まで、あといくつかを、聞くよ。', { delay: 60 });
+        Sound.say(on ? '駅は、お休み。' : '十の駅だよ。', { delay: 60 });
       }
     }, el('span', { text: '🚉', 'aria-hidden': 'true' }), el('span', { text: '10の えき' }),
       el('span.sg-look-check', { text: on ? '✓' : '', 'aria-hidden': 'true' })));
@@ -30489,17 +30490,19 @@ const Sugoroku = (() => {
     placePieces(); drawPlayers(); clearReach(); showButtons(); showTip();
     if (p.auto){
       setStatus(p.label + 'の ばん');
-      Sound.say(p.label + 'の番。', { delay: 60 });
       return later(() => {
         const rest = g.size - g.car;
         const k = forcedTake || (opts.lead >= SHARP && rest <= 2 ? rest : pick(rest > 1 ? [1, 2] : [1]));
         forcedTake = 0;
         take(Math.min(k, rest));
-      }, 1000);
+      }, 650);
     }
     [1, 2].forEach(k => { if (g.car + k <= g.size) light(g.car + k, 'reach'); });
     setStatus(p.label + 'の ばん　' + (back ? 'ここから もういちど！ ' : '') + (g.size - g.car > 1 ? '1マス？ 2マス？' : 'あと 1マス！'));
-    Sound.say((back ? 'ここから、もう一度考えよう。' : '') + p.label + 'の番。' + (g.size - g.car > 1 ? '一マス？二マス？' : 'あと、一マス！'), { delay: 60 });
+    /* what can be done is said once in the three chests; the lit squares and the buttons show it every time */
+    const how = !chests.told && g.size - g.car > 1;
+    if (how) chests.told = true;
+    Sound.say(back ? 'ここから、もう一度考えよう。' : p.label + 'の番。' + (how ? '一マス？二マス？' : ''), { delay: 60 });
   }
   function takeTapped(k){
     const g = game;
@@ -30548,7 +30551,9 @@ const Sugoroku = (() => {
     if (p.auto){
       Sound.sfx.star(0);
       setStatus(p.label + 'が たからばこを あけたよ　' + (canUndo() ? 'さっきに もどして ためして みる？' : ''));
-      Sound.say(p.label + 'が、宝箱を開けたよ。' + (canUndo() ? 'さっきに戻して、ちがうほうも、試してみる？' : ''), { delay: 60 });
+      const how = canUndo() && !chests.toldBack;
+      if (how) chests.toldBack = true;
+      Sound.say(p.label + 'が、宝箱を開けたよ。' + (how ? 'さっきに戻して、ちがうほうも、試してみる？' : ''), { delay: 60 });
       return;
     }
     Sound.sfx.finish();
