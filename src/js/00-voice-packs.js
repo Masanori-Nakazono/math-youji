@@ -82,7 +82,8 @@ const VoicePacks = (() => {
       const abort = new AbortController();
       let stalled = null, lastPercent = -1;
       const watch = () => { clearTimeout(stalled); stalled = setTimeout(() => abort.abort(), 45000); };
-      const deadline = setTimeout(() => abort.abort(), 300000);
+      // Five minutes for each file, not for all of them: files already here are kept.
+      let deadline = null;
       try{
         let cache = null, before = 0, fetched = false, saved = true;
         try{ if (window.caches) cache = await caches.open(CACHE); }catch(e){}
@@ -93,6 +94,8 @@ const VoicePacks = (() => {
           if (!data){
             fetched = true;
             watch();
+            clearTimeout(deadline);
+            deadline = setTimeout(() => abort.abort(), 300000);
             data = await download(url, part, abort.signal, count => {
               watch();
               const percent = Math.floor((before + count) * 100 / voice.bytes);
@@ -101,6 +104,7 @@ const VoicePacks = (() => {
               state(id, { state: 'loading', text: '自然な声を読み込み中です… ' + percent + '%（' + size + '）' });
             });
             clearTimeout(stalled);
+            clearTimeout(deadline);
             // Kept at once: if a later file fails, trying again asks only for the rest.
             try{
               if (!cache) throw new Error('no cache');
@@ -119,9 +123,11 @@ const VoicePacks = (() => {
               .map(r => cache.delete(r)));
           }catch(e){}
         }
-        // Keep at most two compressed packs in memory; all downloaded voices
-        // remain in CacheStorage and can be reloaded without the network.
-        if (buffers.size >= 2) buffers.delete(buffers.keys().next().value);
+        // Keep at most two compressed packs in memory, and no more than 200 MB of them: an
+        // iPad closes a page that holds too much. All downloaded voices remain in
+        // CacheStorage and can be reloaded without the network.
+        const held = () => [...buffers.keys()].reduce((sum, other) => sum + get(other).bytes, voice.bytes);
+        while (buffers.size && (buffers.size >= 2 || held() > 200e6)) buffers.delete(buffers.keys().next().value);
         buffers.set(id, parts);
         state(id, { state: 'ready', text: saved
           ? '準備できました。この声はオフラインでも使えます。'

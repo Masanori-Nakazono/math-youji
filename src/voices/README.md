@@ -74,6 +74,25 @@ node tools/audit-speech.cjs
 変わった文だけを録り直すときは、いまの `manifest.json`・`phrases.json`・`.bin` を別のフォルダーに
 写しておき、`--previous <フォルダー>` を付けます。文が同じクリップはそのまま使います。
 
+### 文を足すだけのとき（`--add`）
+
+いまの録音に無い文だけを録り、新しい `.bin` に入れます。前からある `.bin` はそのまま使うので、
+利用者の端末は増えた分だけを読み込み、Git の履歴も増えた分だけ大きくなります。
+3周目（しょうがっこうの さんすう）の文は、この方法で2026-12-28に足しました。
+
+```sh
+bash build.sh
+node tools/collect-school-speech.cjs --write
+/tmp/math-youji-voicevox/venv/bin/python tools/generate-voices.py \
+  --runtime /tmp/math-youji-voicevox/runtime --add
+bash build.sh
+```
+
+`collect-school-speech.cjs` は、3周目の問題を何千回も組み立て、画面でも操作して、読み上げる文を
+1文ずつ集めます。`--write` を付けなければ何も書きかえず、未収録の文の数（`added`）を表示します。
+`collect-speech.cjs` は文章一覧を作り直すので、両方使うときは先に実行します。
+文章一覧から消えた文があるときは `--add` は止まります。そのときは `--previous` で録り直します。
+
 ### ファイルの大きさ
 
 GitHub は 100 MiB を超えるファイルの push を受け付けません。そのため1つの声を、1つ 60 MiB 以下の
@@ -93,6 +112,8 @@ python3 tools/generate-voices.py --repack
 「れい」と「はち」は、かなのままだとエンジンが「例」や助詞の「は」と取りちがえます
 （「いちとななで、はち」→わち）。`generate-voices.py` の `synthesis_text()` が、エンジンに渡すときだけ
 「零」「ハチ」に置きかえます。`phrases.json` の文は変わりません。
+ほかに読みまちがえる言葉（「さんじはん」→サンジワン、「黄色」→オウショク など）は、同じファイルの
+`READINGS` にあります。
 
 ## ファイル形式
 

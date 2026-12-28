@@ -38,13 +38,27 @@ def phrase_key(text):
     return re.sub(r"[。！？!?]+$", "", re.sub(r"\s+", "", text))
 
 
+# Words the engine's dictionary takes for others, with what it said: found by comparing its
+# reading of every line of the third lap with the line.
+READINGS = [
+    (r"さんじはん", "三時半"),                          # サンジワン
+    (r"(いっ|に|さん|よん|ご|ろく|なな|はっ|きゅう|じゅっ|なん)さつ", r"\1サツ"),   # ゴサッ
+    (r"黄色", "きいろ"),                                # オウショク
+    (r"いちの間", "いちのあいだ"),                       # イチノカン
+    (r"飲み場", "飲みば"),                              # ミズノミジョウ
+    (r"一こ", "一個"),                                  # イチコ
+]
+
+
 def synthesis_text(text):
     """What the engine is given, where the kana of the line itself comes out wrong.
 
     れい alone is taken for 例 and said flat; 零 gives the number its own accent. はち after a
     comma or a noun is read as the particle は: 「いちとななで、はち」 said わち.
     """
-    text = re.sub(r"(?<![きぞ])れい", "零", text)
+    text = re.sub(r"(?<![きぞ])れい", "零", text.lstrip("、"))
+    for wrong, right in READINGS:
+        text = re.sub(wrong, right, text)
     if phrase_key(text) == "ピチュー":   # by itself 男声1 says it with no voice at all
         return text.replace("ピチュー", "ピチュウ")
     return re.sub(r"はち(?!が[いう])", "ハチ", text)
@@ -94,6 +108,22 @@ def write_pack(voice, clips, output):
     return {**voice, "files": files, "bytes": offset, "clips": offsets}
 
 
+def add_to_pack(voice, old, clips, output):
+    """The shipped files of a voice as they are, and the new recordings in files of their own.
+
+    A tablet that has the voice then fetches only the new files, and git keeps no second
+    copy of the old ones.
+    """
+    if set(old["clips"]) & {key for key, _ in clips}:
+        raise RuntimeError("Already recorded: " + voice["id"])
+    new = write_pack(voice, clips, output)
+    entry = {**voice, "files": old["files"] + new["files"], "bytes": old["bytes"] + new["bytes"],
+             "clips": {**old["clips"], **{key: [old["bytes"] + offset, length] for key, (offset, length) in new["clips"].items()}}}
+    if read_pack(entry, output) != {**read_pack(old, output), **dict(clips)}:
+        raise RuntimeError("Adding changed a recording: " + voice["id"])
+    return entry
+
+
 def write_manifest(voices, output):
     manifest = {"version": 2, "credit": "VOICEVOX Nemo", "generation": CONFIG, "voices": voices}
     atomic_write(output / "manifest.json", (json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n").encode())
@@ -141,7 +171,7 @@ def atomic_write(path, data):
     temporary.replace(path)
 
 
-def generate_voice(voice, phrases, runtime, output, cache, threads, previous=None):
+def generate_voice(voice, phrases, runtime, output, cache, threads, previous=None, add_to=None):
     from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
     import imageio_ffmpeg
 
@@ -201,7 +231,7 @@ def generate_voice(voice, phrases, runtime, output, cache, threads, previous=Non
         if (index + 1) % 100 == 0 or index + 1 == len(phrases):
             print(f"{voice['id']}: {index + 1}/{len(phrases)} ({reused} cached), "
                   f"{time.monotonic() - started:.0f}s, {size / 1048576:.1f} MiB", flush=True)
-    return write_pack(voice, clips, output)
+    return add_to_pack(voice, add_to, clips, output) if add_to else write_pack(voice, clips, output)
 
 
 def main():
@@ -209,6 +239,8 @@ def main():
     parser.add_argument("--runtime", type=Path, help="needed unless --repack")
     parser.add_argument("--repack", action="store_true",
                         help="only divide the recordings in --output into files again, without recording")
+    parser.add_argument("--add", action="store_true",
+                        help="record only the phrases the packs in --output lack, into files of their own")
     parser.add_argument("--corpus", type=Path, default=ROOT / "src/voices/phrases.json")
     parser.add_argument("--output", type=Path, default=ROOT / "src/voices")
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "math-youji-voice-cache")
@@ -231,10 +263,23 @@ def main():
     for phrase in phrases:
         if not phrase["key"] or phrase["key"] != phrase_key(phrase["text"]):
             raise ValueError("Invalid corpus key: " + str(phrase))
+    shipped = {}
+    if args.add:
+        manifest = json.loads((args.output / "manifest.json").read_text())
+        if manifest["generation"] != CONFIG:
+            raise RuntimeError("These packs were recorded with other settings")
+        shipped = {voice["id"]: voice for voice in manifest["voices"]}
+        keys = [set(voice["clips"]) for voice in shipped.values()]
+        gone = keys[0] - {p["key"] for p in phrases}
+        if gone or any(k != keys[0] for k in keys):
+            raise RuntimeError(f"{len(gone)} recordings are no longer in the corpus; record without --add")
+        phrases = [p for p in phrases if p["key"] not in keys[0]]
+        if not phrases:
+            raise RuntimeError("Nothing to add")
     print(f"Generating {len(phrases)} phrases in {len(VOICES)} voices", flush=True)
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, min(args.jobs, len(VOICES)))) as workers:
         futures = [workers.submit(generate_voice, voice, phrases, args.runtime, args.output,
-                                  args.cache, max(1, args.threads), args.previous) for voice in VOICES]
+                                  args.cache, max(1, args.threads), args.previous, shipped.get(voice["id"])) for voice in VOICES]
         voices = [future.result() for future in futures]
     write_manifest(voices, args.output)
 

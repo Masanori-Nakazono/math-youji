@@ -1207,6 +1207,7 @@ iPad のように保存が実際には効かない環境でも、ホームの印
   VOICEVOX Nemo で問題・ヒント・数え声などを事前生成した音声です。初回に選んだ声の
   データをダウンロードし、ブラウザーに保存できれば以後はオフラインでも使えます。
   1つの声は複数のファイルに分かれていますが、ダウンロードは1回で、容量と進み具合も合計で表示します。
+  容量は1つの声で約120〜190MBです。途中で切れても、読み込み終えたファイルは残り、次は続きからです。
   声ごとの容量・読み込み状態は設定に表示します。新規利用時の「おすすめ」は女声1です。
 - **この端末の声**：ブラウザーが利用できる日本語音声です。声質と種類は端末によって
   異なります。通信を使う音声には選択欄に表示が付きます。以前に選んだ端末音声も維持します。
@@ -1415,7 +1416,7 @@ BROWSER=webkit PERSISTENT_PROFILE=1 node tools/test-voice-browser.cjs
 ```
 
 既存の Chrome を使う場合、ブラウザーテストに `CHROME_PATH` を指定できます。
-音声文を変更したら `node tools/collect-speech.cjs` で文章一覧を再収集し、
+音声文を変更したら `node tools/collect-speech.cjs`（3周目は `node tools/collect-school-speech.cjs --write`）で文章一覧を再収集し、
 [再生成の手順](src/voices/README.md)に従って音声データを更新してください。
 `node tools/audit-speech.cjs` は実際の学習操作で読まれる文の収録状況を確認します。
 音声を再生成したときは `node tools/audit-voice-assets.cjs` で全クリップをブラウザーで
@@ -1846,7 +1847,7 @@ KazuApp.Store.reset();                                    // 進捗を消す
 
 記録は `school` に分けてあり、1・2周目の星・156枠・まちがいの記録には触れません（`Games.list` にも入れていません）。
 コードは `89-school.js`（画面と流れ）、`89-schoolkit.js`（問題の盤）、`89-schoolsums.js`（たしざん・ひきざんの盤）、`89-schoolmeasure.js`（ながさ・せいりの盤）、`89-schooltens.js`（10より おおきい かずの盤）、`89-schooltime.js`（とけいの盤）、`89-schoolthree.js`（3つの かずの盤）、`89-schoolpour.js`（かさの盤）、`89-schoolunits.js`（レッスンの表）。レッスンを足すときは表に1つ足し、
-`manifest.schoolSlots` に1匹足します。3周目の声はまだ録音がなく、端末の声で読みます。
+`manifest.schoolSlots` に1匹足します。3周目の声は、せりふを「。」「！」「？」で区切った1文ずつの録音です（まるごとでは文が多すぎるため。`Sound` は、まるごとの録音がなければ1文ずつ探して続けて鳴らします）。せりふを変えたら `bash build.sh && node tools/collect-school-speech.cjs` で未収録の文を確かめ、[追加の録音](src/voices/README.md)をします。入学式の「○○と一緒に、」など、選んだポケモンの名前で変わる1文は端末の声です。
 
 ## 1周に含まれる本の復習「うらの さんすう」
 

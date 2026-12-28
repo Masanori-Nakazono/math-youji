@@ -291,6 +291,17 @@ test('only two compressed packs remain in memory; evicted packs use browser cach
   await env.VoicePacks.load('natural:a');assert.equal(env.log.cacheReads,reads+1);assert.equal(env.log.fetch.length,3);
 });
 
+test('two voices too big to hold together do not stay in memory together',async()=>{
+  // the size the manifest gives is what counts; the files here are only a few bytes
+  const manifest={voices:fixture.voices.map(v=>({...v}))};
+  const env=environment({manifest});
+  await env.VoicePacks.load('natural:a');
+  env.VoicePacks.get('natural:b').bytes=150e6;env.VoicePacks.get('natural:a').bytes=150e6;
+  await env.VoicePacks.load('natural:b');const reads=env.log.cacheReads;
+  await env.VoicePacks.load('natural:b');assert.equal(env.log.cacheReads,reads);
+  await env.VoicePacks.load('natural:a');assert.equal(env.log.cacheReads,reads+1);assert.equal(env.log.fetch.length,2);
+});
+
 test('decoded cache evicts older phrases and retains a recently used phrase',async()=>{
   const line=i=>'文'+String.fromCharCode(97+i);
   const manifest={voices:[{...fixture.voices[0],...files({file:'voices/a.pack',bytes:40}),
@@ -411,6 +422,21 @@ test('the five-minute overall deadline bounds an endlessly progressing stream',a
   }
   await env.advance(20000);assert.equal(env.log.fetch[0].init.signal.aborted,true);assert.equal(await loaded,null);
   assert.equal(env.log.cacheWrites,0);assert.equal(stream.cancels,1);assert.equal(env.timers.size,0);
+});
+
+test('the five minutes start again with each file of a voice',async()=>{
+  const manifest={voices:[{...fixture.voices[0],id:'nemo-a',...files({file:'voices/nemo-a-1.bin',bytes:8},{file:'voices/nemo-a-2.bin',bytes:8})}]};
+  const streams=[];const env=environment({manifest,fetch:async(url,{signal})=>{const s=streamResponse(signal);streams.push(s);return s.response;}});
+  const loaded=env.VoicePacks.load('nemo-a');await flush();
+  for(let f=0;f<2;f++){
+    for(let i=0;i<8;i++){
+      if(i)await env.advance(30000);
+      assert.equal(env.log.fetch[0].init.signal.aborted,false);
+      streams[f].write(Uint8Array.from([i]));await flush();
+    }
+    streams[f].close();await flush();
+  }
+  assert.ok(await loaded);assert.equal(env.VoicePacks.status('nemo-a').state,'ready');assert.equal(env.timers.size,0);
 });
 
 test('oversized and truncated streams never enter persistent audio storage',async()=>{
