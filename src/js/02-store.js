@@ -94,7 +94,7 @@ const Store = (() => {
     /* しょうがっこうの さんすう, the third lap: its own record, so nothing it does can
        move the stars, stickers or gates of the first two (see cleanSchool for the shape).
        `reached` is set once, when the second lap's 156 are all there, and never unset. */
-    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {} },
+    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {}, photo: null },
     /* せいくらべ: the marks on the child's growth post. `marks` are things the
        child can now do that they could not before ({id, d: day number, k: kind,
        t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
@@ -425,7 +425,8 @@ const Store = (() => {
       d: day last done, last: [alone, on another go, with help],
       pend: [day it went into the ball, day last checked, checks missed] or absent,
       out: the day it took its seat (0 = not yet), knew: 1 when passed by「もう しってるよ」}.
-      units: id -> { n, b, d } for the まとめ. helps: lesson id -> times it stepped down. */
+      units: id -> { n, b, d } for the まとめ. helps: lesson id -> times it stepped down.
+      photo: クラスしゃしん, { d: the day it was taken, s: who stands where, all forty } or null. */
   const cleanSchool = v => {
     const out = blank().school;
     if (!isRecord(v)) return out;
@@ -444,6 +445,9 @@ const Store = (() => {
     });
     out.units = each(v.units, SCHOOL_UNITS, u => isRecord(u) ? { n: int(u.n, SEASON_MAX), b: int(u.b, 5), d: int(u.d, 1e6) } : null);
     out.helps = each(v.helps, SCHOOL_LESSONS, n => int(n, BOND_MAX));
+    /* everyone in it, once each, or it is no photo */
+    if (isRecord(v.photo) && Array.isArray(v.photo.s) && v.photo.s.length === SCHOOL_LESSONS
+      && v.photo.s.slice().sort((a, b) => a - b).every((x, i) => x === i)) out.photo = { d: int(v.photo.d, 1e6), s: v.photo.s.slice() };
     return out;
   };
   /** two copies of it: opened, seated or finished on either stays so; counts take the
@@ -465,6 +469,7 @@ const Store = (() => {
     out.units = both(x.units, y.units, (p, q) => !p || !q ? Object.assign({}, p || q)
       : { n: Math.max(p.n, q.n), b: Math.max(p.b, q.b), d: Math.max(p.d, q.d) });
     out.helps = both(x.helps, y.helps, (p, q) => Math.max(p || 0, q || 0));
+    out.photo = !x.photo || (y.photo && y.photo.d > x.photo.d) ? y.photo : x.photo; // the later one
     return out;
   };
   const EVENT_STICKER = /^event:[a-z0-9]{1,16}:20\d\d:[0-2]$/;

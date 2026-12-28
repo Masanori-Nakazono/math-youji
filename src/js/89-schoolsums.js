@@ -428,5 +428,5 @@ const SchoolSums = (() => {
       where(api){ return $('.sc-ready', api.controls); }, solve(api){ $('.sc-ready', api.controls).click(); }, reveal(api){ showAns(api, work(op, a, b)); } };
   }
 
-  return { PLUS, MINUS, THINGS, calcQ, equationQ, actQ, whichEqQ, whichPicQ, whichStoryQ, whichKindQ, columnQ, growQ, ruleQ, sameAnsQ, gatherQ, makerQ };
+  return { parts: { eqRow, showAns }, PLUS, MINUS, THINGS, calcQ, equationQ, actQ, whichEqQ, whichPicQ, whichStoryQ, whichKindQ, columnQ, growQ, ruleQ, sameAnsQ, gatherQ, makerQ };
 })();

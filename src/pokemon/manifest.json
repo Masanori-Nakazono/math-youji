@@ -5569,6 +5569,69 @@
       "file": "712.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/712.png",
       "sha256": "1a85b499a969bf621f524aeac287b6ac9aad6fdfd97171b5b323a70ea7ad0970"
+    },
+    "713": {
+      "id": 713,
+      "name": "クレベース",
+      "legendary": false,
+      "mythical": false,
+      "file": "713.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/713.png",
+      "sha256": "b8920306577499df4b64f141f9a9773a25c7d50f0855ce99f1a2d5ef0bec8ceb"
+    },
+    "557": {
+      "id": 557,
+      "name": "イシズマイ",
+      "legendary": false,
+      "mythical": false,
+      "file": "557.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/557.png",
+      "sha256": "2b546a1ac85d861291fe2a806b731220fad8bc3e9d2ceea71ba9fe38071731d2"
+    },
+    "558": {
+      "id": 558,
+      "name": "イワパレス",
+      "legendary": false,
+      "mythical": false,
+      "file": "558.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/558.png",
+      "sha256": "3669abf13252963eb6556f8ed313c8f3f2eb14b11c9bfdbb0e55623f2e072b99"
+    },
+    "616": {
+      "id": 616,
+      "name": "チョボマキ",
+      "legendary": false,
+      "mythical": false,
+      "file": "616.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/616.png",
+      "sha256": "af88aa8d3c487f5d5696faaf288a3d9ca68dad418dc62eafa291fa7047e24c32"
+    },
+    "617": {
+      "id": 617,
+      "name": "アギルダー",
+      "legendary": false,
+      "mythical": false,
+      "file": "617.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/617.png",
+      "sha256": "b37e6d104938924e6c7bc9db75fb003b54e1065ca64131244d5bebaba7d09c66"
+    },
+    "692": {
+      "id": 692,
+      "name": "ウデッポウ",
+      "legendary": false,
+      "mythical": false,
+      "file": "692.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/692.png",
+      "sha256": "a2c4b62eeef43282f260568e1b998302b3edce742e7d92edb31e9e3d61e0ac30"
+    },
+    "693": {
+      "id": 693,
+      "name": "ブロスター",
+      "legendary": false,
+      "mythical": false,
+      "file": "693.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/693.png",
+      "sha256": "cba72a51fda25f75a7f37f59f6509a57fe5fbe63a73d9924ce8d404a58c6b9df"
     }
   },
   "dailyPool": [
@@ -6862,6 +6925,34 @@
     "school:32": {
       "id": 712,
       "rarity": 1
+    },
+    "school:33": {
+      "id": 713,
+      "rarity": 2
+    },
+    "school:34": {
+      "id": 557,
+      "rarity": 1
+    },
+    "school:35": {
+      "id": 558,
+      "rarity": 2
+    },
+    "school:36": {
+      "id": 616,
+      "rarity": 1
+    },
+    "school:37": {
+      "id": 617,
+      "rarity": 2
+    },
+    "school:38": {
+      "id": 692,
+      "rarity": 1
+    },
+    "school:39": {
+      "id": 693,
+      "rarity": 2
     }
   }
 }

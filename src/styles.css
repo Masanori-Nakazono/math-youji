@@ -5972,6 +5972,59 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
 .sk-class{ flex: 0 0 auto; box-sizing: content-box; width: max-content; display: grid; gap: calc(var(--u)*.6); justify-items: start; } .sk-classrow{ position: relative; display: flex; gap: calc(var(--u)*.3); padding: calc(var(--u)*.2) calc(var(--u)*.6); border-radius: calc(var(--u)*.8); background: color-mix(in srgb, var(--c-brown) 16%, var(--card)); }
 .sk-classrow .sk-face{ width: calc(var(--u)*4); height: calc(var(--u)*4); font-size: calc(var(--u)*3); display: grid; place-items: center; } .sk-classrow > .ctag{ top: 50%; left: 100%; translate: calc(var(--u)*.3) -50%; } .sk-class:has(.ctag){ padding-right: calc(var(--u)*3); }
 
+/* ---- とけい, 3つの かず, みずの かさ ---- */
+.sk-clock{ display: block; width: calc(var(--u)*17); height: calc(var(--u)*17); } .sk-clock.big{ width: calc(var(--u)*20); height: calc(var(--u)*20); }
+.sk-clock text.lit{ fill: var(--accent-text); font-size: 17px; stroke: var(--c-yellow); stroke-width: 5; }
+.lab-choice .sk-clock{ width: clamp(84px, calc(var(--u)*15), 26vw); height: clamp(84px, calc(var(--u)*15), 26vw); }
+.sk-turn{ touch-action: none; cursor: grab; } .sk-turns .sk-opt{ min-width: max(96px, calc(var(--u)*9)); font-size: max(17px, calc(var(--u)*1.6)); font-weight: 800; }
+.sk-day{ display: flex; justify-content: center; gap: calc(var(--u)*1.6); } .sk-day > div{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); }
+.sk-day .sk-clock{ width: calc(var(--u)*11); height: calc(var(--u)*11); } .sk-day small{ font-size: calc(var(--u)*1.25); font-weight: 800; white-space: nowrap; } .sk-day b{ font-size: calc(var(--u)*1.7); line-height: 1.2; }
+.sk-ride{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.2); padding-bottom: calc(var(--u)*1); }
+.sk-coach{ position: relative; box-sizing: border-box; padding: calc(var(--u)*.8) calc(var(--u)*1.6) calc(var(--u)*1.4) calc(var(--u)*.8); border: calc(var(--u)*.24) solid color-mix(in srgb, var(--c-yellow) 60%, #000); border-radius: calc(var(--u)*1.2) calc(var(--u)*2.4) calc(var(--u)*.8) calc(var(--u)*.8); background: color-mix(in srgb, var(--c-yellow) 62%, var(--card)); }
+.sk-coach::before, .sk-coach::after{ content: ''; position: absolute; bottom: calc(var(--u)*-1); width: calc(var(--u)*2); height: calc(var(--u)*2); box-sizing: border-box; border-radius: 50%; background: var(--card); border: calc(var(--u)*.5) solid var(--ink); }
+.sk-coach::before{ left: 16%; } .sk-coach::after{ right: 16%; }
+.sk-cabin{ display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u)*.3); }
+.sk-berth{ position: relative; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--u)*4); height: calc(var(--u)*4); border-radius: calc(var(--u)*.6); background: color-mix(in srgb, var(--c-blue) 14%, var(--card)); }
+.sk-berth.coachable{ min-width: 44px; min-height: 44px; } :is(.sk-berth, .sk-wait) span.sk-face{ font-size: calc(var(--u)*2.7); } :is(.sk-berth, .sk-wait) img.sk-face{ width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); }
+.sk-coach.shut{ display: grid; justify-items: center; min-width: calc(var(--u)*12); } .sk-coach.shut span{ font-size: calc(var(--u)*3); line-height: 1.1; } .sk-coach.shut b{ font-family: var(--fs-num); font-size: calc(var(--u)*3.6); line-height: 1.1; }
+.sk-stop{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.4); min-width: calc(var(--u)*7.6); min-height: calc(var(--u)*8); padding: calc(var(--u)*.5); box-sizing: border-box; border: calc(var(--u)*.22) solid var(--c-green); border-radius: calc(var(--u)*1); background: color-mix(in srgb, var(--c-green) 12%, var(--card)); }
+.sk-stop.off{ border: calc(var(--u)*.22) dashed var(--c-red); background: color-mix(in srgb, var(--c-red) 8%, var(--card)); }
+.sk-stop small{ font-size: calc(var(--u)*1.35); font-weight: 800; white-space: nowrap; } .sk-wait{ display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: calc(var(--u)*.2); }
+.sk-go:is(.sk-coach, .sk-stop, .sk-pour){ box-shadow: 0 0 0 calc(var(--u)*.26) var(--accent); }
+.sk-twoparts{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.2); } .sk-part{ display: grid; justify-items: center; gap: calc(var(--u)*.4); }
+.sk-twoparts .sk-eq .sk-num{ font-size: calc(var(--u)*2.4); } .sk-twoparts .sk-op{ font-size: calc(var(--u)*2); } .sk-twoparts .sk-block{ width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); } .sk-twoparts .sk-block > .ctag{ font-size: calc(var(--u)*1.2); }
+.sk-twoparts .sk-block.coachable{ min-width: 44px; min-height: 44px; }
+@media (max-width: 560px){ .sk-twoparts{ flex-direction: column; } .sk-twoparts > .sk-arrow{ transform: rotate(90deg); font-size: calc(var(--u)*1.6); } }
+.sk-twoeqs{ display: grid; gap: calc(var(--u)*1); } .sk-signs{ display: flex; gap: calc(var(--u)*2); } .sk-signs span{ display: flex; align-items: center; gap: calc(var(--u)*.5); font-size: calc(var(--u)*1.5); font-weight: 800; } .sk-signs b{ font-size: calc(var(--u)*3); line-height: 1; }
+.sk-shown{ display: grid; justify-items: center; gap: calc(var(--u)*.6); }
+/* a jar is drawn --w by --h: the same water really is higher in a narrower one */
+.sk-jar{ --jar: calc(var(--u)*.56); display: block; flex: 0 0 auto; width: calc(var(--jar)*var(--w)); height: calc(var(--jar)*var(--h)); overflow: visible; }
+.sk-jar .water{ fill: color-mix(in srgb, var(--c-blue) 62%, var(--card)); } .sk-jar .glass{ fill: none; stroke: var(--ink-soft); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+.sk-jar.red .glass{ stroke: var(--c-red); } .sk-jar.blue .glass{ stroke: var(--c-blue); } .sk-jar.yellow .glass{ stroke: color-mix(in srgb, var(--c-yellow) 74%, #000); } .sk-jar.cup .glass{ stroke-width: .7; }
+.sk-jar .mark{ stroke: var(--c-red); stroke-width: .8; stroke-dasharray: 1.6 1.2; }
+.sk-bench{ display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--u)*3); padding: 0 calc(var(--u)*2); border-bottom: calc(var(--u)*.3) solid var(--c-brown); }
+.sk-jarbox{ display: grid; justify-items: center; position: relative; margin-bottom: calc(var(--u)*-2.4); } .sk-bench:has(.sk-jarbox){ margin-bottom: calc(var(--u)*2.2); }
+.sk-jarbox small, .sk-pourlane small, .sk-cuprows small{ font-size: calc(var(--u)*1.4); line-height: calc(var(--u)*2.1); font-weight: 800; white-space: nowrap; } .sk-jarbox small{ margin-top: calc(var(--u)*.3); }
+.sk-jarbox.spill::before, .sk-jarbox.spill::after{ content: '💧'; position: absolute; top: calc(var(--u)*1); font-size: calc(var(--u)*1.7); } .sk-jarbox.spill::before{ right: 88%; } .sk-jarbox.spill::after{ left: 88%; }
+.sk-direct{ gap: calc(var(--u)*1.8); } .sk-direct > .sk-arrow{ align-self: center; }
+.sk-pour{ display: grid; place-items: end center; border-radius: calc(var(--u)*.8); } .sk-pour.sk-tap{ min-width: 48px; min-height: 48px; padding: calc(var(--u)*.4); }
+.sk-pours{ display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--u)*3.4); } .sk-pourlane{ display: grid; justify-items: center; gap: calc(var(--u)*.5); } .sk-pours .sk-jar{ --jar: calc(var(--u)*.42); } .sk-pourlane .sk-arrow{ font-size: calc(var(--u)*1.7); }
+.sk-cups{ display: grid; grid-template-columns: repeat(5, auto); justify-content: start; align-content: center; gap: calc(var(--u)*.5); min-width: calc(var(--u)*25); min-height: calc(var(--u)*12); }
+.sk-cup{ position: relative; display: grid; place-items: center; } .sk-cup.coachable{ min-width: 44px; min-height: 44px; } .sk-cup > .ctag{ inset: 0; margin: auto; min-width: 0; width: 1.5em; height: 1.5em; font-size: calc(var(--u)*1.5); background: var(--card); color: var(--ink); }
+.sk-cups.inrow{ grid-template-columns: repeat(10, auto); min-width: 0; min-height: 0; } .sk-cuprows{ display: grid; gap: calc(var(--u)*.7); } .sk-cuprows > div{ display: grid; grid-template-columns: calc(var(--u)*4) auto; align-items: center; justify-content: start; gap: calc(var(--u)*.6); }
+.sk-cuprows .sk-jar{ --jar: calc(var(--u)*.52); } .sk-cuprows.ruled .sk-cup + .sk-cup{ box-shadow: calc(var(--u)*-.25) 0 0 calc(var(--u)*-.08) var(--ink-faint); }
+.sk-pourway{ display: flex; align-items: flex-end; justify-content: center; gap: max(4px, calc(var(--u)*.5)); min-width: 74px; min-height: 66px; padding: 4px; box-sizing: border-box; pointer-events: none; }
+.sk-pourway .sk-jar{ --jar: max(2.3px, calc(var(--u)*.44)); } .sk-pourway.guide{ border-bottom: 2px dashed var(--accent); } .sk-lift{ padding-bottom: max(12px, calc(var(--u)*1.4)); border-bottom: max(3px, calc(var(--u)*.4)) solid var(--c-brown); }
+
+/* ---- クラスしゃしん ---- */
+.sc-photo-go{ grid-column: 1 / -1; justify-self: center; width: min(100%, calc(var(--u)*44)); border-color: var(--star-edge); }
+.sc-posing{ flex: 1 1 auto; min-height: 0; display: grid; } .sc-desk.held{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 26%, var(--card)); box-shadow: 0 0 0 calc(var(--u)*.3) var(--accent); }
+.sc-print{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u)*.6); padding: calc(var(--u)*1); box-sizing: border-box; background: #fff; color: #2b2420; border-radius: 6px; box-shadow: 0 4px 18px rgb(0 0 0 / .28); }
+.sc-print .sc-desks{ border-radius: 0; background: linear-gradient(#bfe3f7 0 44%, #cfe7bd 44%); border: 0; } .sc-print .sc-desk{ border: 0; background: none; opacity: 1; overflow: visible; }
+.sc-caption{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .2em 1em; font-size: max(15px, calc(var(--u)*1.5)); } .sc-caption small{ font-size: .85em; font-weight: 700; }
+.sc-room.flash .sc-print{ animation: scFlash .9s ease-out; } @keyframes scFlash{ from{ filter: brightness(4); } to{ filter: none; } }
+@media (orientation: portrait){ .sc-print, .sc-posing{ flex: 0 0 auto; } }
+@media (prefers-reduced-motion: reduce){ .sc-room.flash .sc-print{ animation: none; } }
 @media (orientation: portrait){ .sc-line{ gap: calc(var(--u)*.35); } .sc-desks{ flex: 0 1 auto; grid-template-rows: repeat(4, minmax(calc(var(--u)*8), 1fr)); } .sc-room:not(.map){ justify-content: safe center; } }
 @media (max-width: 680px){
   #school{ --u: clamp(8.4px, 2vw, 10.5px); }

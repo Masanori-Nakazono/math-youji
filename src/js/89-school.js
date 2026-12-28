@@ -23,7 +23,9 @@
    Nothing here touches the first two laps: the record is `school` (02-store.js), it
    is not in Games.list, and Store.round() stays 1 or 2. The lessons themselves are in
    89-schoolunits.js, the question boards in 89-schoolkit.js (units 1 and 2), 89-schoolsums.js
-   (3 and 4), 89-schoolmeasure.js (5 and 6) and 89-schooltens.js (7). */
+   (3 and 4), 89-schoolmeasure.js (5 and 6), 89-schooltens.js (7), 89-schooltime.js (8),
+   89-schoolthree.js (9) and 89-schoolpour.js (10). When all forty are in their seats they
+   have their photo taken: four rows of ten. */
 const School = (() => {
   /* the ten places of the half-year; the ones without lessons yet are shown, dark */
   const PLACES = [
@@ -34,9 +36,9 @@ const School = (() => {
     { ico: '🎨', name: 'ずこうしつ', say: '図工室', t: 'どちらが ながい', month: '7月', deco: '🖍️' },
     { ico: '🐇', name: 'しいくごや', say: '飼育小屋', t: 'わかりやすく せいりしよう', month: '9月上旬', deco: '🥕' },
     { ico: '🚩', name: 'こうてい', say: '校庭', t: '10より おおきい かず', month: '9月上旬〜中旬', deco: '⚽' },
-    { ico: '🕰️', name: 'とけいだい', t: 'なんじ なんじはん', month: '9月中旬' },
-    { ico: '🚌', name: 'えんそくバス', t: '3つの かずの けいさん', month: '9月中旬〜下旬' },
-    { ico: '🚰', name: 'みずのみば', t: 'どちらが おおい', month: '9月下旬' }
+    { ico: '🕰️', name: 'とけいだい', say: '時計台', t: 'なんじ なんじはん', month: '9月中旬', deco: '⏰' },
+    { ico: '🚌', name: 'えんそくバス', say: '遠足バス', t: '3つの かずの けいさん', month: '9月中旬〜下旬', deco: '🎒' },
+    { ico: '🚰', name: 'みずのみば', say: '水飲み場', t: 'どちらが おおい', month: '9月下旬', deco: '🐠' }
   ];
   const DESKS = 40, ENOUGH = 18;
   const lessons = () => SchoolUnits.lessons;
@@ -160,7 +162,7 @@ const School = (() => {
   }
   function back(){
     if (run || !endEl.hidden){ stop(); Sound.hush(); run = null; room(); return; }
-    if (view === 'map' && !roomEl.hidden){ view = 'class'; room(); return; }
+    if (view !== 'class' && !roomEl.hidden){ view = 'class'; room(); return; }
     leave();
   }
   function leave(){ stop(); run = null; view = 'class'; Home.render(); UI.show('home', { replace: true }); }
@@ -204,6 +206,8 @@ const School = (() => {
   }
   function room(first){
     if (view === 'map'){ map(); return; }
+    if (view === 'photo' && everyone()){ photo(); return; }
+    view = 'class';
     stop(); run = null; panel('room'); drawnDay = Store.dayNumber();
     titleEl.textContent = '🏫　しょうがっこうの さんすう';
     clear(roomEl); roomEl.className = 'sc-room';
@@ -213,8 +217,10 @@ const School = (() => {
       onclick(){ Sound.sfx.tap(); x.go(); } },
       x.ico ? el('span.ico', { text: x.ico, 'aria-hidden': 'true' }) : el('span.pokeball', { 'aria-hidden': 'true' }),
       el('span.copy', null, el('small.no', { text: (i + 1) + 'じかんめ' }), el('b', { text: x.t }), el('small', { text: x.d })), el('span.go', { text: '▶', 'aria-hidden': 'true' }))));
+    if (everyone()) table.append(el('button.sc-period.sc-photo-go' + (plan.length || rec().photo ? '' : '.now'), { type: 'button', dataset: { kind: 'photo' }, onclick(){ Sound.sfx.tap(); photo(); } },
+      el('span.ico', { text: '📸', 'aria-hidden': 'true' }), el('span.copy', null, el('b', { text: 'クラスしゃしん' }), el('small', { text: rec().photo ? 'しゃしんを みる・とりなおす' : '40にん そろったよ！' })), el('span.go', { text: '▶', 'aria-hidden': 'true' })));
     if (!plan.length) table.append(el('p.sc-rest', { text: lessons().some(l => mateState(l.id) === 'ball')
-      ? 'ボールの なかまは、べつの ひに むかえに いけるよ' : 'ここまで ぜんぶ できたね！ つづきは じゅんびちゅう' }));
+      ? 'ボールの なかまは、べつの ひに むかえに いけるよ' : 'しょうがっこうの さんすう、ぜんぶ できたね！' }));
     const desks = el('div.sc-desks', { role: 'group', 'aria-label': 'クラスの せき　40の つくえに ' + ninText(n) });
     for (let r = 0; r < DESKS / 10; r++){
       const line = el('div.sc-line');
@@ -230,7 +236,7 @@ const School = (() => {
         el('button.btn.sc-mapbtn', { type: 'button', onclick(){ Sound.sfx.tap(); view = 'map'; map(); } }, '🗺️ がっこうの ちず'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, '🚀 1・2しゅうめへ')));
     if (n !== before){ rec().seated = n; Store.saveSchool(); }
-    const next = plan.length ? '光っているボタンが、次の勉強だよ。' : '';
+    const next = plan.length ? '光っているボタンが、次の勉強だよ。' : everyone() && !rec().photo ? '四十人、全員、揃ったよ！クラス写真を撮ろう。' : '';
     roomSpeech = first ? 'ここが、きみの教室だよ。机が、四十、並んでいるね。レッスンをすると、一人ずつ、クラスの仲間が増えるよ。' + next
       : (n ? 'クラスは、いま、' + ninKana(n) + '。' : '机は、まだ空っぽだよ。') + (n > before ? '仲間が、増えたね！' : '') + next;
     if (UI.currentName() !== 'school') UI.show('school');
@@ -276,6 +282,62 @@ const School = (() => {
     roomEl.scrollTop = 0;
     roomSpeech = '学校の地図だよ。やってみたいレッスンを、選んでね。';
     Sound.say(roomSpeech, { delay: 120 });
+  }
+
+  /* ---------------- クラスしゃしん ---------------- */
+  /** all forty in their seats: they line up ten at a time, are put where the child likes, and are taken */
+  let pose = null;
+  const everyone = () => seated() === DESKS;
+  const photoDate = d => { const x = Store.dateOfDay(d); return x.getFullYear() + 'ねん ' + (x.getMonth() + 1) + 'がつ ' + x.getDate() + 'にち'; };
+  function photo(){
+    if (!everyone()) return;
+    build(); stop(); run = null; panel('room'); drawnDay = Store.dayNumber(); view = 'photo';
+    titleEl.textContent = '📸　クラスしゃしん';
+    clear(roomEl); roomEl.className = 'sc-room photo';
+    const kept = rec().photo, face = id => el('img', { src: PokemonStickers.reward(stickerKey(id)).image, alt: '', draggable: 'false' });
+    const rows = (order, make) => el('div.sc-desks', null, [0, 1, 2, 3].map(r => el('div.sc-line', null, range(0, 9).map(c => make(order[r * 10 + c], r * 10 + c)))));
+    if (kept && !pose){
+      roomEl.append(el('div.sc-print', { role: 'img', 'aria-label': 'クラスしゃしん　40にん' }, rows(kept.s, id => el('span.sc-desk.in', null, face(id))),
+          el('div.sc-caption', null, el('b', { text: 'しょうがっこうの さんすう　40にん' }), el('small', { text: photoDate(kept.d) }))),
+        el('div.sc-links', null, button('📸 とりなおす', '.sc-retake', () => { pose = { s: rec().photo.s.slice(), n: 4, held: -1 }; photo(); }), button('🏫 きょうしつへ', '.btn-accent', () => { view = 'class'; room(); })));
+      roomSpeech = 'みんなの、クラス写真だよ。四十人、全員、揃ったね！';
+    } else {
+      if (!pose) pose = { s: shuffle(range(0, DESKS - 1)), n: 0, held: -1 };
+      const p = pose, line = el('p.sc-rest', { role: 'status', 'aria-live': 'polite' }), links = el('div.sc-links'), count = el('b'), board = el('div.sc-posing');
+      const tell = (text, say, quiet) => { line.textContent = text; roomSpeech = say; if (!quiet) Sound.say(say, { delay: 60 }); };
+      const draw = came => {
+        const at = document.activeElement && document.activeElement.dataset.stand;
+        clear(board); count.textContent = ninText(p.n * 10);
+        board.append(rows(p.s, (id, i) => Math.floor(i / 10) >= p.n ? el('span.sc-desk', { 'aria-hidden': 'true' })
+          : el('button.sc-desk.out' + (i === p.held ? '.held' : '') + (Math.floor(i / 10) === came ? '.new' : ''), { type: 'button', dataset: { stand: String(i) }, 'aria-label': mateName(id), 'aria-pressed': String(i === p.held), onclick(){ move(i); } }, face(id))));
+        if (at != null){ const b = $('[data-stand="' + at + '"]', board); if (b) b.focus({ preventScroll: true }); }
+        clear(links);
+        links.append(p.n < 4 ? button('👋 10にん よぶ', '.btn-accent.sc-call', call) : button('📸 しゃしんを とる', '.btn-accent.sc-shoot', shoot),
+          button('🏫 きょうしつへ', '', () => { view = 'class'; room(); }));
+      };
+      const ready = quiet => tell('2ひき おすと いれかわるよ。ならんだら しゃしんを とろう', '二匹、押すと、入れ替わるよ。好きな並び方になったら、写真を撮ろう。', quiet);
+      function call(){
+        p.n++; draw(p.n - 1);
+        const n = p.n * 10;
+        if (p.n < 4) tell('10にんが ' + p.n + 'れつで ' + n + 'にん', '十人が、' + numKana(p.n) + 'れつで、' + ninKana(n) + '。');
+        else { ready(true); Sound.say('十人が、よんれつで、四十人。全員、揃ったよ！' + roomSpeech, { delay: 60 }); }
+      }
+      function move(i){
+        if (p.held === i) p.held = -1;
+        else if (p.held < 0) p.held = i;
+        else { [p.s[p.held], p.s[i]] = [p.s[i], p.s[p.held]]; p.held = -1; Sound.sfx.place(); draw(); return; }
+        Sound.sfx.tap(); draw();
+      }
+      function shoot(){
+        rec().photo = { d: Store.dayNumber(), s: p.s.slice() }; Store.saveSchool(); pose = null;
+        photo(); roomEl.classList.add('flash'); Sound.sfx.finish(); UI.confetti(80);
+      }
+      roomEl.append(el('div.sc-count', null, el('span', { text: 'ならんだのは ' }), count), line, board, links);
+      draw();
+      if (p.n < 4) tell('10にんずつ よんで、4れつに ならぼう', 'クラス写真を撮ろう！じゅうにんずつ呼んで、よんれつに並ぼう。', true); else ready(true);
+    }
+    if (UI.currentName() !== 'school') UI.show('school');
+    Sound.say(roomSpeech, { delay: 160 });
   }
 
   /* ---------------- one lesson's own page ---------------- */
@@ -622,7 +684,7 @@ const School = (() => {
       box.append(el('p', { text: '2周目の確定シール156枚がそろうと開きます（いま ' + p.got + '／' + p.total + '枚）。小学1年生の4〜9月の内容を、教科書の順番で先に学ぶコースです。' }));
       return box;
     }
-    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。続きは準備中です。' }));
+    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。' + (lessons().length < DESKS ? '続きは準備中です。' : '') + (S.photo ? 'クラス写真を撮りました（' + photoDate(S.photo.d).replace(/ねん |がつ /g, '/').replace('にち', '') + '）。' : '') }));
     PLACES.forEach((pl, u) => {
       const ls = unitLessons(u);
       if (!ls.length) return;
@@ -646,7 +708,7 @@ const School = (() => {
 
   return {
     door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, stickerInfo, newDay, mateState, lessonOpen,
-    unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
+    photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
     get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }
       : { phase: roomEl && !roomEl.hidden ? 'room' : 'none' }; },

@@ -182,14 +182,33 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         o.rest = [G.seated(), all('.sc-period').map(b => b.dataset.kind + b.dataset.id), !!q('.sc-rest')];
         tap('.sc-mapbtn'); o.map = [all('.sc-place').length, all('.sc-place.lit').length, all('.sc-place.later').length, all('.sc-lesson').length];
         /* the kitchen and the library: their まとめ comes when all of their own are done, and its last two are from the place before */
-        for (let i = 9; i < 33; i++){ H.start('lesson', i); through(0); const u = { 14: 2, 21: 3, 24: 4, 26: 5, 32: 6 }[i]; if (u){ o['done' + u] = [G.unitReady(u), G.timetable()[0].kind]; H.start('unit', u); o.heard = 0; through(0); o['lit' + u] = G.unitDone(u); } }
-        o.said = heard.filter(t => /(室|小屋|校庭)のまとめ/.test(t)).length; G.open(); o.all = [G.seated(), all('.sc-period').length, !!q('.sc-rest'), all('.sc-deco').length];
+        for (let i = 9; i < 40; i++){ H.start('lesson', i); through(0); const u = { 14: 2, 21: 3, 24: 4, 26: 5, 32: 6, 33: 7, 36: 8, 39: 9 }[i]; if (u){ o['done' + u] = [G.unitReady(u), G.timetable()[0].kind]; H.start('unit', u); o.heard = 0; through(0); o['lit' + u] = G.unitDone(u); } }
+        o.said = heard.filter(t => /(室|小屋|校庭|台|バス|飲み場)のまとめ/.test(t)).length; G.open(); o.all = [G.seated(), all('.sc-period').length, !!q('.sc-rest'), all('.sc-deco').length];
         return o; });
       assert.deepEqual(r.steps, ['drill', 'drill', 'drill', 'drill', 'use']); assert.deepEqual(r.short, ['none', 'none', 0]); assert.deepEqual(r.four, ['ball', 1]); assert.equal(r.five, 'out');
-      assert.deepEqual(r.known.map((x, i) => x ? i + 1 : 0).filter(Boolean), [1, 2, 3, 4, 5, 8, 10, 11, 12, 14, 16, 18, 23, 24, 28, 32]); assert.equal(r.early, false); assert.deepEqual(r.ready, [true, false]);
+      assert.deepEqual(r.known.map((x, i) => x ? i + 1 : 0).filter(Boolean), [1, 2, 3, 4, 5, 8, 10, 11, 12, 14, 16, 18, 23, 24, 28, 32, 34, 40]); assert.equal(r.early, false); assert.deepEqual(r.ready, [true, false]);
       assert.deepEqual([r.first, r.deco, r.sum, r.lit, r.lamp, r.deco2, r.sum2], ['unit', 0, 5, true, true, 1, 5]);
-      assert.deepEqual(r.rest, [8, ['lesson9'], false]); assert.deepEqual(r.map, [10, 2, 3, 40]);
-      [2, 3, 4, 5, 6].forEach(u => assert.deepEqual([u, r['done' + u], r['lit' + u]], [u, [true, 'unit'], true])); assert.equal(r.said, 6); assert.deepEqual(r.all, [32, 0, true, 7]);
+      assert.deepEqual(r.rest, [8, ['lesson9'], false]); assert.deepEqual(r.map, [10, 2, 0, 50]);
+      [2, 3, 4, 5, 6, 7, 8, 9].forEach(u => assert.deepEqual([u, r['done' + u], r['lit' + u]], [u, [true, 'unit'], true])); assert.equal(r.said, 9); assert.deepEqual(r.all, [39, 0, true, 10]);
+    },
+    /* all forty seated: called ten at a time, two changed over, taken, kept, and taken again */
+    photo: async () => {
+      const r = await run({ date: '2026-12-28T10:00:00' }, () => {
+        const o = {}, S = K.Store; enrolAll(); S.school().lessons[39].out = 0; S.saveSchool(); G.open(); o.notYet = !!q('.sc-photo-go');
+        S.school().lessons[39].out = 1; for (let i = 0; i < 10; i++) S.school().units[i] = { n: 1, b: 5, d: 1 }; G.open(); o.go = q('.sc-photo-go').className; o.rest = q('.sc-rest').textContent; tap('.sc-photo-go');
+        const names = () => all('.sc-desk.out').map(b => b.getAttribute('aria-label')); o.rows = [names().length]; o.early = !!q('.sc-shoot');
+        for (let i = 0; i < 4; i++){ tap('.sc-call'); o.rows.push(names().length); o.count = q('.sc-count b').textContent; } o.said = heard.slice(-4);
+        const was = names(); all('.sc-desk.out')[0].click(); o.held = all('.sc-desk.held').length; all('.sc-desk.out')[39].click(); const now = names();
+        o.swap = [now[0] === was[39], now[39] === was[0], now.slice(1, 39).join() === was.slice(1, 39).join(), new Set(now).size, all('.sc-desk.held').length];
+        all('.sc-desk.out')[5].click(); all('.sc-desk.out')[5].click(); o.same = names().join() === now.join() && !all('.sc-desk.held').length;
+        tap('.sc-shoot'); const P = S.school().photo; o.kept = [P.s.length, P.d === S.dayNumber(), all('.sc-print .sc-desk img').length, q('.sc-caption small').textContent];
+        const text = S.exportText(); q('#school .topbar .btn-round').click(); o.back = [!!q('.sc-desks'), !q('.sc-print')]; tap('.sc-photo-go'); o.again = !!q('.sc-print');
+        tap('.sc-retake'); all('.sc-desk.out')[0].click(); all('.sc-desk.out')[1].click(); o.untouched = S.school().photo.s.join() === P.s.join(); tap('.sc-shoot'); o.retaken = S.school().photo.s[0] === P.s[1] && S.school().photo.s[1] === P.s[0];
+        o.parent = G.parentSummary().textContent; S.reset(); S.importText(text); o.restored = JSON.stringify(S.school().photo) === JSON.stringify(P);
+        const d = JSON.parse(text), box = d.data || d; box.school.photo.s[0] = box.school.photo.s[1]; S.reset(); S.importText(JSON.stringify(d)); o.bad = S.school().photo; return o; });
+      assert.equal(r.notYet, false); assert.match(r.go, /now/); assert.match(r.rest, /ぜんぶ できたね/); assert.deepEqual(r.rows, [0, 10, 20, 30, 40]); assert.equal(r.early, false); assert.equal(r.count, '40にん'); assert.match(r.said.join(), /四十人/);
+      assert.equal(r.held, 1); assert.deepEqual(r.swap, [true, true, true, 40, 0]); assert.equal(r.same, true); assert.deepEqual(r.kept, [40, true, 40, '2026ねん 12がつ 28にち']);
+      assert.deepEqual([r.back, r.again, r.untouched, r.retaken, r.restored, r.bad], [[true, true], true, true, true, true, null]); assert.match(r.parent, /クラス写真を撮りました（2026\/12\/28）/);
     },
     /* the first two laps are not touched by anything done here */
     lapsUntouched: async () => {
@@ -197,7 +216,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         secondBut(); const S = K.Store, o = {};
         const look = () => JSON.stringify([1, 2].map(n => { const d = S.roundData(n); return [d.stars, d.plays, d.stickers.filter(k => !/^school/.test(k)), d.facts, d.pending, d.treasures, K.Rounds.progress(n)]; }).concat([S.round(), S.data.reviewRecords]));
         o.open = G.unlocked(); enrol(); const was = look();
-        for (let i = 0; i < 33; i++){ H.start('lesson', i); through(i % 3); } H.start('unit', 0); through(1); G.open(); G.collection(); G.parentSummary();
+        for (let i = 0; i < 40; i++){ H.start('lesson', i); through(i % 3); } H.start('unit', 0); through(1); G.open(); G.collection(); G.parentSummary();
         o.same = was === look(); o.round = S.round(); o.seated = G.seated(); o.games = K.Games.list.some(g => /^school/.test(g.id)); return o; });
       assert.equal(r.open, true); assert.equal(r.same, true); assert.equal(r.round, 2); assert.ok(r.seated >= 2); assert.equal(r.games, false);
     },
@@ -214,7 +233,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
     /* every lesson's questions, many times over: the answer worked out again here from the
        question's own numbers, the right way through passes without a miss, a wrong one is one miss */
     questions: async () => {
-      const parts = [0, 1, 2, 3, 4, 5, 6].map(p => [0, 1, 2, 3, 4].map(i => p + i * 7).filter(i => i < 33));
+      const parts = [0, 1, 2, 3, 4, 5, 6].map(p => [0, 1, 2, 3, 4].map(i => p + i * 7).concat(p + 35).filter(i => i < 40));
       const rs = await Promise.all(parts.map(ids => run({}, ids => {
         enrolAll();
         const o = { n: 0, bad: [], kinds: {} }, say = [];
@@ -224,6 +243,8 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           const m = /^(calc|act|equation|grow):[a-z]*?([pm])(\d+),(\d+)/.exec(k); if (m) return m[2] === 'p' ? +m[3] + +m[4] : m[3] - m[4];
           const c = /^column:([pm])(\d+),(\d+),(\d+)$/.exec(k); if (c) return c[1] === 'p' ? c[2] - c[3] - c[4] : +c[3] + +c[4];
           if (t === 'units' || t === 'tens' || t === 'place' || t === 'bundle' || t === 'group' || t === 'where' || t === 'class') return a[0]; if (t === 'gap') return Math.abs(a[0] - a[1]); if (t === 'part') return a[0] % 10;
+          if (t === 'three' || t === 'ride'){ const x = /^(\d+)([pm])(\d+)([pm])(\d+)/.exec(rest), g = (v, o, y) => o === 'p' ? v + +y : v - y; return t === 'ride' ? g(+x[1], x[2], x[3]) : g(g(+x[1], x[2], x[3]), x[4], x[5]); }
+          if (t === 'short' || (t === 'cups' && !/h$/.test(rest))) return a[0]; if (t === 'cupsgap') return Math.abs(a[0] - a[1]);
           if (t === 'hop') return a[0] + a[1] * (/-/.test(rest) ? -1 : 1); if (t === 'chart') return a[0] + a[1]; if (t === 'sum') return rest[0] === 'p' ? a[0] + a[1] : a[0] - a[1]; if (t === 'kind1') return a[a[a.length - 1]];
           if (/^row:/.test(k)){ const L = rest.split('/')[0].split(',').map(Number), h = Number(rest.split('/')[1]); return h ? L[0] + h * (h > 1 ? L[1] - L[0] : L[2] - L[1]) : L[1] - (L[2] - L[1]); }
           return null; };
@@ -232,7 +253,11 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           if (t === 'long'){ const [rank, r] = rest.split(':'), L = r.split('/')[0].split(',').map(Number), by = L.slice().sort((x, y) => y - x); return L.indexOf(rank === 'long' ? by[0] : rank === 'short' ? by[by.length - 1] : by[1]); }
           if (t === 'sides'){ const [h, w] = rest.match(/\d+/g).map(Number); return h > w ? 0 : w > h ? 1 : 2; } if (t === 'pass'){ const [d, w] = rest.match(/\d+/g).map(Number); return w < d ? 0 : 1; } if (t === 'bigger'){ const [x, y] = rest.match(/\d+/g).map(Number); return (x > y) !== /s$/.test(rest) ? 0 : 1; }
           if (t === 'read'){ const [ask, r] = rest.split(':'), [l, x] = r.split('/'), L = l.split(',').map(Number); return ask === 'most' ? top(L, Math.max) : ask === 'least' ? top(L, Math.min) : ask === 'same' ? L.findIndex((v, i) => i !== +x && v === L[x]) : null; }
-          if (t === 'two'){ const [ask, r] = rest.split(':'), [l, x] = r.split('/'), [A, B] = l.split('|').map(y => y.split(',').map(Number)); return ask === 'when' ? (A[x] > B[x] ? 0 : 1) : ask === 'most' ? top(x === 'd0' ? A : B, Math.max) : null; } return null; };
+          if (t === 'two'){ const [ask, r] = rest.split(':'), [l, x] = r.split('/'), [A, B] = l.split('|').map(y => y.split(',').map(Number)); return ask === 'when' ? (A[x] > B[x] ? 0 : 1) : ask === 'most' ? top(x === 'd0' ? A : B, Math.max) : null; }
+          /* units 8〜10 */
+          if (t === 'level' || t === 'wide'){ const L = rest.slice(1).split(',').map(Number); return top(L, rest[0] === 's' ? Math.min : Math.max); } if (t === 'pour' && !/h$/.test(rest)) return top(rest.split(',').map(Number), Math.max);
+          if (t === 'cupsmore'){ const [x, y] = rest.match(/\d+/g).map(Number); return x > y ? 0 : 1; } if (t === 'direct'){ const f = +/\d/.exec(rest)[0]; return /^over/.test(rest) ? f : 1 - f; }
+          if (t === 'keep' && !/h$/.test(rest)) return ['more', 'less', 'same'].indexOf(/^(more|less|same)/.exec(rest)[0]); if (t === 'day'){ const L = rest.slice(1).split(',').map(Number); return top(L, rest[0] === 'z' ? Math.max : Math.min); } return null; };
         const value = l => { const m = /^(\d+)([＋−])(\d+)$/.exec(l); return m ? (m[2] === '＋' ? +m[1] + +m[3] : m[1] - m[3]) : null; };
         for (const id of ids){ const l = K.SchoolUnits.lessons[id];
           const makes = { warm0: () => l.warm(0), warm1: () => l.warm(1), easy0: () => l.easy(0), easy1: () => l.easy(1), try: l.try, find: l.find, d0: () => l.drill(0), d1: () => l.drill(1), d2: () => l.drill(2), d3: () => l.drill(3), use: l.use };
@@ -256,6 +281,13 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
             if (sum && !/^act/.test(key)) [sum[3], sum[4]].forEach(v => { if (!Q.text.includes(v) && !(v === '0' && /ひとつも/.test(Q.text))) flaw('words without ' + v + ': ' + Q.text); });
             if (/^(which|twin)/.test(key)){ const vs = all('#school .lab-choice').map(b => b.getAttribute('aria-label')), want = value(sum ? sum[3] + (sum[2] === 'p' ? '＋' : '−') + sum[4] : key.replace(/^twin:([pm])(\d+),(\d+)$/, (m, o, x, y) => x + (o === 'p' ? '＋' : '−') + y));
               if (value(vs[H.want.i]) !== want) flaw('the right one is wrong: ' + vs); if (/^twin/.test(key) && vs.filter(v => value(v) === want).length !== 1) flaw('two right: ' + vs); if (vs.some(v => value(v) < 0 || value(v) > 10)) flaw('out of 0〜10: ' + vs); }
+            if (/^(link|tell):/.test(key)){ const vs = all('#school .lab-choice').map(b => b.getAttribute('aria-label')), k = key.split(':')[1].replace(/p/g, '＋').replace(/m/g, '−'); if (vs.length !== 3 || vs[H.want.i] !== k) flaw('not that equation: ' + vs); }
+            if (/^(three|ride|link|tell):/.test(key)){ const x = key.match(/(\d+)([pm])(\d+)([pm])(\d+)/), n = [+x[1], +x[3], +x[5]]; const m1 = x[2] === 'p' ? n[0] + n[1] : n[0] - n[1], m2 = x[4] === 'p' ? m1 + n[2] : m1 - n[2];
+              if (m1 < 1 || m1 > 10 || m2 < 1 || m2 > 15 || (/^ride/.test(key) && m2 > 10)) flaw('out of reach ' + m1 + ' ' + m2); if (/^(three|tell)/.test(key) && !/eq$/.test(key)) n.forEach(v => { if (!Q.text.includes(v) && v > 2) flaw('words without ' + v); }); }
+            if (/^clock/.test(key)){ const [, h, x] = /:(\d+)([ho])$/.exec(key), b = all('#school .lab-choice')[H.want.i]; if ((b.getAttribute('aria-label') || b.textContent) !== h + 'じ' + (x === 'h' ? 'はん' : '')) flaw('not that time');
+              /* the hands as drawn: the short one at the number, or half way to the next */
+              const c = /^clock:/.test(key) ? q('.sc-stage .sk-clock') : b.querySelector('.sk-clock'), at = s => { const l = c.querySelector(s), d = Math.atan2(l.getAttribute('x2') - 50, 50 - l.getAttribute('y2')) * 180 / Math.PI; return (Math.round(d) + 360) % 360; };
+              if (at('.hand-h') !== (h % 12) * 30 + (x === 'h' ? 15 : 0) || at('.hand-m') !== (x === 'h' ? 180 : 0)) flaw('hands ' + at('.hand-h') + ' ' + at('.hand-m')); }
             if (/^gather/.test(key)){ const v = Number(/\d+/.exec(key)[0]), n = all('#school .sk-eqcard').map(b => value(b.getAttribute('aria-label'))); if (n.length !== 6 || n.filter(x => x === v).length !== Math.min(3, n.filter(x => x === v).length) || !n.includes(v) || !n.some(x => x !== v)) flaw('cards ' + n); }
             const labels = all('#school .lab-choice').map(b => b.getAttribute('aria-label')); if (new Set(labels).size !== labels.length) flaw('two the same: ' + labels);
             if (i % 3 === 0){ // the right way
@@ -267,8 +299,8 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
               for (let k = 0; k < 4; k++) H.solve(); if (G.state.phase !== 'end') flaw('stuck after misses ' + JSON.stringify(G.state)); }
           } }
         return o; }, ids)));
-      const bad = rs.flatMap(r => r.bad); assert.deepEqual(bad.slice(0, 8), []); assert.equal(rs.reduce((n, r) => n + r.n, 0), 33 * 11 * 24);
-      assert.equal(new Set(rs.flatMap(r => Object.keys(r.kinds))).size, 62);
+      const bad = rs.flatMap(r => r.bad); assert.deepEqual(bad.slice(0, 8), []); assert.equal(rs.reduce((n, r) => n + r.n, 0), 40 * 11 * 24);
+      assert.equal(new Set(rs.flatMap(r => Object.keys(r.kinds))).size, 81);
     },
     /* the equation made from cards: either order for ＋, one order for −, and what is not judged */
     equations: async () => {
@@ -290,7 +322,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       const sizes = [[1180, 820], [1024, 768], [820, 1180], [390, 844]];
       const out = await Promise.all(sizes.map(async ([w, h]) => {
         const page = await open({ w, h }), bad = [];
-        await page.evaluate(() => { enrol(); H.instant(false); const S = K.Store.school(); for (let i = 0; i < 33; i++) S.lessons[i] = { n: 3, b: 5, d: 1, last: [5, 0, 0], out: i < 6 ? 1 : 0, knew: 0 }; S.lessons[6].pend = [1, 0, 0]; S.lessons[7].pend = [1, 0, 0];
+        await page.evaluate(() => { enrol(); H.instant(false); const S = K.Store.school(); for (let i = 0; i < 40; i++) S.lessons[i] = { n: 3, b: 5, d: 1, last: [5, 0, 0], out: i < 6 ? 1 : 0, knew: 0 }; S.lessons[6].pend = [1, 0, 0]; S.lessons[7].pend = [1, 0, 0];
           window.flaws = (board) => { const o = [], W = innerWidth, V = innerHeight; if (document.documentElement.scrollWidth > W + 1) o.push('page wider than the window');
             const st = q('.sc-stage').getBoundingClientRect();
             if (board) all('.sc-stage *').forEach(n => { const r = n.getBoundingClientRect(); if (!r.width || n.closest('svg')) return; if (r.left < st.left - 3 || r.right > st.right + 3 || r.top < st.top - 3 || r.bottom > st.bottom + 3) o.push('out of the stage: ' + n.className); });
@@ -303,7 +335,10 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           /* the screen comes in a little smaller (.985): its animation is ended and the screen measured
              in one go. Waiting for the end and measuring in a second call let a 44px desk be read as 43 on CI */
           (await page.evaluate(() => { document.getAnimations().filter(x => x.animationName === 'screenIn').forEach(x => x.finish()); return flaws(false); })).forEach(x => bad.push(n + ' ' + x)); await snap(page, w + '-' + n); }
-        for (let id = Number(process.env.SCHOOL_FROM || 0); id < Number(process.env.SCHOOL_TO || 33); id++) for (const name of names){
+        await page.evaluate(() => { const S = K.Store.school(); for (let i = 0; i < 40; i++) Object.assign(S.lessons[i], { out: 1 }); });
+        for (const [n, go] of [['full', () => G.open()], ['pose', () => { G.photo(); for (let i = 0; i < 4; i++) tap('.sc-call'); all('.sc-desk.out')[12].click(); }], ['print', () => tap('.sc-shoot')]]){
+          await page.evaluate(go); (await page.evaluate(() => { document.getAnimations().forEach(x => { try{ x.finish(); }catch(e){} }); return flaws(false); })).forEach(x => bad.push(n + ' ' + x)); await snap(page, w + '-' + n); }
+        for (let id = Number(process.env.SCHOOL_FROM || 0); id < Number(process.env.SCHOOL_TO || 40); id++) for (const name of names){
           const res = await page.evaluate(async ([id, name]) => { const l = K.SchoolUnits.lessons[id]; H.show(id, name[0] === 'd' ? () => l.drill(Number(name[1])) : name === 'warm' || name === 'easy' ? () => l[name](1) : l[name]);
             /* the board is sized a frame after what is on it, and again when the hint or a late
                row of answers takes its room: measured once it has kept its size for four frames */
@@ -323,9 +358,9 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
     bookAndParent: async () => {
       const r = await run({}, () => { const o = {}; o.shut = [G.collection(), G.parentSummary().textContent]; enrol(); H.start('lesson', 0); through(0); H.start('lesson', 1); through(1);
         K.Book.open(); o.mates = [all('#book .sc-mates button').length, all('#book .sc-mates .out').length]; K.Book.showDetail('school:0'); o.own = document.body.textContent.includes(K.School.stickerInfo('school:0').name);
-        K.Book.showDetail('school:1'); o.ball = G.stickerInfo('school:1').state; o.other = G.stickerInfo('school:33'); o.parent = G.parentSummary().textContent; return o; });
-      assert.equal(r.shut[0], null); assert.match(r.shut[1], /156枚がそろうと開きます/); assert.deepEqual(r.mates, [33, 1]); assert.equal(r.own, true); assert.equal(r.ball, 'ball'); assert.equal(r.other, null);
-      assert.match(r.parent, /仲間 1／40人。いま遊べるのは単元1〜7の33レッスン/); assert.match(r.parent, /自力で初回正解 5問/);
+        K.Book.showDetail('school:1'); o.ball = G.stickerInfo('school:1').state; o.other = G.stickerInfo('school:40'); o.parent = G.parentSummary().textContent; return o; });
+      assert.equal(r.shut[0], null); assert.match(r.shut[1], /156枚がそろうと開きます/); assert.deepEqual(r.mates, [40, 1]); assert.equal(r.own, true); assert.equal(r.ball, 'ball'); assert.equal(r.other, null);
+      assert.match(r.parent, /仲間 1／40人。いま遊べるのは単元1〜10の40レッスンです。(?!続き)/); assert.match(r.parent, /自力で初回正解 5問/);
     },
     /* with real waits and a voice: a right answer moves on by itself, ← asks first, and leaving stops everything */
     realTime: async () => {

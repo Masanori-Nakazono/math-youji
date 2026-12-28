@@ -55,6 +55,17 @@ const SchoolUnits = (() => {
   /** 12〜19: turned round it is another number */
   const teen = () => ri(12, 19), big = () => pick(range(21, 39).filter(n => n % 10 > 1 && n % 11));
 
+  /* ---- とけい (89-schooltime.js), 3つの かず (89-schoolthree.js), みずの かさ (89-schoolpour.js) ---- */
+  const T = SchoolTime, R = SchoolThree, W = SchoolPour;
+  const ride = (a, p, b, q, c) => ({ a, p, b, q, c });
+  const upup = () => ride(ri(2, 4), P, ri(1, 3), P, ri(1, 3));
+  const downdown = () => ride(ri(7, 10), M, ri(1, 3), M, ri(1, 3));
+  const updown = () => ride(ri(4, 6), P, ri(2, 4), M, ri(1, 3)), downup = () => ride(ri(6, 9), M, ri(2, 4), P, ri(1, 3));
+  /** the first two make ten: 8＋2＋3 */
+  const viaTen = () => { const a = ri(5, 9); return ride(a, P, 10 - a, P, ri(2, 5)); };
+  /** n waters of different heights, no two nearer than `gap` */
+  const levels = (n, gap) => { let v; do v = shuffle(range(5, 13)).slice(0, n); while (v.some((x, i) => v.some((y, k) => k < i && Math.abs(x - y) < gap))); return v; };
+
   const list = [
     /* ---------- 1 きょうしつ「なかまづくりと かず」 ---------- */
     { unit: 0, title: 'たりるかな', say: '足りるかな', known: true, below: '1つずつ くばる',
@@ -311,7 +322,59 @@ const SchoolUnits = (() => {
       try: () => D.bundleQ({ n: ri(21, 26), by: 5 }),
       find: () => D.numeralQ(big()),
       drill: i => i === 0 ? D.tensQ({ n: ri(21, 39), view: 'sticks' }) : i === 1 ? D.readsQ(big()) : i === 2 ? D.chartQ(21, pick(range(1, 18))) : D.placeQ({ n: ri(21, 40) }),
-      use: () => D.classQ(ri(22, 39)) }
+      use: () => D.classQ(ri(22, 39)) },
+    /* ---------- 8 とけいだい「なんじ なんじはん」 ---------- */
+    { unit: 7, title: 'がっこうの 1にちと とけい', say: '学校の、いちにちと、時計', known: true, below: 'みじかい はりを よむ',
+      warm: i => i ? T.readQ(ri(1, 12), false) : T.shortQ(ri(1, 12)),
+      easy: i => T.shortQ(ri(1 + i * 6, 6 + i * 6)),
+      try: () => T.setQ(ri(1, 12), false),
+      find: () => T.setQ(ri(1, 12), true),
+      drill: i => i === 0 ? T.readQ(ri(1, 12), chance(.5)) : i === 1 ? T.readQ(ri(1, 12), true) : i === 2 ? T.whichQ(ri(1, 12), true) : T.dayQ(chance(.5)),
+      use: () => T.setQ(...pick([[8, false, ['がっこうに つく じかんだよ。', '学校に着く、時間だよ。']], [12, true, ['きゅうしょくの じかんだよ。', '給食の時間だよ。']], [2, true, ['いえに かえる じかんだよ。', '家に帰る、時間だよ。']], [10, true, ['そとで あそぶ じかんだよ。', '外で遊ぶ、時間だよ。']]])) },
+    /* ---------- 9 えんそくバス「3つの かずの けいさん」 ---------- */
+    { unit: 8, title: 'のって、また のって', say: '乗って、また乗って', below: '2つの かずの たしざん',
+      warm: i => calc('join', parts(5, 9), i ? 'eq' : 'pic'),
+      easy: i => calc('join', parts(3 + i, 4 + i), 'blocks'),
+      try: () => R.rideQ(upup()),
+      find: () => R.linkQ(upup()),
+      drill: i => i === 2 ? R.tellQ(upup()) : R.threeQ(Object.assign(upup(), { view: ['pic', 'cover', '', 'eq'][i] })),
+      use: () => R.ownQ() },
+    { unit: 8, title: 'おりて、また おりて', say: '降りて、また降りて', below: '2つの かずの ひきざん',
+      warm: i => calc('less', some(5, 9), i ? 'eq' : 'pic'),
+      easy: i => calc('less', some(3 + i, 5 + i), 'blocks'),
+      try: () => R.rideQ(downdown()),
+      find: () => R.linkQ(downdown()),
+      drill: i => i === 2 ? R.tellQ(downdown()) : R.threeQ(Object.assign(downdown(), { view: ['pic', 'cover', '', 'eq'][i] })),
+      use: () => R.threeQ(Object.assign(downdown(), { view: 'story', tale: 'food' })) },
+    { unit: 8, title: 'のって、おりて・10を つくって', say: '乗って、降りて。十をつくって', below: '10の おともだちと、2つの かずの けいさん',
+      warm: i => i ? split(10, 10, 'cover') : R.threeQ(Object.assign(upup(), { view: 'pic' })),
+      easy: i => i ? split(10, 10, 'blocks') : calc('join', parts(4, 6), 'blocks'),
+      try: () => R.rideQ(updown()),
+      find: () => R.linkQ(viaTen()),
+      drill: i => i === 0 ? R.threeQ(Object.assign(updown(), { view: 'pic' })) : i === 1 ? R.threeQ(Object.assign(viaTen(), { view: 'pic' })) : i === 2 ? R.tellQ(chance(.5) ? updown() : downup()) : R.threeQ(Object.assign(chance(.5) ? viaTen() : updown(), { view: 'eq' })),
+      use: () => R.threeQ(Object.assign(chance(.5) ? downup() : updown(), { view: 'story', tale: 'food' })) },
+    /* ---------- 10 みずのみば「どちらが おおい」 ---------- */
+    { unit: 9, title: 'いれものが かわっても おなじ', say: '入れ物が変わっても、同じ', below: 'おなじ いれものの みずの たかさ',
+      warm: i => i ? W.levelQ(levels(3, 2), true) : W.levelQ(levels(2, 3)),
+      easy: i => W.levelQ(levels(2, 6), !!i),
+      try: () => W.keepQ({ what: 'same', thin: true, hand: true }),
+      find: () => W.keepQ({ what: 'same', thin: false }),
+      drill: i => i === 0 ? W.keepQ({ what: pick(['more', 'less']), thin: chance(.5) }) : i === 1 ? W.wideQ(shuffle([10, 20])) : i === 2 ? W.keepQ({ what: pick(['same', 'more', 'less']), thin: chance(.5) }) : W.wideQ(shuffle([8, 14, 22]), chance(.5)),
+      use: () => W.wideQ(shuffle(pick([[9, 18], [12, 22], [10, 16]])), false, ['のどが からからだよ。', '喉が、からからだよ。']) },
+    { unit: 9, title: 'おなじ いれものに うつして くらべる', say: '同じ入れ物に移して、比べる', below: 'おなじ いれものの みずの たかさ',
+      warm: i => { if (i) return W.levelQ(levels(2, 2)); const [a, b] = lens(5, 8, 1); return L.longerQ({ rank: 'long', rows: [{ len: a, off: 2 * (a < b) }, { len: b, off: 2 * (b < a) }] }); },
+      easy: i => W.levelQ(levels(2, 5), !!i),
+      try: () => W.pourQ({ levels: levels(2, 3), hand: true }),
+      find: () => W.wayQ('pour'),
+      drill: i => i === 1 ? W.directQ({ over: chance(.5), from: ri(0, 1) }) : i === 3 ? W.directQ({ over: chance(.5), from: ri(0, 1), words: true }) : W.pourQ({ levels: levels(i ? 3 : 2, 2) }),
+      use: () => W.pourQ({ levels: levels(3, 2), hand: true }) },
+    { unit: 9, title: 'コップ なんばいぶん', say: 'コップ、なんばいぶん', known: true, below: 'ますの いくつぶん',
+      warm: i => i ? calc('diff', apart(5, 6), 'pic') : L.unitsQ({ len: ri(4, 6), off: 0 }),
+      easy: i => L.unitsQ({ len: ri(3 + i, 4 + i), hand: true }),
+      try: () => W.cupsQ({ n: ri(4, 7), hand: true }),
+      find: () => W.wayQ('cups'),
+      drill: i => { const [a, b] = lens(3, 9, 1); return i === 0 ? W.cupsQ({ n: ri(5, 10) }) : W.twoCupsQ({ a, b, ask: i === 1 ? 'more' : 'gap', words: i === 3 }); },
+      use: () => { const [a, b] = lens(4, 9, 2); return W.twoCupsQ({ a, b, ask: chance(.5) ? 'more' : 'gap', words: true, lead: ['えんそくの すいとうだよ。', '遠足の、水筒だよ。'] }); } }
   ];
   function num10(a){ return numKana(a) + 'と、いくつで、十になるかな？'; }
   const lessons = list.map((l, id) => Object.assign({ id }, l));
