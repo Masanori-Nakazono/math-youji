@@ -44,7 +44,8 @@ for (const voice of manifest.voices){
     if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length < 100
         || !(offset + length <= ends.find(end => offset < end))) throw new Error('Invalid clip: ' + voice.id);
   }
-  const ranges = Object.values(voice.clips).sort((a, b) => a[0] - b[0]);
+  // "retired" is where a recording lies that --redo has replaced: bytes no line plays
+  const ranges = [...Object.values(voice.clips), ...(voice.retired || [])].sort((a, b) => a[0] - b[0]);
   if (!ranges.length || ranges[0][0] !== 0
       || ranges.some(([offset, length], i) => i + 1 < ranges.length && offset + length !== ranges[i + 1][0])
       || ranges.at(-1)[0] + ranges.at(-1)[1] !== total) throw new Error('Gaps or overlaps in voice pack: ' + voice.id);

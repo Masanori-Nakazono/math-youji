@@ -47,6 +47,8 @@ READINGS = [
     (r"いちの間", "いちのあいだ"),                       # イチノカン
     (r"飲み場", "飲みば"),                              # ミズノミジョウ
     (r"一こ", "一個"),                                  # イチコ
+    (r"前と後で", "まえとあとで"),                       # ゼントゴデ
+    (r"ナッシー", "ナッシイ"),                           # ナッスィー
 ]
 
 
@@ -112,13 +114,16 @@ def add_to_pack(voice, old, clips, output):
     """The shipped files of a voice as they are, and the new recordings in files of their own.
 
     A tablet that has the voice then fetches only the new files, and git keeps no second
-    copy of the old ones.
+    copy of the old ones. A line recorded again is played from the new file; the bytes of
+    its old recording stay where they are, listed as "retired", until the next --repack.
     """
-    if set(old["clips"]) & {key for key, _ in clips}:
-        raise RuntimeError("Already recorded: " + voice["id"])
+    again = {key for key, _ in clips}
+    kept = {key: place for key, place in old["clips"].items() if key not in again}
+    retired = old.get("retired", []) + [place for key, place in old["clips"].items() if key in again]
     new = write_pack(voice, clips, output)
     entry = {**voice, "files": old["files"] + new["files"], "bytes": old["bytes"] + new["bytes"],
-             "clips": {**old["clips"], **{key: [old["bytes"] + offset, length] for key, (offset, length) in new["clips"].items()}}}
+             **({"retired": retired} if retired else {}),
+             "clips": {**kept, **{key: [old["bytes"] + offset, length] for key, (offset, length) in new["clips"].items()}}}
     if read_pack(entry, output) != {**read_pack(old, output), **dict(clips)}:
         raise RuntimeError("Adding changed a recording: " + voice["id"])
     return entry
@@ -241,6 +246,8 @@ def main():
                         help="only divide the recordings in --output into files again, without recording")
     parser.add_argument("--add", action="store_true",
                         help="record only the phrases the packs in --output lack, into files of their own")
+    parser.add_argument("--redo", nargs="+", default=[], metavar="KEY",
+                        help="with --add: also record these keys of the corpus again, after a change to READINGS")
     parser.add_argument("--corpus", type=Path, default=ROOT / "src/voices/phrases.json")
     parser.add_argument("--output", type=Path, default=ROOT / "src/voices")
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "math-youji-voice-cache")
@@ -249,6 +256,8 @@ def main():
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--threads", type=int, default=2)
     args = parser.parse_args()
+    if args.redo and not args.add:
+        parser.error("--redo goes with --add")
     if args.repack:
         repack(args.output)
         return
@@ -273,7 +282,10 @@ def main():
         gone = keys[0] - {p["key"] for p in phrases}
         if gone or any(k != keys[0] for k in keys):
             raise RuntimeError(f"{len(gone)} recordings are no longer in the corpus; record without --add")
-        phrases = [p for p in phrases if p["key"] not in keys[0]]
+        unknown = set(args.redo) - {p["key"] for p in phrases}
+        if unknown:
+            raise RuntimeError("Not in the corpus: " + ", ".join(sorted(unknown)))
+        phrases = [p for p in phrases if p["key"] not in keys[0] or p["key"] in args.redo]
         if not phrases:
             raise RuntimeError("Nothing to add")
     print(f"Generating {len(phrases)} phrases in {len(VOICES)} voices", flush=True)
