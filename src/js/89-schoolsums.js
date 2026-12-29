@@ -95,6 +95,8 @@ const SchoolSums = (() => {
   function aid(api, k, a, b){
     if ($('.sk-aid', api.stage)) return;
     const w = way(k), box = el('div.sk-aid.' + w);
+    // the row spread out in the picture is lined up too: each one under its partner
+    if (w === 'diff') $$('.sk-pairrows.apart', api.stage).forEach(n => n.classList.remove('apart'));
     if (w === 'diff') box.append(...[[a, 'b'], [b, 'a']].map(([n, c]) => el('div.sk-bar', null, range(1, n).map(() => el('span.sk-block.' + c)))));
     else {
       const f = frame(w === 'sum' ? a + b : a, i => w === 'take' || i < a ? 'a' : 'b');

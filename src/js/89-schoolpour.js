@@ -29,11 +29,11 @@ const SchoolPour = (() => {
   }
   /** jars side by side on one table, each with its colour's name under it */
   const table = (jars, names) => el('div.sk-bench', null, jars.map((j, i) => el('div.sk-jarbox', null, j, names === false ? null : el('small', { text: WHO[i].n }))));
-  const GLASS = { w: 14, h: 20 }, cup = l => jar({ w: 5, h: 6, l: l == null ? 5 : l, cls: 'cup' });
+  const GLASS = { w: 14, h: 20 }, cup = (l, who) => jar({ w: 5, h: 6, l: l == null ? 5 : l, cls: 'cup' + (who ? ' ' + who.cls : '') });
   const glasses = (levels, o) => levels.map((l, i) => jar(Object.assign({ l, cls: WHO[i].cls }, GLASS, o)));
   /** water that would stand at `l` in the glass, in a jar w wide */
   const inJar = (l, w, i, o) => jar(Object.assign({ w, h: Math.round(l * GLASS.w / w) + 4, l: l * GLASS.w / w, cls: WHO[i].cls }, o));
-  const cups = (n, cls) => el('div.sk-cups' + (cls || ''), null, range(1, n).map(() => el('span.sk-cup', null, cup())));
+  const cups = (n, cls, who) => el('div.sk-cups' + (cls || ''), null, range(1, n).map(() => el('span.sk-cup', null, cup(null, who))));
   const choose = (api, n, right, o) => api.pick(range(0, n - 1).map(i => ({ node: swatch(WHO[i]), label: WHO[i].n, say: WHO[i].s + '。' })), right, o);
   const bigger = (i, small) => WHO[i].s + 'のほうが、' + (small ? '少ないね。' : '多いね。');
   /** the same water in glasses all alike, under what is asked */
@@ -175,7 +175,7 @@ const SchoolPour = (() => {
     const told = WHO[0].n + 'は コップ ' + haiText(a) + '、' + WHO[1].n + 'は ' + haiText(b) + '。', toldSay = '赤は、コップ、' + haiKana(a) + '。青は、' + haiKana(b) + '。';
     const q = gap ? ['ちがいは なんばいぶん？', '違いは、なんばいぶんかな？'] : ['おおいのは どっち？', '多いのは、どっちかな？'];
     const lead = o.lead || ['', ''];
-    const draw = api => api.stage.append(el('div.sk-cuprows', null, L.map((n, i) => el('div', null, el('small', { text: WHO[i].n }), cups(n, '.inrow')))));
+    const draw = api => api.stage.append(el('div.sk-cuprows', null, L.map((n, i) => el('div', null, el('small', { text: WHO[i].n }), cups(n, '.inrow', WHO[i])))));
     return { key: (gap ? 'cupsgap:' : 'cupsmore:') + a + ',' + b + (words ? 'w' : ''), text: lead[0] + (words ? told : '') + q[0], say: lead[1] + (words ? toldSay : '') + q[1],
       hints: [['コップを 1つずつ くらべて みよう', 'コップを、一つずつ、比べてみよう。'], gap ? ['ひかって いる コップだけ かぞえるよ', '光っているコップだけ、数えるよ。'] : ['コップが あまったのは どっち？', 'コップが余ったのは、どっちかな？']],
       right: gap ? '違いは、' + haiKana(d) + 'ぶんだね。' : bigger(hi),

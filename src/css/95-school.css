@@ -129,7 +129,7 @@ button.sc-desk{ cursor: pointer; border-color: var(--c-green); }
 .sk-frame > :nth-child(-n+5):nth-last-child(n+6){ margin-bottom: calc(var(--u)*.35); }
 button.sk-block, .sk-block.sk-tap, .sk-aid .sk-block.coachable{ min-width: 44px; min-height: 44px; cursor: pointer; }
 .sk-block > .ctag{ inset: 0; margin: auto; min-width: 0; width: 1.5em; height: 1.5em; font-size: calc(var(--u)*1.5); background: var(--card); color: var(--ink); }
-.lab-choice .sk-block{ width: max(13px, calc(var(--u)*1.8)); height: max(13px, calc(var(--u)*1.8)); }
+.lab-choice .sk-block{ width: max(15px, calc(var(--u)*2.7)); height: max(15px, calc(var(--u)*2.7)); }
 .lab-choice .sk-block > .ctag{ font-size: max(9px, calc(var(--u)*1)); }
 .lab-choice .sk-frame{ border: 0; background: none; padding: calc(var(--u)*.3); }
 .lab-choice .sk-num{ border: 0; background: none; box-shadow: none; min-width: 0; font-size: calc(var(--u)*2.6); height: auto; }
@@ -258,7 +258,7 @@ button.sk-eqcard.on{ border-color: var(--good); background: color-mix(in srgb, v
 /* pictures as answers */
 .lab-choice .sk-scene{ gap: calc(var(--u)*.4); pointer-events: none; }
 .lab-choice .sk-dish{ min-width: calc(var(--u)*4); min-height: calc(var(--u)*3.4); padding: calc(var(--u)*.3) calc(var(--u)*.4); border-width: calc(var(--u)*.2); border-radius: calc(var(--u)*.8); gap: 1px; }
-.lab-choice :is(.sk-dish, .sk-pairrows) .sk-thing{ width: max(15px, calc(var(--u)*2.3)); height: max(15px, calc(var(--u)*2.3)); font-size: max(12px, calc(var(--u)*1.85)); }
+.lab-choice :is(.sk-dish, .sk-pairrows) .sk-thing{ width: max(18px, calc(var(--u)*3.2)); height: max(18px, calc(var(--u)*3.2)); font-size: max(15px, calc(var(--u)*2.6)); }
 /* a story of one's own */
 .sk-maker{ display: grid; justify-items: center; gap: calc(var(--u)*.7); }
 .sk-choose{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6) calc(var(--u)*1.6); }

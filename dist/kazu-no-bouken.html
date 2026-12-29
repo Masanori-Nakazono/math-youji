@@ -5757,7 +5757,7 @@ button.sc-desk{ cursor: pointer; border-color: var(--c-green); }
 .sk-frame > :nth-child(-n+5):nth-last-child(n+6){ margin-bottom: calc(var(--u)*.35); }
 button.sk-block, .sk-block.sk-tap, .sk-aid .sk-block.coachable{ min-width: 44px; min-height: 44px; cursor: pointer; }
 .sk-block > .ctag{ inset: 0; margin: auto; min-width: 0; width: 1.5em; height: 1.5em; font-size: calc(var(--u)*1.5); background: var(--card); color: var(--ink); }
-.lab-choice .sk-block{ width: max(13px, calc(var(--u)*1.8)); height: max(13px, calc(var(--u)*1.8)); }
+.lab-choice .sk-block{ width: max(15px, calc(var(--u)*2.7)); height: max(15px, calc(var(--u)*2.7)); }
 .lab-choice .sk-block > .ctag{ font-size: max(9px, calc(var(--u)*1)); }
 .lab-choice .sk-frame{ border: 0; background: none; padding: calc(var(--u)*.3); }
 .lab-choice .sk-num{ border: 0; background: none; box-shadow: none; min-width: 0; font-size: calc(var(--u)*2.6); height: auto; }
@@ -5886,7 +5886,7 @@ button.sk-eqcard.on{ border-color: var(--good); background: color-mix(in srgb, v
 /* pictures as answers */
 .lab-choice .sk-scene{ gap: calc(var(--u)*.4); pointer-events: none; }
 .lab-choice .sk-dish{ min-width: calc(var(--u)*4); min-height: calc(var(--u)*3.4); padding: calc(var(--u)*.3) calc(var(--u)*.4); border-width: calc(var(--u)*.2); border-radius: calc(var(--u)*.8); gap: 1px; }
-.lab-choice :is(.sk-dish, .sk-pairrows) .sk-thing{ width: max(15px, calc(var(--u)*2.3)); height: max(15px, calc(var(--u)*2.3)); font-size: max(12px, calc(var(--u)*1.85)); }
+.lab-choice :is(.sk-dish, .sk-pairrows) .sk-thing{ width: max(18px, calc(var(--u)*3.2)); height: max(18px, calc(var(--u)*3.2)); font-size: max(15px, calc(var(--u)*2.6)); }
 /* a story of one's own */
 .sk-maker{ display: grid; justify-items: center; gap: calc(var(--u)*.7); }
 .sk-choose{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.6) calc(var(--u)*1.6); }
@@ -22968,7 +22968,7 @@ const School = (() => {
       const own = shuffle(unitLessons(id)), old = id ? shuffle(unitLessons(id - 1)).slice(0, 2) : [];
       steps = own.concat(own).slice(0, 5 - old.length).concat(old).map((x, k) => step('drill', x.id, () => x.drill(ri(1, 3)), k + 1));
     }
-    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false,
+    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false, downs: 0,
       q: null, phase: 'play', say: '', hint: '', bond: Store.buddy() || '' };
     titleEl.textContent = kind === 'unit' ? PLACES[id].ico + '　' + PLACES[id].name : PLACES[l.unit].ico + '　' + l.title;
     panel('play');
@@ -23087,7 +23087,8 @@ const School = (() => {
     api.note(null);
     run.misses++; Sound.sfx.wrong();
     if (cur().stage === 'warm' || cur().stage === 'again') run.warmMiss = true;
-    if (run.misses >= 3 && counted() && !run.returned){ stepDown(); return; }
+    /* twice in a run at most, then the hints alone: the child who finds it hardest must not get the longest lesson */
+    if (run.misses >= 3 && counted() && !run.returned && run.downs < 2){ stepDown(); return; }
     rung(run.misses, v);
   }
   function rung(n, v){
@@ -23115,6 +23116,7 @@ const School = (() => {
   }
   function stepDown(){
     const s = cur(), l = lessons()[s.id], S = rec();
+    run.downs++;
     S.helps[s.id] = (S.helps[s.id] || 0) + 1; Store.saveSchool();
     const down = [0, 1].map(i => extra(step('help', s.id, () => l.easy(i), i + 1)));
     down[1].back = true;
@@ -23273,7 +23275,7 @@ const School = (() => {
     const downs = Object.entries(S.helps).filter(([id, n]) => n > 0 && lessons()[id]).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (downs.length) box.append(el('p.school-downs', { text: 'よく「1だん おりた」ところ：' + downs.map(([id, n]) => '「' + lessons()[id].title + '」' + n + '回（おうちでは、' + lessons()[id].below + 'から）').join('、') }));
     box.append(el('details.lab-parent-more', null, el('summary', { text: 'くわしく（進め方・シールの決まり）' }),
-      el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
+      el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると（1レッスン2回まで）、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
       el('p', { text: '記録に数えるのは後ろの5問だけです。5問中3問をヒントなしで初回正解するとボールに入り、別の日の3問中2問で席につきます（5問全部なら、その日に席につきます）。「もう しってるよ！」は5問中4問で合格です。3回取り組めば、届かなくても次のレッスンが開きます。' }),
       el('p', { text: '単元の順番とねらいは東京書籍の年間指導計画（前期）に合わせ、問題と絵はすべて自作です。1・2周目の星・シールの枚数・まちがいの記録には影響しません。' })));
     return box;
@@ -24209,11 +24211,11 @@ const SchoolPour = (() => {
   }
   /** jars side by side on one table, each with its colour's name under it */
   const table = (jars, names) => el('div.sk-bench', null, jars.map((j, i) => el('div.sk-jarbox', null, j, names === false ? null : el('small', { text: WHO[i].n }))));
-  const GLASS = { w: 14, h: 20 }, cup = l => jar({ w: 5, h: 6, l: l == null ? 5 : l, cls: 'cup' });
+  const GLASS = { w: 14, h: 20 }, cup = (l, who) => jar({ w: 5, h: 6, l: l == null ? 5 : l, cls: 'cup' + (who ? ' ' + who.cls : '') });
   const glasses = (levels, o) => levels.map((l, i) => jar(Object.assign({ l, cls: WHO[i].cls }, GLASS, o)));
   /** water that would stand at `l` in the glass, in a jar w wide */
   const inJar = (l, w, i, o) => jar(Object.assign({ w, h: Math.round(l * GLASS.w / w) + 4, l: l * GLASS.w / w, cls: WHO[i].cls }, o));
-  const cups = (n, cls) => el('div.sk-cups' + (cls || ''), null, range(1, n).map(() => el('span.sk-cup', null, cup())));
+  const cups = (n, cls, who) => el('div.sk-cups' + (cls || ''), null, range(1, n).map(() => el('span.sk-cup', null, cup(null, who))));
   const choose = (api, n, right, o) => api.pick(range(0, n - 1).map(i => ({ node: swatch(WHO[i]), label: WHO[i].n, say: WHO[i].s + '。' })), right, o);
   const bigger = (i, small) => WHO[i].s + 'のほうが、' + (small ? '少ないね。' : '多いね。');
   /** the same water in glasses all alike, under what is asked */
@@ -24355,7 +24357,7 @@ const SchoolPour = (() => {
     const told = WHO[0].n + 'は コップ ' + haiText(a) + '、' + WHO[1].n + 'は ' + haiText(b) + '。', toldSay = '赤は、コップ、' + haiKana(a) + '。青は、' + haiKana(b) + '。';
     const q = gap ? ['ちがいは なんばいぶん？', '違いは、なんばいぶんかな？'] : ['おおいのは どっち？', '多いのは、どっちかな？'];
     const lead = o.lead || ['', ''];
-    const draw = api => api.stage.append(el('div.sk-cuprows', null, L.map((n, i) => el('div', null, el('small', { text: WHO[i].n }), cups(n, '.inrow')))));
+    const draw = api => api.stage.append(el('div.sk-cuprows', null, L.map((n, i) => el('div', null, el('small', { text: WHO[i].n }), cups(n, '.inrow', WHO[i])))));
     return { key: (gap ? 'cupsgap:' : 'cupsmore:') + a + ',' + b + (words ? 'w' : ''), text: lead[0] + (words ? told : '') + q[0], say: lead[1] + (words ? toldSay : '') + q[1],
       hints: [['コップを 1つずつ くらべて みよう', 'コップを、一つずつ、比べてみよう。'], gap ? ['ひかって いる コップだけ かぞえるよ', '光っているコップだけ、数えるよ。'] : ['コップが あまったのは どっち？', 'コップが余ったのは、どっちかな？']],
       right: gap ? '違いは、' + haiKana(d) + 'ぶんだね。' : bigger(hi),
@@ -24466,6 +24468,8 @@ const SchoolSums = (() => {
   function aid(api, k, a, b){
     if ($('.sk-aid', api.stage)) return;
     const w = way(k), box = el('div.sk-aid.' + w);
+    // the row spread out in the picture is lined up too: each one under its partner
+    if (w === 'diff') $$('.sk-pairrows.apart', api.stage).forEach(n => n.classList.remove('apart'));
     if (w === 'diff') box.append(...[[a, 'b'], [b, 'a']].map(([n, c]) => el('div.sk-bar', null, range(1, n).map(() => el('span.sk-block.' + c)))));
     else {
       const f = frame(w === 'sum' ? a + b : a, i => w === 'take' || i < a ? 'a' : 'b');
@@ -25404,7 +25408,8 @@ const SchoolUnits = (() => {
   /** two lengths in lo〜hi, `far` or a little more apart, in either order */
   const lens = (lo, hi, far) => { const a = ri(lo, hi - far); return shuffle([a, Math.min(hi, a + far + ri(0, 1))]); };
   /** what is wide in a room, each told by one word */
-  const ROOM = [{ e: '🚪', n: 'ドア' }, { e: '📺', n: 'テレビ' }, { e: '🛏️', n: 'ベッド' }, { e: '🛋️', n: 'ソファー' }, { e: '🖼️', n: 'え', s: '絵' }];
+  /** from the narrowest to the widest, as they are at home */
+  const ROOM = [{ e: '🖼️', n: 'え', s: '絵' }, { e: '🚪', n: 'ドア' }, { e: '📺', n: 'テレビ' }, { e: '🛋️', n: 'ソファー' }, { e: '🛏️', n: 'ベッド' }];
   /** n columns of different heights, so that one is the most and one the least */
   const heights = (n, lo, hi) => shuffle(range(lo, hi)).slice(0, n);
   const kind = (lo, hi, n) => { const k = ri(0, (n || 3) - 1), c = range(1, n || 3).map(() => ri(2, 4)); c[k] = ri(lo, hi); return L.kindQ(c, k); };
@@ -25612,7 +25617,8 @@ const SchoolUnits = (() => {
       easy: i => { const [a, b] = lens(4, 9, 2); return L.longerQ({ rank: i ? 'short' : 'long', rows: [{ len: a }, { len: b }] }); },
       try: () => { const [h, w] = lens(5, 8, 1); return L.sidesQ({ h, w, hand: true }); },
       find: () => { const [h, w] = lens(5, 8, 1); return L.sidesQ({ h, w }); },
-      drill: i => { const rows = shuffle(range(3, 9)).slice(0, 3 + (i > 1)), things = shuffle(ROOM).slice(0, rows.length);
+      drill: i => { const rows = shuffle(range(3, 9)).slice(0, 3 + (i > 1)), wider = rows.slice().sort((a, b) => a - b),
+          own = shuffle(ROOM).slice(0, rows.length).sort((a, b) => ROOM.indexOf(a) - ROOM.indexOf(b)), things = rows.map(len => own[wider.indexOf(len)]);
         if (i === 0){ const [h, w] = lens(4, 8, 1); return L.sidesQ(chance(.25) ? { h, w: h } : { h, w }); }
         return L.longerQ({ rank: ['', 'long', 'short', 'second'][i], things, rows: rows.map(len => ({ len, off: i === 1 ? 0 : ri(0, 2) })), lead: ['はばを テープに うつしたよ。', '幅を、テープに写したよ。'] }); },
       use: () => { const [a, b] = lens(6, 9, 1); return L.passQ(a, b, ri(1, 2)); } },

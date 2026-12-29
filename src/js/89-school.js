@@ -393,7 +393,7 @@ const School = (() => {
       const own = shuffle(unitLessons(id)), old = id ? shuffle(unitLessons(id - 1)).slice(0, 2) : [];
       steps = own.concat(own).slice(0, 5 - old.length).concat(old).map((x, k) => step('drill', x.id, () => x.drill(ri(1, 3)), k + 1));
     }
-    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false,
+    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false, downs: 0,
       q: null, phase: 'play', say: '', hint: '', bond: Store.buddy() || '' };
     titleEl.textContent = kind === 'unit' ? PLACES[id].ico + '　' + PLACES[id].name : PLACES[l.unit].ico + '　' + l.title;
     panel('play');
@@ -512,7 +512,8 @@ const School = (() => {
     api.note(null);
     run.misses++; Sound.sfx.wrong();
     if (cur().stage === 'warm' || cur().stage === 'again') run.warmMiss = true;
-    if (run.misses >= 3 && counted() && !run.returned){ stepDown(); return; }
+    /* twice in a run at most, then the hints alone: the child who finds it hardest must not get the longest lesson */
+    if (run.misses >= 3 && counted() && !run.returned && run.downs < 2){ stepDown(); return; }
     rung(run.misses, v);
   }
   function rung(n, v){
@@ -540,6 +541,7 @@ const School = (() => {
   }
   function stepDown(){
     const s = cur(), l = lessons()[s.id], S = rec();
+    run.downs++;
     S.helps[s.id] = (S.helps[s.id] || 0) + 1; Store.saveSchool();
     const down = [0, 1].map(i => extra(step('help', s.id, () => l.easy(i), i + 1)));
     down[1].back = true;
@@ -698,7 +700,7 @@ const School = (() => {
     const downs = Object.entries(S.helps).filter(([id, n]) => n > 0 && lessons()[id]).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (downs.length) box.append(el('p.school-downs', { text: 'よく「1だん おりた」ところ：' + downs.map(([id, n]) => '「' + lessons()[id].title + '」' + n + '回（おうちでは、' + lessons()[id].below + 'から）').join('、') }));
     box.append(el('details.lab-parent-more', null, el('summary', { text: 'くわしく（進め方・シールの決まり）' }),
-      el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
+      el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると（1レッスン2回まで）、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
       el('p', { text: '記録に数えるのは後ろの5問だけです。5問中3問をヒントなしで初回正解するとボールに入り、別の日の3問中2問で席につきます（5問全部なら、その日に席につきます）。「もう しってるよ！」は5問中4問で合格です。3回取り組めば、届かなくても次のレッスンが開きます。' }),
       el('p', { text: '単元の順番とねらいは東京書籍の年間指導計画（前期）に合わせ、問題と絵はすべて自作です。1・2周目の星・シールの枚数・まちがいの記録には影響しません。' })));
     return box;

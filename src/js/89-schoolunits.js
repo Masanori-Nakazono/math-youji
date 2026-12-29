@@ -45,7 +45,8 @@ const SchoolUnits = (() => {
   /** two lengths in lo〜hi, `far` or a little more apart, in either order */
   const lens = (lo, hi, far) => { const a = ri(lo, hi - far); return shuffle([a, Math.min(hi, a + far + ri(0, 1))]); };
   /** what is wide in a room, each told by one word */
-  const ROOM = [{ e: '🚪', n: 'ドア' }, { e: '📺', n: 'テレビ' }, { e: '🛏️', n: 'ベッド' }, { e: '🛋️', n: 'ソファー' }, { e: '🖼️', n: 'え', s: '絵' }];
+  /** from the narrowest to the widest, as they are at home */
+  const ROOM = [{ e: '🖼️', n: 'え', s: '絵' }, { e: '🚪', n: 'ドア' }, { e: '📺', n: 'テレビ' }, { e: '🛋️', n: 'ソファー' }, { e: '🛏️', n: 'ベッド' }];
   /** n columns of different heights, so that one is the most and one the least */
   const heights = (n, lo, hi) => shuffle(range(lo, hi)).slice(0, n);
   const kind = (lo, hi, n) => { const k = ri(0, (n || 3) - 1), c = range(1, n || 3).map(() => ri(2, 4)); c[k] = ri(lo, hi); return L.kindQ(c, k); };
@@ -253,7 +254,8 @@ const SchoolUnits = (() => {
       easy: i => { const [a, b] = lens(4, 9, 2); return L.longerQ({ rank: i ? 'short' : 'long', rows: [{ len: a }, { len: b }] }); },
       try: () => { const [h, w] = lens(5, 8, 1); return L.sidesQ({ h, w, hand: true }); },
       find: () => { const [h, w] = lens(5, 8, 1); return L.sidesQ({ h, w }); },
-      drill: i => { const rows = shuffle(range(3, 9)).slice(0, 3 + (i > 1)), things = shuffle(ROOM).slice(0, rows.length);
+      drill: i => { const rows = shuffle(range(3, 9)).slice(0, 3 + (i > 1)), wider = rows.slice().sort((a, b) => a - b),
+          own = shuffle(ROOM).slice(0, rows.length).sort((a, b) => ROOM.indexOf(a) - ROOM.indexOf(b)), things = rows.map(len => own[wider.indexOf(len)]);
         if (i === 0){ const [h, w] = lens(4, 8, 1); return L.sidesQ(chance(.25) ? { h, w: h } : { h, w }); }
         return L.longerQ({ rank: ['', 'long', 'short', 'second'][i], things, rows: rows.map(len => ({ len, off: i === 1 ? 0 : ri(0, 2) })), lead: ['はばを テープに うつしたよ。', '幅を、テープに写したよ。'] }); },
       use: () => { const [a, b] = lens(6, 9, 1); return L.passQ(a, b, ri(1, 2)); } },

@@ -393,6 +393,30 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       const words = Object.keys(r.bands);
       assert.deepEqual(words.filter(t => /null|undefined|NaN|\[object/.test(t)), []);
       assert.ok(words.some(t => /じゅんび$/.test(t)) && words.some(t => /4／4$/.test(t)), words.join(' | '));
+    },
+    /* as a child sees it: no third step down, pictures big enough to choose by, widths as at home, cups of their own colour, and pairs lined up by a hint */
+    childsEye: async () => {
+      const r = await run({}, async () => {
+        enrolAll(); const o = {}, U = K.SchoolUnits.lessons, show = (id, k, i) => H.show(id - 1, () => U[id - 1][k](i));
+        G.open(); H.start('lesson', 13);
+        for (let i = 0; i < 60 && G.state.phase === 'play'; i++){ if (['drill', 'use'].includes(G.state.stage) && !G.state.returned) for (let k = 0; k < 3 && G.state.stage !== 'help'; k++) H.wrong();
+          if (G.state.stage !== 'help' && G.state.misses === 3) o.hand = (o.hand || 0) + all('#school .ss-point').length; H.solve(); }
+        o.end = [G.state.phase, G.state.steps.filter(x => x === 'help').length, G.state.steps.length, G.state.outcomes.length];
+        H.start('lesson', 13); while (G.state.stage !== 'drill') H.solve(); [1, 2, 3].forEach(() => H.wrong()); o.afresh = G.state.stage;
+        o.small = [];
+        for (const [id, k] of [[2, 'find'], [3, 'find'], [15, 'find'], [15, 'drill'], [22, 'find']]){ show(id, k, 0); await sleep(120); o.small.push(Math.min(...all('#school .lab-choice :is(.sk-thing, .sk-block)').map(n => n.getBoundingClientRect().width))); }
+        const home = ['え', 'ドア', 'テレビ', 'ソファー', 'ベッド'], wide = []; o.answers = [];
+        for (let i = 0; i < 90; i++){ show(24, 'drill', 1 + i % 3); const len = G.state.key.split(':')[2].split('/')[0].split(',').map(Number), who = all('#school .lab-choice').map(n => n.getAttribute('aria-label'));
+          const by = who.map((n, j) => [len[j], home.indexOf(n)]).sort((x, y) => x[0] - y[0]).map(x => x[1]); wide.push(by.every((v, j) => v >= 0 && (!j || v > by[j - 1]))); if (!o.answers.includes(who[H.want.i])) o.answers.push(who[H.want.i]); }
+        o.wide = wide.every(Boolean);
+        o.cups = [1, 2].map(i => { show(40, 'drill', i); return all('#school .sk-cuprows > div').map(d => [...new Set([...d.querySelectorAll('.glass')].map(n => getComputedStyle(n).stroke))].join()); });
+        const rows = () => { const [x, y] = all('#school .sc-stage .sk-pairrows > div').map(d => [...d.children].map(n => n.getBoundingClientRect().x)); return Math.max(...y.map((v, i) => Math.abs(v - x[i]))); };
+        show(21, 'drill', 2); await sleep(120); o.before = rows(); H.wrong(); await sleep(120); o.after = rows();
+        return o; });
+      assert.deepEqual(r.end, ['end', 4, 13, 5]); assert.ok(r.hand >= 3, 'pointed at ' + r.hand); assert.equal(r.afresh, 'help');
+      r.small.forEach((w, i) => assert.ok(w >= 34, 'picture ' + i + ' is ' + w)); assert.equal(r.wide, true); assert.ok(r.answers.length >= 4, r.answers.join());
+      r.cups.forEach(c => { assert.equal(c.length, 2); assert.ok(c[0] && c[1] && c[0] !== c[1], c.join(' / ')); });
+      assert.ok(r.before > 30, 'spread ' + r.before); assert.ok(r.after < 3, 'lined up ' + r.after);
     }
   };
 
