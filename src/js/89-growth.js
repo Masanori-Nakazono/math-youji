@@ -219,7 +219,7 @@ const Growth = (() => {
       clean ? post({ fresh, max: 4, big: true }) : null,
       el('div.ss-end-actions', null,
         el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒 アルバムを みる'),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); returnHome(); } }, '🏠 ホーム'))
     ].filter(Boolean));
     UI.show('growth', { replace: true });
     if (clean){ Sound.sfx.finish(); UI.confetti(60); }

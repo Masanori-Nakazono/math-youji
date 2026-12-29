@@ -75,7 +75,7 @@ const Explain = (() => {
       },
       line: 'どうやって分かったか、指で見せながら、おうちの人に教えてね。',
       onDone(){ stamp(); },
-      onQuit(){ Home.render(); UI.show('home', { replace: true }); }
+      onQuit(){ returnHome(); }
     });
   }
 
@@ -87,7 +87,7 @@ const Explain = (() => {
     node = el('div#explain', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); stopHold(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+          onclick(){ Sound.sfx.tap(); stopHold(); returnHome(); } }, '←'),
         el('h2', { text: 'はなまる' }), speakBtn(() => lastSay)),
       bodyEl);
     return UI.register('explain', node);
@@ -127,7 +127,7 @@ const Explain = (() => {
   function later(){
     stopHold();
     declined = today();
-    Home.render(); UI.show('home', { replace: true });
+    returnHome();
   }
   function give(k){
     const h = Store.addHanamaru(k, fact ? fact.label : '');
@@ -141,7 +141,7 @@ const Explain = (() => {
       fact ? el('div.explain-what', { text: fact.label }) : null,
       el('div.ss-end-actions', null,
         el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒 アルバムを みる'),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム')));
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); returnHome(); } }, '🏠 ホーム')));
     Sound.sfx.finish(); UI.confetti(50);
     Sound.say(lastSay, { delay: 200 });
   }

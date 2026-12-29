@@ -84,7 +84,7 @@ const Teacher = (() => {
       setupEl, workEl);
     return UI.register('teacher', node);
   }
-  function leave(){ stopTimers(); q = null; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stopTimers(); q = null; returnHome(); }
 
   const whoName = () => opts.who === 'kazu' ? 'かずぴょん' : 'おうちのひと';
   function speech(){

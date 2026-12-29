@@ -58,6 +58,8 @@ const SchoolMeasure = (() => {
   const straight = (track, r, i) => { clear(track); track.append(ribbon(r.len, 0, r.color == null ? i : r.color)); r.done = true; };
   /** a dotted line down from the end of the shortest: what is past it sticks out */
   const endLine = (root, at) => tracks(root).forEach(t => { if (!$('.sk-endline', t)) t.append(el('i.sk-endline', { style: { left: cells(at) } })); });
+  /** the tapes not yet put in line, put in line */
+  const straightenRest = (box, rows) => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
   const RANK = { long: ['いちばん ながい', '一番長い'], short: ['いちばん みじかい', '一番短い'], second: ['2ばんめに ながい', '二番目に長い'] };
   /** which of them is longest (or shortest, or second). rows: [{ len, off, bent }].
       hand: the ends are put in line by the child first. things: names in place of colours */
@@ -69,7 +71,7 @@ const SchoolMeasure = (() => {
     const q = things ? [word[0] + 'のは どれ？', word[1] + 'のは、どれかな？'] : [word[0] + ' ' + stuff + 'は ' + (two ? 'どっち？' : 'どれ？'), word[1] + stuff + 'は、' + (two ? 'どっちかな？' : 'どれかな？')];
     let rows, box, asked;
     const min = Math.min(...o.rows.map(r => r.len)), todo = () => rows.findIndex(r => !r.done && (r.off || r.bent));
-    const settle = () => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
+    const settle = () => straightenRest(box, rows);
     const move = [stuff + 'を おして、はしを そろえよう', stuff + 'を押すと、端がそろうよ。全部、そろえよう。'];
     return { key: 'long:' + rank + ':' + o.rows.map(r => r.len).join() + '/' + o.rows.map(r => (r.off || 0) + (r.bent ? 'z' : '')).join() + (hand ? 'h' : ''),
       text: hand ? move[0] : (o.lead ? o.lead[0] + ' ' : '') + q[0], say: hand ? move[1] : (o.lead ? o.lead[1] : '') + q[1],
@@ -153,7 +155,7 @@ const SchoolMeasure = (() => {
   function passQ(door, desk, off){
     const ok = desk < door, rows = [{ len: door, off: 0 }, { len: desk, off }];
     let box;
-    const settle = () => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
+    const settle = () => straightenRest(box, rows);
     return { key: 'pass:' + door + ',' + desk + '/' + off, text: 'はばを テープに うつしたよ。つくえは ドアを とおれる？', say: 'ドアと、机の幅を、テープに写したよ。この机は、ドアを通れるかな？',
       hints: [['はしを そろえて くらべて みよう', '端をそろえたよ。比べてみよう。'], ['つくえの テープが はみだしたら とおれないよ', '机のテープが、はみ出したら、通れないよ。']],
       right: ok ? '机のほうが短いから、通れるね。' : '机のほうが長いから、通れないね。',

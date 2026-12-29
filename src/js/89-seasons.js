@@ -496,7 +496,7 @@ const Seasons = (() => {
     const from = run && run.from;
     run = null;
     if (from === 'island') StickerWorld.open();
-    else { Home.render(); UI.show('home', { replace: true }); }
+    else { returnHome(); }
   }
 
   const listSpeech = () => '季節のイベントだよ。' + homeSpeech() + '遊びたいイベントを、選んでね。';
@@ -637,9 +637,7 @@ const Seasons = (() => {
   let hintText = null, hintSay = '', backGuard = null;
   function showHint(text, say){
     hintText = text || null; hintSay = text && say || '';
-    clear(hintEl);
-    hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+    paintHint(hintEl, text);
   }
 
   /** the board becomes something to count with a finger, starting after `from` */

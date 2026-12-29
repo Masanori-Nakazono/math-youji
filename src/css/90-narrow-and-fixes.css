@@ -1,0 +1,172 @@
+/* ===========================================================
+   A narrow window (Split View, 507 or 375 across, as tall as the iPad)
+   --u comes from the width there and stops at 7px, so what was drawn from it alone was
+   small — keys of 31px, words of 7px — in a window with half its height empty. The new
+   games and すごろく take a larger unit, as its settings already do, and nothing a
+   finger has to land on is under 48px at any size.
+   =========================================================== */
+.tc-key, .lab-key{ min-width: max(48px, calc(var(--u)*4.4)); min-height: max(48px, calc(var(--u)*4.4)); }
+.lab-choice{ min-height: max(52px, calc(var(--u)*5)); }
+.tn-traylbl, .wk-pilelabel, .ir-trayhint, .ir-goal, .lab-stepcard small, .lab-stepno, .lab-stepstate{ font-size: max(13px, calc(var(--u)*1.05)); }
+.tc-padlabel{ font-size: max(15px, calc(var(--u)*1.2)); grid-column: 1 / -1; }
+.mc-del{ min-width: 48px; }
+.lab-prompt{ font-size: max(17px, calc(var(--u)*1.7)); }
+.lab-controls > .btn{ font-size: max(16px, calc(var(--u)*1.4)); }
+@media (max-width: 680px){
+  /* eleven keys, six and five: seven and four, or nine and two, moved 10 about */
+  .tc-pad:has(> .tc-key:nth-child(11)){ display: grid; grid-template-columns: repeat(6, minmax(48px, 60px)); gap: 8px; }
+  .tc-pad > .tc-key{ min-width: 0; padding-inline: 0; }
+  .tc-pad > .lab-choice{ min-width: 84px; }
+  .btn-round{ flex: 0 0 auto; }
+  .choices > .btn{ font-size: max(18px, calc(var(--u)*2)); }
+}
+@media (max-width: 680px) and (min-height: 700px){
+  #lab{ --u: clamp(8.4px, 2vw, 10.5px); }
+  .sg-play, .sg-make{ --u: clamp(8.6px, 2vw, 10.5px); }
+  /* five to a row: the squares are what is tapped, and ten across left them 30px. The
+     fives and tens still end a row; a ten-rod of the hundred stands beside its two rows. */
+  .sg-board{
+    --sg-side: min(calc((100cqw - var(--u)*1 - var(--sg-gap)*4) / 6),
+                   calc((100cqh - var(--sg-gap)*(var(--sg-rows)*2 - 1)) / (var(--sg-rows)*2)));
+  }
+  .sg-grid{ grid-template-columns: repeat(5, var(--sg-side)); }
+  .sg-board.hundred .sg-lead > *{ height: calc(var(--sg-side)*2 + var(--sg-gap)); aspect-ratio: auto; box-sizing: border-box; }
+  .sg-play.tally .sg-board{
+    --sg-side: min(calc((100cqw - var(--u)*1 - var(--sg-gap)*4) / 6),
+                   calc((100cqh - var(--u)*22 - var(--sg-gap)*(var(--sg-rows)*2 - 1)) / (var(--sg-rows)*2)));
+  }
+}
+@media (max-width: 680px) and (min-height: 700px){
+  /* dealing out: a plate, its animal and ↩️ on one line, however many places it has */
+  #lab .wk-side .wk-plate{ --ws: min(calc(var(--u)*4.4), calc((100vw - 170px)/var(--wn))); grid-template-columns: repeat(var(--wn), var(--ws)); }
+  #lab .wk-side .wk-slot{ width: var(--ws); height: var(--ws); font-size: calc(var(--ws)*.73); }
+  /* the dice and their button: a second line rather than a button one letter wide */
+  .sg-bottom{ flex-wrap: wrap; justify-content: center; }
+  .sg-roll, .sg-go{ word-break: keep-all; min-width: 8.5em; }
+  /* a tray on each side has to fit beside the tunnel */
+  .tn-tunnel{ width: calc(var(--u)*12); }
+  .tn-chain .tn-tunnel{ width: calc(var(--u)*7); }
+  .tn-chain .tn-tray{ min-width: calc(var(--u)*10); }
+  .tn-machine, .tn-chain{ gap: calc(var(--u)*.4); }
+  .tn-num{ font-size: max(13px, calc(var(--u)*1.2)); }
+}
+@media (max-width: 600px){
+  /* the dots under the name of the game, or it was cut after a few letters */
+  #lab .topbar{ flex-wrap: wrap; row-gap: 4px; }
+  #lab .topbar h2{ flex: 1 1 0; }
+  #lab .topbar .pips{ order: 3; flex-basis: 100%; justify-content: center; }
+  .gamecard .nm, .labcard .nm{ font-size: max(12px, calc(var(--u)*1.28)); }
+  .sticker-mission-pick .name{ font-size: 12px; white-space: normal; text-align: left; word-break: keep-all; }
+  .world .world-heading h3 .sub, .sg-left-chip, .sg-left-note{ font-size: 12px; }
+  .sugoroku-card .copy small{ white-space: normal; word-break: keep-all; }
+}
+@media (max-width: 430px){
+  #lab .topbar h2{ font-size: 15px; letter-spacing: 0; }
+  .tn-chain .tn-tray{ min-width: calc(var(--u)*9); }
+}
+
+/* ===========================================================
+   Third review of 2026-12-23
+   =========================================================== */
+/* 3つの かずで 10: a number put in is a button, to take it out again; the ten shows them */
+.three-slot{ font: inherit; color: inherit; min-width: 1.5em; text-align: center; }
+button.three-slot, .dot.three{ --tc: var(--c-blue); }
+button.three-slot.c1, .dot.three.c1{ --tc: var(--c-red); }
+button.three-slot.c2, .dot.three.c2{ --tc: var(--c-green); }
+button.three-slot{
+  min-width: max(48px, 1.5em); min-height: 48px; padding: 0 .2em; line-height: 1.2; cursor: pointer;
+  color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, var(--card));
+  border: calc(var(--u)*.2) solid var(--tc); border-radius: calc(var(--u)*.8);
+}
+.dot.three{ --dc: var(--tc); }
+.three-over{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.3); max-width: calc(var(--u)*17); }
+.three-over:empty{ display: none; }
+.three-over .dot{ opacity: .55; width: calc(var(--u)*2.6); height: calc(var(--u)*2.6); }
+/* three cards share the width there is: from --u alone the outer two left the window */
+@media (max-width: 680px){
+  .sg-play.cards .sg-dice{ width: 100%; max-width: 100%; min-width: 0; }
+  .sg-cards{ width: 100%; box-sizing: border-box; padding: 0 6px; gap: 6px; justify-content: center; }
+  .sg-card, .sg-card.back{ flex: 1 1 0; min-width: 0; max-width: calc(var(--u)*17); }
+  .sg-card-frame{ width: 100%; box-sizing: border-box; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .sg-card-cell{ aspect-ratio: 1; min-width: 0; overflow: hidden; }
+}
+/* the book in a narrow window: names and「なかま」whole */
+@media (max-width: 600px){
+  .book{ grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .book .sticker .pokemon-sticker{ --pokemon-size: 72px; }
+}
+/* upright too the places are narrow: スーパーレア had its レア on a second line */
+@media (max-width: 900px){
+  .book .sticker .pokemon-sticker{ padding-inline: 1px; }
+  .book .pokemon-rarity{ padding-inline: 1px; white-space: nowrap; }
+  /* 「とくべつな でんせつ」is the one label too long for a line: at its gap, not cut off */
+  .book .rarity-5 .pokemon-rarity{ white-space: normal; word-break: keep-all; }
+  .book .pokemon-name{ letter-spacing: -.02em; }
+}
+/* 20までのかず: the loose ones in rows of five from one edge, so 9 is 5 and 4 */
+.row.fives{ display: grid; grid-template-columns: repeat(5, auto); justify-content: start; justify-items: center; }
+/* ちがいは いくつ: a row holds what it has to, ten at most, in the width there is */
+.countrows{ width: min(100%, calc(var(--u)*(var(--cn, 10)*3.25 + 2.6))); }
+.countrows .mrow{ cursor: default; }
+.countrows .row.pairline{ flex: 1 1 0; min-width: 0; container-type: inline-size; gap: calc(var(--u)*.25); }
+.countrows .item{ position: relative; --pw: min(calc(var(--u)*3), calc((100cqw - var(--u)*.25*(var(--cn, 10) - 1))/var(--cn, 10)));
+  flex: 0 0 auto; width: var(--pw); text-align: center; font-size: calc(var(--pw)*.78); }
+/* in the dark a spider or an ant was black on black */
+.glyph{ display: inline-block; line-height: 1; pointer-events: none; }
+@media (prefers-color-scheme: dark){
+  :where(:root:not([data-theme="light"]) :is(.chartboard .item, .objfield .obj, .tile .glyph, .choice .glyph)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
+}
+:where(:root[data-theme="dark"] :is(.chartboard .item, .objfield .obj, .tile .glyph, .choice .glyph)){ filter: drop-shadow(0 0 1.5px rgba(255,255,255,.75)); }
+/* かずの じゅんばん: five to a row on every screen (upright it was 4, 4 and 2 in the middle) */
+.numline.fives{ display: grid; grid-template-columns: repeat(5, auto); justify-content: center;
+  padding-inline: calc(var(--u)*.6); }      /* the one asked about is drawn larger */
+/* half a screen: the question itself was 12px to 15px, under a hint of 20 */
+@media (max-width: 600px){
+  .prompt .txt{ font-size: max(20px, calc(var(--u)*2.1)); }
+  .choice.story{ font-size: max(17px, calc(var(--u)*2)); }
+}
+@media (max-width: 420px){ .prompt .txt{ font-size: max(18px, calc(var(--u)*2.1)); } }
+/* a 13-inch iPad upright is 1024 across, as a 10-inch one on its side: no room on one
+   line for かずぴょん's words, but height to spare. Two lines, as under 960px. */
+@media (min-width: 960px) and (max-width: 1120px) and (orientation: portrait){
+  .home-head{ flex-wrap: wrap; justify-content: flex-end; row-gap: calc(var(--u)*.5); }
+  .home-head .spacer{ display: none; }
+  .home-head .home-kazu{ flex: 1 1 0; }
+  .home-head::after{ content: ""; flex-basis: 100%; order: 1; height: 0; }
+  .home-head .btn-round{ order: 2; width: var(--tap); height: var(--tap); }
+}
+/* and「かずの すごろく」whole beside the games left: the note takes two lines */
+@media (min-width: 901px) and (max-width: 1120px){
+  .sg-left:not(.none) .sg-left-note{ max-width: 9.5em; line-height: 1.25; white-space: normal; word-break: keep-all; text-align: center; }
+}
+
+/* ==== the review of 2026-12-26 ==== */
+/* room for the「?」 card to float in: the row scrolls, so it cut the card's top flat */
+.train{ padding-block: calc(var(--u)*1.3); margin-block: calc(var(--u)*-1); }
+/* six cards to a row on an iPad held upright: the sixth stood alone under the five */
+@media (orientation: portrait){ .gamegrid{ grid-template-columns: repeat(auto-fill, minmax(calc(var(--u)*8.6), 1fr)); } }
+/* a name of five or six letters on one line, at every width: ピカチュ／ウ is not how it is read */
+.sticker-mission-pick .pokemon-name, .world-palette-sticker .pokemon-name{ max-width: none; white-space: nowrap; letter-spacing: -.05em; }
+/* split view: the stars beside the title, so the five buttons keep one row */
+@media (max-width: 600px){ .home-head .starcount{ grid-column: 5; grid-row: 1; } }
+/* a narrow window that is low as well: four to a row ran off both sides */
+@media (max-width: 480px) and (max-height: 819px){ .sg-play-tabs{ grid-template-columns: repeat(3, auto); } }
+@media (max-width: 480px) and (min-height: 820px){ .sg-play-tabs{ grid-template-columns: repeat(2, auto); } }
+/* an answer in words, and the 🔊 that reads it */
+.sg-hear, .lab-hear{ display: inline-flex; align-items: stretch; gap: calc(var(--u)*.35); }
+.lap-opened{ font-weight: 900; color: var(--ink); }
+/* 「１つずつ むすんで」 */
+.review-pairs{ display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
+.review-pair{ display: flex; flex-direction: column; align-items: center; }
+.review-pair .line{ width: 5px; height: 22px; border-radius: 3px; background: var(--good); }
+.review-pair.left .line{ visibility: hidden; }
+.review-pair.left .review-art{ outline: 4px dashed var(--accent); outline-offset: -2px; border-radius: 14px; }
+.review-body.tight .review-pair .line{ height: 14px; }
+/* one that has not come yet, or has gone */
+.conserve-row > span{ transition: transform .6s cubic-bezier(.2,.8,.3,1), opacity .45s; }
+.conserve-row > span.away{ opacity: 0; transform: translateY(calc(var(--u)*-3)); }
+.conserve-back{ font-size: calc(var(--u)*1.5); }
+/* 10, 20, 30 on cards that shrink to keep one line: inside them in a wider fallback font too */
+.numline.oneline .nn{ letter-spacing: -.06em; }
+@media (max-width: 480px){ .numline.oneline .nn{ font-size: min(calc(var(--u)*2.6), 6.2vw); } }
+

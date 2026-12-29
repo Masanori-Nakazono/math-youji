@@ -1,0 +1,82 @@
+/* ===========================================================
+   きせつの ぼうけん — five questions in the season's pictures
+   =========================================================== */
+#season{ gap: calc(var(--u)*.6); }
+.season-card{ background: color-mix(in srgb, var(--c-red) 10%, var(--card)); border-color: var(--c-red); }
+.ss-list[hidden], .ss-play[hidden], .ss-end[hidden]{ display: none !important; }
+.ss-list{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: calc(var(--u)*1); }
+.ss-season{
+  width: calc(var(--u)*15); min-height: calc(var(--u)*12);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.3);
+  font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: var(--wob-a); box-shadow: var(--shadow-sm);
+}
+.ss-season b{ font-size: calc(var(--u)*1.3); }
+.ss-season small{ font-size: calc(var(--u)*1); color: var(--ink-soft); font-weight: 800; }
+.ss-season-icon{ font-size: calc(var(--u)*4.2); line-height: 1; }
+.ss-season.now{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.ss-season.later{ opacity: .55; cursor: default; }
+.ss-pips{ margin-left: auto; }
+.ss-pips .pip.done{ background: var(--good); }
+
+.ss-play{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.8); }
+.ss-prompt{ font-size: max(20px, calc(var(--u)*1.8)); font-weight: 800; text-align: center; min-height: calc(var(--u)*2.4); }
+.ss-board{ flex: 1 1 auto; min-height: 0; width: min(96%, calc(var(--u)*70)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.ss-item{ position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--u)*3.6); line-height: 1; }
+.ss-rows{ display: grid; gap: calc(var(--u)*.45); }
+.ss-row{ display: flex; gap: calc(var(--u)*.45); }
+.ss-item.gone{ opacity: .22; filter: grayscale(.7); }
+/* one line, never wrapped: the board is shrunk to fit instead, so「3 ＋ 2」always reads across */
+.ss-groups{ display: flex; align-items: center; gap: calc(var(--u)*1.2); flex-wrap: nowrap; justify-content: center; }
+/* the two groups glow like the story scenes' two groups: blue first, red the ones added */
+.ss-groups > .ss-rows:first-child .ss-item{ filter: drop-shadow(0 0 calc(var(--u)*.35) color-mix(in srgb, var(--c-blue) 70%, transparent)); }
+.ss-groups .ss-item.b{ filter: drop-shadow(0 0 calc(var(--u)*.35) color-mix(in srgb, var(--c-red) 70%, transparent)); }
+.ss-groups.teen{ flex-direction: column; align-items: flex-start; gap: calc(var(--u)*.7); }
+.ss-plus{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*2.6); color: var(--c-red); }
+.ss-frame{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*5)); gap: calc(var(--u)*.3);
+  padding: calc(var(--u)*.4); border: calc(var(--u)*.25) solid var(--c-blue); border-radius: calc(var(--u)*.8); background: var(--card); }
+.ss-cell{ position: relative; width: calc(var(--u)*5); height: calc(var(--u)*5); display: grid; place-items: center;
+  border-radius: calc(var(--u)*.5); background: var(--paper-2); }
+.ss-cell .ss-item{ font-size: calc(var(--u)*3.2); }
+.ss-pairs{ display: grid; gap: calc(var(--u)*.6); }
+.ss-pairrow{ display: grid; grid-template-columns: repeat(var(--pn), calc(var(--u)*4.6)); justify-items: center; }
+.ss-pairs.shown .ss-item.over{ filter: drop-shadow(0 0 calc(var(--u)*.3) var(--c-orange)); }
+.ss-train{ display: flex; gap: calc(var(--u)*.5); align-items: center; }
+.ss-q.box{ min-width: calc(var(--u)*5); height: calc(var(--u)*5); display: grid; place-items: center;
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*3);
+  border: calc(var(--u)*.3) dashed var(--accent); border-radius: calc(var(--u)*.8); color: var(--accent); }
+.ss-q.box.filled{ border-style: solid; font-size: calc(var(--u)*3.4); background: color-mix(in srgb, var(--good) 20%, var(--card)); }
+.ss-line{ display: flex; gap: calc(var(--u)*.6); align-items: center; }
+.ss-line.down{ flex-direction: column; gap: calc(var(--u)*.25); }
+.ss-line.down .ss-step{ font-size: calc(var(--u)*3.1); padding: 0 calc(var(--u)*1.2); border-bottom: calc(var(--u)*.3) solid #c0392b; }
+.ss-die{ padding: calc(var(--u)*.6); background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: calc(var(--u)*1); }
+.ss-take{ display: flex; gap: calc(var(--u)*1.6); align-items: center; flex-wrap: wrap; justify-content: center; }
+.ss-pile{ display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u)*.4); }
+.ss-box{ position: relative; min-width: calc(var(--u)*20); min-height: calc(var(--u)*10); display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  gap: calc(var(--u)*.4); padding: calc(var(--u)*1.6) calc(var(--u)*.8) calc(var(--u)*.6);
+  background: color-mix(in srgb, #b9864a 30%, var(--card)); border: calc(var(--u)*.3) solid #8a5a2b; border-radius: calc(var(--u)*.6); }
+.ss-boxlabel{ position: absolute; top: calc(var(--u)*.2); left: 0; right: 0; text-align: center; font-weight: 800; font-size: calc(var(--u)*1.2); color: var(--ink); }
+.ss-bean{ font: inherit; font-size: calc(var(--u)*3); background: none; border: 0; padding: calc(var(--u)*.15); cursor: pointer; }
+.ss-countable{ cursor: pointer; }
+.ss-counted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
+/* the part that repeats, and the same again beside it. The ring stays: the pulse alone was
+   over in three seconds, and never came where movement is turned down */
+.ss-unit{ border-radius: calc(var(--u)*.9); animation: coachPulse .9s ease-in-out 3; }
+.ss-unit.once{ background: color-mix(in srgb, var(--c-orange) 26%, transparent); outline: calc(var(--u)*.28) solid var(--c-orange); }
+.ss-unit.again{ background: color-mix(in srgb, var(--c-blue) 20%, transparent); outline: calc(var(--u)*.28) dashed var(--c-blue); }
+.ss-eq{ font-size: calc(var(--u)*3.2); }
+.ss-choices{ flex: 0 0 auto; display: flex; gap: calc(var(--u)*1); justify-content: center; flex-wrap: wrap; min-height: calc(var(--u)*7); }
+.ss-choice{ min-width: calc(var(--u)*8.4); }
+.ss-choices .ss-choice.pic{ font-size: calc(var(--u)*4.2); line-height: 1; }
+.ss-choice.wrong{ animation: shake .42s; }
+.ss-choice.ss-point{ animation: coachPulse .9s ease-in-out 3; border-color: var(--accent); }
+.ss-done{ font-size: max(20px, calc(var(--u)*1.8)); padding: calc(var(--u)*.6) calc(var(--u)*2.4); }
+.ss-done.wrong{ animation: shake .42s; }
+.ss-end{ flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u)*.9); text-align: center; }
+.ss-end-deco{ font-size: calc(var(--u)*9); line-height: 1; animation: pop .5s cubic-bezier(.2,.9,.3,1.6); }
+.ss-end-title{ font-size: max(22px, calc(var(--u)*2.1)); font-weight: 900; }
+.ss-end-news{ font-size: max(16px, calc(var(--u)*1.35)); font-weight: 800; }
+.ss-end-actions{ display: flex; gap: calc(var(--u)*.8); flex-wrap: wrap; justify-content: center; }
+.world-season{ position: absolute; z-index: 0; transform: translate(-50%, -50%); font-size: calc(var(--u)*5.2); line-height: 1; pointer-events: none; }
+@media (prefers-reduced-motion: reduce){ .ss-unit, .ss-choice.ss-point, .ss-end-deco{ animation: none; } }
+

@@ -40,6 +40,15 @@ function partFrame(whole, known){
 /* ============================================================
    8. いくつと いくつ — number bonds (decompose & compose)
    ============================================================ */
+/** the ten-frame, back on the board if the question had kept it away */
+function bringFrame(api, frameset){ if (!frameset.isConnected) api.field.prepend(frameset); }
+/** a red dot into each cell still empty, one after another */
+function dropDots(api, cells, gapMs){
+  cells.forEach((cell, i) => api.later(() => {
+    if (!cell.firstChild){ cell.classList.remove('hole'); cell.append(el('div.dot.b')); Sound.sfx.place(); }
+  }, i * gapMs + 200));
+}
+
 function decompose(api, whole, pad){
   const w = wanted(api, /^dec:(\d+)-(\d+)$/);
   const aim = w && w[0] >= 2 && w[1] >= 1 && w[1] < w[0];
@@ -59,18 +68,13 @@ function decompose(api, whole, pad){
      where it confirms what they said instead of telling them. */
   if (!pad) api.field.append(frameset);
   api.field.append(bond);
-  const showFrame = () => { if (!frameset.isConnected) api.field.prepend(frameset); };
+  const showFrame = () => bringFrame(api, frameset);
   const showParts = {
     correctOpts: { delay: 1500 },
     onPick(){
       showFrame();
       // show the two parts making the whole (scoped to this question's own nodes)
-      const cells = $$('.cell', frame);
-      for (let i = known; i < whole; i++){
-        api.later(() => {
-          if (!cells[i].firstChild){ cells[i].classList.remove('hole'); cells[i].append(el('div.dot.b')); Sound.sfx.place(); }
-        }, (i - known) * 170 + 200);
-      }
+      dropDots(api, $$('.cell', frame).slice(known, whole), 170);
       $('.part.unknown', bond).textContent = String(ans);
     }
   };
@@ -88,8 +92,7 @@ function decompose(api, whole, pad){
     walk(){
       walking = true;
       showFrame();
-      const steps = fill().steps();
-      $$('.cell', frame).slice(known).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 620 }));
+      const steps = fill().steps().concat(Coach.countAlong($$('.cell', frame).slice(known), 620));
       steps.push({ say: `${numKana(known)}と${numKana(ans)}で、${numKana(whole)}。`, ms: 2100 });
       return steps;
     }
@@ -117,7 +120,7 @@ function compose(api, maxWhole, pad){
   const box = el('span.box', { text: '?' });
   api.field.append(
     el('div.eq', null, String(a), el('span.op', { text: 'と' }), String(b), el('span.op', { text: 'で' }), box));
-  const showFrame = () => { if (!frameset.isConnected) api.field.prepend(frameset); };
+  const showFrame = () => bringFrame(api, frameset);
   const reveal = revealed(() => { fillBlank(box, ans); showFrame(); }, { delay: 1400 });
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, maxWhole + 2))), ans, reveal);
@@ -330,15 +333,11 @@ function partnerOfTen(api, pad){
   const box = el('span.box', { text: '?' });
   api.field.append(
     el('div.eq', null, String(a), el('span.op', { text: 'と' }), box, el('span.op', { text: 'で' }), '10'));
-  const showFrame = () => { if (!frameset.isConnected) api.field.prepend(frameset); };
+  const showFrame = () => bringFrame(api, frameset);
   const fillIn = () => {
     fillBlank(box, ans);
     showFrame();
-    for (let i = a; i < 10; i++){
-      api.later(() => {
-        if (!cells[i].firstChild){ cells[i].classList.remove('hole'); cells[i].append(el('div.dot.b')); Sound.sfx.place(); }
-      }, (i - a) * 150 + 200);
-    }
+    dropDots(api, cells.slice(a), 150);
   };
   if (pad) api.buildPad(ans, revealed(fillIn, { delay: 1500 }));
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, 9))), ans, revealed(fillIn, { delay: 1500 }));
@@ -352,8 +351,7 @@ function partnerOfTen(api, pad){
     walk(){
       walking = true;
       showFrame();
-      const steps = fill().steps();
-      cells.slice(a).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 620 }));
+      const steps = fill().steps().concat(Coach.countAlong(cells.slice(a), 620));
       steps.push({ say: `${numKana(a)}と${numKana(ans)}で、10。`, ms: 1900 });
       return steps;
     }

@@ -263,7 +263,7 @@ const LabTonneru = (() => {
   /** a ＋ tunnel and then the same − tunnel: what comes out at the end? */
   function chainQ(){
     const k = ri(1, 3), input = ri(1, 6);
-    let api0, m1, m2, mid, end;
+    let api0, mid, end;
     function render(api){
       api0 = api;
       const box = el('div.tn-chain');

@@ -141,6 +141,15 @@
    count is untouched. A finished game gives a berry (within the island's daily
    limit); a game played with the companion as the child's piece counts a little
    towards their friendship, and so does each Pokémon that came along. */
+/* Where things are. It is one module because every way of playing shares one game, one
+   board and one run of turns; the parts below are its「/* ------- 」headings, in order.
+     setting up    pieces · how many games are left · home · timers · screen ·
+                   みんなで · じぶんで つくる · the game · who waits where
+     by the game   くりひろい · おにごっこ · the hundred board · ふたごの コマ · サイコロしらべ
+     a turn        dice · cards · a card for the adult · a turn
+     thinking      みはりばん · そうだん · squares that can be chosen · かくれんぼ ·
+                   かわわたり · 10の えき · きまりの みち · なぞの はこ · たからばこ
+     moving        moving, landing and the end of a game */
 const Sugoroku = (() => {
   const PIPS = {
     1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]],
@@ -202,16 +211,16 @@ const Sugoroku = (() => {
     river: 20, cup: 10, lead: 0, flags: {} };
   let game = null, token = 0, timers = [];
 
+  /** a lesson the child has met, or cleared */
+  const begun = id => !!(Games.byId[id] && (Store.introduced(id, 0) || Store.stars(id, 0) > 0));
   /** the adding boards open with addition, like「もんだいを だそう」 */
-  const sumReady = () => !!(Games.byId.add && (Store.introduced('add', 0) || Store.stars('add', 0) > 0));
+  const sumReady = () => begun('add');
   /** 「ちがい」 (the difference of the two dice) opens with subtraction */
-  const subReady = () => !!(Games.byId.sub && (Store.introduced('sub', 0) || Store.stars('sub', 0) > 0));
-  const chasing = () => opts.play === 'chase';
-  const collecting = () => opts.play === 'collect';
+  const subReady = () => begun('sub');
   const toGoal = () => opts.play === 'goal';
   const homeWay = () => toGoal() && opts.way === 'home';
   /** the lookout is for a child who has begun on the order of numbers, against かずぴょん */
-  const watchReady = () => sumReady() || !!(Games.byId.seq && (Store.introduced('seq', 0) || Store.stars('seq', 0) > 0));
+  const watchReady = () => sumReady() || begun('seq');
   const modeOf = () => !toGoal() ? opts.play : opts.size >= 50 ? 'sum' : opts.dice === 'card' ? 'card' : opts.dice === 'pick' ? 'pick'
     : opts.dice === 'twin' && twinOk() ? 'twin' : 'one';
   /** ふたごの コマ: the race up a 20 or 30 board, two at a table */
@@ -236,7 +245,7 @@ const Sugoroku = (() => {
   const sayIf = (line, o) => { if (line) Sound.say(line, o); };
   const rowOf = n => n <= 0 ? 0 : Math.floor((n - 1) / 10);
   /** お正月 now, on the seasons' calendar */
-  const nyNow = () => { return typeof Seasons !== 'undefined' && Seasons.isLive('newyear'); };
+  const nyNow = () => typeof Seasons !== 'undefined' && Seasons.isLive('newyear');
   /** the New Year board: on by itself at お正月, unless the child chose the usual one */
   const nyOn = () => nyNow() && opts.look !== 'plain';
   const nyGreeting = () => {
@@ -246,9 +255,10 @@ const Sugoroku = (() => {
   };
 
   /* ---------------- pieces ---------------- */
+  const pokePiece = p => el('img.sg-piece-img', { src: p.image, alt: '', draggable: 'false' });
   function childPiece(){
     const b = Buddy.info();
-    return b ? { label: b.name, make: () => el('img.sg-piece-img', { src: b.image, alt: '', draggable: 'false' }), buddy: b.key }
+    return b ? { label: b.name, make: () => pokePiece(b), buddy: b.key }
              : { label: 'きみ', make: () => el('span.sg-piece-emoji', { text: '🧒' }) };
   }
   /** one of the child's own Pokémon, as a picture */
@@ -262,7 +272,7 @@ const Sugoroku = (() => {
     kazu: { label: 'かずぴょん', auto: true, make: () => mascotSVG('happy') },
     family: { label: 'おうちのひと', auto: false, make: () => {
       const p = familyPoke();
-      return p ? el('img.sg-piece-img', { src: p.image, alt: '', draggable: 'false' }) : el('span.sg-piece-emoji.adult', { text: '🧑' });
+      return p ? pokePiece(p) : el('span.sg-piece-emoji.adult', { text: '🧑' });
     } }
   };
   /** Pokémon the child could hand the adult: their own, the companion last */
@@ -295,7 +305,7 @@ const Sugoroku = (() => {
     stop(); game = null; renderSetup();
     Sound.say(leftSay(), { delay: 60 });
   }
-  function goHome(){ stop(); game = null; endPrint(); Home.render(); UI.show('home', { replace: true }); }
+  function goHome(){ stop(); game = null; endPrint(); returnHome(); }
   /* With no games left, the way on is a lesson: the one home recommends now, opened
      straight away, so the child does not have to find it on the home screen. With
      nothing to recommend it is home, as before. */
@@ -325,13 +335,15 @@ const Sugoroku = (() => {
 
   /* ---------------- timers that die with the game ---------------- */
   let instant = false;          // test seam: run the game's pauses at once
+  /** `fn`, unless the game it was meant for is over or another screen is up */
+  const ifStill = (t, fn) => () => { if (t === token && UI.currentName() === 'sugoroku') fn(); };
   function later(fn, ms){
     const t = token;
     if (instant){ if (UI.currentName() === 'sugoroku') fn(); return; }
     // hidden, the game waits: かずぴょん used to take its turn with nobody watching
     const id = setTimeout(() => {
       timers = timers.filter(x => x !== id);
-      whenShown(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); });
+      whenShown(ifStill(t, fn));
     }, ms);
     timers.push(id);
   }
@@ -343,7 +355,7 @@ const Sugoroku = (() => {
     later(() => {
       const t = token;
       // hidden, the voice stops and the wait is over: then it waits to be seen, as `later` does
-      Sound.afterSpeech(() => whenShown(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); }));
+      Sound.afterSpeech(() => whenShown(ifStill(t, fn)));
     }, ms);
   }
   function stop(){ token++; timers.forEach(clearTimeout); timers = []; }
@@ -768,7 +780,7 @@ const Sugoroku = (() => {
       const info = pokeInfo(key), face = SEAT_FACES[i % SEAT_FACES.length];
       return { id: 'family', seat: i, poke: key, auto: false,
         label: info ? info.name : 'おうちのひと' + (keys.length > 1 ? ' ' + ['ひとりめ', 'ふたりめ', 'さんにんめ'][i] : ''),
-        make: () => info ? el('img.sg-piece-img', { src: info.image, alt: '', draggable: 'false' }) : el('span.sg-piece-emoji', { text: face }) };
+        make: () => info ? pokePiece(info) : el('span.sg-piece-emoji', { text: face }) };
     });
     if (c.kazu) seats.push({ id: 'kazu', label: RIVALS.kazu.label, auto: true, make: RIVALS.kazu.make });
     return seats;
@@ -1855,7 +1867,7 @@ const Sugoroku = (() => {
       p.pos2 = p.pos; p.piece = 0;
       const info = p.auto ? null : own.shift();
       p.label2 = info ? info.name : p.auto ? 'うさぎ' : 'もう1つ';
-      p.make2 = info ? () => el('img.sg-piece-img', { src: info.image, alt: '', draggable: 'false' })
+      p.make2 = info ? () => pokePiece(info)
         : () => el('span.sg-piece-emoji', { text: p.auto ? '🐇' : TWIN_STAND[i % TWIN_STAND.length] });
       p.twinKey = info ? info.key : '';
     });
@@ -4621,7 +4633,7 @@ const Sugoroku = (() => {
             el('span', { text: lessonText() }), el('small', { text: 'レッスンを すると もう 1かい' })),
         game.made ? el('button.btn.sg-mend-btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; openEditor(); } }, '✏️ なおす') : null,
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; renderSetup(); } }, '⚙️ えらびなおす'),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; returnHome(); } }, '🏠 ホーム'))
     ].filter(Boolean));
     const tallyAsk = tallyCount() ? 'いちばん、たくさん出た目は、どれ？触ってね。' : '';
     if (game.chase){

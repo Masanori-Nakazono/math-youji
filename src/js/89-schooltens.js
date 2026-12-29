@@ -103,6 +103,8 @@ const SchoolTens = (() => {
   }
 
   /* ---------------- reading and writing ---------------- */
+  /** the number as sticks of ten and loose ones, once, under the question */
+  const showTens = (api, n) => { if (!$('.sk-tens', api.stage)) api.stage.append(tens(n)); };
   /** which numeral it is: 103 and 31 are what 13 gets written as */
   function numeralQ(n){
     const wrong = [Number(String(T(n) * 10) + O(n)), O(n) * 10 + T(n)], all = shuffle([n, ...wrong]), right = all.indexOf(n);
@@ -110,7 +112,7 @@ const SchoolTens = (() => {
       hints: [['ぼうが 10、ばらが 1だよ', '棒は、十のまとまり。ばらは、一つずつだよ。'], ['ひだりに ぼうの かず、みぎに ばらの かずを かくよ', '左に、棒の数。右に、ばらの数を書くよ。']],
       right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(partsCards(n)); api.pick(all.map(v => ({ node: card(v), aria: String(v) })), right); },
-      tool(api){ if (!$('.sk-tens', api.stage)) api.stage.append(tens(n)); },
+      tool(api){ showTens(api, n); },
       strong(api){ if (!$('.sk-places', api.stage)) api.stage.append(places(n)); } };
   }
   /** the two places named, a number over each */
@@ -121,7 +123,7 @@ const SchoolTens = (() => {
     return { key: 'reads:' + n, text: n + 'の よみかたは どれ？', say: 'この数字の、読み方は、どれかな？スピーカーを押すと、聞けるよ。',
       hints: [['ひだりの すうじは 10の ぼうの かずだよ', '左の数字は、じゅうの棒の数だよ。'], [partsText(n) + 'だね', partsSay(n) + 'だね。']], right: num(n) + '、だね。',
       render(api){ api.stage.append(card(n, 'big')); api.pick(all.map(v => ({ label: num(v), say: num(v) + '。' })), right); },
-      tool(api){ if (!$('.sk-tens', api.stage)) api.stage.append(tens(n)); }, strong(api){ tagSticks(api.stage); } };
+      tool(api){ showTens(api, n); }, strong(api){ tagSticks(api.stage); } };
   }
   /** the number made of two digit cards. The number is heard, or shown as blocks — never as digits */
   function placeQ(o){

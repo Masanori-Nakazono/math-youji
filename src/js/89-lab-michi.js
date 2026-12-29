@@ -28,7 +28,6 @@ const LabMichi = (() => {
   ];
   const DIRS = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
   const ARROW = { u: '⬆️', d: '⬇️', l: '⬅️', r: '➡️' };
-  const DIR_SAY = { u: '上', d: '下', l: '左', r: '右' };
   const DIR_WORD = { u: 'うえ', d: 'した', l: 'ひだり', r: 'みぎ' };
 
   /** the child's own Pokémon to walk with: the companion, else one out of its ball */

@@ -288,7 +288,7 @@ window.collectSpeech = async function(samples, staticLines, pokemonNames){
 
 (async () => {
   const appSource = files.filter(f => f !== '01-audio.js' && f !== '99-main.js')
-    .map(f => f === '89-experience.js'
+    .map(f => f === '89-missions.js'
       ? sources[f].replace('const BANK = [', 'const BANK = window.__speechMissionBank = [')
       : sources[f]).join('\n');
   const script = '(function(){\n' + harness + '\n' + appSource + '\n' + collector + '\n})();';

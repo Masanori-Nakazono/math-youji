@@ -28,7 +28,7 @@ const Rounds = (() => {
       Sound.say('２周目は、本の復習まで、１周目のシール156枚が全部そろうと開くよ。', {delay:180});
       return;
     }
-    Home.render(); UI.show('home', {replace:true});
+    returnHome();
     Sound.say(round === 2 ? 'いまは２周目。地図も、本の復習も、最初からもういちど遊べるよ。別の新しいシールを集めよう。'
       : 'いまは１周目。これまでの記録とシールは、そのまま残っているよ。', {delay:180});
   }

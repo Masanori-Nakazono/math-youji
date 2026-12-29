@@ -1,0 +1,139 @@
+/* ===========================================================
+   Coaching — the hand that shows how, and the tools a hint hands over
+   =========================================================== */
+.coachhand{
+  position: fixed; left: 0; top: 0; z-index: 96; pointer-events: none;
+  font-size: calc(var(--u)*5); line-height: 1;
+  transform: translate(-38%, -6%);
+  transition: left .42s cubic-bezier(.3,.8,.4,1), top .42s cubic-bezier(.3,.8,.4,1);
+  filter: drop-shadow(0 .12em .22em rgba(0,0,0,.32));
+}
+.coachhand.tap{ animation: handTap .34s ease-out; }
+@keyframes handTap{ 0%,100%{ transform: translate(-38%, -6%) } 50%{ transform: translate(-38%, 4%) scale(.86) } }
+@media (prefers-reduced-motion: reduce){ .coachhand{ transition: none } }
+/* while the hand is showing the way, fingers wait */
+#play.walking .playfield, #play.walking .choices{ pointer-events: none; }
+
+/* something to look at, without saying what it is */
+.coachpulse{ animation: coachPulse .9s ease-in-out 3; }
+@keyframes coachPulse{
+  0%,100%{ filter: none }
+  50%{ filter: drop-shadow(0 0 calc(var(--u)*.6) var(--accent)) brightness(1.08) }
+}
+line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
+
+/* a count the child (or the hand) has reached */
+.ctag{
+  position: absolute; top: -.35em; right: -.35em; z-index: 2; pointer-events: none;
+  min-width: 1.6em; height: 1.6em; padding: 0 .3em; box-sizing: border-box;
+  display: grid; place-items: center; border-radius: 999px;
+  background: var(--good); color: var(--on-crayon);
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.3); line-height: 1;
+  box-shadow: 0 .08em .2em rgba(0,0,0,.2);
+  animation: pop .3s cubic-bezier(.2,.9,.3,1.6);
+}
+.ctag.alt{ background: var(--accent); }
+/* On a picture the mark is sized from the picture, a corner of it: from the page's
+   unit it was larger than an animal in a scene that had been shrunk to fit, and hid
+   the very thing it counted. */
+.actor > .ctag, .conserve-row > span > .ctag, .countrows .item > .ctag, .plate .row.lined .item > .ctag{ font-size: .34em; }
+/* A row of small pictures (a graph, the pairs): over the picture, not on it, and no wider
+   than its place, so what is being counted can still be seen under its number. */
+.chartboard .mrow .item{ position: relative; }
+.chartboard .mrow .row:has(> .coachable){ padding-top: max(15px, calc(var(--u)*1.5)); }
+.chartboard .item > .ctag{
+  inset: auto auto 100% 50%; translate: -50% 0; min-width: 0; padding: 0 .3em; height: 1.3em;
+  font-size: clamp(11px, .5em, 24px);
+}
+/* the same corner, and the same size, as the numbers of the pairs beside it */
+.pairitem > .ctag{
+  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
+  padding: 0 calc(var(--pw)*.05); font-size: calc(var(--pw)*.24);
+}
+.coachable{ cursor: pointer; }
+.coachcounted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
+/* an empty cell a hint has made fillable: the frame's own size, so its columns hold */
+.cell.coachhole{ cursor: pointer; }
+.cell.coachhole:empty{ box-shadow: inset 0 0 0 calc(var(--u)*.26) color-mix(in srgb, var(--accent) 75%, transparent); }
+/* どっちが おおい: the same things, the same size, five to a row from one edge */
+.plate .row.lined{ display: grid; grid-template-columns: repeat(5, calc(var(--u)*3.1)); justify-items: center; justify-content: start; gap: calc(var(--u)*.35);
+  max-width: none !important; border-left: calc(var(--u)*.4) solid var(--accent); padding-left: calc(var(--u)*.5); }
+/* three plates: side by side, tops level, every row from its plate's start line */
+.row.lined-side{ align-items: flex-start; flex-wrap: nowrap; gap: calc(var(--u)*.5) !important; }
+.row.lined-side > .plate{ align-items: flex-start; min-height: 0; min-width: 0 !important; padding: calc(var(--u)*.6) calc(var(--u)*.3); }
+/* narrower than the two: with columns as wide as theirs the third plate fell to a second line */
+.row.lined-side .row.lined{ grid-template-columns: repeat(5, calc(var(--u)*2.4)); gap: calc(var(--u)*.25); }
+/* taller than wide, side by side left each plate a third of a narrow screen and the things
+   the size of beans: one under another there, like the two */
+@media (orientation: portrait){
+  .row.lined-side{ flex-direction: column; align-items: stretch; }
+  .row.lined-side > .plate{ justify-content: flex-start; }
+}
+/* lined up: one plate under another, every row from the same start line */
+.row.lined-up{ flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: calc(var(--u)*.7); }
+.row.lined-up > .plate{ justify-content: flex-start; min-height: 0; min-width: calc(var(--u)*24) !important;
+  padding: calc(var(--u)*.6) calc(var(--u)*1.2); }
+/* what does not pair up in「ちがいは いくつ」 */
+.item.coachleft{ outline: calc(var(--u)*.2) dashed var(--accent); outline-offset: calc(var(--u)*.1); border-radius: .3em; }
+/* the corners are what it is there to show: big enough to count them */
+/* the example and the ○○○ found so far, side by side */
+.tallyrow{ flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1.6); max-width: 100%; }
+/* never squeezed: in the column it was the one thing that gave way, down to nothing */
+.swatch{ flex: 0 0 auto; width: calc(var(--u)*7); height: calc(var(--u)*7); }
+polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
+@keyframes polyPulse{ 50%{ stroke: var(--accent); stroke-width: 2.6px; } }
+.dot .ctag{ font-size: calc(var(--u)*1.1); }
+/* what went away in a subtraction, brought back faint so the rest can be counted */
+.coachgone{ opacity: .28 !important; filter: grayscale(.6); }
+/* equal marks along a bar's track */
+.track .ticks{ position: absolute; inset: 0; pointer-events: none; }
+.track .ticks i{ position: absolute; top: 12%; bottom: 12%; width: 0; border-left: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent); }
+/* a strip of the numeral's own quantity beside it (すうじ どれかな) */
+.numdots{ display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u)*.35); }
+.numdots i{ width: calc(var(--u)*2); height: calc(var(--u)*2); border-radius: 50%; background: var(--c-red); }
+.numwith{ display: flex; align-items: center; gap: calc(var(--u)*2); }
+/* the verb that decides ＋ or − */
+/* しきに かこう: the story as a row of its things, under the words or the sum */
+.shiki-pic{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--u)*.3);
+  font-size: calc(var(--u)*2.6); line-height: 1; padding: calc(var(--u)*.4) calc(var(--u)*.8);
+  border-radius: var(--wob-a); background: color-mix(in srgb, var(--card) 80%, transparent); }
+.shiki-set{ display: inline-flex; flex-wrap: nowrap; align-items: center; gap: calc(var(--u)*.3); }
+.shiki-pic .shiki-plus{ font-family: var(--fs-num); font-weight: 800; color: var(--c-red); font-size: .8em; }
+.shiki-pic .shiki-came{ outline: calc(var(--u)*.18) dashed var(--good); outline-offset: calc(var(--u)*.08); border-radius: .3em; }
+.storycard mark{ background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: .2em; padding: 0 .1em; }
+.hop{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.4); color: var(--accent-text); align-self: flex-start; }
+.silhouette{ filter: brightness(0) opacity(.75); }
+/* on the dark board a black shape was gone: there the shadow is a light one */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .silhouette{ filter: brightness(0) invert(1) opacity(.85); } }
+:root[data-theme="dark"] .silhouette{ filter: brightness(0) invert(1) opacity(.85); }
+/* the first-meeting questions: a ring, not a dot — they are not the child's to score */
+.pip.intro{ background: transparent; box-shadow: inset 0 0 0 calc(var(--u)*.22) var(--c-blue); }
+.pip.introdone{ background: color-mix(in srgb, var(--c-blue) 55%, var(--card)); box-shadow: none; }
+.pip.intro.now{ background: var(--accent); box-shadow: none; }
+/* a check on another day: a star-coloured ring */
+.pip.check{ background: transparent; box-shadow: inset 0 0 0 calc(var(--u)*.22) var(--star-edge); }
+.pip.check.now{ background: var(--accent); box-shadow: none; }
+/* a clear waiting for another day: the outline of the sticker, not yet its colour */
+.sticker.got.pending{ border-style: dashed; box-shadow: none; }
+/* A provisional clear used to be the Pokémon in grey at half strength, which reads
+   as「もらえなかった」. The rule is unchanged — it is confirmed on another day — but
+   it is drawn as something to look forward to: the Pokémon is in a ball, and comes
+   out when the check is passed. */
+.sticker.pending .pokemon-sticker, .newsticker .e > .pending .pokemon-sticker, .shelf .strip .pending .pokemon-sticker,
+.review-result.pending .pokemon-sticker, .review-collectible.pending .pokemon-sticker, .review-lesson-slot.pending .pokemon-sticker{ position: relative; }
+.sticker.pending .pokemon-image, .newsticker .e > .pending .pokemon-image, .shelf .strip .pending .pokemon-image,
+.review-result.pending .pokemon-image, .review-collectible.pending .pokemon-image, .review-lesson-slot.pending .pokemon-image{ filter: none; opacity: .3; }
+.sticker.pending .pokemon-sticker::before, .newsticker .e > .pending .pokemon-sticker::before, .shelf .strip .pending .pokemon-sticker::before,
+.review-result.pending .pokemon-sticker::before, .review-collectible.pending .pokemon-sticker::before, .review-lesson-slot.pending .pokemon-sticker::before{
+  content: ''; position: absolute; left: 50%; top: calc(var(--pokemon-size)*.4);
+  width: calc(var(--pokemon-size)*.5); height: calc(var(--pokemon-size)*.5);
+  transform: translate(-50%,-50%); box-sizing: border-box; border-radius: 50%;
+  border: calc(var(--pokemon-size)*.035) solid #2E2A3F;
+  background:
+    radial-gradient(circle, #fff 0 13%, #2E2A3F 14% 23%, transparent 24%),
+    linear-gradient(#E5483A 0 44%, #2E2A3F 44% 56%, #fff 56%);
+  box-shadow: 0 calc(var(--pokemon-size)*.03) 0 #0002;
+  z-index: 1; pointer-events: none;
+}
+.newsticker.confirmed{ border-color: var(--good); border-style: solid; }
+.todochip.pending{ border-style: dashed; }

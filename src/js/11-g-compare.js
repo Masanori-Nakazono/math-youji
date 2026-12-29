@@ -347,7 +347,7 @@ function ordinalVsCount(api, n){
     tool(){ Coach.tag($$('.qi', q)[0], 1, 'alt'); Coach.pulse($('.dirmark', api.field)); },
     walk(){
       const its = $$('.qi', q);
-      return its.slice(0, k).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 600 }))
+      return Coach.countAlong(its.slice(0, k), 600)
         .concat([{ at: its[k - 1], act(){ Coach.pulse(countMode ? its.slice(0, k) : its[k - 1]); },
                    say: countMode ? `ここまで、全部で${koKana(k)}。` : `${banmeKana(k)}は、この子だけ。`, ms: 1900 }]);
     }
@@ -404,7 +404,7 @@ function gridPosition(api, cols, rows){
     tool(){ rowItems().forEach(it => it.classList.add('rowhint')); Coach.pulse($('.axis-y', api.field)); },
     walk(){
       const firstCol = items.filter((it, i) => cells[i].c === 0);
-      const steps = firstCol.slice(0, tr).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 600 }));
+      const steps = Coach.countAlong(firstCol.slice(0, tr), 600);
       steps.push({ act(){ rowItems().forEach(it => it.classList.add('rowhint')); }, say: `上から${banmeKana(tr)}。次は、左から。`, ms: 1800 });
       rowItems().slice(0, tc).forEach((it, i) => steps.push({ at: it, act(){ Coach.tag(it, i + 1); }, say: countUpKana(i + 1), ms: 600 }));
       return steps;

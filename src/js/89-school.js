@@ -165,7 +165,7 @@ const School = (() => {
     if (view !== 'class' && !roomEl.hidden){ view = 'class'; room(); return; }
     leave();
   }
-  function leave(){ stop(); run = null; view = 'class'; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stop(); run = null; view = 'class'; returnHome(); }
   function openSchool(){
     if (!unlocked()){ lockedSay(); return; }
     build(); stop(); run = null; view = 'class'; backGuard.reset(); syncStickers();
@@ -577,8 +577,7 @@ const School = (() => {
   function showHint(text){
     hintText = text || null; noted = null;
     if (!hintEl) return;
-    clear(hintEl); hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+    paintHint(hintEl, text);
   }
 
   /* ---------------- the end of a run ---------------- */

@@ -135,7 +135,7 @@ const Move = (() => {
       setupEl, playEl, endEl);
     return UI.register('move', node);
   }
-  function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stop(); run = null; returnHome(); }
 
   function open(){
     build(); stop(); run = null;

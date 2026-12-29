@@ -4,9 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # numeric prefixes give the load order; globbing means a new src/js file can never
-# be silently left out of the bundle
+# be silently left out of the bundle. LC_ALL=C: the same order on every machine, and
+# the one the tools get from JavaScript's sort()
 JS_FILES=()
-while IFS= read -r f; do JS_FILES+=("$f"); done < <(ls src/js/*.js | sort)
+while IFS= read -r f; do JS_FILES+=("$f"); done < <(ls src/js/*.js | LC_ALL=C sort)
+
+# the stylesheet is one file per part of the app, joined in the same way; order
+# matters here too, since a later rule wins over an earlier one of the same weight
+CSS_FILES=()
+while IFS= read -r f; do CSS_FILES+=("$f"); done < <(ls src/css/*.css | LC_ALL=C sort)
 
 mkdir -p dist
 TMP="$(mktemp -d)"
@@ -35,7 +41,7 @@ node --check "$TMP/bundle.js"
 # ---- 1. Artifact build: body-level content only (host supplies doctype/head/body)
 {
   cat src/head.html
-  echo '<style>'; cat src/styles.css; echo '</style>'
+  echo '<style>'; cat "${CSS_FILES[@]}"; echo '</style>'
   cat src/body.html
   echo '<script>'; sed 's|</script>|<\\/script>|g' "$TMP/bundle.js"; echo '</script>'
 } > dist/artifact.html
@@ -62,7 +68,7 @@ HEAD
     "$(base64 < src/icon-180.png | tr -d '\n')"
   cat src/head.html
   echo '<style>html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style>'
-  echo '<style>'; cat src/styles.css; echo '</style>'
+  echo '<style>'; cat "${CSS_FILES[@]}"; echo '</style>'
   echo '</head>'
   echo '<body>'
   cat src/body.html

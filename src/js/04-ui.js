@@ -421,3 +421,17 @@ const UI = (() => {
   return { init, tooSoon, backAsk, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
            fitPlayfield, watchFit };
 })();
+
+/** 🔊 in a title bar. A five-year-old does not read the screen's words yet; this
+    says what the screen is for, out loud, whenever they want it again. */
+function speakBtn(text){
+  return el('button.btn.btn-round.speakbtn', { type: 'button', 'aria-label': 'よみあげる', title: 'よみあげる',
+    onclick(){ Sound.sfx.tap(); Sound.say(typeof text === 'function' ? text() : text, { delay: 60 }); } }, '🔊');
+}
+
+/** the 💡 strip under a question: this line on it, or put away when there is none */
+function paintHint(strip, text){
+  clear(strip);
+  strip.hidden = !text;
+  if (text) strip.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+}

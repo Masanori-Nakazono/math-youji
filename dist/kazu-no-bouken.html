@@ -6125,7 +6125,6 @@ function svg(tag, attrs, ...kids){
 }
 
 const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); return n; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ---- random ---- */
@@ -10036,9 +10035,23 @@ const UI = (() => {
            fitPlayfield, watchFit };
 })();
 
-/* ---- 05-engine.js ---- */
+/** 🔊 in a title bar. A five-year-old does not read the screen's words yet; this
+    says what the screen is for, out loud, whenever they want it again. */
+function speakBtn(text){
+  return el('button.btn.btn-round.speakbtn', { type: 'button', 'aria-label': 'よみあげる', title: 'よみあげる',
+    onclick(){ Sound.sfx.tap(); Sound.say(typeof text === 'function' ? text() : text, { delay: 60 }); } }, '🔊');
+}
+
+/** the 💡 strip under a question: this line on it, or put away when there is none */
+function paintHint(strip, text){
+  clear(strip);
+  strip.hidden = !text;
+  if (text) strip.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+}
+
+/* ---- 05-catalog.js ---- */
 /* ===========================================================
-   05 — game registry & session runner
+   05 — the games, the worlds they belong to, and what is open
    =========================================================== */
 'use strict';
 
@@ -10180,6 +10193,12 @@ const Progress = (() => {
 function stageOpen(g){ return Progress.stageOf(g) === 'pre' || Progress.g1GameOpen(g); }
 /** The gate every question-drawing surface asks: open stage AND unlocked level. */
 function levelOpen(g, i){ return stageOpen(g) && Store.levelUnlocked(g.id, i); }
+
+/* ---- 05-engine.js ---- */
+/* ===========================================================
+   05 — the session runner: one question after another
+   =========================================================== */
+'use strict';
 
 const Session = (() => {
   let node, titleEl, pipsEl, promptTxt, fieldEl, choicesEl, speakBtn, showBtn, backBtn, moodEl, feedbackEl, worldEl;
@@ -10783,6 +10802,9 @@ const Session = (() => {
     feedbackEl.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
       && feedbackEl.animate([{ transform: 'translateX(-.4em)' }, { transform: 'none' }], { duration: 260 });
   }
+  /** the 🔊 beside an answer, which says it without choosing it */
+  const hearBtn = say => el('button.choice-hear', { type: 'button', 'aria-label': 'この こたえを きく',
+    onclick(e){ e.stopPropagation(); Sound.sfx.tap(); Sound.say(say, { delay: 0 }); } }, '🔊');
   function clearFeedback(){ feedbackEl.hidden = true; clear(feedbackEl); }
 
   /** Is there anything on the board the child could count right now? The recall
@@ -10897,8 +10919,7 @@ const Session = (() => {
     });
     if (!pool.length){                       // nothing unlocked yet — never leave an empty plan
       plan = [];
-      Home.render();
-      UI.show('home', { replace: true });
+      returnHome();
       return;
     }
     const n = count || 10;
@@ -10916,7 +10937,7 @@ const Session = (() => {
     const due = dueChecks();
     const k = due.indexOf(key) >= 0 ? key : due[0];
     const t = k && checkTarget(k);
-    if (!t){ Home.render(); UI.show('home', { replace: true }); return; }
+    if (!t){ returnHome(); return; }
     build();
     killTimers();
     mode = 'check'; curGame = null; rewardTarget = null; adventureTarget = null;
@@ -10932,7 +10953,7 @@ const Session = (() => {
       the way through — and the first is a slip, so the game explains itself. */
   function startSpot(){
     const pool = spotPool();
-    if (!pool.length){ Home.render(); UI.show('home', { replace: true }); return; }
+    if (!pool.length){ returnHome(); return; }
     build();
     killTimers();
     mode = 'spot'; curGame = null; rewardTarget = null; adventureTarget = null;
@@ -10964,7 +10985,7 @@ const Session = (() => {
       `task` is { title, tool (put the level's tool on the board at once), onShow(node),
       onDone({clean}), onQuit() }. */
   function startOne(step, task){
-    if (!step || !step.game || !step.level){ Home.render(); UI.show('home', { replace: true }); return; }
+    if (!step || !step.game || !step.level){ returnHome(); return; }
     build();
     killTimers();
     mode = 'one'; curGame = null; rewardTarget = null; adventureTarget = null;
@@ -11302,9 +11323,7 @@ const Session = (() => {
           if (v === answer){ answerBtn = b; answerText = String(v); }
           keys.push(b);
           if (o.speech){
-            const say = typeof o.speech === 'function' ? o.speech(val, v) : String(o.speech);
-            const hear = el('button.choice-hear', { type: 'button', 'aria-label': 'この こたえを きく',
-              onclick(e){ e.stopPropagation(); Sound.sfx.tap(); Sound.say(say, { delay: 0 }); } }, '🔊');
+            const hear = hearBtn(typeof o.speech === 'function' ? o.speech(val, v) : String(o.speech));
             choicesEl.append(el('div.choice-audio', null, b, hear));
           } else choicesEl.append(b);
         }
@@ -11374,9 +11393,7 @@ const Session = (() => {
              choices passed what to say, and it was dropped here, so a child who
              cannot read yet was stopped by the reading, not the sum */
           if (o.speech){
-            const say = typeof o.speech === 'function' ? o.speech(val, v) : String(o.speech);
-            const hear = el('button.choice-hear', { type: 'button', 'aria-label': 'この こたえを きく',
-              onclick(e){ e.stopPropagation(); Sound.sfx.tap(); Sound.say(say, { delay: 0 }); } }, '🔊');
+            const hear = hearBtn(typeof o.speech === 'function' ? o.speech(val, v) : String(o.speech));
             choicesEl.append(el('div.choice-audio' + (o.cls ? '.' + o.cls : ''), null, b, hear));
           } else choicesEl.append(b);
         });
@@ -11539,10 +11556,12 @@ const Session = (() => {
     if (live.length > 1) live[ri(0, live.length - 1)].classList.add('dim');
   }
 
+  /** a game's own hint: if it fails, the question goes on without it */
+  const runHint = fn => { try{ fn(); }catch(e){ console.error('hint failed', e); } };
   function runExtras(){
     if (extrasShown) return;
     extrasShown = true;
-    hintExtras.forEach(fn => { try{ fn(); }catch(e){ console.error('hint failed', e); } });
+    hintExtras.forEach(runHint);
   }
 
   const val = v => typeof v === 'function' ? v() : v;
@@ -11627,7 +11646,7 @@ const Session = (() => {
     offerTeach();
     const narrow = () => {
       runExtras();
-      hintStrongFns.forEach(fn => { try{ fn(); }catch(e){ console.error('hint failed', e); } });
+      hintStrongFns.forEach(runHint);
       // leave exactly one wrong answer standing beside the right one
       for (let i = 0; i < 12 && hintBtns.filter(b => !b.classList.contains('dim')).length > 1; i++) dimOne();
     };
@@ -11971,7 +11990,7 @@ const Session = (() => {
       oneTask = null;
       dropNotes();
       if (t.onDone) t.onDone({ clean: oneClean });
-      else { Home.render(); UI.show('home', { replace: true }); }
+      else { returnHome(); }
       return;
     }
     if (mode === 'first'){
@@ -12432,6 +12451,11 @@ const Coach = (() => {
     };
   }
 
+  /** The hand counting things from one:「いち、に、さん…」, with a number left on each */
+  function countAlong(nodes, ms){
+    return nodes.map((n, i) => ({ at: n, act(){ tag(n, i + 1, 'alt'); }, say: countUpKana(i + 1), ms }));
+  }
+
   /** The hand reading along a row of numbers:「ご、ろく、しち…」 going up one at a time,
       「きゅう、はち、なな…」 coming down */
   function readAlong(cells, upto){
@@ -12457,7 +12481,7 @@ const Coach = (() => {
     });
   }
 
-  return { point, hide, pulse, tag, once, countable, fillable, readAlong, ticks };
+  return { point, hide, pulse, tag, once, countable, fillable, countAlong, readAlong, ticks };
 })();
 
 /* ---- 10-g-number.js ---- */
@@ -13689,7 +13713,7 @@ function ordinalVsCount(api, n){
     tool(){ Coach.tag($$('.qi', q)[0], 1, 'alt'); Coach.pulse($('.dirmark', api.field)); },
     walk(){
       const its = $$('.qi', q);
-      return its.slice(0, k).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 600 }))
+      return Coach.countAlong(its.slice(0, k), 600)
         .concat([{ at: its[k - 1], act(){ Coach.pulse(countMode ? its.slice(0, k) : its[k - 1]); },
                    say: countMode ? `ここまで、全部で${koKana(k)}。` : `${banmeKana(k)}は、この子だけ。`, ms: 1900 }]);
     }
@@ -13746,7 +13770,7 @@ function gridPosition(api, cols, rows){
     tool(){ rowItems().forEach(it => it.classList.add('rowhint')); Coach.pulse($('.axis-y', api.field)); },
     walk(){
       const firstCol = items.filter((it, i) => cells[i].c === 0);
-      const steps = firstCol.slice(0, tr).map((it, i) => ({ at: it, act(){ Coach.tag(it, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 600 }));
+      const steps = Coach.countAlong(firstCol.slice(0, tr), 600);
       steps.push({ act(){ rowItems().forEach(it => it.classList.add('rowhint')); }, say: `上から${banmeKana(tr)}。次は、左から。`, ms: 1800 });
       rowItems().slice(0, tc).forEach((it, i) => steps.push({ at: it, act(){ Coach.tag(it, i + 1); }, say: countUpKana(i + 1), ms: 600 }));
       return steps;
@@ -14068,6 +14092,15 @@ function partFrame(whole, known){
 /* ============================================================
    8. いくつと いくつ — number bonds (decompose & compose)
    ============================================================ */
+/** the ten-frame, back on the board if the question had kept it away */
+function bringFrame(api, frameset){ if (!frameset.isConnected) api.field.prepend(frameset); }
+/** a red dot into each cell still empty, one after another */
+function dropDots(api, cells, gapMs){
+  cells.forEach((cell, i) => api.later(() => {
+    if (!cell.firstChild){ cell.classList.remove('hole'); cell.append(el('div.dot.b')); Sound.sfx.place(); }
+  }, i * gapMs + 200));
+}
+
 function decompose(api, whole, pad){
   const w = wanted(api, /^dec:(\d+)-(\d+)$/);
   const aim = w && w[0] >= 2 && w[1] >= 1 && w[1] < w[0];
@@ -14087,18 +14120,13 @@ function decompose(api, whole, pad){
      where it confirms what they said instead of telling them. */
   if (!pad) api.field.append(frameset);
   api.field.append(bond);
-  const showFrame = () => { if (!frameset.isConnected) api.field.prepend(frameset); };
+  const showFrame = () => bringFrame(api, frameset);
   const showParts = {
     correctOpts: { delay: 1500 },
     onPick(){
       showFrame();
       // show the two parts making the whole (scoped to this question's own nodes)
-      const cells = $$('.cell', frame);
-      for (let i = known; i < whole; i++){
-        api.later(() => {
-          if (!cells[i].firstChild){ cells[i].classList.remove('hole'); cells[i].append(el('div.dot.b')); Sound.sfx.place(); }
-        }, (i - known) * 170 + 200);
-      }
+      dropDots(api, $$('.cell', frame).slice(known, whole), 170);
       $('.part.unknown', bond).textContent = String(ans);
     }
   };
@@ -14116,8 +14144,7 @@ function decompose(api, whole, pad){
     walk(){
       walking = true;
       showFrame();
-      const steps = fill().steps();
-      $$('.cell', frame).slice(known).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 620 }));
+      const steps = fill().steps().concat(Coach.countAlong($$('.cell', frame).slice(known), 620));
       steps.push({ say: `${numKana(known)}と${numKana(ans)}で、${numKana(whole)}。`, ms: 2100 });
       return steps;
     }
@@ -14145,7 +14172,7 @@ function compose(api, maxWhole, pad){
   const box = el('span.box', { text: '?' });
   api.field.append(
     el('div.eq', null, String(a), el('span.op', { text: 'と' }), String(b), el('span.op', { text: 'で' }), box));
-  const showFrame = () => { if (!frameset.isConnected) api.field.prepend(frameset); };
+  const showFrame = () => bringFrame(api, frameset);
   const reveal = revealed(() => { fillBlank(box, ans); showFrame(); }, { delay: 1400 });
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, maxWhole + 2))), ans, reveal);
@@ -14358,15 +14385,11 @@ function partnerOfTen(api, pad){
   const box = el('span.box', { text: '?' });
   api.field.append(
     el('div.eq', null, String(a), el('span.op', { text: 'と' }), box, el('span.op', { text: 'で' }), '10'));
-  const showFrame = () => { if (!frameset.isConnected) api.field.prepend(frameset); };
+  const showFrame = () => bringFrame(api, frameset);
   const fillIn = () => {
     fillBlank(box, ans);
     showFrame();
-    for (let i = a; i < 10; i++){
-      api.later(() => {
-        if (!cells[i].firstChild){ cells[i].classList.remove('hole'); cells[i].append(el('div.dot.b')); Sound.sfx.place(); }
-      }, (i - a) * 150 + 200);
-    }
+    dropDots(api, cells.slice(a), 150);
   };
   if (pad) api.buildPad(ans, revealed(fillIn, { delay: 1500 }));
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, 9))), ans, revealed(fillIn, { delay: 1500 }));
@@ -14380,8 +14403,7 @@ function partnerOfTen(api, pad){
     walk(){
       walking = true;
       showFrame();
-      const steps = fill().steps();
-      cells.slice(a).forEach((c, i) => steps.push({ at: c, act(){ Coach.tag(c, i + 1, 'alt'); }, say: countUpKana(i + 1), ms: 620 }));
+      const steps = fill().steps().concat(Coach.countAlong(cells.slice(a), 620));
       steps.push({ say: `${numKana(a)}と${numKana(ans)}で、10。`, ms: 1900 });
       return steps;
     }
@@ -16733,8 +16755,7 @@ const Treasures = (() => {
     heading = el('h2'); sheet = el('div.treasure-sheet');
     node = el('div#treasure', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         heading, speakBtn(speech)), sheet);
     return UI.register('treasure', node);
   }
@@ -16788,6 +16809,76 @@ const Treasures = (() => {
   }
   return { status, card, collection, artwork, chestSVG, open,
     name: id => REWARDS[id] ? REWARDS[id].name : '' };
+})();
+
+/* ---- 88-adventures.js ---- */
+/* ===========================================================
+   88 — ちいさな ぼうけん: four supported questions
+   =========================================================== */
+'use strict';
+
+const Adventures = (() => {
+  let node, targetEl, goBtn, active = null;
+
+  function fromOrigin(origin, want){
+    if (!origin) return null;
+    const at = origin.lastIndexOf(':');
+    const game = Games.byId[origin.slice(0, at)], levelIndex = Number(origin.slice(at + 1));
+    if (!game || !game.levels[levelIndex] || !levelOpen(game, levelIndex)) return null;
+    return { game, levelIndex, level: game.levels[levelIndex], want: want || null };
+  }
+
+  function target(){
+    const weak = Store.weakFacts(1)[0];
+    const aimed = weak && fromOrigin(weak.at, weak.key);
+    if (aimed) return aimed;
+    const rec = Diagnostic.current();
+    const game = rec && Games.byId[rec.gameId];
+    if (game && game.levels[rec.levelIndex] && levelOpen(game, rec.levelIndex)){
+      return { game, levelIndex: rec.levelIndex, level: game.levels[rec.levelIndex], want: null };
+    }
+    for (const g of Games.list){
+      for (let i = 0; i < g.levels.length; i++) if (levelOpen(g, i)) return { game: g, levelIndex: i, level: g.levels[i], want: null };
+    }
+    return null;
+  }
+
+  function homeCard(){
+    const t = target();
+    if (!t) return null;
+    return el('button.home-quest.adventure-card', { type: 'button',
+      onclick(){ Sound.sfx.tap(); open(t); } },
+      el('span.icon', { text: '🧭', 'aria-hidden': 'true' }),
+      el('span.copy', null, el('b', { text: 'ちいさな ぼうけん' }),
+        el('small', { text: t.game.name + '　4もんだけ' })),
+      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
+  }
+
+  function build(){
+    if (node) return node;
+    targetEl = el('div.adventure-target');
+    goBtn = el('button.btn.btn-accent', { type: 'button', text: 'ぼうけんを はじめる ▶' });
+    node = el('div#adventure', null,
+      el('div.topbar', null,
+        backHomeBtn(),
+        el('h2', { text: 'ちいさな ぼうけん' })),
+      el('div.reward-sheet', null, mascotSVG('happy', 'talk'),
+        el('div.adventure-badge', { text: '🧭' }), targetEl,
+        el('div.adventure-rules', null,
+          el('span', { text: '4もんだけ' }), el('span', { text: '👀 ヒントを つかって いいよ' }),
+          el('span', { text: 'おわると ぼうけんシール' })), goBtn));
+    return UI.register('adventure', node);
+  }
+
+  function open(t){
+    if (!t) return;
+    build(); active = t;
+    targetEl.textContent = t.game.ico + '　' + t.game.name + '　《' + t.level.t + '》';
+    goBtn.onclick = () => { Sound.sfx.tap(); Session.startAdventure(t); };
+    UI.show('adventure');
+    Sound.say('ちいさな冒険だよ。' + t.game.name + 'を、4問だけやってみよう。ヒントを使っても大丈夫。', { delay: 180 });
+  }
+  return { target, homeCard, build, open, get active(){ return active; } };
 })();
 
 /* ---- 88-calendar.js ---- */
@@ -16936,163 +17027,11 @@ const EventCalendar = (() => {
   return { LIST, byId, occurrence, live, next, latest, allLive, upcoming, dayOf, partsOf, text, span, dayName, leftText, untilText, leftSay };
 })();
 
-/* ---- 88-rewards.js ---- */
+/* ---- 88-first-steps.js ---- */
 /* ===========================================================
-   88 — a chosen sticker, a small adventure, and a world of one's own
-
-   The three pieces deliberately use different kinds of recognition:
-   - a level sticker still means a level was cleared;
-   - an adventure sticker means the child stayed with a short, supported attempt;
-   - arranging a sticker is play, with no score at all.
-   Keeping those meanings apart avoids turning every pleasant thing into a test.
+   88 — はじめてコース: a new level, seen first
    =========================================================== */
 'use strict';
-
-const StickerMissions = (() => {
-  let node, prizeEl, detailEl, goBtn, backBtn, active = null;
-
-  function available(){
-    const rec = Diagnostic.current() || {};
-    const all = [];
-    Games.list.forEach(g => g.levels.forEach((lv, i) => {
-      const key = g.id + ':' + i;
-      if (!levelOpen(g, i) || Store.hasSticker(key)) return;
-      all.push({ game: g, levelIndex: i, level: lv, key,
-        recommended: rec.gameId === g.id && rec.levelIndex === i,
-        known: Store.introduced(g.id, i), plays: Store.plays(g.id, i) });
-    }));
-    /* One clear next step, then two genuinely available alternatives.  A child
-       never sees a prize that is behind a padlock, and we spread the alternatives
-       across games where possible so the three pictures represent choices. */
-    all.sort((a, b) => Number(b.recommended) - Number(a.recommended)
-      || Number(b.known) - Number(a.known) || b.plays - a.plays
-      || a.levelIndex - b.levelIndex || a.game.name.localeCompare(b.game.name, 'ja'));
-    const out = [], usedGames = new Set();
-    for (const pass of [true, false]){
-      for (const x of all){
-        if (out.length >= 3) break;
-        if (out.includes(x) || (pass && usedGames.has(x.game.id))) continue;
-        out.push(x); usedGames.add(x.game.id);
-      }
-    }
-    return out;
-  }
-
-  function homeCard(){
-    const choices = available();
-    if (!choices.length) return null;
-    const row = el('div.sticker-mission-picks');
-    choices.forEach(choice => row.append(el('button.sticker-mission-pick', {
-      type: 'button', title: choice.game.name + '　' + choice.level.t,
-      onclick(){ Sound.sfx.tap(); open(choice); }
-    },
-      el('span.prize', null, PokemonStickers.artwork(choice.key, { rarity: false })),
-      el('span.name', { text: choice.game.name }),
-      el('span.go', { text: '▶', 'aria-hidden': 'true' }))));
-    return el('section.home-quest.sticker-mission', { 'aria-label': 'ほしいシールをえらぶ' },
-      el('div.quest-title', null, el('span', { text: '✨', 'aria-hidden': 'true' }),
-        el('span', { text: 'ほしい シールを えらぼう' })), row);
-  }
-
-  function build(){
-    if (node) return node;
-    prizeEl = el('div.sticker-mission-prize');
-    detailEl = el('div.sticker-mission-detail');
-    goBtn = el('button.btn.btn-accent', { type: 'button', text: 'あそびに いく ▶' });
-    backBtn = el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-      onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←');
-    node = el('div#sticker-mission', null,
-      el('div.topbar', null, backBtn, el('h2', { text: 'シールミッション' })),
-      el('div.reward-sheet', null, mascotSVG('happy', 'talk'), prizeEl, detailEl, goBtn));
-    return UI.register('sticker-mission', node);
-  }
-
-  function open(choice){
-    if (!choice || !choice.game || !choice.level) return;
-    build(); active = choice;
-    clear(prizeEl).append(PokemonStickers.artwork(choice.key));
-    clear(detailEl);
-    detailEl.append(
-      el('b', { text: choice.game.name + '　《' + choice.level.t + '》' }),
-      el('span', { text: 'クリアすると「' + stickerFor(choice.key) + '」の シールが もらえるよ' }),
-      el('small', { text: '★3つなら すぐ なかま。ボールに はいったら、べつの ひに たしかめて でてくるよ' }));
-    goBtn.onclick = () => {
-      Sound.sfx.tap();
-      if (choice.game.intro !== false && !Store.introduced(choice.game.id, choice.levelIndex))
-        FirstSteps.open(choice.game, choice.levelIndex, { stickerMission: choice });
-      else Session.startLevel(choice.game, choice.levelIndex, { stickerMission: choice });
-    };
-    UI.show('sticker-mission');
-    Sound.say(stickerFor(choice.key) + 'のシールを取りに行こう。' + choice.game.name + 'の、' + choice.level.t + 'をクリアすると、もらえるよ。', { delay: 180 });
-  }
-
-  return { available, homeCard, build, open, get active(){ return active; } };
-})();
-
-const Adventures = (() => {
-  let node, targetEl, goBtn, active = null;
-
-  function fromOrigin(origin, want){
-    if (!origin) return null;
-    const at = origin.lastIndexOf(':');
-    const game = Games.byId[origin.slice(0, at)], levelIndex = Number(origin.slice(at + 1));
-    if (!game || !game.levels[levelIndex] || !levelOpen(game, levelIndex)) return null;
-    return { game, levelIndex, level: game.levels[levelIndex], want: want || null };
-  }
-
-  function target(){
-    const weak = Store.weakFacts(1)[0];
-    const aimed = weak && fromOrigin(weak.at, weak.key);
-    if (aimed) return aimed;
-    const rec = Diagnostic.current();
-    const game = rec && Games.byId[rec.gameId];
-    if (game && game.levels[rec.levelIndex] && levelOpen(game, rec.levelIndex)){
-      return { game, levelIndex: rec.levelIndex, level: game.levels[rec.levelIndex], want: null };
-    }
-    for (const g of Games.list){
-      for (let i = 0; i < g.levels.length; i++) if (levelOpen(g, i)) return { game: g, levelIndex: i, level: g.levels[i], want: null };
-    }
-    return null;
-  }
-
-  function homeCard(){
-    const t = target();
-    if (!t) return null;
-    return el('button.home-quest.adventure-card', { type: 'button',
-      onclick(){ Sound.sfx.tap(); open(t); } },
-      el('span.icon', { text: '🧭', 'aria-hidden': 'true' }),
-      el('span.copy', null, el('b', { text: 'ちいさな ぼうけん' }),
-        el('small', { text: t.game.name + '　4もんだけ' })),
-      el('span.arrow', { text: '▶', 'aria-hidden': 'true' }));
-  }
-
-  function build(){
-    if (node) return node;
-    targetEl = el('div.adventure-target');
-    goBtn = el('button.btn.btn-accent', { type: 'button', text: 'ぼうけんを はじめる ▶' });
-    node = el('div#adventure', null,
-      el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
-        el('h2', { text: 'ちいさな ぼうけん' })),
-      el('div.reward-sheet', null, mascotSVG('happy', 'talk'),
-        el('div.adventure-badge', { text: '🧭' }), targetEl,
-        el('div.adventure-rules', null,
-          el('span', { text: '4もんだけ' }), el('span', { text: '👀 ヒントを つかって いいよ' }),
-          el('span', { text: 'おわると ぼうけんシール' })), goBtn));
-    return UI.register('adventure', node);
-  }
-
-  function open(t){
-    if (!t) return;
-    build(); active = t;
-    targetEl.textContent = t.game.ico + '　' + t.game.name + '　《' + t.level.t + '》';
-    goBtn.onclick = () => { Sound.sfx.tap(); Session.startAdventure(t); };
-    UI.show('adventure');
-    Sound.say('ちいさな冒険だよ。' + t.game.name + 'を、4問だけやってみよう。ヒントを使っても大丈夫。', { delay: 180 });
-  }
-  return { target, homeCard, build, open, get active(){ return active; } };
-})();
 
 const FirstSteps = (() => {
   let node, detail, choices, result, active = null, finishSpeech = '';
@@ -17127,8 +17066,7 @@ const FirstSteps = (() => {
     detail = el('div.first-detail'); choices = el('div.first-actions');
     node = el('div#first-steps', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         el('h2', { text: 'はじめてコース' }), speakBtn(() => 'まず、見るだけでもいいよ。ひとつやったら、そこで終われるよ。')),
       el('div.reward-sheet', null, mascotSVG('happy', 'talk'), detail, choices));
     UI.register('first-steps', node);
@@ -17163,7 +17101,7 @@ const FirstSteps = (() => {
     if (phase === 'show') actions.append(button('🤝', 'いっしょに ひとつ',
       () => Session.startFirst(game, levelIndex, 'afterShow'), true));
     actions.append(button('🏠', 'きょうは ここまで', () => {
-      Home.render(); UI.show('home', { replace: true });
+      returnHome();
     }, phase !== 'show'));
     actions.append(button('▶', 'もっと あそぶ', () => Session.startLevel(game, levelIndex, active && active.opts)));
     if (milestone && milestone.label) info.append(el('small', { text: '📒 ' + milestone.label }));
@@ -17175,49 +17113,11 @@ const FirstSteps = (() => {
   return { target, homeCard, build, open, finish, get active(){ return active; } };
 })();
 
-const ProgressAlbum = (() => {
-  const KIND_ICON = { viewed: '👀', together: '🤝', supported: '💡', revised: '🔁', independent: '🙋' };
-  let node, cards;
-  function build(){
-    if (node) return node;
-    cards = el('div.album-cards');
-    node = el('div#progress-album', null,
-      el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
-        el('h2', { text: 'できたアルバム' }),
-        speakBtn(() => 'できたことを、いっしょに見てみよう。')),
-      el('p.album-intro', { text: 'ちいさな「できた」を あつめたよ' }), cards);
-    return UI.register('progress-album', node);
-  }
-  function open(){
-    build(); clear(cards);
-    const entries = Store.milestones();
-    cards.append(Growth.section());
-    const flowers = Explain.albumCards();
-    Explain.noteSeen();
-    flowers.forEach(c => cards.append(c));
-    const labs = Labs.albumCards();
-    labs.forEach(c => cards.append(c));
-    if (!entries.length && !flowers.length && !labs.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
-    entries.forEach(m => {
-      const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
-      if (!lv) return;
-      cards.append(el('button.album-card', { type: 'button',
-        onclick(){ Sound.sfx.tap(); Sound.say(g.name + '。' + (m.label || lv.t) + '。'
-          + Store.milestoneText(m.kind), { delay: 80 }); } },
-        el('span.album-icon' + (/[➕➖🔗🧮]/u.test(g.ico) ? '.ico.inky' : ''), { text: g.ico, 'aria-hidden': 'true' }),
-        el('div', null, el('b', { text: g.name + '　' + (m.label || lv.t) }),
-          // a picture for each kind, for a child who cannot read which one it was
-          el('span', null, el('span.album-kind', { text: KIND_ICON[m.kind] || '⭐', 'aria-hidden': 'true' }),
-            Store.milestoneText(m.kind)))));
-    });
-    UI.show('progress-album');
-    Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'
-      : 'まだ空っぽだよ。まずは見るだけでもいいよ。'), { delay: 150 });
-  }
-  return { build, open };
-})();
+/* ---- 88-island-jobs.js ---- */
+/* ===========================================================
+   88 — しまの おしごと: filling a boat or a snack box
+   =========================================================== */
+'use strict';
 
 const IslandJobs = (() => {
   const SCENES = {
@@ -17300,6 +17200,154 @@ const IslandJobs = (() => {
   }
   return { build, render, open };
 })();
+
+/* ---- 88-progress-album.js ---- */
+/* ===========================================================
+   88 — できたアルバム: what happened, kept apart by kind
+   =========================================================== */
+'use strict';
+
+const ProgressAlbum = (() => {
+  const KIND_ICON = { viewed: '👀', together: '🤝', supported: '💡', revised: '🔁', independent: '🙋' };
+  let node, cards;
+  function build(){
+    if (node) return node;
+    cards = el('div.album-cards');
+    node = el('div#progress-album', null,
+      el('div.topbar', null,
+        backHomeBtn(),
+        el('h2', { text: 'できたアルバム' }),
+        speakBtn(() => 'できたことを、いっしょに見てみよう。')),
+      el('p.album-intro', { text: 'ちいさな「できた」を あつめたよ' }), cards);
+    return UI.register('progress-album', node);
+  }
+  function open(){
+    build(); clear(cards);
+    const entries = Store.milestones();
+    cards.append(Growth.section());
+    const flowers = Explain.albumCards();
+    Explain.noteSeen();
+    flowers.forEach(c => cards.append(c));
+    const labs = Labs.albumCards();
+    labs.forEach(c => cards.append(c));
+    if (!entries.length && !flowers.length && !labs.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
+    entries.forEach(m => {
+      const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
+      if (!lv) return;
+      cards.append(el('button.album-card', { type: 'button',
+        onclick(){ Sound.sfx.tap(); Sound.say(g.name + '。' + (m.label || lv.t) + '。'
+          + Store.milestoneText(m.kind), { delay: 80 }); } },
+        el('span.album-icon' + (/[➕➖🔗🧮]/u.test(g.ico) ? '.ico.inky' : ''), { text: g.ico, 'aria-hidden': 'true' }),
+        el('div', null, el('b', { text: g.name + '　' + (m.label || lv.t) }),
+          // a picture for each kind, for a child who cannot read which one it was
+          el('span', null, el('span.album-kind', { text: KIND_ICON[m.kind] || '⭐', 'aria-hidden': 'true' }),
+            Store.milestoneText(m.kind)))));
+    });
+    UI.show('progress-album');
+    Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'
+      : 'まだ空っぽだよ。まずは見るだけでもいいよ。'), { delay: 150 });
+  }
+  return { build, open };
+})();
+
+/* ---- 88-sticker-missions.js ---- */
+/* ===========================================================
+   88 — ほしい シールを えらぼう: a chosen sticker
+
+   Three pieces — this one, ちいさな ぼうけん (88-adventures.js) and じぶんの しま
+   (88-sticker-world.js) — deliberately use different kinds of recognition:
+   - a level sticker still means a level was cleared;
+   - an adventure sticker means the child stayed with a short, supported attempt;
+   - arranging a sticker is play, with no score at all.
+   Keeping those meanings apart avoids turning every pleasant thing into a test.
+   =========================================================== */
+'use strict';
+
+const StickerMissions = (() => {
+  let node, prizeEl, detailEl, goBtn, backBtn, active = null;
+
+  function available(){
+    const rec = Diagnostic.current() || {};
+    const all = [];
+    Games.list.forEach(g => g.levels.forEach((lv, i) => {
+      const key = g.id + ':' + i;
+      if (!levelOpen(g, i) || Store.hasSticker(key)) return;
+      all.push({ game: g, levelIndex: i, level: lv, key,
+        recommended: rec.gameId === g.id && rec.levelIndex === i,
+        known: Store.introduced(g.id, i), plays: Store.plays(g.id, i) });
+    }));
+    /* One clear next step, then two genuinely available alternatives.  A child
+       never sees a prize that is behind a padlock, and we spread the alternatives
+       across games where possible so the three pictures represent choices. */
+    all.sort((a, b) => Number(b.recommended) - Number(a.recommended)
+      || Number(b.known) - Number(a.known) || b.plays - a.plays
+      || a.levelIndex - b.levelIndex || a.game.name.localeCompare(b.game.name, 'ja'));
+    const out = [], usedGames = new Set();
+    for (const pass of [true, false]){
+      for (const x of all){
+        if (out.length >= 3) break;
+        if (out.includes(x) || (pass && usedGames.has(x.game.id))) continue;
+        out.push(x); usedGames.add(x.game.id);
+      }
+    }
+    return out;
+  }
+
+  function homeCard(){
+    const choices = available();
+    if (!choices.length) return null;
+    const row = el('div.sticker-mission-picks');
+    choices.forEach(choice => row.append(el('button.sticker-mission-pick', {
+      type: 'button', title: choice.game.name + '　' + choice.level.t,
+      onclick(){ Sound.sfx.tap(); open(choice); }
+    },
+      el('span.prize', null, PokemonStickers.artwork(choice.key, { rarity: false })),
+      el('span.name', { text: choice.game.name }),
+      el('span.go', { text: '▶', 'aria-hidden': 'true' }))));
+    return el('section.home-quest.sticker-mission', { 'aria-label': 'ほしいシールをえらぶ' },
+      el('div.quest-title', null, el('span', { text: '✨', 'aria-hidden': 'true' }),
+        el('span', { text: 'ほしい シールを えらぼう' })), row);
+  }
+
+  function build(){
+    if (node) return node;
+    prizeEl = el('div.sticker-mission-prize');
+    detailEl = el('div.sticker-mission-detail');
+    goBtn = el('button.btn.btn-accent', { type: 'button', text: 'あそびに いく ▶' });
+    backBtn = backHomeBtn();
+    node = el('div#sticker-mission', null,
+      el('div.topbar', null, backBtn, el('h2', { text: 'シールミッション' })),
+      el('div.reward-sheet', null, mascotSVG('happy', 'talk'), prizeEl, detailEl, goBtn));
+    return UI.register('sticker-mission', node);
+  }
+
+  function open(choice){
+    if (!choice || !choice.game || !choice.level) return;
+    build(); active = choice;
+    clear(prizeEl).append(PokemonStickers.artwork(choice.key));
+    clear(detailEl);
+    detailEl.append(
+      el('b', { text: choice.game.name + '　《' + choice.level.t + '》' }),
+      el('span', { text: 'クリアすると「' + stickerFor(choice.key) + '」の シールが もらえるよ' }),
+      el('small', { text: '★3つなら すぐ なかま。ボールに はいったら、べつの ひに たしかめて でてくるよ' }));
+    goBtn.onclick = () => {
+      Sound.sfx.tap();
+      if (choice.game.intro !== false && !Store.introduced(choice.game.id, choice.levelIndex))
+        FirstSteps.open(choice.game, choice.levelIndex, { stickerMission: choice });
+      else Session.startLevel(choice.game, choice.levelIndex, { stickerMission: choice });
+    };
+    UI.show('sticker-mission');
+    Sound.say(stickerFor(choice.key) + 'のシールを取りに行こう。' + choice.game.name + 'の、' + choice.level.t + 'をクリアすると、もらえるよ。', { delay: 180 });
+  }
+
+  return { available, homeCard, build, open, get active(){ return active; } };
+})();
+
+/* ---- 88-sticker-world.js ---- */
+/* ===========================================================
+   88 — じぶんの しま: stickers put where the child likes
+   =========================================================== */
+'use strict';
 
 const StickerWorld = (() => {
   const BACKGROUNDS = [
@@ -17476,8 +17524,7 @@ const StickerWorld = (() => {
     };
     node = el('div#sticker-world', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         el('h2', { text: 'じぶんの しま' }),
         speakBtn(() => '集めたシールや宝物を、好きな場所に置けるよ。下から選んで、島をタップしよう。')),
       el('div.sticker-world-tools', null,
@@ -17587,9 +17634,9 @@ const StickerWorld = (() => {
   return { build, render, open, placeAt, _test: { scenery: SCENERY } };
 })();
 
-/* ---- 89-experience.js ---- */
+/* ---- 89-diagnostic.js ---- */
 /* ===========================================================
-   89 — first-run diagnostic, recommendations, and real-world missions
+   89 — first-run diagnostic and recommendations
    =========================================================== */
 'use strict';
 
@@ -17731,189 +17778,6 @@ const Diagnostic = (() => {
   return { shouldRun, recommendFrom, current, startRecommended, nextUncleared };
 })();
 
-const Missions = (() => {
-  const BANK = [
-    ['count', 'おうちの なかから ものを 5こ あつめよう', 'ひとつずつ ゆびを さして かぞえてみよう'],
-    ['count', '3にんぶんの スプーンを もってこよう', 'ひとりに 1ぽんずつ あるかな？'],
-    ['flash', 'おはじきや おかしを 5こと 2こに ならべよう', 'ぜんぶを かぞえる まえに いくつか いってみよう'],
-    ['flash', 'サイコロを 3かい ふって ぱっと かずを いおう', 'てんを ひとつずつ かぞえないで みてみよう'],
-    ['numeral', '1から10の すうじを いえの なかで 3つ さがそう', 'みつけた すうじを こえに だそう'],
-    ['numeral', 'カレンダーで きょうの すうじを さがそう', 'おなじ すうじが ほかにも あるかな？'],
-    ['seq', 'カレンダーの 1から10を じゅんばんに ゆびで たどろう', 'こんどは 10から ぎゃくに たどってみよう'],
-    ['seq', 'おふろで 10から 1まで ぎゃくに かぞえよう', '0まで いえたら おしまい'],
-    ['compare', 'おなじ おもちゃを 2つの ばしょに ならべよう', 'ひろげても かずは おなじか たしかめよう'],
-    ['compare', 'くだものと おかしを ならべて どちらが おおいか くらべよう', '1つずつ ペアに してみよう'],
-    ['ordinal', 'ぬいぐるみを 5こ ならべて まえから 3ばんめを さがそう', 'うしろからだと なんばんめ？'],
-    ['ordinal', 'かぞくで ならんで みぎから 2ばんめを いおう', 'どちらから かぞえたかも はなそう'],
-    ['ordinal', 'ぬいぐるみを 「つくえの うえ」「いすの した」に おいてもらおう', 'おうちのひとが いって、こどもが おくよ。こんどは こうたい'],
-    ['ordinal', 'へやの なかで 「まえに 3ぽ、みぎに 2ほ」で たからさがし', 'おうちのひとが たからを かくして、ことばで あんない'],
-    ['measure', 'えんぴつを 3ぼん はしを そろえて ならべよう', 'ながい じゅんに できるかな？'],
-    ['measure', 'おうちのひとと、ちがう かたちの コップの みずを くらべよう', 'せが たかいだけで きめないでね'],
-    ['measure', 'てのひら いくつぶんで テーブルの ながさを はかろう', 'すきまを あけないで ならべてね'],
-    ['measure', 'おなじ コップ なんばいぶんか、2つの いれものの みずを くらべよう', 'おふろや だいどころで、こぼさないように そっとね'],
-    ['bond', '7この おかしを 2つの おさらに わけよう', 'ちがう わけかたも できるかな？'],
-    ['bond', '5この ものを みぎてと ひだりてに かくそう', 'なんこと なんこに わかれた？'],
-    ['bond', 'おやつを かぞくに 1こずつ じゅんばんに くばろう', 'みんな おなじ かずに なったかな？ あまりは あった？'],
-    ['ten', '10この おかしを 2にんで わけよう', '5と5 いがいの わけかたも ためそう'],
-    ['ten', '10になる すうじの ペアを 3つ いおう', 'ゆびや おはじきを つかっても いいよ'],
-    ['ten', 'おかしを 10こ、2こずつ おさらに わけよう', 'おさらは いくつ できた？'],
-    ['add', 'おさらに 2こと 3この ものを おいて あわせよう', 'ぜんぶで いくつに なった？'],
-    ['add', 'おもちゃを 1つ ふやして なんこに なったか いおう', 'ふえる まえの かずも おぼえておこう'],
-    ['add', 'おうちのひとが 「ふしぎな はこ」に なろう。いれた かずより いつも 2つ おおく かえしてね', 'なんかい ためすと きまりが わかるかな？'],
-    ['sub', '6この ものから 2こ かたづけよう', 'のこりを かぞえる まえに よそうしよう'],
-    ['sub', 'ふたつの おさらに ものを おいて ちがいを くらべよう', '1つずつ ペアに すると いくつ あまる？'],
-    ['shape', 'まるい ものを おうちで 4つ さがそう', 'おおきさや いろが ちがっても まるかな？'],
-    ['shape', 'しかくと さんかくを つかって えを つくろう', 'なんの かたちを いくつ つかった？'],
-    ['shape', 'おりがみを ななめに きって さんかくを 4まい つくり、ならべて かたちを つくろう', 'まわすと ちがう かたちに なるかな？'],
-    ['shape', 'おうちで ころがる ものと ころがらない ものを さがそう', 'まるい ところが あるかな？ たいらな ところは？'],
-    ['shape', 'あきばこや かんで たかい とうを つもう', 'ボールは どこに のせられるかな？'],
-    ['shape', 'あきばこの めんを かみに なぞって かたちを うつそう', 'しかく？ まる？ さんかく？'],
-    ['sort', 'おもちゃを じぶんで 2つの なかまに わけよう', 'どうして その なかまに したか おしえてね'],
-    ['sort', 'おなじ ものを こんどは ちがう きまりで わけよう', 'いろ・かたち・つかいかた どれにする？'],
-    ['pattern', 'スプーンと フォークで きまりの ならびを つくろう', 'つぎに くるものを おうちのひとに あててもらおう'],
-    ['pattern', '3つの ものを つかって くりかえしを つくろう', 'どこから おなじ ならびが はじまる？'],
-    ['clock', 'ながい はりが 6に きたら なにを するか きめよう', '「はん」の ときの はりを みよう'],
-    ['clock', 'おやつの じかんを とけいで さがそう', 'みじかい はりと ながい はりを りょうほう みよう'],
-    ['g1set', 'だいどころから 「まるい もの」を ぜんぶ あつめよう', 'あつめてから いくつか かぞえてね'],
-    ['g1set', 'おもちゃばこから じぶんで きめた なかまを あつめよう', 'どういう なかまに したか おしえてね'],
-    ['g1pair', 'おさらと コップを 1つずつ ペアに して ならべよう', 'どちらが あまった？ いくつ あまった？'],
-    ['g1pair', 'かぞくの かずと おはしの かずを ペアに してみよう', 'たりない ときは あと いくつ？'],
-    ['g1teen', 'おはじきを 10こ まとめて、そのあと ばらを たそう', '「10と いくつ」で いえるかな？'],
-    ['g1teen', 'カレンダーで 11から 20を じゅんばんに さがそう', 'どれも 「10と いくつ」だね'],
-    ['g1shiki', 'おやつを もらった ときの しきを いってみよう', '「3と 2で 5」より「3たす2は5」で いえるかな'],
-    ['g1shiki', '「5ひく2」に なる おはなしを つくって みよう', 'たべた・あげた・かえった、どれでも いいよ']
-  ];
-
-  const today = () => Store.todayKey();
-  const hash = s => {
-    let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return h;
-  };
-
-  function forGame(gameId){
-    const day = today();
-    let m = Store.mission(day);
-    if (m) return m;
-    const pool = BANK.filter(x => x[0] === gameId);
-    const src = (pool.length ? pool : BANK)[hash(day + ':' + gameId) % (pool.length || BANK.length)];
-    m = { day, id: src[0] + ':' + hash(day + src[1]), gameId: src[0], text: src[1], prompt: src[2] };
-    Store.recordMission(m);
-    return Store.mission(day);
-  }
-
-  function yesterdayReview(){
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
-      + '-' + String(d.getDate()).padStart(2, '0');
-    const m = Store.mission(key);
-    return m && m.done && !m.reviewed ? m : null;
-  }
-
-  let node, titleEl, promptEl, noteEl, doneBtn;
-  function build(){
-    if (node) return node;
-    titleEl = el('h2', { text: 'きょうの さんすう ミッション' });
-    promptEl = el('div.mission-main');
-    noteEl = el('div.mission-note');
-    doneBtn = el('button.btn.btn-accent', { type: 'button' });
-    node = el('div#mission', null,
-      el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', {
-          'aria-label': 'もどる',
-          onclick(){ Home.render(); UI.show('home', { replace: true }); }
-        }, '←'),
-        titleEl),
-      el('div.mission-sheet', null, mascotSVG('happy', 'talk'), promptEl, noteEl,
-        el('div.mission-actions', null, doneBtn,
-          el('button.btn', {
-            text: 'あとで',
-            onclick(){ Home.render(); UI.show('home', { replace: true }); }
-          }))));
-    return UI.register('mission', node);
-  }
-
-  /* The adult's「できた」. It went through the full adult gate — two 2-digit ×
-     1-digit sums in a row, and five seconds' wait after a slip — which is the lock
-     on「記録をすべて消す」, for the lightest thing an adult does all day, often with
-     a pan in the other hand. So it was mostly never pressed, and the next day's
-     「どうやったか」never came. A two-second press says an adult was there; a tap
-     only says how. */
-  const HOLD_MS = 2000;
-  let holdTimer = null, holdDone = null, held = false;
-  function stopHold(){
-    clearTimeout(holdTimer); holdTimer = null; holdDone = null;
-    if (doneBtn) doneBtn.classList.remove('holding');
-  }
-  function holdToConfirm(onDone){
-    doneBtn.classList.add('holdbtn');
-    doneBtn.style.setProperty('--hold', HOLD_MS + 'ms');
-    doneBtn.onpointerdown = e => {
-      e.preventDefault();
-      stopHold();
-      doneBtn.classList.add('holding');
-      holdDone = () => { stopHold(); held = true; onDone(); };
-      holdTimer = setTimeout(holdDone, HOLD_MS);
-    };
-    doneBtn.onpointerup = doneBtn.onpointerleave = doneBtn.onpointercancel = stopHold;
-    doneBtn.onclick = () => {
-      if (held){ held = false; return; }             // the click that ends a finished press
-      Sound.say('おうちの人が、2秒長押ししてね。', { delay: 60 });
-    };
-  }
-  function plainButton(onclick){
-    stopHold();
-    doneBtn.classList.remove('holdbtn');
-    doneBtn.onpointerdown = doneBtn.onpointerup = doneBtn.onpointerleave = doneBtn.onpointercancel = null;
-    doneBtn.onclick = onclick;
-  }
-
-  function open(mission){
-    build();
-    titleEl.textContent = 'きょうの さんすう ミッション';
-    promptEl.textContent = mission.text;
-    noteEl.textContent = mission.prompt;
-    doneBtn.textContent = 'おうちのひとが ながおし（2びょう）';
-    holdToConfirm(() => {
-      Store.completeMission(mission.day);
-      Sound.sfx.finish();
-      Home.render();
-      UI.show('home', { replace: true });
-    });
-    UI.show('mission');
-    Sound.say(mission.text + '。' + mission.prompt, { delay: 250 });
-  }
-
-  function openReview(mission){
-    build();
-    titleEl.textContent = 'きのうの ミッション';
-    promptEl.textContent = mission.text;
-    noteEl.textContent = 'どんな ふうに できたか、おうちのひとに おはなししよう';
-    doneBtn.textContent = 'おはなし できた！';
-    plainButton(() => {
-      Store.reviewMission(mission.day);
-      Sound.sfx.correct();
-      Home.render();
-      UI.show('home', { replace: true });
-    });
-    UI.show('mission');
-    Sound.say('昨日のミッション、どんなふうにできたかお話ししよう。', { delay: 250 });
-  }
-
-  function resultCard(gameId){
-    const m = forGame(gameId || 'count');
-    const b = el('button.result-mission', { type: 'button', onclick(){ open(m); } },
-      el('b', { text: 'きょうの さんすう ミッション' }),
-      el('span', { text: m.text }),
-      el('small', { text: m.done ? 'できました！' : 'おうちのひとと やってみよう' }));
-    return b;
-  }
-
-  return { forGame, yesterdayReview, open, openReview, resultCard,
-           /** test seam: end a press that has started, without waiting two seconds */
-           _test: { finishHold(){ if (holdDone) holdDone(); } } };
-})();
-
 /* ---- 89-explain.js ---- */
 /* ===========================================================
    89 — おうちのひとに おしえて (explaining to a grown-up who listens)
@@ -17992,7 +17856,7 @@ const Explain = (() => {
       },
       line: 'どうやって分かったか、指で見せながら、おうちの人に教えてね。',
       onDone(){ stamp(); },
-      onQuit(){ Home.render(); UI.show('home', { replace: true }); }
+      onQuit(){ returnHome(); }
     });
   }
 
@@ -18004,7 +17868,7 @@ const Explain = (() => {
     node = el('div#explain', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); stopHold(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+          onclick(){ Sound.sfx.tap(); stopHold(); returnHome(); } }, '←'),
         el('h2', { text: 'はなまる' }), speakBtn(() => lastSay)),
       bodyEl);
     return UI.register('explain', node);
@@ -18044,7 +17908,7 @@ const Explain = (() => {
   function later(){
     stopHold();
     declined = today();
-    Home.render(); UI.show('home', { replace: true });
+    returnHome();
   }
   function give(k){
     const h = Store.addHanamaru(k, fact ? fact.label : '');
@@ -18058,7 +17922,7 @@ const Explain = (() => {
       fact ? el('div.explain-what', { text: fact.label }) : null,
       el('div.ss-end-actions', null,
         el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒 アルバムを みる'),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム')));
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); returnHome(); } }, '🏠 ホーム')));
     Sound.sfx.finish(); UI.confetti(50);
     Sound.say(lastSay, { delay: 200 });
   }
@@ -18313,7 +18177,7 @@ const Growth = (() => {
       clean ? post({ fresh, max: 4, big: true }) : null,
       el('div.ss-end-actions', null,
         el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); ProgressAlbum.open(); } }, '📒 アルバムを みる'),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); returnHome(); } }, '🏠 ホーム'))
     ].filter(Boolean));
     UI.show('growth', { replace: true });
     if (clean){ Sound.sfx.finish(); UI.confetti(60); }
@@ -19984,7 +19848,6 @@ const LabMichi = (() => {
   ];
   const DIRS = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
   const ARROW = { u: '⬆️', d: '⬇️', l: '⬅️', r: '➡️' };
-  const DIR_SAY = { u: '上', d: '下', l: '左', r: '右' };
   const DIR_WORD = { u: 'うえ', d: 'した', l: 'ひだり', r: 'みぎ' };
 
   /** the child's own Pokémon to walk with: the companion, else one out of its ball */
@@ -20714,7 +20577,7 @@ const LabTonneru = (() => {
   /** a ＋ tunnel and then the same − tunnel: what comes out at the end? */
   function chainQ(){
     const k = ri(1, 3), input = ri(1, 6);
-    let api0, m1, m2, mid, end;
+    let api0, mid, end;
     function render(api){
       api0 = api;
       const box = el('div.tn-chain');
@@ -21258,7 +21121,7 @@ const Labs = (() => {
     if (run && run.phase !== 'end'){ stop(); Sound.hush(); run = null; renderMenu(); return; }
     leave();
   }
-  function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stop(); run = null; returnHome(); }
 
   function open(id){
     const l = byId(id);
@@ -21440,9 +21303,7 @@ const Labs = (() => {
   function showHint(text){
     hintText = text || null; noted = null;
     if (!hintEl) return;
-    clear(hintEl);
-    hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+    paintHint(hintEl, text);
   }
   function pointKey(v){
     const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v));
@@ -21561,6 +21422,193 @@ const Labs = (() => {
       stop
     }
   };
+})();
+
+/* ---- 89-missions.js ---- */
+/* ===========================================================
+   89 — きょうの さんすう ミッション: real-world missions
+   =========================================================== */
+'use strict';
+
+const Missions = (() => {
+  const BANK = [
+    ['count', 'おうちの なかから ものを 5こ あつめよう', 'ひとつずつ ゆびを さして かぞえてみよう'],
+    ['count', '3にんぶんの スプーンを もってこよう', 'ひとりに 1ぽんずつ あるかな？'],
+    ['flash', 'おはじきや おかしを 5こと 2こに ならべよう', 'ぜんぶを かぞえる まえに いくつか いってみよう'],
+    ['flash', 'サイコロを 3かい ふって ぱっと かずを いおう', 'てんを ひとつずつ かぞえないで みてみよう'],
+    ['numeral', '1から10の すうじを いえの なかで 3つ さがそう', 'みつけた すうじを こえに だそう'],
+    ['numeral', 'カレンダーで きょうの すうじを さがそう', 'おなじ すうじが ほかにも あるかな？'],
+    ['seq', 'カレンダーの 1から10を じゅんばんに ゆびで たどろう', 'こんどは 10から ぎゃくに たどってみよう'],
+    ['seq', 'おふろで 10から 1まで ぎゃくに かぞえよう', '0まで いえたら おしまい'],
+    ['compare', 'おなじ おもちゃを 2つの ばしょに ならべよう', 'ひろげても かずは おなじか たしかめよう'],
+    ['compare', 'くだものと おかしを ならべて どちらが おおいか くらべよう', '1つずつ ペアに してみよう'],
+    ['ordinal', 'ぬいぐるみを 5こ ならべて まえから 3ばんめを さがそう', 'うしろからだと なんばんめ？'],
+    ['ordinal', 'かぞくで ならんで みぎから 2ばんめを いおう', 'どちらから かぞえたかも はなそう'],
+    ['ordinal', 'ぬいぐるみを 「つくえの うえ」「いすの した」に おいてもらおう', 'おうちのひとが いって、こどもが おくよ。こんどは こうたい'],
+    ['ordinal', 'へやの なかで 「まえに 3ぽ、みぎに 2ほ」で たからさがし', 'おうちのひとが たからを かくして、ことばで あんない'],
+    ['measure', 'えんぴつを 3ぼん はしを そろえて ならべよう', 'ながい じゅんに できるかな？'],
+    ['measure', 'おうちのひとと、ちがう かたちの コップの みずを くらべよう', 'せが たかいだけで きめないでね'],
+    ['measure', 'てのひら いくつぶんで テーブルの ながさを はかろう', 'すきまを あけないで ならべてね'],
+    ['measure', 'おなじ コップ なんばいぶんか、2つの いれものの みずを くらべよう', 'おふろや だいどころで、こぼさないように そっとね'],
+    ['bond', '7この おかしを 2つの おさらに わけよう', 'ちがう わけかたも できるかな？'],
+    ['bond', '5この ものを みぎてと ひだりてに かくそう', 'なんこと なんこに わかれた？'],
+    ['bond', 'おやつを かぞくに 1こずつ じゅんばんに くばろう', 'みんな おなじ かずに なったかな？ あまりは あった？'],
+    ['ten', '10この おかしを 2にんで わけよう', '5と5 いがいの わけかたも ためそう'],
+    ['ten', '10になる すうじの ペアを 3つ いおう', 'ゆびや おはじきを つかっても いいよ'],
+    ['ten', 'おかしを 10こ、2こずつ おさらに わけよう', 'おさらは いくつ できた？'],
+    ['add', 'おさらに 2こと 3この ものを おいて あわせよう', 'ぜんぶで いくつに なった？'],
+    ['add', 'おもちゃを 1つ ふやして なんこに なったか いおう', 'ふえる まえの かずも おぼえておこう'],
+    ['add', 'おうちのひとが 「ふしぎな はこ」に なろう。いれた かずより いつも 2つ おおく かえしてね', 'なんかい ためすと きまりが わかるかな？'],
+    ['sub', '6この ものから 2こ かたづけよう', 'のこりを かぞえる まえに よそうしよう'],
+    ['sub', 'ふたつの おさらに ものを おいて ちがいを くらべよう', '1つずつ ペアに すると いくつ あまる？'],
+    ['shape', 'まるい ものを おうちで 4つ さがそう', 'おおきさや いろが ちがっても まるかな？'],
+    ['shape', 'しかくと さんかくを つかって えを つくろう', 'なんの かたちを いくつ つかった？'],
+    ['shape', 'おりがみを ななめに きって さんかくを 4まい つくり、ならべて かたちを つくろう', 'まわすと ちがう かたちに なるかな？'],
+    ['shape', 'おうちで ころがる ものと ころがらない ものを さがそう', 'まるい ところが あるかな？ たいらな ところは？'],
+    ['shape', 'あきばこや かんで たかい とうを つもう', 'ボールは どこに のせられるかな？'],
+    ['shape', 'あきばこの めんを かみに なぞって かたちを うつそう', 'しかく？ まる？ さんかく？'],
+    ['sort', 'おもちゃを じぶんで 2つの なかまに わけよう', 'どうして その なかまに したか おしえてね'],
+    ['sort', 'おなじ ものを こんどは ちがう きまりで わけよう', 'いろ・かたち・つかいかた どれにする？'],
+    ['pattern', 'スプーンと フォークで きまりの ならびを つくろう', 'つぎに くるものを おうちのひとに あててもらおう'],
+    ['pattern', '3つの ものを つかって くりかえしを つくろう', 'どこから おなじ ならびが はじまる？'],
+    ['clock', 'ながい はりが 6に きたら なにを するか きめよう', '「はん」の ときの はりを みよう'],
+    ['clock', 'おやつの じかんを とけいで さがそう', 'みじかい はりと ながい はりを りょうほう みよう'],
+    ['g1set', 'だいどころから 「まるい もの」を ぜんぶ あつめよう', 'あつめてから いくつか かぞえてね'],
+    ['g1set', 'おもちゃばこから じぶんで きめた なかまを あつめよう', 'どういう なかまに したか おしえてね'],
+    ['g1pair', 'おさらと コップを 1つずつ ペアに して ならべよう', 'どちらが あまった？ いくつ あまった？'],
+    ['g1pair', 'かぞくの かずと おはしの かずを ペアに してみよう', 'たりない ときは あと いくつ？'],
+    ['g1teen', 'おはじきを 10こ まとめて、そのあと ばらを たそう', '「10と いくつ」で いえるかな？'],
+    ['g1teen', 'カレンダーで 11から 20を じゅんばんに さがそう', 'どれも 「10と いくつ」だね'],
+    ['g1shiki', 'おやつを もらった ときの しきを いってみよう', '「3と 2で 5」より「3たす2は5」で いえるかな'],
+    ['g1shiki', '「5ひく2」に なる おはなしを つくって みよう', 'たべた・あげた・かえった、どれでも いいよ']
+  ];
+
+  const today = () => Store.todayKey();
+  const hash = s => {
+    let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  };
+
+  function forGame(gameId){
+    const day = today();
+    let m = Store.mission(day);
+    if (m) return m;
+    const pool = BANK.filter(x => x[0] === gameId);
+    const src = (pool.length ? pool : BANK)[hash(day + ':' + gameId) % (pool.length || BANK.length)];
+    m = { day, id: src[0] + ':' + hash(day + src[1]), gameId: src[0], text: src[1], prompt: src[2] };
+    Store.recordMission(m);
+    return Store.mission(day);
+  }
+
+  function yesterdayReview(){
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+      + '-' + String(d.getDate()).padStart(2, '0');
+    const m = Store.mission(key);
+    return m && m.done && !m.reviewed ? m : null;
+  }
+
+  let node, titleEl, promptEl, noteEl, doneBtn;
+  function build(){
+    if (node) return node;
+    titleEl = el('h2', { text: 'きょうの さんすう ミッション' });
+    promptEl = el('div.mission-main');
+    noteEl = el('div.mission-note');
+    doneBtn = el('button.btn.btn-accent', { type: 'button' });
+    node = el('div#mission', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', {
+          'aria-label': 'もどる',
+          onclick(){ returnHome(); }
+        }, '←'),
+        titleEl),
+      el('div.mission-sheet', null, mascotSVG('happy', 'talk'), promptEl, noteEl,
+        el('div.mission-actions', null, doneBtn,
+          el('button.btn', {
+            text: 'あとで',
+            onclick(){ returnHome(); }
+          }))));
+    return UI.register('mission', node);
+  }
+
+  /* The adult's「できた」. It went through the full adult gate — two 2-digit ×
+     1-digit sums in a row, and five seconds' wait after a slip — which is the lock
+     on「記録をすべて消す」, for the lightest thing an adult does all day, often with
+     a pan in the other hand. So it was mostly never pressed, and the next day's
+     「どうやったか」never came. A two-second press says an adult was there; a tap
+     only says how. */
+  const HOLD_MS = 2000;
+  let holdTimer = null, holdDone = null, held = false;
+  function stopHold(){
+    clearTimeout(holdTimer); holdTimer = null; holdDone = null;
+    if (doneBtn) doneBtn.classList.remove('holding');
+  }
+  function holdToConfirm(onDone){
+    doneBtn.classList.add('holdbtn');
+    doneBtn.style.setProperty('--hold', HOLD_MS + 'ms');
+    doneBtn.onpointerdown = e => {
+      e.preventDefault();
+      stopHold();
+      doneBtn.classList.add('holding');
+      holdDone = () => { stopHold(); held = true; onDone(); };
+      holdTimer = setTimeout(holdDone, HOLD_MS);
+    };
+    doneBtn.onpointerup = doneBtn.onpointerleave = doneBtn.onpointercancel = stopHold;
+    doneBtn.onclick = () => {
+      if (held){ held = false; return; }             // the click that ends a finished press
+      Sound.say('おうちの人が、2秒長押ししてね。', { delay: 60 });
+    };
+  }
+  function plainButton(onclick){
+    stopHold();
+    doneBtn.classList.remove('holdbtn');
+    doneBtn.onpointerdown = doneBtn.onpointerup = doneBtn.onpointerleave = doneBtn.onpointercancel = null;
+    doneBtn.onclick = onclick;
+  }
+
+  function open(mission){
+    build();
+    titleEl.textContent = 'きょうの さんすう ミッション';
+    promptEl.textContent = mission.text;
+    noteEl.textContent = mission.prompt;
+    doneBtn.textContent = 'おうちのひとが ながおし（2びょう）';
+    holdToConfirm(() => {
+      Store.completeMission(mission.day);
+      Sound.sfx.finish();
+      returnHome();
+    });
+    UI.show('mission');
+    Sound.say(mission.text + '。' + mission.prompt, { delay: 250 });
+  }
+
+  function openReview(mission){
+    build();
+    titleEl.textContent = 'きのうの ミッション';
+    promptEl.textContent = mission.text;
+    noteEl.textContent = 'どんな ふうに できたか、おうちのひとに おはなししよう';
+    doneBtn.textContent = 'おはなし できた！';
+    plainButton(() => {
+      Store.reviewMission(mission.day);
+      Sound.sfx.correct();
+      returnHome();
+    });
+    UI.show('mission');
+    Sound.say('昨日のミッション、どんなふうにできたかお話ししよう。', { delay: 250 });
+  }
+
+  function resultCard(gameId){
+    const m = forGame(gameId || 'count');
+    const b = el('button.result-mission', { type: 'button', onclick(){ open(m); } },
+      el('b', { text: 'きょうの さんすう ミッション' }),
+      el('span', { text: m.text }),
+      el('small', { text: m.done ? 'できました！' : 'おうちのひとと やってみよう' }));
+    return b;
+  }
+
+  return { forGame, yesterdayReview, open, openReview, resultCard,
+           /** test seam: end a press that has started, without waiting two seconds */
+           _test: { finishHold(){ if (holdDone) holdDone(); } } };
 })();
 
 /* ---- 89-move.js ---- */
@@ -21701,7 +21749,7 @@ const Move = (() => {
       setupEl, playEl, endEl);
     return UI.register('move', node);
   }
-  function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stop(); run = null; returnHome(); }
 
   function open(){
     build(); stop(); run = null;
@@ -22069,7 +22117,7 @@ const TextbookReview = (() => {
         if(!$('.review-exit',body)) body.prepend(el('p.review-exit',{role:'status',text:'ここで おわる？ ← を もういちど おすと もどるよ（つぎは１もんめから）'}));
         tell('ここでおわる？ もどるをもう一度押すと、つぎは１問目からだよ。');return;
       }
-      if(run || $('.review-result',body)){run=null;Sound.hush();menu();}else{Home.render();UI.show('home',{replace:true});}
+      if(run || $('.review-result',body)){run=null;Sound.hush();menu();}else{returnHome();}
     }});
     node=el('div#review',null,el('div.topbar',null,exitBtn,heading,speakBtn(replay)),body);
     UI.register('review',node);
@@ -22473,7 +22521,7 @@ const Rounds = (() => {
       Sound.say('２周目は、本の復習まで、１周目のシール156枚が全部そろうと開くよ。', {delay:180});
       return;
     }
-    Home.render(); UI.show('home', {replace:true});
+    returnHome();
     Sound.say(round === 2 ? 'いまは２周目。地図も、本の復習も、最初からもういちど遊べるよ。別の新しいシールを集めよう。'
       : 'いまは１周目。これまでの記録とシールは、そのまま残っているよ。', {delay:180});
   }
@@ -22692,7 +22740,7 @@ const School = (() => {
     if (view !== 'class' && !roomEl.hidden){ view = 'class'; room(); return; }
     leave();
   }
-  function leave(){ stop(); run = null; view = 'class'; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stop(); run = null; view = 'class'; returnHome(); }
   function openSchool(){
     if (!unlocked()){ lockedSay(); return; }
     build(); stop(); run = null; view = 'class'; backGuard.reset(); syncStickers();
@@ -23104,8 +23152,7 @@ const School = (() => {
   function showHint(text){
     hintText = text || null; noted = null;
     if (!hintEl) return;
-    clear(hintEl); hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+    paintHint(hintEl, text);
   }
 
   /* ---------------- the end of a run ---------------- */
@@ -23844,6 +23891,8 @@ const SchoolMeasure = (() => {
   const straight = (track, r, i) => { clear(track); track.append(ribbon(r.len, 0, r.color == null ? i : r.color)); r.done = true; };
   /** a dotted line down from the end of the shortest: what is past it sticks out */
   const endLine = (root, at) => tracks(root).forEach(t => { if (!$('.sk-endline', t)) t.append(el('i.sk-endline', { style: { left: cells(at) } })); });
+  /** the tapes not yet put in line, put in line */
+  const straightenRest = (box, rows) => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
   const RANK = { long: ['いちばん ながい', '一番長い'], short: ['いちばん みじかい', '一番短い'], second: ['2ばんめに ながい', '二番目に長い'] };
   /** which of them is longest (or shortest, or second). rows: [{ len, off, bent }].
       hand: the ends are put in line by the child first. things: names in place of colours */
@@ -23855,7 +23904,7 @@ const SchoolMeasure = (() => {
     const q = things ? [word[0] + 'のは どれ？', word[1] + 'のは、どれかな？'] : [word[0] + ' ' + stuff + 'は ' + (two ? 'どっち？' : 'どれ？'), word[1] + stuff + 'は、' + (two ? 'どっちかな？' : 'どれかな？')];
     let rows, box, asked;
     const min = Math.min(...o.rows.map(r => r.len)), todo = () => rows.findIndex(r => !r.done && (r.off || r.bent));
-    const settle = () => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
+    const settle = () => straightenRest(box, rows);
     const move = [stuff + 'を おして、はしを そろえよう', stuff + 'を押すと、端がそろうよ。全部、そろえよう。'];
     return { key: 'long:' + rank + ':' + o.rows.map(r => r.len).join() + '/' + o.rows.map(r => (r.off || 0) + (r.bent ? 'z' : '')).join() + (hand ? 'h' : ''),
       text: hand ? move[0] : (o.lead ? o.lead[0] + ' ' : '') + q[0], say: hand ? move[1] : (o.lead ? o.lead[1] : '') + q[1],
@@ -23939,7 +23988,7 @@ const SchoolMeasure = (() => {
   function passQ(door, desk, off){
     const ok = desk < door, rows = [{ len: door, off: 0 }, { len: desk, off }];
     let box;
-    const settle = () => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
+    const settle = () => straightenRest(box, rows);
     return { key: 'pass:' + door + ',' + desk + '/' + off, text: 'はばを テープに うつしたよ。つくえは ドアを とおれる？', say: 'ドアと、机の幅を、テープに写したよ。この机は、ドアを通れるかな？',
       hints: [['はしを そろえて くらべて みよう', '端をそろえたよ。比べてみよう。'], ['つくえの テープが はみだしたら とおれないよ', '机のテープが、はみ出したら、通れないよ。']],
       right: ok ? '机のほうが短いから、通れるね。' : '机のほうが長いから、通れないね。',
@@ -24858,6 +24907,8 @@ const SchoolTens = (() => {
   }
 
   /* ---------------- reading and writing ---------------- */
+  /** the number as sticks of ten and loose ones, once, under the question */
+  const showTens = (api, n) => { if (!$('.sk-tens', api.stage)) api.stage.append(tens(n)); };
   /** which numeral it is: 103 and 31 are what 13 gets written as */
   function numeralQ(n){
     const wrong = [Number(String(T(n) * 10) + O(n)), O(n) * 10 + T(n)], all = shuffle([n, ...wrong]), right = all.indexOf(n);
@@ -24865,7 +24916,7 @@ const SchoolTens = (() => {
       hints: [['ぼうが 10、ばらが 1だよ', '棒は、十のまとまり。ばらは、一つずつだよ。'], ['ひだりに ぼうの かず、みぎに ばらの かずを かくよ', '左に、棒の数。右に、ばらの数を書くよ。']],
       right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(partsCards(n)); api.pick(all.map(v => ({ node: card(v), aria: String(v) })), right); },
-      tool(api){ if (!$('.sk-tens', api.stage)) api.stage.append(tens(n)); },
+      tool(api){ showTens(api, n); },
       strong(api){ if (!$('.sk-places', api.stage)) api.stage.append(places(n)); } };
   }
   /** the two places named, a number over each */
@@ -24876,7 +24927,7 @@ const SchoolTens = (() => {
     return { key: 'reads:' + n, text: n + 'の よみかたは どれ？', say: 'この数字の、読み方は、どれかな？スピーカーを押すと、聞けるよ。',
       hints: [['ひだりの すうじは 10の ぼうの かずだよ', '左の数字は、じゅうの棒の数だよ。'], [partsText(n) + 'だね', partsSay(n) + 'だね。']], right: num(n) + '、だね。',
       render(api){ api.stage.append(card(n, 'big')); api.pick(all.map(v => ({ label: num(v), say: num(v) + '。' })), right); },
-      tool(api){ if (!$('.sk-tens', api.stage)) api.stage.append(tens(n)); }, strong(api){ tagSticks(api.stage); } };
+      tool(api){ showTens(api, n); }, strong(api){ tagSticks(api.stage); } };
   }
   /** the number made of two digit cards. The number is heard, or shown as blocks — never as digits */
   function placeQ(o){
@@ -26187,7 +26238,7 @@ const Seasons = (() => {
     const from = run && run.from;
     run = null;
     if (from === 'island') StickerWorld.open();
-    else { Home.render(); UI.show('home', { replace: true }); }
+    else { returnHome(); }
   }
 
   const listSpeech = () => '季節のイベントだよ。' + homeSpeech() + '遊びたいイベントを、選んでね。';
@@ -26328,9 +26379,7 @@ const Seasons = (() => {
   let hintText = null, hintSay = '', backGuard = null;
   function showHint(text, say){
     hintText = text || null; hintSay = text && say || '';
-    clear(hintEl);
-    hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+    paintHint(hintEl, text);
   }
 
   /** the board becomes something to count with a finger, starting after `from` */
@@ -26657,6 +26706,15 @@ const Seasons = (() => {
    count is untouched. A finished game gives a berry (within the island's daily
    limit); a game played with the companion as the child's piece counts a little
    towards their friendship, and so does each Pokémon that came along. */
+/* Where things are. It is one module because every way of playing shares one game, one
+   board and one run of turns; the parts below are its「/* ------- 」headings, in order.
+     setting up    pieces · how many games are left · home · timers · screen ·
+                   みんなで · じぶんで つくる · the game · who waits where
+     by the game   くりひろい · おにごっこ · the hundred board · ふたごの コマ · サイコロしらべ
+     a turn        dice · cards · a card for the adult · a turn
+     thinking      みはりばん · そうだん · squares that can be chosen · かくれんぼ ·
+                   かわわたり · 10の えき · きまりの みち · なぞの はこ · たからばこ
+     moving        moving, landing and the end of a game */
 const Sugoroku = (() => {
   const PIPS = {
     1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]],
@@ -26718,16 +26776,16 @@ const Sugoroku = (() => {
     river: 20, cup: 10, lead: 0, flags: {} };
   let game = null, token = 0, timers = [];
 
+  /** a lesson the child has met, or cleared */
+  const begun = id => !!(Games.byId[id] && (Store.introduced(id, 0) || Store.stars(id, 0) > 0));
   /** the adding boards open with addition, like「もんだいを だそう」 */
-  const sumReady = () => !!(Games.byId.add && (Store.introduced('add', 0) || Store.stars('add', 0) > 0));
+  const sumReady = () => begun('add');
   /** 「ちがい」 (the difference of the two dice) opens with subtraction */
-  const subReady = () => !!(Games.byId.sub && (Store.introduced('sub', 0) || Store.stars('sub', 0) > 0));
-  const chasing = () => opts.play === 'chase';
-  const collecting = () => opts.play === 'collect';
+  const subReady = () => begun('sub');
   const toGoal = () => opts.play === 'goal';
   const homeWay = () => toGoal() && opts.way === 'home';
   /** the lookout is for a child who has begun on the order of numbers, against かずぴょん */
-  const watchReady = () => sumReady() || !!(Games.byId.seq && (Store.introduced('seq', 0) || Store.stars('seq', 0) > 0));
+  const watchReady = () => sumReady() || begun('seq');
   const modeOf = () => !toGoal() ? opts.play : opts.size >= 50 ? 'sum' : opts.dice === 'card' ? 'card' : opts.dice === 'pick' ? 'pick'
     : opts.dice === 'twin' && twinOk() ? 'twin' : 'one';
   /** ふたごの コマ: the race up a 20 or 30 board, two at a table */
@@ -26752,7 +26810,7 @@ const Sugoroku = (() => {
   const sayIf = (line, o) => { if (line) Sound.say(line, o); };
   const rowOf = n => n <= 0 ? 0 : Math.floor((n - 1) / 10);
   /** お正月 now, on the seasons' calendar */
-  const nyNow = () => { return typeof Seasons !== 'undefined' && Seasons.isLive('newyear'); };
+  const nyNow = () => typeof Seasons !== 'undefined' && Seasons.isLive('newyear');
   /** the New Year board: on by itself at お正月, unless the child chose the usual one */
   const nyOn = () => nyNow() && opts.look !== 'plain';
   const nyGreeting = () => {
@@ -26762,9 +26820,10 @@ const Sugoroku = (() => {
   };
 
   /* ---------------- pieces ---------------- */
+  const pokePiece = p => el('img.sg-piece-img', { src: p.image, alt: '', draggable: 'false' });
   function childPiece(){
     const b = Buddy.info();
-    return b ? { label: b.name, make: () => el('img.sg-piece-img', { src: b.image, alt: '', draggable: 'false' }), buddy: b.key }
+    return b ? { label: b.name, make: () => pokePiece(b), buddy: b.key }
              : { label: 'きみ', make: () => el('span.sg-piece-emoji', { text: '🧒' }) };
   }
   /** one of the child's own Pokémon, as a picture */
@@ -26778,7 +26837,7 @@ const Sugoroku = (() => {
     kazu: { label: 'かずぴょん', auto: true, make: () => mascotSVG('happy') },
     family: { label: 'おうちのひと', auto: false, make: () => {
       const p = familyPoke();
-      return p ? el('img.sg-piece-img', { src: p.image, alt: '', draggable: 'false' }) : el('span.sg-piece-emoji.adult', { text: '🧑' });
+      return p ? pokePiece(p) : el('span.sg-piece-emoji.adult', { text: '🧑' });
     } }
   };
   /** Pokémon the child could hand the adult: their own, the companion last */
@@ -26811,7 +26870,7 @@ const Sugoroku = (() => {
     stop(); game = null; renderSetup();
     Sound.say(leftSay(), { delay: 60 });
   }
-  function goHome(){ stop(); game = null; endPrint(); Home.render(); UI.show('home', { replace: true }); }
+  function goHome(){ stop(); game = null; endPrint(); returnHome(); }
   /* With no games left, the way on is a lesson: the one home recommends now, opened
      straight away, so the child does not have to find it on the home screen. With
      nothing to recommend it is home, as before. */
@@ -26841,13 +26900,15 @@ const Sugoroku = (() => {
 
   /* ---------------- timers that die with the game ---------------- */
   let instant = false;          // test seam: run the game's pauses at once
+  /** `fn`, unless the game it was meant for is over or another screen is up */
+  const ifStill = (t, fn) => () => { if (t === token && UI.currentName() === 'sugoroku') fn(); };
   function later(fn, ms){
     const t = token;
     if (instant){ if (UI.currentName() === 'sugoroku') fn(); return; }
     // hidden, the game waits: かずぴょん used to take its turn with nobody watching
     const id = setTimeout(() => {
       timers = timers.filter(x => x !== id);
-      whenShown(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); });
+      whenShown(ifStill(t, fn));
     }, ms);
     timers.push(id);
   }
@@ -26859,7 +26920,7 @@ const Sugoroku = (() => {
     later(() => {
       const t = token;
       // hidden, the voice stops and the wait is over: then it waits to be seen, as `later` does
-      Sound.afterSpeech(() => whenShown(() => { if (t === token && UI.currentName() === 'sugoroku') fn(); }));
+      Sound.afterSpeech(() => whenShown(ifStill(t, fn)));
     }, ms);
   }
   function stop(){ token++; timers.forEach(clearTimeout); timers = []; }
@@ -27284,7 +27345,7 @@ const Sugoroku = (() => {
       const info = pokeInfo(key), face = SEAT_FACES[i % SEAT_FACES.length];
       return { id: 'family', seat: i, poke: key, auto: false,
         label: info ? info.name : 'おうちのひと' + (keys.length > 1 ? ' ' + ['ひとりめ', 'ふたりめ', 'さんにんめ'][i] : ''),
-        make: () => info ? el('img.sg-piece-img', { src: info.image, alt: '', draggable: 'false' }) : el('span.sg-piece-emoji', { text: face }) };
+        make: () => info ? pokePiece(info) : el('span.sg-piece-emoji', { text: face }) };
     });
     if (c.kazu) seats.push({ id: 'kazu', label: RIVALS.kazu.label, auto: true, make: RIVALS.kazu.make });
     return seats;
@@ -28371,7 +28432,7 @@ const Sugoroku = (() => {
       p.pos2 = p.pos; p.piece = 0;
       const info = p.auto ? null : own.shift();
       p.label2 = info ? info.name : p.auto ? 'うさぎ' : 'もう1つ';
-      p.make2 = info ? () => el('img.sg-piece-img', { src: info.image, alt: '', draggable: 'false' })
+      p.make2 = info ? () => pokePiece(info)
         : () => el('span.sg-piece-emoji', { text: p.auto ? '🐇' : TWIN_STAND[i % TWIN_STAND.length] });
       p.twinKey = info ? info.key : '';
     });
@@ -31137,7 +31198,7 @@ const Sugoroku = (() => {
             el('span', { text: lessonText() }), el('small', { text: 'レッスンを すると もう 1かい' })),
         game.made ? el('button.btn.sg-mend-btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; openEditor(); } }, '✏️ なおす') : null,
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; renderSetup(); } }, '⚙️ えらびなおす'),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; Home.render(); UI.show('home', { replace: true }); } }, '🏠 ホーム'))
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); stop(); game = null; returnHome(); } }, '🏠 ホーム'))
     ].filter(Boolean));
     const tallyAsk = tallyCount() ? 'いちばん、たくさん出た目は、どれ？触ってね。' : '';
     if (game.chase){
@@ -31361,7 +31422,7 @@ const Teacher = (() => {
       setupEl, workEl);
     return UI.register('teacher', node);
   }
-  function leave(){ stopTimers(); q = null; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stopTimers(); q = null; returnHome(); }
 
   const whoName = () => opts.who === 'kazu' ? 'かずぴょん' : 'おうちのひと';
   function speech(){
@@ -31751,7 +31812,7 @@ const TransferAdventure = (() => {
         note.textContent = 'ここで おわる？ ← を もういちど おすと もどるよ（つぎは１もんめから）';
         tell('ここでおわる？ もどるをもう一度押すと、つぎは１問目からだよ。');
       } else if (run){ run = null; menu(); }
-      else { Home.render(); UI.show('home', { replace: true }); }
+      else { returnHome(); }
     });
     node = el('div#transfer', null, el('div.topbar', null, back, heading, speakBtn(replay)), body);
     UI.register('transfer', node);
@@ -32002,156 +32063,283 @@ const TransferAdventure = (() => {
   return { open, homeCard, collection, artwork, missionFor, parentSummary, unlocked, progress };
 })();
 
-/* ---- 90-screens.js ---- */
+/* ---- 90-book.js ---- */
 /* ===========================================================
-   90 — shell screens: title, home, levels, result, sticker book, parents
+   90 — the sticker book
    =========================================================== */
 'use strict';
 
-/** 🔊 in a title bar. A five-year-old does not read the screen's words yet; this
-    says what the screen is for, out loud, whenever they want it again. */
-function speakBtn(text){
-  return el('button.btn.btn-round.speakbtn', { type: 'button', 'aria-label': 'よみあげる', title: 'よみあげる',
-    onclick(){ Sound.sfx.tap(); Sound.say(typeof text === 'function' ? text() : text, { delay: 60 }); } }, '🔊');
-}
-
-/* ---------------------------------------------------------- TITLE */
-const Title = (() => {
-  let node, starting = false;
-  function build(){
-    if (node) return node;
-    const logo = el('h1.big', null,
-      el('span', { text: 'か', style: { color: 'var(--c-red)' } }),
-      el('span', { text: 'ず', style: { color: 'var(--c-orange)' } }),
-      el('span', { text: 'の', style: { color: 'var(--c-green)' } }),
-      el('span', { text: 'ぼ', style: { color: 'var(--c-blue)' } }),
-      el('span', { text: 'う', style: { color: 'var(--c-purple)' } }),
-      el('span', { text: 'けん', style: { color: 'var(--c-pink)' } }));
-    const start = el('button.btn.btn-accent', {
-      text: 'はじめる',
-      onclick(){
-        if (starting) return;
-        starting = true;
-        Sound.unlock();
-        Sound.sfx.unlockSfx();
-        Sound.say('数の冒険へ、ようこそ！', { delay: 260 });
-        Sound.probeVoice(1200).then(hasVoice => {
-          starting = false;
-          if (Sound.voiceOn && !hasVoice){
-            Home.render();
-            UI.show('home', { replace: true });
-          } else if (Store.round() === 2){
-            Home.render(); UI.show('home', {replace:true});
-          } else if (!Store.data.orientation) Orientation.open();
-          else if (Diagnostic.shouldRun()) Session.startDiagnostic();
-          else {
-            Home.render();
-            UI.show('home', { replace: true });
-          }
-        });
+const Book = (() => {
+  let node, grid, count, missing, headEl, detailEl, detailSpeech = '';
+  /* ---------- one Pokémon, up close ----------
+     The slots were pictures to look at: a child who wanted リザードン had no way to
+     learn which game it lives in, and one who had it could do nothing with it here.
+     Every slot answers a tap now — who this is, and the one thing to do next. */
+  function closeDetail(){ if (detailEl){ detailEl.hidden = true; clear(detailEl); } }
+  function startOrShow(g, i){
+    if (Store.levelUnlocked(g.id, i)){
+      if (g.intro !== false && !Store.introduced(g.id, i)) FirstSteps.open(g, i);
+      else Session.startLevel(g, i);
+    } else {
+      Levels.render(g); UI.show('levels');
+      Sound.say('まず、前のレベルから遊ぼう。' + Levels.speech(), { delay: 120 });
+    }
+  }
+  function showDetail(key){
+    build();
+    const labInfo = Labs.stickerInfo(key) || Seasons.stickerInfo(key) || School.stickerInfo(key);
+    if (labInfo) return showLabDetail(key, labInfo);
+    const name = stickerFor(key), has = Store.hasSticker(key), waiting = has && Store.isPending(key);
+    const m = /^([a-z0-9]+):(\d+)(:g)?$/i.exec(key);
+    const g = m && Games.byId[m[1]], i = m ? Number(m[2]) : -1, gold = !!(m && m[3]);
+    const lv = g && g.levels[i];
+    let text, say, act = null, buddyBtn = null;
+    const full = Store.worldKey(key);
+    const where = lv ? '「' + g.name + '」の レベル' + (i + 1) : '';
+    const whereSay = lv ? g.name + 'の、レベル' + (i + 1) : '';
+    if (has && !waiting){
+      text = name + 'は なかまだよ！';
+      say = name + '。仲間だよ！島に置けるよ。';
+      act = ['🏡', 'しまに おく', () => StickerWorld.open(key)];
+      /* a Pokémon that is out of its ball can be brought along to the questions */
+      if (Store.canBeBuddy(full)){
+        const isBuddy = Store.buddy() === full;
+        if (isBuddy){
+          text = name + 'は あいぼうだよ！ いっしょに もんだいを やると ハートが ふえるよ';
+          say = name + 'は、あいぼうだよ！一緒に問題をやると、仲良しのハートが、増えるよ。';
+        } else say = name + '。仲間だよ！あいぼうにして、一緒に問題に行けるよ。島にも置けるよ。';
+        buddyBtn = el('button.btn.buddy-toggle' + (isBuddy ? '.on' : ''), { type: 'button',
+          'aria-pressed': String(isBuddy),
+          onclick(){
+            Sound.sfx.tap();
+            if (isBuddy) Store.clearBuddy(); else if (Store.setBuddy(full)) Sound.sfx.star(1);
+            render(); showDetail(key);
+          } },
+          el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
+          el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
       }
-    });
-    node = el('div#title', null,
-      mascotSVG('happy', 'talk'),
-      logo,
-      /* A five-year-old being called by name is not decoration — it is the
-         difference between「アプリを開いた」and「わたしの ぼうけん」. The field was in
-         Store from the first version, validated in every backup, and read by
-         nothing. */
-      el('div.tag', { text: Store.name
-        ? Store.name + 'の ぼうけん、はじまるよ'
-        : Progress.g1Open()
-        ? 'しょうがっこう 1ねんせいの もんだいも あるよ'
-        : 'しょうがっこうへ いく まえに　さんすうの ちからを あそんで つける' }),
-      start,
-      el('div.foot', { text: 'おと が でます。iPad は よこむき が おすすめ です' }));
-    return UI.register('title', node);
+    } else if (waiting){
+      text = name + 'は ボールの なか。べつの ひに ' + where + 'を たしかめると でてくるよ';
+      say = name + 'は、ボールの中だよ。別の日に、' + whereSay + 'を確かめると、出てくるよ。';
+      if (lv) act = ['▶', 'あそびに いく', () => startOrShow(g, i)];
+    } else if (lv){
+      text = name + 'は ' + where + 'で' + (gold ? ' ぜんぶ さいしょから せいかいすると' : '') + ' あえるよ';
+      say = name + 'は、' + whereSay + 'で、' + (gold ? '全部、最初から正解すると、' : '') + '会えるよ。';
+      act = !stageOpen(g) ? ['🎓', 'じゅんびを みる', () => G1Preparation.open(g)]
+          : Store.levelUnlocked(g.id, i) ? ['▶', 'あいに いく', () => startOrShow(g, i)]
+          : ['▶', 'まえの レベルから', () => startOrShow(g, i)];
+    } else {
+      text = name; say = name + '。';
+    }
+    detailSpeech = say;
+    clear(detailEl);
+    const card = el('div.book-detail-card', { role: 'dialog', 'aria-label': name },
+      el('div.book-detail-art' + (waiting ? '.pending' : ''), null,
+        PokemonStickers.artwork(key, { silhouette: !has })),
+      el('div.book-detail-text', { text }),
+      /* how close this one is — shown once there is anything to show, or for the
+         companion from the start, so the hearts have somewhere to be explained */
+      has && !waiting && Store.canBeBuddy(full) && (Store.bond(full) > 0 || Store.buddy() === full)
+        ? el('div.book-detail-bond', null, el('span', { text: 'なかよし' }), Buddy.meter(full)) : null,
+      el('div.book-detail-actions', null,
+        act ? el('button.btn.btn-accent', { type: 'button',
+          onclick(){ Sound.sfx.tap(); closeDetail(); act[2](); } },
+          el('span.bi', { text: act[0], 'aria-hidden': 'true' }), el('span.bl', { text: act[1] })) : null,
+        buddyBtn,
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(detailSpeech, { delay: 40 }); } },
+          el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
+          el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' }))));
+    detailEl.append(card);
+    detailEl.hidden = false;
+    Sound.say(say, { delay: 120 });
   }
-  return { build };
-})();
-
-/* ---------------------------------------------------------- FIRST USE */
-const Orientation = (() => {
-  let node, card, dots, next, step = 0;
-  const pages = [
-    { icon: '👆', text: 'えや すうじを タップして えらぶよ', say: '絵や数字を、タップして選ぶよ。' },
-    { icon: '🔊', text: 'わからない ときは スピーカーを おして きいてね', say: '分からない時は、スピーカーを押して聞いてね。' },
-    { icon: '🧩', text: 'さいしょは みて、つぎは いっしょに やってみよう', say: '最初は見て、次はいっしょにやってみよう。' }
-  ];
-  function build(){
-    if (node) return node;
-    card = el('div.guidecard');
-    dots = el('div.stepdots');
-    next = el('button.btn.btn-accent', { type: 'button', onclick(){
-      Sound.sfx.tap();
-      if (step < pages.length - 1){ step++; render(); }
-      else { Store.completeOrientation(); Session.startDiagnostic(); }
-    } });
-    node = el('div#orientation', null, mascotSVG('happy', 'talk'),
-      el('h1.welcome', { text: 'あそびかた' }), card, dots, next);
-    return UI.register('orientation', node);
-  }
-  function render(){
-    const p = pages[step];
-    clear(card); clear(dots);
-    card.append(el('div.guideicon', { text: p.icon }), el('div.guidetext', { text: p.text }),
-      el('button.btn.btn-ghost', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(p.say, { delay: 0 }); } }, '🔊 きく'));
-    pages.forEach((x, i) => dots.append(el('span' + (i === step ? '.on' : ''))));
-    next.textContent = step === pages.length - 1 ? 'ぼうけんを はじめる' : 'つぎへ';
-    Sound.say(p.say, { delay: 180 });
-  }
-  // shown first: changing screens hushes the voice, and the first page was silent
-  function open(){ build(); step = 0; UI.show('orientation', { replace: true }); render(); }
-  return { build, open };
-})();
-
-/* ---------------------------------------------------------- CLASSROOM PREPARATION */
-const G1Preparation = (() => {
-  let node, heading, list, active = null;
-  function speech(){
-    if (!active) return '';
-    const needed = Progress.preparation(active).filter(p => !p.ready);
-    return active.name + 'の準備だよ。' + (needed.length
-      ? 'この遊びから始めよう。' + needed.map(p => p.game.name + '、レベル' + (p.levelIndex + 1) + '、' + p.game.levels[p.levelIndex].t).join('。')
-      : '準備ができたね。一年生の遊びに進めるよ。');
-  }
-  function build(){
-    if (node) return;
-    heading = el('h2'); list = el('div.g1-preparation-list');
-    node = el('div#g1-preparation', null,
-      el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type:'button', 'aria-label':'ホームに もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home'); } }, '←'),
-        heading, speakBtn(speech)),
-      el('p.g1-preparation-note', { text:'この あそびの じゅんびを しよう。できている あそびには ✓ が つくよ' }), list);
-    UI.register('g1-preparation', node);
-  }
-  function open(game){
-    build(); active = game; heading.textContent = game.name + 'の じゅんび'; clear(list);
-    Progress.preparation(game).forEach(p => {
-      const lv = p.game.levels[p.levelIndex];
-      list.append(el('button.btn.preparation-level', { type:'button',
-        dataset:{ game:p.game.id, level:String(p.levelIndex) },
-        'aria-label':p.game.name + '、レベル' + (p.levelIndex + 1) + '、' + lv.t + (p.ready ? '、じゅんび できた' : '、あそびに いく'),
+  /* a new game's Pokémon: in its ball, out, or not met yet — and the way to its だんかい.
+     Its key is the same in either lap, so it is not given a lap prefix. */
+  function showLabDetail(key, info){
+    const name = stickerFor(key), out = info.state === 'out';
+    const where = '「' + info.name + '」の だんかい' + (info.step + 1);
+    const whereSay = info.name + 'の、段階' + numKana((info.step || 0) + 1);
+    let text, say, buddyBtn = null;
+    if (out){
+      text = name + 'は なかまだよ！';
+      say = name + '。仲間だよ！島に置けるよ。あいぼうにもできるよ。';
+      const isBuddy = Store.buddy() === key;
+      buddyBtn = el('button.btn.buddy-toggle' + (isBuddy ? '.on' : ''), { type: 'button', 'aria-pressed': String(isBuddy),
         onclick(){
           Sound.sfx.tap();
-          if (levelOpen(p.game, p.levelIndex)){
-            if (p.game.intro !== false && !Store.introduced(p.game.id, p.levelIndex)) FirstSteps.open(p.game, p.levelIndex);
-            else Session.startLevel(p.game, p.levelIndex);
-          } else { Levels.render(p.game); UI.show('levels'); Sound.say('まず、前のレベルから遊ぼう。' + Levels.speech(), { delay:120 }); }
-        }
-      }, el('span', {text:p.game.ico}), el('span.copy', null,
-        el('b', {text:p.game.name}), el('small', {text:'レベル ' + (p.levelIndex + 1) + '　' + lv.t})),
-        el('span', {text:p.ready ? '✓ じゅんび できた' : '▶'})));
-    });
-    if (stageOpen(game)) list.append(el('button.btn.btn-accent', { type:'button', text:'🎓 ' + game.name + 'で あそぶ',
-      onclick(){ Sound.sfx.tap(); Levels.render(game); UI.show('levels'); Sound.say(Levels.speech(), {delay:120}); } }));
-    UI.show('g1-preparation'); Sound.say(speech(), {delay:180});
+          if (isBuddy) Store.clearBuddy(); else if (Store.setBuddy(key)) Sound.sfx.star(1);
+          render(); showDetail(key);
+        } },
+        el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
+        el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
+    } else {
+      text = info.text || name + 'は ' + where + 'で あえるよ';
+      say = info.say || name + 'は、' + whereSay + 'で、会えるよ。';
+    }
+    detailSpeech = say;
+    clear(detailEl);
+    detailEl.append(el('div.book-detail-card', { role: 'dialog', 'aria-label': name },
+      el('div.book-detail-art', null, PokemonStickers.artwork(key, { silhouette: !out })),
+      el('div.book-detail-text', { text }),
+      out && (Store.bond(key) > 0 || Store.buddy() === key)
+        ? el('div.book-detail-bond', null, el('span', { text: 'なかよし' }), Buddy.meter(key)) : null,
+      el('div.book-detail-actions', null,
+        out ? el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); StickerWorld.open(key); } },
+            el('span.bi', { text: '🏡', 'aria-hidden': 'true' }), el('span.bl', { text: 'しまに おく' }))
+          : el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); info.open(); } },
+            el('span.bi', { text: '▶', 'aria-hidden': 'true' }), el('span.bl', { text: info.go || 'あいに いく' })),
+        buddyBtn,
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(detailSpeech, { delay: 40 }); } },
+          el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
+        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
+          el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' })))));
+    detailEl.hidden = false;
+    Sound.say(say, { delay: 120 });
   }
-  return { open, speech };
+  function build(){
+    if (node) return node;
+    grid = el('div.book');
+    count = el('div.aim');
+    /* 「あと 4レベル」 without saying *which* four is a number a child cannot act on
+       and a parent cannot help with: the shelf's empty slots are anonymous dots, and
+       working out which level each one belongs to means counting slot positions. */
+    missing = el('div.book-todo');
+    node = el('div#book', null,
+      el('div.topbar', null,
+        backHomeBtn(),
+        headEl = el('h2'), speakBtn(() => speech())),
+      grid,
+      detailEl = el('div.book-detail', { hidden: true,
+        onclick(e){ if (e.target === detailEl){ Sound.hush(); closeDetail(); } } }));
+    return UI.register('book', node);
+  }
+  /** Said on the way in: the count under the heading is a sentence a child cannot read yet. */
+  function speech(){
+    return 'シールブックだよ。集めたシールが並んでいるよ。ポケモンを押すと、どこで会えるか分かるよ。一年生の遊びは、それぞれの準備ができたら開くよ。準備を見るボタンから、必要な遊びを選べるよ。';
+  }
+  function open(){
+    render();
+    closeDetail();
+    UI.show('book');
+    Sound.say(speech(), { delay: 200 });      // after the switch, which hushes
+  }
+  function render(){
+    build();
+    headEl.textContent = '📖　' + (Store.name ? Store.name + 'の シールブック' : 'シールブック');
+    clear(grid);
+    grid.append(Seasons.collectionLink());
+    /* The book opens on the Pokémon. It used to open on two and a half screens of
+       rules, preparation buttons and collection notes, with the first sticker a
+       thousand pixels down a 380px window. Nothing has gone: the notes follow the
+       pictures now instead of standing in front of them. */
+    const notes = [];
+    const preparation = el('div.book-preparation', { 'aria-label':'1ねんせいの あそびの じゅんび' });
+    Games.list.filter(g => Progress.stageOf(g) === 'g1').forEach(g => {
+      const path = Progress.pathProgress(g);
+      preparation.append(el('button.btn', { type:'button',
+        dataset:{ preparation:g.id }, onclick(){ Sound.sfx.tap(); G1Preparation.open(g); } },
+        g.name + '　' + (stageOpen(g) ? '✓ あそべるよ' : path.got + '／' + path.total + '　じゅんびを みる')));
+    });
+    const specialCollection = TransferAdventure.collection();
+    notes.push(Treasures.collection());
+    if (specialCollection) notes.push(specialCollection);
+    notes.push(Seasons.collection());
+    notes.push(Labs.collection());
+    const mates = School.collection();
+    if (mates) notes.push(mates);
+    notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
+      count, missing, preparation, PokemonStickers.legend(), Rounds.collection());
+    const drawSlots = keys => keys.forEach(key => {
+      const has = Store.hasSticker(key);
+      grid.append(el('button.sticker' + (has ? (key.endsWith(':g') ? '.got.gold' : '.got') : '')
+          + (has && Store.isPending(key) ? '.pending' : '')
+          + (has && Store.buddy() === Store.worldKey(key) ? '.is-buddy' : ''),
+        { type: 'button', onclick(){ Sound.sfx.tap(); showDetail(key); },
+          title: stickerFor(key) + (has ? '　ゲット！' : '　' + (key.endsWith(':g') ? 'ぜんもん さいしょから せいかいで ゲット' : 'クリアで ゲット')) },
+        PokemonStickers.artwork(key, { silhouette: !has })));
+    });
+    /* Keep the collection count separate from each classroom game's readiness. */
+    const pre = Progress.preStickers();
+    drawSlots(Progress.slots('pre'));
+    Store.data.stickers.filter(k => k.indexOf('daily:') === 0 || k.indexOf('focus:') === 0 || k.indexOf('adventure:') === 0).forEach(k => {
+      const isAdventureMemento = k.indexOf('adventure:') === 0;
+      grid.append(el('button.sticker.got' + (isAdventureMemento ? '.adventure' : '.gold')
+          + (Store.buddy() === Store.worldKey(k) ? '.is-buddy' : ''),
+        { type: 'button', onclick(){ Sound.sfx.tap(); showDetail(k); } }, PokemonStickers.artwork(k)));
+    });
+    if (Progress.g1Open()){
+      grid.append(el('div.bookgroup', { text: '🎓　1ねんせいの きょうしつ' }));
+      drawSlots(Progress.slots('g1'));
+    } else {
+      /* Shown, but plainly not part of the count above: a shelf a child can see
+         waiting for them is the reason to fill the one they are on. */
+      grid.append(el('div.bookgroup.shut', { text: '🔒　1ねんせいの きょうしつ　あそびごとに じゅんびが できると ひらくよ' }));
+      Progress.slots('g1').forEach(() => grid.append(el('div.sticker.shut', { text: '🔒' })));
+    }
+    /* Missing stickers remain named entry points to the pre-school collection. */
+    clear(missing);
+    const todo = Progress.gateSlots('pre')
+      .filter(k => !Store.hasConfirmed(k))
+      .map(k => {
+        const cut = k.lastIndexOf(':');
+        const g = Games.byId[k.slice(0, cut)], i = Number(k.slice(cut + 1));
+        return g && g.levels[i] ? { g, i, lv: g.levels[i], waiting: Store.isPending(k) } : null;
+      })
+      .filter(Boolean);
+    if (todo.length){
+      const row = el('div.todorow');
+      todo.slice(0, 10).forEach(({ g, i, lv, waiting }) => {
+        const open = Store.levelUnlocked(g.id, i);
+        row.append(el('button.todochip' + (open ? '' : '.shut') + (waiting ? '.pending' : ''), {
+          type: 'button', style: { '--lc': g.color },
+          title: g.name + '　' + lv.t,
+          onclick(){
+            Sound.sfx.tap();
+            if (open){
+              if (g.intro !== false && !Store.introduced(g.id, i)) FirstSteps.open(g, i);
+              else Session.startLevel(g, i);
+              return;
+            }
+            // not open yet: show the child where it lives, and what comes first
+            Levels.render(g);
+            UI.show('levels');
+          }
+        },
+          el('span.i', { text: open ? g.ico : '🔒' }),
+          el('span.t', null, g.name, el('small', { text: lv.t + (waiting ? '・たしかめ' : '') }))));
+      });
+      missing.append(
+        el('div.l', { text: 'まだ シールがない レベル' + (todo.length > 10 ? '（さいしょの 10こ）' : '') }),
+        row);
+    }
+
+    notes.forEach(n => grid.append(n));
+    const left = Math.max(0, pre.total - pre.got);
+    const waiting = Progress.pendingCount('pre');
+    count.innerHTML = `<b>${Store.stickerCount()}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
+      + (waiting ? `<br>ボールの なか ${hikiText(waiting)}（べつの ひに また できたら でてくるよ）` : '')
+      + (left
+        ? `<br>にゅうがくまえの シールは <b>${pre.got}／${pre.total}レベル</b>。1ねんせいは あそびごとに じゅんびが できると ひらくよ`
+        : '<br><b>にゅうがくまえの シールを ぜんぶ あつめたね！</b>');
+  }
+  return { build, render, open, speech, showDetail };
 })();
 
-/* ---------------------------------------------------------- HOME */
+/* ---- 90-home.js ---- */
+/* ===========================================================
+   90 — the home screen, たんけんマップ
+   =========================================================== */
+'use strict';
+
+/** Back to the home screen, drawn afresh; the screen left behind is replaced, not stacked under it. */
+function returnHome(){ Home.render(); UI.show('home', { replace: true }); }
+/** the ← of a screen that opens from the home screen */
+function backHomeBtn(){
+  return el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
+    onclick(){ Sound.sfx.tap(); returnHome(); } }, '←');
+}
+
 const Home = (() => {
   let node, worldsEl, starEl, dailyEl, focusEl, recommendEl, reviewEl, voiceWarnEl, shelfEl, dailiesEl, questsEl, roundsEl;
   let parentBtn, logoEl, islandBtn, kazuBtn, kazuLine, bookBtn, albumBtn;
@@ -32460,6 +32648,14 @@ const Home = (() => {
       el('div.lockmark', { text: '🔒' }));
   }
 
+  /** one of the day's banners: its picture, what it is, one line about it, and ▶ */
+  function fillBanner(banner, icon, title, line, go){
+    banner.append(
+      el('div.ico', { text: BANNER_ICON[icon], 'aria-hidden': 'true' }),
+      el('div.grow', null, el('div.t', { text: title }), el('div.s', { text: line })),
+      el('div.go', { text: go || '▶' }));
+  }
+
   let drawnDay = null;                    // the day the screen was last drawn on
   function render(){
     build();
@@ -32486,14 +32682,8 @@ const Home = (() => {
     recommendEl.hidden = !recGame;
     if (recGame){
       const lv = recGame.levels[rec.levelIndex] || recGame.levels[0];
-      recommendEl.append(
-        el('div.ico', { text: firstRun ? BANNER_ICON.first : BANNER_ICON.recommend, 'aria-hidden': 'true' }),
-        el('div.grow', null,
-          el('div.t', { text: firstRun ? 'はじめの ぼうけん' : 'いまの おすすめ' }),
-          el('div.s', { text: firstRun
-            ? '10もんで ぴったりの はじまりを みつけよう'
-            : recGame.name + '　《' + lv.t + '》' })),
-        el('div.go', { text: '▶' }));
+      if (firstRun) fillBanner(recommendEl, 'first', 'はじめの ぼうけん', '10もんで ぴったりの はじまりを みつけよう');
+      else fillBanner(recommendEl, 'recommend', 'いまの おすすめ', recGame.name + '　《' + lv.t + '》');
       recommendEl.onclick = () => {
         Sound.sfx.tap();
         if (firstRun) Session.startDiagnostic(); else Diagnostic.startRecommended();
@@ -32509,39 +32699,23 @@ const Home = (() => {
     reviewEl.hidden = !review;
     if (review){
       clear(reviewEl);
-      reviewEl.append(
-        el('div.ico', { text: BANNER_ICON.review, 'aria-hidden': 'true' }),
-        el('div.grow', null,
-          el('div.t', { text: 'きのうの ミッション' }),
-          el('div.s', { text: 'どんな ふうに できたか おはなししよう' })),
-        el('div.go', { text: '▶' }));
+      fillBanner(reviewEl, 'review', 'きのうの ミッション', 'どんな ふうに できたか おはなししよう');
       reviewEl.onclick = () => Missions.openReview(review);
     }
     const learnedCount = Games.list.reduce((n, g) => n + g.levels.filter((lv, i) => Store.introduced(g.id, i)).length, 0);
     dailyEl.hidden = learnedCount === 0;
     clear(dailyEl);
     dailyEl.classList.toggle('done', practiceDone);
-    dailyEl.append(
-      el('div.ico', { text: BANNER_ICON.daily, 'aria-hidden': 'true' }),
-      el('div.grow', null,
-        el('div.t', { text: practiceDone ? 'きょうの れんしゅう おわり！' : 'きょうの れんしゅう' }),
-        el('div.s', { text: practiceDone
-          ? `${n}もん がんばったね　･　${streak}にち れんぞく`
-          : 'あそんだ もんだいから 10もん でるよ' })),
-      el('div.go', { text: practiceDone ? '🎉' : '▶' }));
+    if (practiceDone) fillBanner(dailyEl, 'daily', 'きょうの れんしゅう おわり！', `${n}もん がんばったね　･　${streak}にち れんぞく`, '🎉');
+    else fillBanner(dailyEl, 'daily', 'きょうの れんしゅう', 'あそんだ もんだいから 10もん でるよ');
 
     const weak = Store.weakFacts(4);
     focusEl.hidden = weak.length < 2;      // one wobbly fact is not a practice set
     if (!focusEl.hidden){
       clear(focusEl);
-      focusEl.append(
-        el('div.ico', { text: BANNER_ICON.focus, 'aria-hidden': 'true' }),
-        el('div.grow', null,
-          // 「にがて」is a word for the parent page: to a five-year-old it is a verdict
-          el('div.t', { text: 'とっくん' }),
-          el('div.s', { text: weak.slice(0, 2).map(w => w.label).join('　･　')
-                              + (weak.length > 2 ? '　ほか' : '') })),
-        el('div.go', { text: '▶' }));
+      // 「にがて」is a word for the parent page: to a five-year-old it is a verdict
+      fillBanner(focusEl, 'focus', 'とっくん', weak.slice(0, 2).map(w => w.label).join('　･　')
+        + (weak.length > 2 ? '　ほか' : ''));
       focusEl.onclick = () => { Sound.sfx.tap(); Session.startFocus(weak.map(w => w.key), { n: 10 }); };
     }
 
@@ -32552,29 +32726,19 @@ const Home = (() => {
     clear(questsEl);
     /* Balls waiting from an earlier day come first: they are the one thing on this
        screen that was not here yesterday, and nothing used to say they were waiting. */
-    const balls = ballCard();
-    if (balls) questsEl.append(balls);
-    // the time of year's card, while its season is on
-    const season = Seasons.homeCard();
-    if (season) questsEl.append(season);
-    const textbook = TextbookReview.homeCard();
-    if (textbook) questsEl.append(textbook);
-    const transfer = TransferAdventure.homeCard();
-    if (transfer) questsEl.append(transfer);
-    const stickerQuest = StickerMissions.homeCard();
-    const adventure = Adventures.homeCard();
-    const firstStep = FirstSteps.homeCard();
-    if (stickerQuest) questsEl.append(stickerQuest);
-    if (firstStep) questsEl.append(firstStep);
-    if (adventure) questsEl.append(adventure);
-    const spot = spotCard();
-    if (spot) questsEl.append(spot);
-    const sugoroku = Sugoroku.homeCard();
-    if (sugoroku) questsEl.append(sugoroku);
-    const teacher = Teacher.homeCard();
-    if (teacher) questsEl.append(teacher);
-    const move = Move.homeCard();
-    if (move) questsEl.append(move);
+    [
+      ballCard(),
+      Seasons.homeCard(),              // while a season is on
+      TextbookReview.homeCard(),
+      TransferAdventure.homeCard(),
+      StickerMissions.homeCard(),
+      FirstSteps.homeCard(),
+      Adventures.homeCard(),
+      spotCard(),
+      Sugoroku.homeCard(),
+      Teacher.homeCard(),
+      Move.homeCard()
+    ].forEach(card => { if (card) questsEl.append(card); });     // null when it has nothing to offer today
     questsEl.hidden = !questsEl.childElementCount;
 
     const got = Store.data.stickers;
@@ -32632,7 +32796,12 @@ const Home = (() => {
     greetNow };
 })();
 
-/* ---------------------------------------------------------- LEVELS */
+/* ---- 90-levels.js ---- */
+/* ===========================================================
+   90 — choosing a level
+   =========================================================== */
+'use strict';
+
 const Levels = (() => {
   let node, titleEl, listEl, chestEl, game = null;
   function build(){
@@ -32642,8 +32811,7 @@ const Levels = (() => {
     chestEl = el('div.level-treasure');
     node = el('div#levels', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         titleEl, speakBtn(() => speech())),
       chestEl, listEl);
     return UI.register('levels', node);
@@ -32692,7 +32860,12 @@ const Levels = (() => {
   return { build, render, speech, get game(){ return game; } };
 })();
 
-/* ---------------------------------------------------------- RESULT */
+/* ---- 90-result.js ---- */
+/* ===========================================================
+   90 — the result of a sitting
+   =========================================================== */
+'use strict';
+
 const Result = (() => {
   let node, inner, lastSpoken = '';
   /* ---------- one thing at a time ----------
@@ -32740,31 +32913,9 @@ const Result = (() => {
     addEventListener('resize', updateCue);
     return UI.register('result', node);
   }
-  function show(r){
-    build();
-    clear(inner);
-    inner.classList.toggle('wideword', ['adventure', 'check', 'spot'].includes(r.mode));   // a long heading: see .bond-news
-    const nxt = r.mode === 'level' ? r.levelIndex + 1 : -1;
-    const canNext = r.mode === 'level' && nxt < r.game.levels.length && Store.levelUnlocked(r.game.id, nxt);
-    const shakyKeys = (r.shaky || []).map(x => x.key).filter(k => Store.factOrigin(k));
-    const aimed = r.mode === 'focus' ? (r.focusKeys || []) : shakyKeys;
-    /* Practising what just went wrong leads — unless the level went well, or it
-       went badly enough that the words on this screen say「もう いちど」. After ★★
-       the thing to do is the next level; after ★0 in a level the heading and the
-       voice both say try again, and a bright「とっくん」there started a different
-       ten questions under a child who had pressed the button they were told about.
-       Either way the facts stay one tap away as the second button. */
-    const ballVisit = r.mode === 'check';
-    const ballOut = ballVisit && (r.confirmed || []).length > 0;
-    /* かずぴょんの まちがい さがし is not graded either: what it shows is how many
-       of かずぴょん's slips the child caught, and never how many got past */
-    const spotVisit = r.mode === 'spot';
-    const drill = aimed.length > 0 && r.mode !== 'diagnostic' && r.mode !== 'focus' && r.mode !== 'adventure' && !ballVisit;
-    const lead = drill && !(canNext && r.stars >= 2) && !(r.mode === 'level' && r.stars === 0);
-    const supportedRetry = r.mode === 'level' && r.stars === 0 && r.game.intro !== false;
-    /* enough for today: the bright button below is the way home, so the heading and the
-       voice must not send the child round again after a run that earned nothing */
-    const enough = r.mode !== 'diagnostic' && !r.unlockedG1 && Store.todayCount() >= DAY_ENOUGH;
+  /* ---------- the parts of the screen ---------- */
+  /** the headline: `msg` is read by the child, `spoken` is what the voice says for it */
+  function headline(r, { ballVisit, ballOut, spotVisit, enough, supportedRetry, lead }){
     const msg = r.mode === 'diagnostic' ? 'さいしょの ぼうけん クリア！'
               : r.mode === 'adventure' ? 'ぼうけん かんせい！'
               : ballVisit ? (ballOut ? 'ボールが あいた！' : 'ボールは また あした')
@@ -32793,6 +32944,93 @@ const Result = (() => {
                  : supportedRetry ? '一緒に一つやってみよう。'
                  : lead ? '惜しい！特訓してみよう。'
                  : '惜しい！もう一度やってみよう。');
+    return { msg, spoken };
+  }
+  /** over the headline: the stars, or what stands there after a run that is not graded */
+  function badge(r, { ballVisit, ballOut, spotVisit, tried }){
+    return r.mode === 'diagnostic'
+      ? el('div.diagnostic-badge', { text: '10もん たんけん できたね' })
+      : r.mode === 'adventure' ? el('div.diagnostic-badge', { text: '🧭　さいごまで できたね' })
+      /* a ball visit is not a graded level: no stars either way, and a ball that
+         stayed shut is shown still waiting, not as something lost */
+      : ballOut ? el('div.diagnostic-badge', { text: '🎉　たしかめ できたね' })
+      : ballVisit ? el('div.ball-waiting', null, el('span.pokeball', { 'aria-hidden': 'true' }),
+          el('span', { text: (r.ballName ? r.ballName + 'は ' : '') + 'ボールの なかで まってるよ' }))
+      : spotVisit ? el('div.diagnostic-badge', { text: r.spotFound
+          ? '🔍　まちがいを ' + r.spotFound + 'こ みつけたよ' : '🔍　さいごまで みて くれたね' })
+      : tried ? el('div.tried', { text: 'さいごまで がんばったね' })
+      : UI.stars(r.stars, true);
+  }
+  /** the classroom game nearest to opening, as a button to its preparation; null when all are open */
+  function classroomDoor(){
+    const waitingGames = Games.list.filter(g => Progress.stageOf(g) === 'g1' && !stageOpen(g));
+    waitingGames.sort((a,b) => {
+      const pa = Progress.pathProgress(a), pb = Progress.pathProgress(b);
+      return pb.got / pb.total - pa.got / pa.total;
+    });
+    if (!waitingGames.length) return null;
+    const g = waitingGames[0], path = Progress.pathProgress(g);
+    return el('button.btn.stagenext', { type:'button',
+      onclick(){ Sound.sfx.tap(); G1Preparation.open(g); } },
+      el('span', {text:'🎓'}), el('span', {text:g.name + 'の じゅんび ' + path.got + '／' + path.total}));
+  }
+  /** the companion with its hearts, and what is left to the next one.
+      It goes in the part that scrolls, so it goes up with the heading it stands beside:
+      left on the screen, it stayed put over the sticker and the words below. */
+  function bondNews(bond){
+    const b = Buddy.bond(bond.key), info = PokemonStickers.owned(bond.key);
+    return el('div.bond-news' + (bond.grew ? '.grew' : ''), null,
+      el('img', { src: info.image, alt: '', draggable: 'false' }),
+      Buddy.meter(bond.key),
+      el('span.bond-text', { text: bond.grew ? Buddy.grewLine(bond.name, bond.grew)[0]
+        : b.full ? bond.name + 'と だいの なかよし！'
+        : 'あと ' + b.left + 'もんで ハートが ふえるよ' }));
+  }
+  /** After a run that won a Pokémon, everything under it waits its turn; what must be
+      read now does not. */
+  function holdBack(rewardSlot, actions){
+    const held = inner.classList.contains('rewarded');
+    const stays = c => c === rewardSlot || c === actions || c.classList.contains('unlocked')
+      || c.classList.contains('enough') || c.classList.contains('result-treasure') || c.classList.contains('bond-news');
+    let after = false;
+    Array.from(inner.children).forEach(c => {
+      if (c === rewardSlot){ after = true; return; }
+      c.classList.toggle('result-more', held && after && !stays(c));
+    });
+    inner.classList.remove('more-in');
+    inner.classList.toggle('holding', held && !!$('.result-more', inner));
+    const mine = ++holdToken;
+    if (inner.classList.contains('holding')) setTimeout(() => {
+      if (mine === holdToken) Sound.afterSpeech(() => { if (mine === holdToken) showMore(); });
+    }, HOLD_MS);
+  }
+
+  function show(r){
+    build();
+    clear(inner);
+    inner.classList.toggle('wideword', ['adventure', 'check', 'spot'].includes(r.mode));   // a long heading: see .bond-news
+    const nxt = r.mode === 'level' ? r.levelIndex + 1 : -1;
+    const canNext = r.mode === 'level' && nxt < r.game.levels.length && Store.levelUnlocked(r.game.id, nxt);
+    const shakyKeys = (r.shaky || []).map(x => x.key).filter(k => Store.factOrigin(k));
+    const aimed = r.mode === 'focus' ? (r.focusKeys || []) : shakyKeys;
+    /* Practising what just went wrong leads — unless the level went well, or it
+       went badly enough that the words on this screen say「もう いちど」. After ★★
+       the thing to do is the next level; after ★0 in a level the heading and the
+       voice both say try again, and a bright「とっくん」there started a different
+       ten questions under a child who had pressed the button they were told about.
+       Either way the facts stay one tap away as the second button. */
+    const ballVisit = r.mode === 'check';
+    const ballOut = ballVisit && (r.confirmed || []).length > 0;
+    /* かずぴょんの まちがい さがし is not graded either: what it shows is how many
+       of かずぴょん's slips the child caught, and never how many got past */
+    const spotVisit = r.mode === 'spot';
+    const drill = aimed.length > 0 && r.mode !== 'diagnostic' && r.mode !== 'focus' && r.mode !== 'adventure' && !ballVisit;
+    const lead = drill && !(canNext && r.stars >= 2) && !(r.mode === 'level' && r.stars === 0);
+    const supportedRetry = r.mode === 'level' && r.stars === 0 && r.game.intro !== false;
+    /* enough for today: the bright button below is the way home, so the heading and the
+       voice must not send the child round again after a run that earned nothing */
+    const enough = r.mode !== 'diagnostic' && !r.unlockedG1 && Store.todayCount() >= DAY_ENOUGH;
+    const { msg, spoken } = headline(r, { ballVisit, ballOut, spotVisit, enough, supportedRetry, lead });
     // 「やったね」 and 「やったね、みおちゃん」 are not the same sentence to a five-year-old
     const called = Store.name && r.stars >= 2 && r.mode !== 'diagnostic' && !ballVisit
       ? Store.name + '、' : '';
@@ -32802,18 +33040,7 @@ const Result = (() => {
     const tried = ballVisit ? !ballOut : r.mode !== 'diagnostic' && !spotVisit && r.stars === 0;
     inner.append(
       mascotSVG(tried ? 'happy' : 'cheer', tried ? 'talk' : 'cheer'),
-      r.mode === 'diagnostic'
-        ? el('div.diagnostic-badge', { text: '10もん たんけん できたね' })
-        : r.mode === 'adventure' ? el('div.diagnostic-badge', { text: '🧭　さいごまで できたね' })
-        /* a ball visit is not a graded level: no stars either way, and a ball that
-           stayed shut is shown still waiting, not as something lost */
-        : ballOut ? el('div.diagnostic-badge', { text: '🎉　たしかめ できたね' })
-        : ballVisit ? el('div.ball-waiting', null, el('span.pokeball', { 'aria-hidden': 'true' }),
-            el('span', { text: (r.ballName ? r.ballName + 'は ' : '') + 'ボールの なかで まってるよ' }))
-        : spotVisit ? el('div.diagnostic-badge', { text: r.spotFound
-            ? '🔍　まちがいを ' + r.spotFound + 'こ みつけたよ' : '🔍　さいごまで みて くれたね' })
-        : tried ? el('div.tried', { text: 'さいごまで がんばったね' })
-        : UI.stars(r.stars, true),
+      badge(r, { ballVisit, ballOut, spotVisit, tried }),
       el('div.result-msg', { text: msg }));
     if (r.mode === 'diagnostic') inner.append(el('div.result-sub', { text: 'ぴったりの はじまりを みつけたよ' }));
     else if (r.stars >= 2 && r.mode !== 'adventure' && !ballVisit) inner.append(el('div.result-sub', { text: `${r.total}もんの うち ${r.right}もん いっかいめで せいかい` }));
@@ -32828,20 +33055,7 @@ const Result = (() => {
     inner.classList.toggle('rewarded', stickers.length + coloured.length > 0);
     // two Pokémon at once stand side by side, so neither is the one below the fold
     rewardSlot.classList.toggle('pair', stickers.length > 0 && coloured.length > 0);
-    let toDoor = null;
-    if ((stickers.length || coloured.length) && !r.unlockedG1){
-      const waitingGames = Games.list.filter(g => Progress.stageOf(g) === 'g1' && !stageOpen(g));
-      waitingGames.sort((a,b) => {
-        const pa = Progress.pathProgress(a), pb = Progress.pathProgress(b);
-        return pb.got / pb.total - pa.got / pa.total;
-      });
-      if (waitingGames.length){
-        const g = waitingGames[0], path = Progress.pathProgress(g);
-        toDoor = el('button.btn.stagenext', { type:'button',
-          onclick(){ Sound.sfx.tap(); G1Preparation.open(g); } },
-          el('span', {text:'🎓'}), el('span', {text:g.name + 'の じゅんび ' + path.got + '／' + path.total}));
-      }
-    }
+    const toDoor = (stickers.length || coloured.length) && !r.unlockedG1 ? classroomDoor() : null;
     /* The last sticker. This is the one screen in the app that says the child has
        finished 入学前 — it has to say it in words a six-year-old reads, on the
        screen they are already looking at, not in a menu they might find later. It
@@ -32937,17 +33151,7 @@ const Result = (() => {
        heading rather than in the list below it, which is already longer than the
        screen on a day with a Pokémon to show. */
     $$('.bond-news', node).forEach(old => old.parentNode.removeChild(old));
-    if (r.bond && r.bond.key){
-      const b = Buddy.bond(r.bond.key), info = PokemonStickers.owned(r.bond.key);
-      /* in the part that scrolls, so it goes up with the heading it stands beside:
-         left on the screen, it stayed put over the sticker and the words below */
-      inner.append(el('div.bond-news' + (r.bond.grew ? '.grew' : ''), null,
-        el('img', { src: info.image, alt: '', draggable: 'false' }),
-        Buddy.meter(r.bond.key),
-        el('span.bond-text', { text: r.bond.grew ? Buddy.grewLine(r.bond.name, r.bond.grew)[0]
-          : b.full ? r.bond.name + 'と だいの なかよし！'
-          : 'あと ' + b.left + 'もんで ハートが ふえるよ' })));
-    }
+    if (r.bond && r.bond.key) inner.append(bondNews(r.bond));
     const treasureReady = r.mode === 'level' && r.game && stickers.some(x => x.gold)
       && Treasures.status(r.game.world).ready && !Store.hasTreasure(r.game.world);
     if (treasureReady) inner.append(el('div.result-treasure', null,
@@ -32982,7 +33186,7 @@ const Result = (() => {
       return el('button.btn' + cls, { onclick },
         el('span.bi', { text: icon, 'aria-hidden': 'true' }), el('span.bl', { text: label }));
     };
-    const home = () => { Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); };
+    const home = () => { Sound.sfx.tap(); returnHome(); };
     const again = r.stars === 0 && !lead && !spotVisit;
     if (r.mode === 'focus'){
       actions.append(act('.btn-accent.primary', '🎯', 'もういちど', runFocus, 'もう一度特訓できるよ。'));
@@ -33050,21 +33254,7 @@ const Result = (() => {
     inner.append(actions);
     if (TextbookReview.unlocked()) actions.append(act('', '📖', 'ほんを うらがえす', () => TextbookReview.open()));
     if (lap2) actions.append(act('', '🚀', '２しゅうめへ', () => Rounds.go(2)));
-    /* everything under the Pokémon waits its turn; what must be read now does not */
-    const held = inner.classList.contains('rewarded');
-    const stays = c => c === rewardSlot || c === actions || c.classList.contains('unlocked')
-      || c.classList.contains('enough') || c.classList.contains('result-treasure') || c.classList.contains('bond-news');
-    let after = false;
-    Array.from(inner.children).forEach(c => {
-      if (c === rewardSlot){ after = true; return; }
-      c.classList.toggle('result-more', held && after && !stays(c));
-    });
-    inner.classList.remove('more-in');
-    inner.classList.toggle('holding', held && !!$('.result-more', inner));
-    const mine = ++holdToken;
-    if (inner.classList.contains('holding')) setTimeout(() => {
-      if (mine === holdToken) Sound.afterSpeech(() => { if (mine === holdToken) showMore(); });
-    }, HOLD_MS);
+    holdBack(rewardSlot, actions);
     UI.show('result', { replace: true });
     cueEl.hidden = true;
     requestAnimationFrame(updateCue);
@@ -33094,263 +33284,144 @@ const Result = (() => {
   return { show, build, showMore, sayAgain(){ if (lastSpoken) Sound.say(lastSpoken, { delay: 0 }); } };
 })();
 
-/* ---------------------------------------------------------- STICKER BOOK */
-const Book = (() => {
-  let node, grid, count, missing, headEl, detailEl, detailSpeech = '';
-  /* ---------- one Pokémon, up close ----------
-     The slots were pictures to look at: a child who wanted リザードン had no way to
-     learn which game it lives in, and one who had it could do nothing with it here.
-     Every slot answers a tap now — who this is, and the one thing to do next. */
-  function closeDetail(){ if (detailEl){ detailEl.hidden = true; clear(detailEl); } }
-  function startOrShow(g, i){
-    if (Store.levelUnlocked(g.id, i)){
-      if (g.intro !== false && !Store.introduced(g.id, i)) FirstSteps.open(g, i);
-      else Session.startLevel(g, i);
-    } else {
-      Levels.render(g); UI.show('levels');
-      Sound.say('まず、前のレベルから遊ぼう。' + Levels.speech(), { delay: 120 });
-    }
-  }
-  function showDetail(key){
-    build();
-    const labInfo = Labs.stickerInfo(key) || Seasons.stickerInfo(key) || School.stickerInfo(key);
-    if (labInfo) return showLabDetail(key, labInfo);
-    const name = stickerFor(key), has = Store.hasSticker(key), waiting = has && Store.isPending(key);
-    const m = /^([a-z0-9]+):(\d+)(:g)?$/i.exec(key);
-    const g = m && Games.byId[m[1]], i = m ? Number(m[2]) : -1, gold = !!(m && m[3]);
-    const lv = g && g.levels[i];
-    let text, say, act = null, buddyBtn = null;
-    const full = Store.worldKey(key);
-    const where = lv ? '「' + g.name + '」の レベル' + (i + 1) : '';
-    const whereSay = lv ? g.name + 'の、レベル' + (i + 1) : '';
-    if (has && !waiting){
-      text = name + 'は なかまだよ！';
-      say = name + '。仲間だよ！島に置けるよ。';
-      act = ['🏡', 'しまに おく', () => StickerWorld.open(key)];
-      /* a Pokémon that is out of its ball can be brought along to the questions */
-      if (Store.canBeBuddy(full)){
-        const isBuddy = Store.buddy() === full;
-        if (isBuddy){
-          text = name + 'は あいぼうだよ！ いっしょに もんだいを やると ハートが ふえるよ';
-          say = name + 'は、あいぼうだよ！一緒に問題をやると、仲良しのハートが、増えるよ。';
-        } else say = name + '。仲間だよ！あいぼうにして、一緒に問題に行けるよ。島にも置けるよ。';
-        buddyBtn = el('button.btn.buddy-toggle' + (isBuddy ? '.on' : ''), { type: 'button',
-          'aria-pressed': String(isBuddy),
-          onclick(){
-            Sound.sfx.tap();
-            if (isBuddy) Store.clearBuddy(); else if (Store.setBuddy(full)) Sound.sfx.star(1);
-            render(); showDetail(key);
-          } },
-          el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
-          el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
-      }
-    } else if (waiting){
-      text = name + 'は ボールの なか。べつの ひに ' + where + 'を たしかめると でてくるよ';
-      say = name + 'は、ボールの中だよ。別の日に、' + whereSay + 'を確かめると、出てくるよ。';
-      if (lv) act = ['▶', 'あそびに いく', () => startOrShow(g, i)];
-    } else if (lv){
-      text = name + 'は ' + where + 'で' + (gold ? ' ぜんぶ さいしょから せいかいすると' : '') + ' あえるよ';
-      say = name + 'は、' + whereSay + 'で、' + (gold ? '全部、最初から正解すると、' : '') + '会えるよ。';
-      act = !stageOpen(g) ? ['🎓', 'じゅんびを みる', () => G1Preparation.open(g)]
-          : Store.levelUnlocked(g.id, i) ? ['▶', 'あいに いく', () => startOrShow(g, i)]
-          : ['▶', 'まえの レベルから', () => startOrShow(g, i)];
-    } else {
-      text = name; say = name + '。';
-    }
-    detailSpeech = say;
-    clear(detailEl);
-    const card = el('div.book-detail-card', { role: 'dialog', 'aria-label': name },
-      el('div.book-detail-art' + (waiting ? '.pending' : ''), null,
-        PokemonStickers.artwork(key, { silhouette: !has })),
-      el('div.book-detail-text', { text }),
-      /* how close this one is — shown once there is anything to show, or for the
-         companion from the start, so the hearts have somewhere to be explained */
-      has && !waiting && Store.canBeBuddy(full) && (Store.bond(full) > 0 || Store.buddy() === full)
-        ? el('div.book-detail-bond', null, el('span', { text: 'なかよし' }), Buddy.meter(full)) : null,
-      el('div.book-detail-actions', null,
-        act ? el('button.btn.btn-accent', { type: 'button',
-          onclick(){ Sound.sfx.tap(); closeDetail(); act[2](); } },
-          el('span.bi', { text: act[0], 'aria-hidden': 'true' }), el('span.bl', { text: act[1] })) : null,
-        buddyBtn,
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(detailSpeech, { delay: 40 }); } },
-          el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
-          el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' }))));
-    detailEl.append(card);
-    detailEl.hidden = false;
-    Sound.say(say, { delay: 120 });
-  }
-  /* a new game's Pokémon: in its ball, out, or not met yet — and the way to its だんかい.
-     Its key is the same in either lap, so it is not given a lap prefix. */
-  function showLabDetail(key, info){
-    const name = stickerFor(key), out = info.state === 'out';
-    const where = '「' + info.name + '」の だんかい' + (info.step + 1);
-    const whereSay = info.name + 'の、段階' + numKana((info.step || 0) + 1);
-    let text, say, buddyBtn = null;
-    if (out){
-      text = name + 'は なかまだよ！';
-      say = name + '。仲間だよ！島に置けるよ。あいぼうにもできるよ。';
-      const isBuddy = Store.buddy() === key;
-      buddyBtn = el('button.btn.buddy-toggle' + (isBuddy ? '.on' : ''), { type: 'button', 'aria-pressed': String(isBuddy),
-        onclick(){
-          Sound.sfx.tap();
-          if (isBuddy) Store.clearBuddy(); else if (Store.setBuddy(key)) Sound.sfx.star(1);
-          render(); showDetail(key);
-        } },
-        el('span.bi', { text: isBuddy ? '💤' : '💛', 'aria-hidden': 'true' }),
-        el('span.bl', { text: isBuddy ? 'あいぼうを おやすみ' : 'あいぼうに する' }));
-    } else {
-      text = info.text || name + 'は ' + where + 'で あえるよ';
-      say = info.say || name + 'は、' + whereSay + 'で、会えるよ。';
-    }
-    detailSpeech = say;
-    clear(detailEl);
-    detailEl.append(el('div.book-detail-card', { role: 'dialog', 'aria-label': name },
-      el('div.book-detail-art', null, PokemonStickers.artwork(key, { silhouette: !out })),
-      el('div.book-detail-text', { text }),
-      out && (Store.bond(key) > 0 || Store.buddy() === key)
-        ? el('div.book-detail-bond', null, el('span', { text: 'なかよし' }), Buddy.meter(key)) : null,
-      el('div.book-detail-actions', null,
-        out ? el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); StickerWorld.open(key); } },
-            el('span.bi', { text: '🏡', 'aria-hidden': 'true' }), el('span.bl', { text: 'しまに おく' }))
-          : el('button.btn.btn-accent', { type: 'button', onclick(){ Sound.sfx.tap(); closeDetail(); info.open(); } },
-            el('span.bi', { text: '▶', 'aria-hidden': 'true' }), el('span.bl', { text: info.go || 'あいに いく' })),
-        buddyBtn,
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(detailSpeech, { delay: 40 }); } },
-          el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
-        el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
-          el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' })))));
-    detailEl.hidden = false;
-    Sound.say(say, { delay: 120 });
-  }
+/* ---- 90-title.js ---- */
+/* ===========================================================
+   90 — the first screens: title, how to play, and getting ready for the classroom
+   =========================================================== */
+'use strict';
+
+/* ---------------------------------------------------------- TITLE */
+const Title = (() => {
+  let node, starting = false;
   function build(){
     if (node) return node;
-    grid = el('div.book');
-    count = el('div.aim');
-    /* 「あと 4レベル」 without saying *which* four is a number a child cannot act on
-       and a parent cannot help with: the shelf's empty slots are anonymous dots, and
-       working out which level each one belongs to means counting slot positions. */
-    missing = el('div.book-todo');
-    node = el('div#book', null,
-      el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
-        headEl = el('h2'), speakBtn(() => speech())),
-      grid,
-      detailEl = el('div.book-detail', { hidden: true,
-        onclick(e){ if (e.target === detailEl){ Sound.hush(); closeDetail(); } } }));
-    return UI.register('book', node);
+    const logo = el('h1.big', null,
+      el('span', { text: 'か', style: { color: 'var(--c-red)' } }),
+      el('span', { text: 'ず', style: { color: 'var(--c-orange)' } }),
+      el('span', { text: 'の', style: { color: 'var(--c-green)' } }),
+      el('span', { text: 'ぼ', style: { color: 'var(--c-blue)' } }),
+      el('span', { text: 'う', style: { color: 'var(--c-purple)' } }),
+      el('span', { text: 'けん', style: { color: 'var(--c-pink)' } }));
+    const start = el('button.btn.btn-accent', {
+      text: 'はじめる',
+      onclick(){
+        if (starting) return;
+        starting = true;
+        Sound.unlock();
+        Sound.sfx.unlockSfx();
+        Sound.say('数の冒険へ、ようこそ！', { delay: 260 });
+        Sound.probeVoice(1200).then(hasVoice => {
+          starting = false;
+          if (Sound.voiceOn && !hasVoice){
+            returnHome();
+          } else if (Store.round() === 2){
+            returnHome();
+          } else if (!Store.data.orientation) Orientation.open();
+          else if (Diagnostic.shouldRun()) Session.startDiagnostic();
+          else {
+            returnHome();
+          }
+        });
+      }
+    });
+    node = el('div#title', null,
+      mascotSVG('happy', 'talk'),
+      logo,
+      /* A five-year-old being called by name is not decoration — it is the
+         difference between「アプリを開いた」and「わたしの ぼうけん」. The field was in
+         Store from the first version, validated in every backup, and read by
+         nothing. */
+      el('div.tag', { text: Store.name
+        ? Store.name + 'の ぼうけん、はじまるよ'
+        : Progress.g1Open()
+        ? 'しょうがっこう 1ねんせいの もんだいも あるよ'
+        : 'しょうがっこうへ いく まえに　さんすうの ちからを あそんで つける' }),
+      start,
+      el('div.foot', { text: 'おと が でます。iPad は よこむき が おすすめ です' }));
+    return UI.register('title', node);
   }
-  /** Said on the way in: the count under the heading is a sentence a child cannot read yet. */
-  function speech(){
-    return 'シールブックだよ。集めたシールが並んでいるよ。ポケモンを押すと、どこで会えるか分かるよ。一年生の遊びは、それぞれの準備ができたら開くよ。準備を見るボタンから、必要な遊びを選べるよ。';
-  }
-  function open(){
-    render();
-    closeDetail();
-    UI.show('book');
-    Sound.say(speech(), { delay: 200 });      // after the switch, which hushes
+  return { build };
+})();
+
+/* ---------------------------------------------------------- FIRST USE */
+const Orientation = (() => {
+  let node, card, dots, next, step = 0;
+  const pages = [
+    { icon: '👆', text: 'えや すうじを タップして えらぶよ', say: '絵や数字を、タップして選ぶよ。' },
+    { icon: '🔊', text: 'わからない ときは スピーカーを おして きいてね', say: '分からない時は、スピーカーを押して聞いてね。' },
+    { icon: '🧩', text: 'さいしょは みて、つぎは いっしょに やってみよう', say: '最初は見て、次はいっしょにやってみよう。' }
+  ];
+  function build(){
+    if (node) return node;
+    card = el('div.guidecard');
+    dots = el('div.stepdots');
+    next = el('button.btn.btn-accent', { type: 'button', onclick(){
+      Sound.sfx.tap();
+      if (step < pages.length - 1){ step++; render(); }
+      else { Store.completeOrientation(); Session.startDiagnostic(); }
+    } });
+    node = el('div#orientation', null, mascotSVG('happy', 'talk'),
+      el('h1.welcome', { text: 'あそびかた' }), card, dots, next);
+    return UI.register('orientation', node);
   }
   function render(){
-    build();
-    headEl.textContent = '📖　' + (Store.name ? Store.name + 'の シールブック' : 'シールブック');
-    clear(grid);
-    grid.append(Seasons.collectionLink());
-    /* The book opens on the Pokémon. It used to open on two and a half screens of
-       rules, preparation buttons and collection notes, with the first sticker a
-       thousand pixels down a 380px window. Nothing has gone: the notes follow the
-       pictures now instead of standing in front of them. */
-    const notes = [];
-    const preparation = el('div.book-preparation', { 'aria-label':'1ねんせいの あそびの じゅんび' });
-    Games.list.filter(g => Progress.stageOf(g) === 'g1').forEach(g => {
-      const path = Progress.pathProgress(g);
-      preparation.append(el('button.btn', { type:'button',
-        dataset:{ preparation:g.id }, onclick(){ Sound.sfx.tap(); G1Preparation.open(g); } },
-        g.name + '　' + (stageOpen(g) ? '✓ あそべるよ' : path.got + '／' + path.total + '　じゅんびを みる')));
-    });
-    const specialCollection = TransferAdventure.collection();
-    notes.push(Treasures.collection());
-    if (specialCollection) notes.push(specialCollection);
-    notes.push(Seasons.collection());
-    notes.push(Labs.collection());
-    const mates = School.collection();
-    if (mates) notes.push(mates);
-    notes.push(TextbookReview.collection(), el('div.bookgroup', { text: '❓　あつめかた' }),
-      count, missing, preparation, PokemonStickers.legend(), Rounds.collection());
-    const drawSlots = keys => keys.forEach(key => {
-      const has = Store.hasSticker(key);
-      grid.append(el('button.sticker' + (has ? (key.endsWith(':g') ? '.got.gold' : '.got') : '')
-          + (has && Store.isPending(key) ? '.pending' : '')
-          + (has && Store.buddy() === Store.worldKey(key) ? '.is-buddy' : ''),
-        { type: 'button', onclick(){ Sound.sfx.tap(); showDetail(key); },
-          title: stickerFor(key) + (has ? '　ゲット！' : '　' + (key.endsWith(':g') ? 'ぜんもん さいしょから せいかいで ゲット' : 'クリアで ゲット')) },
-        PokemonStickers.artwork(key, { silhouette: !has })));
-    });
-    /* Keep the collection count separate from each classroom game's readiness. */
-    const pre = Progress.preStickers();
-    drawSlots(Progress.slots('pre'));
-    Store.data.stickers.filter(k => k.indexOf('daily:') === 0 || k.indexOf('focus:') === 0 || k.indexOf('adventure:') === 0).forEach(k => {
-      const isAdventureMemento = k.indexOf('adventure:') === 0;
-      grid.append(el('button.sticker.got' + (isAdventureMemento ? '.adventure' : '.gold')
-          + (Store.buddy() === Store.worldKey(k) ? '.is-buddy' : ''),
-        { type: 'button', onclick(){ Sound.sfx.tap(); showDetail(k); } }, PokemonStickers.artwork(k)));
-    });
-    if (Progress.g1Open()){
-      grid.append(el('div.bookgroup', { text: '🎓　1ねんせいの きょうしつ' }));
-      drawSlots(Progress.slots('g1'));
-    } else {
-      /* Shown, but plainly not part of the count above: a shelf a child can see
-         waiting for them is the reason to fill the one they are on. */
-      grid.append(el('div.bookgroup.shut', { text: '🔒　1ねんせいの きょうしつ　あそびごとに じゅんびが できると ひらくよ' }));
-      Progress.slots('g1').forEach(() => grid.append(el('div.sticker.shut', { text: '🔒' })));
-    }
-    /* Missing stickers remain named entry points to the pre-school collection. */
-    clear(missing);
-    const todo = Progress.gateSlots('pre')
-      .filter(k => !Store.hasConfirmed(k))
-      .map(k => {
-        const cut = k.lastIndexOf(':');
-        const g = Games.byId[k.slice(0, cut)], i = Number(k.slice(cut + 1));
-        return g && g.levels[i] ? { g, i, lv: g.levels[i], waiting: Store.isPending(k) } : null;
-      })
-      .filter(Boolean);
-    if (todo.length){
-      const row = el('div.todorow');
-      todo.slice(0, 10).forEach(({ g, i, lv, waiting }) => {
-        const open = Store.levelUnlocked(g.id, i);
-        row.append(el('button.todochip' + (open ? '' : '.shut') + (waiting ? '.pending' : ''), {
-          type: 'button', style: { '--lc': g.color },
-          title: g.name + '　' + lv.t,
-          onclick(){
-            Sound.sfx.tap();
-            if (open){
-              if (g.intro !== false && !Store.introduced(g.id, i)) FirstSteps.open(g, i);
-              else Session.startLevel(g, i);
-              return;
-            }
-            // not open yet: show the child where it lives, and what comes first
-            Levels.render(g);
-            UI.show('levels');
-          }
-        },
-          el('span.i', { text: open ? g.ico : '🔒' }),
-          el('span.t', null, g.name, el('small', { text: lv.t + (waiting ? '・たしかめ' : '') }))));
-      });
-      missing.append(
-        el('div.l', { text: 'まだ シールがない レベル' + (todo.length > 10 ? '（さいしょの 10こ）' : '') }),
-        row);
-    }
-
-    notes.forEach(n => grid.append(n));
-    const left = Math.max(0, pre.total - pre.got);
-    const waiting = Progress.pendingCount('pre');
-    count.innerHTML = `<b>${Store.stickerCount()}まい</b> あつめたよ　･　レベルを クリアすると シールが 1まい。ぜんぶ せいかい で きんいろの シール`
-      + (waiting ? `<br>ボールの なか ${hikiText(waiting)}（べつの ひに また できたら でてくるよ）` : '')
-      + (left
-        ? `<br>にゅうがくまえの シールは <b>${pre.got}／${pre.total}レベル</b>。1ねんせいは あそびごとに じゅんびが できると ひらくよ`
-        : '<br><b>にゅうがくまえの シールを ぜんぶ あつめたね！</b>');
+    const p = pages[step];
+    clear(card); clear(dots);
+    card.append(el('div.guideicon', { text: p.icon }), el('div.guidetext', { text: p.text }),
+      el('button.btn.btn-ghost', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.say(p.say, { delay: 0 }); } }, '🔊 きく'));
+    pages.forEach((x, i) => dots.append(el('span' + (i === step ? '.on' : ''))));
+    next.textContent = step === pages.length - 1 ? 'ぼうけんを はじめる' : 'つぎへ';
+    Sound.say(p.say, { delay: 180 });
   }
-  return { build, render, open, speech, showDetail };
+  // shown first: changing screens hushes the voice, and the first page was silent
+  function open(){ build(); step = 0; UI.show('orientation', { replace: true }); render(); }
+  return { build, open };
+})();
+
+/* ---------------------------------------------------------- CLASSROOM PREPARATION */
+const G1Preparation = (() => {
+  let node, heading, list, active = null;
+  function speech(){
+    if (!active) return '';
+    const needed = Progress.preparation(active).filter(p => !p.ready);
+    return active.name + 'の準備だよ。' + (needed.length
+      ? 'この遊びから始めよう。' + needed.map(p => p.game.name + '、レベル' + (p.levelIndex + 1) + '、' + p.game.levels[p.levelIndex].t).join('。')
+      : '準備ができたね。一年生の遊びに進めるよ。');
+  }
+  function build(){
+    if (node) return;
+    heading = el('h2'); list = el('div.g1-preparation-list');
+    node = el('div#g1-preparation', null,
+      el('div.topbar', null,
+        el('button.btn.btn-ghost.btn-round', { type:'button', 'aria-label':'ホームに もどる',
+          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home'); } }, '←'),
+        heading, speakBtn(speech)),
+      el('p.g1-preparation-note', { text:'この あそびの じゅんびを しよう。できている あそびには ✓ が つくよ' }), list);
+    UI.register('g1-preparation', node);
+  }
+  function open(game){
+    build(); active = game; heading.textContent = game.name + 'の じゅんび'; clear(list);
+    Progress.preparation(game).forEach(p => {
+      const lv = p.game.levels[p.levelIndex];
+      list.append(el('button.btn.preparation-level', { type:'button',
+        dataset:{ game:p.game.id, level:String(p.levelIndex) },
+        'aria-label':p.game.name + '、レベル' + (p.levelIndex + 1) + '、' + lv.t + (p.ready ? '、じゅんび できた' : '、あそびに いく'),
+        onclick(){
+          Sound.sfx.tap();
+          if (levelOpen(p.game, p.levelIndex)){
+            if (p.game.intro !== false && !Store.introduced(p.game.id, p.levelIndex)) FirstSteps.open(p.game, p.levelIndex);
+            else Session.startLevel(p.game, p.levelIndex);
+          } else { Levels.render(p.game); UI.show('levels'); Sound.say('まず、前のレベルから遊ぼう。' + Levels.speech(), { delay:120 }); }
+        }
+      }, el('span', {text:p.game.ico}), el('span.copy', null,
+        el('b', {text:p.game.name}), el('small', {text:'レベル ' + (p.levelIndex + 1) + '　' + lv.t})),
+        el('span', {text:p.ready ? '✓ じゅんび できた' : '▶'})));
+    });
+    if (stageOpen(game)) list.append(el('button.btn.btn-accent', { type:'button', text:'🎓 ' + game.name + 'で あそぶ',
+      onclick(){ Sound.sfx.tap(); Levels.render(game); UI.show('levels'); Sound.say(Levels.speech(), {delay:120}); } }));
+    UI.show('g1-preparation'); Sound.say(speech(), {delay:180});
+  }
+  return { open, speech };
 })();
 
 /* ---- 91-parent.js ---- */
@@ -33426,7 +33497,7 @@ const Parent = (() => {
     gateNode = el('div#gate', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); clearTimeout(waitTimer); waitTimer = null; Home.render(); UI.show('home', { replace: true }); } }, '←'),
+          onclick(){ Sound.sfx.tap(); clearTimeout(waitTimer); waitTimer = null; returnHome(); } }, '←'),
         el('h2', { text: 'おうちの かたへ' })),
       el('div.gate', null,
         el('div.hint', { text: 'おとなの かた だけが すすめます。けいさんの こたえを ' + GATE_RUN + 'もん つづけて えらんで ください。' }),
@@ -33459,8 +33530,7 @@ const Parent = (() => {
     sheetInner = el('div.sheet-inner');
     sheetNode = el('div#parent', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         el('h2', { text: 'おうちの かたへ' })),
       el('div.sheet', null, sheetInner));
     return UI.register('parent', sheetNode);
@@ -33721,6 +33791,9 @@ const Parent = (() => {
      Every game carries an `aim`: a short piece on the thing it is for. All fifteen
      were written, the README says they appear here, and nothing ever rendered
      them — a page of reasoning that no parent could reach. */
+  const aimRow = g => el('div.aimrow', null,
+    el('div.ico', { text: g.ico }),
+    el('div', null, el('b', { text: g.name }), el('div', { html: g.aim })));
   function aimsSection(){
     const sec = el('section');
     sec.append(el('div.eyebrow', { text: 'why each game' }),
@@ -33731,11 +33804,7 @@ const Parent = (() => {
       if (!games.length || ((w.stage || 'pre') !== 'pre' && !Progress.g1Open())) return;
       sec.append(el('h4', { text: w.name, style: { color: w.color } }));
       const list = el('div.aimlist');
-      games.forEach(g => list.append(el('div.aimrow', null,
-        el('div.ico', { text: g.ico }),
-        el('div', null,
-          el('b', { text: g.name }),
-          el('div', { html: g.aim })))));
+      games.forEach(g => list.append(aimRow(g)));
       sec.append(list);
     });
     return sec;
@@ -33786,9 +33855,7 @@ const Parent = (() => {
       + '「1対1対応」（両方を数えるのではなく、ペアにして余りを見る）の2つが中心で、'
       + 'そこから「20までの数（10のまとまりとばら）」と「式に書く（＋か−か）」に進みます。' }));
     const list = el('div.aimlist');
-    Games.list.filter(g => Progress.stageOf(g) === 'g1').forEach(g => list.append(el('div.aimrow', null,
-      el('div.ico', { text: g.ico }),
-      el('div', null, el('b', { text: g.name }), el('div', { html: g.aim })))));
+    Games.list.filter(g => Progress.stageOf(g) === 'g1').forEach(g => list.append(aimRow(g)));
     s.append(list);
     if (allOpen){
       s.append(el('p', { style: { color: 'var(--good-ink)', fontWeight: 800 },

@@ -1,0 +1,210 @@
+/* ===========================================================
+   1ねんせいの きょうしつ — the 小学1年生 stage
+   =========================================================== */
+
+/* a tap on something that is not in the group being collected: it bounces, it is
+   never taken away — a wrong guess about a rule is part of learning the rule */
+.obj.notmine{ animation: shakeAt .42s; filter: grayscale(.7) opacity(.55) }
+@keyframes shakeAt{
+  0%,100%{ transform: translate(-50%,-50%) }
+  15%{ transform: translate(calc(-50% - .35em),-50%) rotate(-2deg) }
+  35%{ transform: translate(calc(-50% + .35em),-50%) rotate(2deg) }
+  55%{ transform: translate(calc(-50% - .22em),-50%) rotate(-1.2deg) }
+  78%{ transform: translate(calc(-50% + .16em),-50%) }
+}
+/* the hint points at one thing still to collect. It must not use `.picked`, which
+   means「this is in my basket」 everywhere else in the app. */
+.obj.glow{ filter: drop-shadow(0 0 calc(var(--u)*.6) var(--accent)) }
+
+/* the picture graph: rows start at the same edge, so length *is* the comparison */
+.chartboard .mrow{ justify-content: flex-start }
+.chartboard .mrow .row{ flex: 1 1 auto; min-width: 0 }
+/* one line a row, always: on an upright iPad the board grew until the rows wrapped
+   at four, and a row of five looked as long as a row of seven */
+.chartboard .mrow .row{ flex-wrap: nowrap; container-type: inline-size }
+/* the longest row decides how big a thing is, in every row alike: the seventh ran out
+   of the frame, and rows sized one by one could not be compared by their length */
+/* the label keeps to its share, or the board grown to its room gave it half the row */
+.chartboard .mrow .cap.caplbl{ font-size: min(calc(var(--u)*1.5), max(15px, 3.2vw)); width: 4.7em; white-space: nowrap; }
+.chartboard .mrow .item{ --ci: calc(var(--u)*3); --ci: min(calc(var(--u)*3), calc((100cqw - var(--u)*.3*(var(--cn, 7) - 1))/var(--cn, 7)));
+  flex: 0 0 auto; width: var(--ci); text-align: center; font-size: calc(var(--ci)*.78); }
+
+/* ---- 1たい1で くらべる ---- */
+.pairboard{
+  display: flex; flex-direction: column; align-items: stretch;
+  gap: calc(var(--u)*.5);
+  width: 100%; container-type: inline-size;
+}
+/* One column per pair position, the same width in both rows, and no wrapping.
+   Centred flex rows put five stars over five fish and the other two on a second
+   line, and centred rows of different lengths never stood one item above its
+   partner — so the thing this whole game is about, the bit left over at the end,
+   was the one thing the picture could not show. */
+.pairrow, .pairgap{
+  --pg: min(calc(var(--u)*.7), 1.6cqw);
+  /* --pw: as wide as a finger's place where there is room, else an equal share of the
+     width. Everything in a row is drawn from it, whatever --u has grown to: sized from
+     --u, the things were wider than their columns and lay over one another like a chain */
+  --pw: min(max(calc(var(--u)*6), var(--tap)), calc((100cqw - var(--pg)*(var(--pn, 5) - 1))/var(--pn, 5)));
+}
+.pairrow{
+  display: grid;
+  grid-template-columns: repeat(var(--pn, 5), var(--pw));
+  gap: var(--pg);
+  justify-content: center; align-items: center;
+}
+.pairrow > .pairitem, .pairrow > .cell.pairslot{
+  width: var(--pw); height: var(--pw); min-width: 0; min-height: 0;
+  padding: 0; box-sizing: border-box; font-size: calc(var(--pw)*.53);
+}
+/* the line the textbook draws between the two rows */
+.pairgap{
+  width: calc(var(--pw)*var(--pn, 5) + var(--pg)*(var(--pn, 5) - 1)); align-self: center; height: 0;
+  border-top: calc(var(--u)*.2) dashed var(--card-edge);
+}
+.pairitem{ position: relative; justify-content: center; }
+.pairitem.marked{ border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+/* a made pair carries the same number on both halves: that is what keeps the
+   correspondence visible once the finger has moved on */
+.pairitem.paired{ border-color: var(--good); background: var(--good-soft) }
+.pairitem.paired .tag,
+.pairitem .tag{
+  position: absolute; top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05);
+  min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
+  padding: 0 calc(var(--pw)*.05);
+  display: grid; place-items: center; border-radius: 999px;
+  background: var(--good); color: var(--on-crayon);
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--pw)*.24);
+  animation: pop .34s cubic-bezier(.2,.9,.3,1.6);
+}
+.pairitem .tag.left{ background: var(--accent) }
+/* what is left over when the pairing runs out — the answer to every question in
+   this game is standing right here */
+.pairitem.leftover{
+  border-color: var(--accent); border-style: dashed;
+  animation: floatY 1.8s ease-in-out infinite;
+}
+.pairitem.added{ animation: pop .4s cubic-bezier(.2,.9,.3,1.5) }
+.pairslot{
+  border-radius: var(--wob-b);
+  background: var(--paper-2);
+}
+
+/* ---- 20までの かず ---- */
+/* the ten is one thing, not ten things: give it a solid frame and a label, and
+   never ask the child to count inside it */
+.framelabel{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3) }
+.framelabel small{
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.8);
+  color: var(--ink-soft); min-height: calc(var(--u)*2);
+}
+.tenframe.fullten{ border-color: var(--c-blue) }
+
+/* ---- しきに かこう ---- */
+.storycard{
+  display: flex; align-items: center; gap: calc(var(--u)*1);
+  max-width: min(100%, calc(var(--u)*46));
+  padding: calc(var(--u)*1) calc(var(--u)*1.4);
+  background: var(--card);
+  border: calc(var(--u)*.24) solid var(--card-edge);
+  border-radius: var(--wob-a);
+  box-shadow: var(--shadow-sm);
+}
+.storycard .e{ font-size: calc(var(--u)*4); line-height: 1; flex: 0 0 auto }
+.storycard .lines{ display: flex; flex-direction: column; gap: calc(var(--u)*.3); min-width: 0 }
+.storycard .tx{ font-size: calc(var(--u)*2.2); font-weight: 500; line-height: 1.5 }
+.storycard .qx{ font-size: calc(var(--u)*2.2); font-weight: 800; color: var(--c-red) }
+.storycard .tx .one{ display: block; }
+.storycard .tx .one:last-child{ white-space: nowrap; }
+.storycard:has(.one){ min-width: min-content; }
+.storycard:has(.one) .lines{ min-width: auto; }
+.eq .op.opbox{
+  min-width: calc(var(--u)*5); height: calc(var(--u)*5);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: calc(var(--u)*.3) dashed var(--accent);
+  border-radius: calc(var(--u)*.9);
+  color: var(--accent);
+}
+.eq .op.opbox.filled{ border-style: solid; background: var(--good); border-color: var(--good); color: var(--on-crayon) }
+/* a whole sentence as an answer button: it has to wrap, and it has to stay
+   readable at three of them on one iPad */
+.choice.story{
+  font-family: var(--fs-jp); font-size: calc(var(--u)*2); font-weight: 500;
+  line-height: 1.5; text-align: left;
+  flex: 1 1 calc(var(--u)*20);
+  max-width: min(100%, calc(var(--u)*30));
+  padding: calc(var(--u)*.9) calc(var(--u)*1.2);
+  white-space: normal;
+}
+/* with its 🔊 beside it, the pair is what takes the room in the row */
+.choice-audio.story{ flex: 1 1 calc(var(--u)*24); max-width: min(100%, calc(var(--u)*35)); }
+.choice-audio.story > .choice.story{ max-width: none; }
+
+.world.newstage h3 .chip{ white-space: nowrap }
+
+/* ---- a course you can see, and cannot open yet ----
+   Not hidden: the four names behind the padlock are the reason to fill the shelf.
+   Dimmed enough to read as "not yet", legible enough to read at all. */
+.world.shut{ border-style: dashed }
+.world.shut h3 .chip{ background: var(--ink-faint) }
+.gamecard.locked{
+  border-style: dashed;
+  background: var(--paper-2);
+  cursor: pointer;
+}
+.gamecard.locked .ico{ filter: grayscale(1); opacity: .45 }
+.gamecard.locked .nm{ color: var(--ink-soft) }
+.gamecard.locked .lockmark{ font-size: calc(var(--u)*1.5); line-height: 1; opacity: .8 }
+.sticker.shut{
+  background: transparent;
+  border-color: var(--card-edge);
+  font-size: calc(var(--u)*1.8);
+  opacity: .5;
+}
+.bookgroup.shut{ color: var(--ink-faint) }
+#result .stagenext{
+  display: flex; align-items: center; gap: calc(var(--u)*.5);
+  margin-top: calc(var(--u)*.8);
+  padding: calc(var(--u)*.5) calc(var(--u)*1.2);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-size: calc(var(--u)*1.5); font-weight: 800;
+}
+#result .stagenext b{ color: var(--ink) }
+#result .newsticker .stagenext{ align-self: stretch; justify-content: center; }
+#result .stagenext .gauge{
+  flex: 1 1 auto; min-width: calc(var(--u)*12); height: calc(var(--u)*1.3);
+  border-radius: 999px; background: var(--card); border: 1px solid var(--card-edge);
+  overflow: hidden;
+}
+#result .stagenext .gauge .fill{ height: 100%; background: var(--star); border-radius: inherit; }
+#result .stagenext .leftdots{
+  display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*.35);
+  color: var(--accent); font-size: calc(var(--u)*1.7); line-height: 1;
+}
+#result .stagenext.nearly{
+  background: color-mix(in srgb, var(--accent) 18%, var(--paper-2));
+  color: var(--ink);
+}
+#result .unlocked{
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.4);
+  margin-top: calc(var(--u)*1);
+  padding: calc(var(--u)*1.2) calc(var(--u)*1.6);
+  background: var(--good-soft);
+  border: calc(var(--u)*.3) solid var(--good);
+  border-radius: var(--wob-a);
+  max-width: min(100%, calc(var(--u)*48));
+  text-align: center;
+}
+#result .unlocked .e{ font-size: calc(var(--u)*5); line-height: 1 }
+#result .unlocked .l{ font-size: calc(var(--u)*1.7); color: var(--good-ink); font-weight: 800 }
+#result .unlocked b{ font-size: calc(var(--u)*2.6); line-height: 1.35 }
+.bookgroup{
+  grid-column: 1 / -1;
+  width: 100%; margin-top: calc(var(--u)*1.2);
+  font-size: calc(var(--u)*1.5); font-weight: 800; color: var(--ink-soft);
+  display: flex; align-items: center; gap: calc(var(--u)*.6);
+}
+.bookgroup::after{ content: ""; flex: 1 1 auto; border-top: calc(var(--u)*.2) dashed var(--card-edge) }
+

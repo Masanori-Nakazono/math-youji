@@ -76,8 +76,7 @@ const Treasures = (() => {
     heading = el('h2'); sheet = el('div.treasure-sheet');
     node = el('div#treasure', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { type: 'button', 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         heading, speakBtn(speech)), sheet);
     return UI.register('treasure', node);
   }

@@ -53,7 +53,6 @@ function svg(tag, attrs, ...kids){
 }
 
 const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); return n; };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ---- random ---- */

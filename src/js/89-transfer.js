@@ -95,7 +95,7 @@ const TransferAdventure = (() => {
         note.textContent = 'ここで おわる？ ← を もういちど おすと もどるよ（つぎは１もんめから）';
         tell('ここでおわる？ もどるをもう一度押すと、つぎは１問目からだよ。');
       } else if (run){ run = null; menu(); }
-      else { Home.render(); UI.show('home', { replace: true }); }
+      else { returnHome(); }
     });
     node = el('div#transfer', null, el('div.topbar', null, back, heading, speakBtn(replay)), body);
     UI.register('transfer', node);

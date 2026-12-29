@@ -1,0 +1,505 @@
+/* ===========================================================
+   Feedback, hints and the widgets added after review
+   =========================================================== */
+
+/* A wrong answer must be visible, not only audible: plenty of iPads have no
+   Japanese voice installed, and those children were getting nothing at all. */
+.prompt .txtwrap{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: calc(var(--u)*.25); }
+.feedback{
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: calc(var(--u)*.4);
+  /* on a device with no Japanese voice this bubble is the only thing that answers
+     a mistake, so it has to be readable by a child who has just started reading:
+     1.35u was 17px on a 1024 iPad and under 15px on an iPad mini held upright */
+  font-size: max(20px, calc(var(--u)*1.5)); font-weight: 800;
+  border-radius: 999px;
+  padding: calc(var(--u)*.2) calc(var(--u)*.9);
+}
+.feedback .mk{ font-size: 1.15em; }
+.feedback.oops{ background: var(--oops-soft); color: color-mix(in srgb, var(--oops) 55%, var(--ink)); }
+.feedback.hint{ background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent-text); }
+/* the way out, once the ladder has run out of rungs: offered, not forced — among
+   the answers, at the size of an answer */
+.choices .teachbtn{
+  font-size: calc(var(--u)*1.8); font-weight: 800;
+  padding: calc(var(--u)*.3) calc(var(--u)*1.4);
+  min-height: var(--tap); min-width: var(--tap);
+  border-radius: 999px;
+  border: calc(var(--u)*.24) solid var(--accent); color: var(--accent-text);
+  background: var(--card); box-shadow: var(--shadow-sm);
+}
+.choices .teachbtn .bi{ font-size: 1.3em; line-height: 1; margin-right: .3em; }
+/* in the 6 + 5 keypad grid it gets a row of its own rather than a keypad cell */
+.choices.pad .teachbtn{ grid-column: 1 / -1; }
+.feedback{ flex-wrap: wrap; }
+/* 💡 and its words stay together, and the words wrap beside it (anything after
+   them, a button, can still take a line of its own) */
+.feedback .fbline{ display: inline-flex; align-items: baseline; gap: calc(var(--u)*.4); min-width: 0; max-width: 100%; }
+.feedback .fbtx{ min-width: 0; }
+/* the answer, about to be pressed for the child — it has to be watchable */
+.choice.showme{
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 26%, var(--card));
+  animation: showme .7s ease-in-out 2;
+}
+@keyframes showme{ 0%,100%{ transform: none } 50%{ transform: scale(1.12) } }
+@media (prefers-reduced-motion: reduce){ .choice.showme{ animation: none } }
+
+/* a tried-and-wrong answer keeps a quiet mark, so the child can see what is ruled out */
+.choice.tried{ border-color: var(--oops); }
+.choice.tried::after{
+  content: ""; position: absolute; inset: auto calc(var(--u)*.4) calc(var(--u)*.3) auto;
+  width: calc(var(--u)*.7); height: calc(var(--u)*.7); border-radius: 50%;
+  background: var(--oops);
+}
+.choice{ position: relative; }
+.choice.glow, .bin.glow, .shapetile.glow{
+  box-shadow: 0 0 0 calc(var(--u)*.32) color-mix(in srgb, var(--accent) 60%, transparent), var(--shadow);
+}
+polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
+.btn.primary{ font-size: calc(var(--u)*2.1); padding: calc(var(--u)*1.05) calc(var(--u)*2.4); }
+
+/* number line: which "?" is being asked has to be unmistakable */
+.nn.gap:not(.now){ opacity: .38; }
+.nn.gap.now{
+  background: var(--accent); border-color: var(--accent); color: var(--on-crayon);
+  transform: scale(1.12);
+}
+.nn.near{ box-shadow: 0 0 0 calc(var(--u)*.24) color-mix(in srgb, var(--accent) 55%, transparent); }
+/* the hole the child just filled: their answer, written into the run of numbers */
+.nn.filled{ border-color: var(--good); background: var(--good-soft); }
+
+/* the basket the prompt keeps talking about */
+.basket{
+  position: absolute; right: calc(var(--u)*.8); bottom: calc(var(--u)*.8);
+  min-width: calc(var(--u)*13);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  gap: calc(var(--u)*.5);
+  background: var(--card);
+  border: calc(var(--u)*.26) solid var(--c-brown);
+  border-radius: var(--wob-b);
+  padding: calc(var(--u)*.5) calc(var(--u)*.8);
+  box-shadow: var(--shadow);
+}
+.basket.below{ position: static; flex: 0 0 auto; align-self: center; }
+.basket .b{ font-size: calc(var(--u)*3); line-height: 1; }
+.basket .items{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.1); max-width: calc(var(--u)*8); font-size: calc(var(--u)*1.2); }
+.basket .n{
+  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*3);
+  color: var(--c-brown); min-width: 1.2em; text-align: right;
+}
+.basket .want{ grid-column: 1 / -1; font-size: calc(var(--u)*1.25); color: var(--ink-soft); font-weight: 800; }
+
+/* every plate is the same size, so width can no longer give the answer away */
+.plate.fixed{ min-width: 0; width: calc(var(--u)*17); height: calc(var(--u)*10.5); padding: calc(var(--u)*.6); }
+.slots{
+  display: grid;
+  /* fives, like every other quantity in the app — see groupNode */
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(var(--rows, 2), auto);
+  gap: calc(var(--u)*.2);
+  width: 100%; height: 100%;
+  align-content: center;
+}
+.slots .slot{
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--u)*2.1); line-height: 1;
+}
+
+/* the plates to choose from: what is counted was the smallest thing on the screen
+   (25px beside a numeral of 200). Three across the width there is. */
+.plate.fixed.pickset{ --pw: min(calc(var(--u)*25), calc((100vw - var(--u)*9)/3)); width: var(--pw); height: calc(var(--u)*13); }
+.pickset .slots .slot{ font-size: calc((var(--pw) - var(--u)*2.5)/5*.76); }
+/* an upright iPad has height to spare: one under the other, and bigger still */
+@media (orientation: portrait){
+  .choices:has(> .pickset){ flex-direction: column; align-items: center; flex-wrap: nowrap; }
+  .plate.fixed.pickset{ --pw: min(calc(var(--u)*32), calc(100vw - var(--u)*6)); height: calc(var(--u)*15.5); }
+}
+
+/* measurement hints */
+.mrow.nexthint{ border-color: var(--accent); box-shadow: 0 0 0 calc(var(--u)*.24) color-mix(in srgb, var(--accent) 45%, transparent); }
+.measure.lined .mrow{ border-left: calc(var(--u)*.4) solid var(--accent); }
+.trace-ghost{ pointer-events: none; }
+
+/* two-axis grid needs to say where counting starts */
+.axes{ display: flex; flex-direction: column; gap: calc(var(--u)*.4); align-items: flex-start; }
+.axis-row{ display: flex; align-items: flex-start; gap: calc(var(--u)*.5); }
+.axis-x, .axis-y{
+  display: flex; align-items: center; gap: calc(var(--u)*.25);
+  font-size: calc(var(--u)*1.4); font-weight: 800; color: var(--c-red); white-space: nowrap;
+}
+.axis-x svg, .axis-y svg{ width: calc(var(--u)*2.6); height: calc(var(--u)*1.4); }
+.axis-y{ flex-direction: column; gap: 0; }
+.axis-y svg{ transform: rotate(90deg); }
+.qi.rowhint{ box-shadow: 0 calc(var(--u)*-.3) 0 var(--accent) inset; }
+.qi.colhint{ box-shadow: calc(var(--u)*.3) 0 0 var(--accent) inset; }
+.qi.rowhint.colhint{ box-shadow: 0 calc(var(--u)*-.3) 0 var(--accent) inset, calc(var(--u)*.3) 0 0 var(--accent) inset; }
+
+/* addition keeps its two groups apart, and the equation is tinted to match */
+.actor.g1{ filter: drop-shadow(0 0 calc(var(--u)*.45) color-mix(in srgb, var(--c-blue) 70%, transparent)); }
+.actor.g2{ filter: drop-shadow(0 0 calc(var(--u)*.45) color-mix(in srgb, var(--c-red) 70%, transparent)); }
+.eq .n1{ color: var(--c-blue); }
+.eq .n2{ color: var(--c-red); }
+
+/* "how many have I found" for the shape hunt */
+.tally{ display: flex; align-items: center; gap: calc(var(--u)*.4); }
+.tally .lbl{ font-size: calc(var(--u)*1.35); font-weight: 800; color: var(--ink-soft); }
+.tally .dot{
+  width: calc(var(--u)*1.5); height: calc(var(--u)*1.5); border-radius: 50%;
+  background: var(--paper-2); box-shadow: inset 0 0 0 calc(var(--u)*.2) var(--card-edge);
+}
+.tally .dot.on{ background: var(--good); box-shadow: none; }
+
+.tile.shapetile2{ display: flex; align-items: center; justify-content: center; padding: calc(var(--u)*.5); }
+.bin .hold .item svg{ width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); display: block; }
+
+.car.now{ border-color: var(--accent); box-shadow: 0 0 0 calc(var(--u)*.26) color-mix(in srgb, var(--accent) 45%, transparent); }
+.car.unitmark.once{ background: color-mix(in srgb, var(--c-orange) 30%, var(--card)); }
+.car.unitmark.again{ background: color-mix(in srgb, var(--c-blue) 24%, var(--card)); }
+.car.unitmark.once:not(.blank){ border-color: var(--c-orange); }
+.car.unitmark.again:not(.blank){ border-color: var(--c-blue); border-style: dashed; }
+.car.unitstart{ margin-left: calc(var(--u)*1.1); }
+
+.clock text.goal{ fill: var(--accent); font-size: 15px; }
+
+/* the reward is the point of the screen; it should not be its smallest element */
+.newsticker .e{ font-size: calc(var(--u)*7); }
+.newsticker .l{ font-size: calc(var(--u)*1.5); }
+
+/* scroll containers must not hide their start when content overflows */
+.levels{ justify-content: safe center; }
+.train{ justify-content: safe center; }
+.queue{ justify-content: safe center; }
+
+/* backup box on the parent page */
+.backupbox{
+  width: 100%;
+  margin-top: calc(var(--u)*.7);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: calc(var(--u)*1.1);
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: calc(var(--u)*.2) solid var(--card-edge);
+  border-radius: calc(var(--u)*.7);
+  padding: calc(var(--u)*.6);
+  resize: vertical;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.backupbox:focus-visible{ outline: calc(var(--u)*.24) solid var(--ring); outline-offset: 2px; }
+
+/* ---------- result: the facts that were shaky this session ---------- */
+#result .shaky{
+  display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.45);
+  margin-top:calc(var(--u)*1);
+  padding:calc(var(--u)*.7) calc(var(--u)*1.2);
+  background:var(--paper-2); border-radius:var(--wob-b);
+}
+#result .shaky .l{ font-size:calc(var(--u)*1.3); color:var(--ink-soft); font-weight:800 }
+#result .shakylist{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*.45); justify-content:center }
+#result .shakyitem{
+  background:var(--card); border:calc(var(--u)*.16) solid var(--card-edge);
+  border-radius:calc(var(--u)*.8); padding:calc(var(--u)*.3) calc(var(--u)*.8);
+  font-family:var(--fs-num); font-weight:800; font-size:calc(var(--u)*1.7); color:var(--ink);
+}
+
+/* ---------- ぱっと みて いくつ ----------
+   The dots have to be genuinely gone when the cover is up, and genuinely legible
+   in the moment they are not. Nothing here animates in: the whole task is the
+   difference between what was on screen for 0.9s and what the child kept. */
+.flashboard{
+  position: relative;
+  padding: calc(var(--u)*1.6);
+  background: var(--card);
+  border: calc(var(--u)*.26) solid var(--card-edge);
+  border-radius: var(--wob-a);
+  box-shadow: var(--shadow-sm);
+}
+.flashinner{ display: flex; align-items: center; gap: calc(var(--u)*1.6); }
+.flashcover{
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  background: var(--paper-2);
+  border-radius: inherit;
+  font-size: calc(var(--u)*5); line-height: 1;
+  transition: opacity .12s linear;
+}
+.flashboard.open .flashcover{ opacity: 0; }
+.dice{ display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u)*.6); }
+.flashrows{ display: grid; gap: calc(var(--u)*.6); }
+.frow{ display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u)*.6); }
+.fdot{
+  width: calc(var(--u)*2.6); height: calc(var(--u)*2.6);
+  border-radius: 50%; background: transparent;
+}
+.fdot.on{ background: var(--c-blue); }
+.fdot.on.b{ background: var(--c-red); }
+.fplus{ font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*2.4); color: var(--ink-soft); }
+.choice.flashgo{ font-size: calc(var(--u)*2.2); }
+
+/* ---------- 「かぞえないで こたえられた」 ----------
+   ★★★ says every answer was right first time. This says they arrived rather than
+   being worked out, which is what these levels are actually for. */
+#result .swift{
+  display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*.5);
+  margin-top:calc(var(--u)*.8);
+  padding:calc(var(--u)*.45) calc(var(--u)*1.2);
+  background:color-mix(in srgb, var(--star) 26%, var(--card));
+  border:calc(var(--u)*.16) solid var(--star-edge);
+  border-radius:var(--wob-b);
+  font-weight:800; font-size:calc(var(--u)*1.6); color:var(--ink);
+}
+#result .swift .mk{ font-size:calc(var(--u)*2) }
+.levelcard .swiftmark{
+  flex:0 0 auto; font-size:calc(var(--u)*1.7); line-height:1;
+  filter:drop-shadow(0 0 calc(var(--u)*.3) color-mix(in srgb, var(--star) 70%, transparent));
+}
+
+/* ---------- home: the aimed practice set ----------
+   A quieter second door than きょうの れんしゅう: the daily habit stays the loud
+   one, and this appears only when there is actually something to aim at. */
+.daily.focusset{
+  background: linear-gradient(105deg, var(--card), color-mix(in srgb, var(--c-blue) 15%, var(--card)));
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--c-blue) 55%, var(--ink) 20%);
+}
+.daily.focusset .s{ color: var(--ink-soft); opacity: 1; }
+.daily.recommended{
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--c-blue);
+}
+.daily.recommended .s{ color: var(--ink-soft); opacity: 1; }
+.daily.reviewmission{
+  background: color-mix(in srgb, var(--c-purple) 14%, var(--card));
+  color: var(--ink);
+  border-color: var(--c-purple);
+}
+.daily.reviewmission .s{ color: var(--ink-soft); opacity: 1; }
+.voice-warning{
+  flex: 0 0 auto;
+  padding: calc(var(--u)*.55) calc(var(--u)*1);
+  border-radius: var(--wob-b);
+  background: var(--oops-soft);
+  color: var(--oops-ink);
+  border: calc(var(--u)*.18) solid var(--oops);
+  font-size: calc(var(--u)*1.45);
+  font-weight: 800;
+}
+
+/* ---------- parent: 今週やること ---------- */
+#parent .todo{
+  display:flex; gap:calc(var(--u)*.7); align-items:flex-start;
+  padding:calc(var(--u)*.7) 0; border-bottom:1px solid var(--card-edge);
+}
+#parent .todo:last-of-type{ border-bottom:0 }
+#parent .todo .mk{
+  flex:0 0 auto; width:calc(var(--u)*1.9); height:calc(var(--u)*1.9);
+  display:grid; place-items:center; border-radius:50%;
+  background:var(--good-soft); color:var(--good-ink); font-weight:800;
+}
+#parent .todo b{ display:block }
+#parent .factchips{ display:flex; flex-wrap:wrap; gap:calc(var(--u)*.4); margin:calc(var(--u)*.5) 0 }
+#parent .factchip{
+  display:inline-flex; flex-direction:column; gap:.1em;
+  background:var(--oops-soft); border-radius:calc(var(--u)*.6);
+  padding:calc(var(--u)*.3) calc(var(--u)*.7);
+  font-weight:800; color:var(--ink);
+}
+#parent .factchip small{ font-weight:500; color:var(--ink-soft); font-size:.72em }
+/* right every time, and still counted out — a different thing from a wrong answer,
+   so it must not wear the same colour as one */
+#parent .factchip.slow{ background:color-mix(in srgb, var(--c-yellow) 32%, var(--card)); }
+/* what kind of wrong it was — the sentence, not the percentage */
+#parent .factchip em{ font-style:normal; font-weight:500; color:var(--oops-ink); font-size:.78em }
+#parent .misslist{ display:grid; gap:calc(var(--u)*.4); margin:calc(var(--u)*.6) 0 }
+#parent .missrow{
+  display:grid; grid-template-columns:1fr auto; gap:0 calc(var(--u)*.8);
+  background:var(--paper-2); border-radius:calc(var(--u)*.6);
+  padding:calc(var(--u)*.5) calc(var(--u)*.8);
+}
+#parent .missrow b{ font-weight:800 }
+#parent .missrow .n{ font-family:var(--fs-num); font-weight:800; color:var(--oops-ink); white-space:nowrap }
+#parent .missrow small{ grid-column:1 / -1; color:var(--ink-soft); font-size:.8em }
+
+/* ---------- floors for anything a finger has to hit ----------
+   The question is scaled up to fill its box, but the smallest iPad in portrait
+   still has to give a five-year-old something they can actually land on. */
+.choice{ min-width: max(calc(var(--u)*8.4), var(--tap)); min-height: max(calc(var(--u)*6.8), var(--tap)); }
+.cell.tappable{ width: max(calc(var(--u)*4.6), var(--tap)); height: max(calc(var(--u)*4.6), var(--tap)); }
+.tile{ width: max(calc(var(--u)*4.6), var(--tap)); height: max(calc(var(--u)*4.6), var(--tap)); }
+.shapetile{ width: max(calc(var(--u)*7.6), var(--tap)); height: max(calc(var(--u)*7.6), var(--tap)); }
+.qi{ min-width: max(calc(var(--u)*5.4), var(--tap)); min-height: max(calc(var(--u)*5.4), var(--tap)); }
+.btn-round{ width: max(calc(var(--u)*4.4), var(--tap)); height: max(calc(var(--u)*4.4), var(--tap)); }
+
+/* ---------- parent: what each game is for ---------- */
+#parent .aimnote{
+  margin-top:calc(var(--u)*.6); padding:calc(var(--u)*.6) calc(var(--u)*.9);
+  background:var(--paper-2); border-radius:calc(var(--u)*.7);
+  border-left:calc(var(--u)*.3) solid var(--card-edge);
+  color:var(--ink-soft);
+}
+#parent .aimlist{ display:grid; gap:calc(var(--u)*.7); margin:calc(var(--u)*.5) 0 calc(var(--u)*1) }
+#parent .aimrow{ display:flex; gap:calc(var(--u)*.7); align-items:flex-start }
+#parent .aimrow .ico{ flex:0 0 auto; font-size:calc(var(--u)*1.9); line-height:1.2 }
+/* only the game's name is a block; the <b> inside the copy itself stays inline */
+#parent .aimrow > div > b:first-child{ display:block; margin-bottom:calc(var(--u)*.15) }
+#parent .aimrow > div > div{ color:var(--ink-soft) }
+#parent .aimnote b, #parent .aimrow > div > div b{ color:var(--ink); font-weight:800 }
+
+/* ---------- number keypad ----------
+   A fixed 0–10 row, in the same place every time: the child learns where the
+   numbers live, so answering stays about the arithmetic. */
+.choices.pad{ gap: calc(var(--u)*.7); }
+/* eleven keys fit one row in landscape; where they cannot, break 6 + 5 rather
+   than letting a lone "10" wrap onto a line of its own */
+@media (max-width: 900px), (max-width: 1100px) and (orientation: portrait){
+  /* in portrait the keys stack 6 + 5 and there is room to part them: at .7u they
+     were 7px apart on a 768-wide iPad, and a finger a key over reads as a counting
+     mistake */
+  .choices.pad{
+    display: grid; grid-template-columns: repeat(6, auto);
+    justify-content: center; justify-items: center;
+    gap: max(16px, calc(var(--u)*1.2));
+  }
+}
+/* なかまわけ: one box under the other pushed the last pieces beneath the note */
+@media (max-width: 430px){
+  .bins{ flex-wrap: nowrap; width: 100%; gap: calc(var(--u)*.8); }
+  .bin{ flex: 1 1 0; min-width: 0; }
+  .bin .lbl{ font-size: min(calc(var(--u)*1.6), 5vw); white-space: nowrap; }
+  .bins:has(> .bin:nth-child(3)) .bin{ padding-inline: calc(var(--u)*.4); }
+  .bins:has(> .bin:nth-child(3)) .bin .lbl{ display: flex; flex-direction: column; align-items: center; font-size: min(calc(var(--u)*1.6), 4.4vw); }
+}
+/* the narrowest Split View: six keys and their gaps, all of them on the screen */
+@media (max-width: 430px){
+  .choices.pad{ gap: 10px 8px; }
+  .choices.pad .choice.padkey{ min-width: 0; width: min(calc(var(--u)*5.6 + 8px), calc((100vw - 76px)/6)); padding-inline: 0; }
+}
+.choice.padkey{
+  /* the keypad is now the way the answer is given, so it gets real estate:
+     eleven of these still fit one row in landscape, and wrap to two in portrait */
+  min-width: max(calc(var(--u)*5.6), var(--tap));
+  min-height: max(calc(var(--u)*6), var(--tap));
+  font-size: calc(var(--u)*3.2);
+  padding: calc(var(--u)*.4) calc(var(--u)*.5);
+}
+
+/* ---------- diagnostic and real-world mission ---------- */
+#result .inner{ overflow-y: auto; justify-content: safe center; padding: calc(var(--u)*.4); }
+.diagnostic-next{
+  display:flex; flex-direction:column; gap:calc(var(--u)*.25);
+  background:color-mix(in srgb, var(--c-blue) 14%, var(--card));
+  border:calc(var(--u)*.2) solid var(--c-blue);
+  border-radius:var(--wob-b);
+  padding:calc(var(--u)*.7) calc(var(--u)*1.4);
+}
+.diagnostic-badge{
+  padding:calc(var(--u)*.4) calc(var(--u)*1.1);
+  border-radius:999px;
+  background:var(--good-soft); color:var(--good-ink);
+  font-size:calc(var(--u)*1.5); font-weight:800;
+}
+.diagnostic-next .l{ color:var(--ink-soft); font-size:calc(var(--u)*1.25); font-weight:800 }
+.result-mission{
+  width:min(100%, calc(var(--u)*48));
+  display:grid; gap:calc(var(--u)*.18);
+  padding:calc(var(--u)*.7) calc(var(--u)*1.1);
+  background:color-mix(in srgb, var(--c-purple) 12%, var(--card));
+  color:var(--ink);
+  border:calc(var(--u)*.2) solid var(--c-purple);
+  border-radius:var(--wob-b);
+  font:inherit; text-align:left; cursor:pointer;
+}
+.result-mission b{ font-size:calc(var(--u)*1.35) }
+.result-mission span{ font-size:calc(var(--u)*1.55); font-weight:800 }
+.result-mission small{ color:var(--ink-soft); font-size:calc(var(--u)*1.15) }
+.mission-sheet{
+  flex:1 1 auto; min-height:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:calc(var(--u)*1.2); text-align:center;
+}
+.mission-sheet .mascot{ width:calc(var(--u)*11); height:calc(var(--u)*11) }
+.mission-main{
+  width:min(100%, calc(var(--u)*54));
+  font-size:calc(var(--u)*2.5); line-height:1.35; font-weight:800;
+  padding:calc(var(--u)*1.2);
+  background:var(--card); border:calc(var(--u)*.24) solid var(--card-edge);
+  border-radius:var(--wob-a);
+}
+.mission-note{ font-size:calc(var(--u)*1.55); color:var(--ink-soft); font-weight:800 }
+.mission-actions{ display:flex; gap:calc(var(--u)*.8); flex-wrap:wrap; justify-content:center }
+
+/* ---------- constructive reasoning activities ---------- */
+.conserve-row{
+  /* as wide as the things need once they are spread, from the start: the box was
+     measured with them close together, so spreading pushed the two at the ends out
+     of sight — 8 became 6 in the one question that says the number stays the same */
+  width:max-content; flex:0 0 auto;
+  display:flex; justify-content:center; align-items:center;
+  gap:calc(var(--u)*.25);
+  min-height:calc(var(--u)*9);
+  padding:calc(var(--u)*1);
+  background:var(--card); border:calc(var(--u)*.24) solid var(--card-edge);
+  border-radius:var(--wob-a);
+}
+/* the things in the row, not every span inside them: the count marks are spans
+   too, and took the things' size — a mark twice the fish it counted */
+.conserve-row > span{
+  position:relative; font-size:calc(var(--u)*4); line-height:1; flex:0 0 auto;
+  margin:0 calc(var(--u)*.65);
+  /* close together is the moved state (--k: places from the middle), spread is home */
+  transform:translateX(calc(var(--u)*-1.3*var(--k, 0)));
+  transition:transform .6s cubic-bezier(.2,.8,.3,1);
+}
+.conserve-row.spread > span{ transform:rotate(8deg) }
+.conserve-row .tag{
+  position:absolute; right:-.3em; top:-.45em;
+  width:1.35em; height:1.35em; display:grid; place-items:center;
+  border-radius:50%; background:var(--good); color:var(--on-crayon);
+  font-family:var(--fs-num); font-size:.38em; font-weight:800;
+}
+.car.empty{
+  border-style:dashed; border-color:var(--card-edge);
+  background:var(--paper-2);
+}
+.ways-board{ display:flex; gap:calc(var(--u)*1); flex-wrap:wrap; justify-content:center }
+/* the whole to share out, as dots; a split colours it */
+.ways-whole{ display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*.4) }
+.ways-dots{ display:flex; align-items:center; justify-content:center }
+.ways-dots .wdot{ width:calc(var(--u)*3); height:calc(var(--u)*3); border-radius:50%; background:var(--c-blue);
+  box-shadow: inset 0 calc(var(--u)*-.25) 0 rgba(0,0,0,.12); transition: background .2s }
+.ways-dots .wdot.b{ background:var(--accent) }   /* the colours of the two parts below */
+.ways-dots .wgap{ width:calc(var(--u)*.8); height:calc(var(--u)*3.6); border-radius:calc(var(--u)*.3) }
+/* once the hint has made them a place to cut, the gaps are wide enough for a finger */
+.ways-dots.cut .wgap{ width:calc(var(--u)*2.2); cursor:pointer;
+  background: repeating-linear-gradient(to bottom, var(--card-edge) 0 calc(var(--u)*.4), transparent 0 calc(var(--u)*.8)) center / calc(var(--u)*.3) 100% no-repeat }
+.ways-dots .wgap.on{ background: linear-gradient(var(--accent), var(--accent)) center / calc(var(--u)*.4) 100% no-repeat }
+.ways-split{ min-height:1.2em; font-family:var(--fs-num); font-weight:800; font-size:calc(var(--u)*2.2) }
+.ways-board .way{
+  display:flex; align-items:center; gap:calc(var(--u)*.5);
+  padding:calc(var(--u)*.5); background:var(--card);
+  border:calc(var(--u)*.2) solid var(--card-edge); border-radius:var(--wob-b);
+}
+.ways-board .way .no{
+  width:calc(var(--u)*2); height:calc(var(--u)*2); display:grid; place-items:center;
+  border-radius:50%; background:var(--accent); color:var(--accent-ink); font-weight:800;
+}
+.ways-board .bond .whole{ width:calc(var(--u)*4.5); height:calc(var(--u)*4.5); font-size:calc(var(--u)*2.5) }
+.ways-board .bond .legs{ width:calc(var(--u)*12); height:calc(var(--u)*1.8) }
+.ways-board .bond .part{ min-width:calc(var(--u)*4.5); min-height:calc(var(--u)*4.5); font-size:calc(var(--u)*2.4) }
+.three-sum{
+  font-family:var(--fs-num); font-size:calc(var(--u)*4); font-weight:800;
+  display:flex; align-items:center; justify-content:center; white-space:pre;
+  padding:calc(var(--u)*.7) calc(var(--u)*1.2);
+  background:var(--card); border:calc(var(--u)*.24) solid var(--card-edge);
+  border-radius:var(--wob-b);
+}
+.clock-adjust{ min-height:var(--tap); padding-inline:calc(var(--u)*1.1) }
+.clock-readout{
+  font-size:calc(var(--u)*1.35);
+  color:var(--ink-soft);
+  font-weight:800;
+  min-height:calc(var(--u)*2.2);
+}
+

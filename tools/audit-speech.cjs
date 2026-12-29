@@ -15,6 +15,8 @@ const ROOT = path.resolve(__dirname, '..');
 const args = Object.fromEntries(process.argv.slice(2).map(x => x.replace(/^--/, '').split('=')));
 const phrases = require(path.join(ROOT, 'src/voices/phrases.json')).phrases;
 const files = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => f.endsWith('.js')).sort();
+const styles = fs.readdirSync(path.join(ROOT, 'src/css')).filter(f => f.endsWith('.css')).sort()
+  .map(f => fs.readFileSync(path.join(ROOT, 'src/css', f), 'utf8')).join('');
 const recording = String.raw`
   const auditLines = new Map();
   function auditRecord(text){
@@ -52,7 +54,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 const html = '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
   + fs.readFileSync(path.join(ROOT, 'src/head.html'), 'utf8')
   + '<style>html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style>'
-  + '<style>' + fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8') + '</style></head><body>'
+  + '<style>' + styles + '</style></head><body>'
   + fs.readFileSync(path.join(ROOT, 'src/body.html'), 'utf8')
   + '<script>' + app.replace(/<\/script>/g, '<\\/script>') + '</script></body></html>';
 

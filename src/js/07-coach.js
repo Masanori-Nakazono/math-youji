@@ -149,6 +149,11 @@ const Coach = (() => {
     };
   }
 
+  /** The hand counting things from one:「いち、に、さん…」, with a number left on each */
+  function countAlong(nodes, ms){
+    return nodes.map((n, i) => ({ at: n, act(){ tag(n, i + 1, 'alt'); }, say: countUpKana(i + 1), ms }));
+  }
+
   /** The hand reading along a row of numbers:「ご、ろく、しち…」 going up one at a time,
       「きゅう、はち、なな…」 coming down */
   function readAlong(cells, upto){
@@ -174,5 +179,5 @@ const Coach = (() => {
     });
   }
 
-  return { point, hide, pulse, tag, once, countable, fillable, readAlong, ticks };
+  return { point, hide, pulse, tag, once, countable, fillable, countAlong, readAlong, ticks };
 })();

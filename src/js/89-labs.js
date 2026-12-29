@@ -152,7 +152,7 @@ const Labs = (() => {
     if (run && run.phase !== 'end'){ stop(); Sound.hush(); run = null; renderMenu(); return; }
     leave();
   }
-  function leave(){ stop(); run = null; Home.render(); UI.show('home', { replace: true }); }
+  function leave(){ stop(); run = null; returnHome(); }
 
   function open(id){
     const l = byId(id);
@@ -334,9 +334,7 @@ const Labs = (() => {
   function showHint(text){
     hintText = text || null; noted = null;
     if (!hintEl) return;
-    clear(hintEl);
-    hintEl.hidden = !text;
-    if (text) hintEl.append(el('span.fbline', null, el('span.mk', { text: '💡', 'aria-hidden': 'true' }), el('span.fbtx', { text })));
+    paintHint(hintEl, text);
   }
   function pointKey(v){
     const b = $$('.lab-key', padEl).find(x => x.dataset.v === String(v));

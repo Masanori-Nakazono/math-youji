@@ -70,7 +70,7 @@ const Parent = (() => {
     gateNode = el('div#gate', null,
       el('div.topbar', null,
         el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); clearTimeout(waitTimer); waitTimer = null; Home.render(); UI.show('home', { replace: true }); } }, '←'),
+          onclick(){ Sound.sfx.tap(); clearTimeout(waitTimer); waitTimer = null; returnHome(); } }, '←'),
         el('h2', { text: 'おうちの かたへ' })),
       el('div.gate', null,
         el('div.hint', { text: 'おとなの かた だけが すすめます。けいさんの こたえを ' + GATE_RUN + 'もん つづけて えらんで ください。' }),
@@ -103,8 +103,7 @@ const Parent = (() => {
     sheetInner = el('div.sheet-inner');
     sheetNode = el('div#parent', null,
       el('div.topbar', null,
-        el('button.btn.btn-ghost.btn-round', { 'aria-label': 'もどる',
-          onclick(){ Sound.sfx.tap(); Home.render(); UI.show('home', { replace: true }); } }, '←'),
+        backHomeBtn(),
         el('h2', { text: 'おうちの かたへ' })),
       el('div.sheet', null, sheetInner));
     return UI.register('parent', sheetNode);
@@ -365,6 +364,9 @@ const Parent = (() => {
      Every game carries an `aim`: a short piece on the thing it is for. All fifteen
      were written, the README says they appear here, and nothing ever rendered
      them — a page of reasoning that no parent could reach. */
+  const aimRow = g => el('div.aimrow', null,
+    el('div.ico', { text: g.ico }),
+    el('div', null, el('b', { text: g.name }), el('div', { html: g.aim })));
   function aimsSection(){
     const sec = el('section');
     sec.append(el('div.eyebrow', { text: 'why each game' }),
@@ -375,11 +377,7 @@ const Parent = (() => {
       if (!games.length || ((w.stage || 'pre') !== 'pre' && !Progress.g1Open())) return;
       sec.append(el('h4', { text: w.name, style: { color: w.color } }));
       const list = el('div.aimlist');
-      games.forEach(g => list.append(el('div.aimrow', null,
-        el('div.ico', { text: g.ico }),
-        el('div', null,
-          el('b', { text: g.name }),
-          el('div', { html: g.aim })))));
+      games.forEach(g => list.append(aimRow(g)));
       sec.append(list);
     });
     return sec;
@@ -430,9 +428,7 @@ const Parent = (() => {
       + '「1対1対応」（両方を数えるのではなく、ペアにして余りを見る）の2つが中心で、'
       + 'そこから「20までの数（10のまとまりとばら）」と「式に書く（＋か−か）」に進みます。' }));
     const list = el('div.aimlist');
-    Games.list.filter(g => Progress.stageOf(g) === 'g1').forEach(g => list.append(el('div.aimrow', null,
-      el('div.ico', { text: g.ico }),
-      el('div', null, el('b', { text: g.name }), el('div', { html: g.aim })))));
+    Games.list.filter(g => Progress.stageOf(g) === 'g1').forEach(g => list.append(aimRow(g)));
     s.append(list);
     if (allOpen){
       s.append(el('p', { style: { color: 'var(--good-ink)', fontWeight: 800 },
