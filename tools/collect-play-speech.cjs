@@ -12,8 +12,8 @@
  * collected: most of them are only for the screen. --heard adds lines heard elsewhere (a
  * folder of JSON lists).
  *
- * A sentence with a number or a Pokémon in it was met with some of them; NUMBERS and NAMES
- * below give it the rest. Lines already in the corpus are left as they are.
+ * A sentence with a number or a Pokémon in it was met with some of them; everyNumber() and
+ * names() below give it the rest, or the parts the app puts such a line together from. Lines already in the corpus are left as they are.
  * For the third lap there is collect-school-speech.cjs. Never a child's records.
  */
 'use strict';
@@ -285,11 +285,48 @@ function everyNumber(heard){
 
 const named = ids => ids.map(id => POKEMON.pokemon[id].name);
 const slots = o => named(Object.values(o).map(x => x.id));
-/* any Pokémon of the child's can walk, hide or be chased; a sentence about that one is not
-   worth recording for the few that happened to turn up, and there are too many for them all */
-const ANY = new RegExp('^(?:' + Object.values(POKEMON.pokemon).map(p => p.name).sort((a, b) => b.length - a.length).join('|') + ')(?=[、はがをのに])'
-  + '|(?:と一緒に|おうちの人は|えっ|は)、(?:' + Object.values(POKEMON.pokemon).map(p => p.name).sort((a, b) => b.length - a.length).join('|') + ')');
-const FIXED = /手に入れたよ|特別なシール|限定シール|シールだよ|あいぼうだよ|会えたね|仲間になったよ|宝箱|好きな場所に置いてね|の番$|ボールの中で、待ってるよ|[0-9１-９一二三にさん]で、会えるよ$/;
+/* any Pokémon of the child's can walk, hide or be chased: too many to record every such
+   sentence. The app puts it together from parts (partsOf in 00-voice-packs.js), so what is
+   recorded is every name with each PARTICLE that may follow it, and what comes before and
+   after a name, once. */
+const EVERY_NAME = [...new Set(Object.values(POKEMON.pokemon).map(p => p.name))].sort((a, b) => b.length - a.length);
+const PARTICLES = ['を', 'は', 'が', 'に', 'の', 'まで', 'と一緒に'];
+const NAME_AT = new RegExp('(^|、)(' + EVERY_NAME.join('|') + ')(' + PARTICLES.slice().sort((a, b) => b.length - a.length).join('|') + ')?(?=(、?)(.*)$)');
+const MANIFEST = { voices: [] };
+const VoicePacks = require('node:vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'src/js/00-voice-packs.js'), 'utf8').replace('/*__VOICE_PACK_MANIFEST__*/ { voices: [] }', 'MANIFEST') + '\nVoicePacks', { MANIFEST, Map, window: {}, Event: class {} });
+/* can the app say this line from these recordings? */
+function sayable(keys){
+  const clips = Object.fromEntries([...keys].map(k => [k, [0, 1]])), id = 'v' + (sayable.n = (sayable.n || 0) + 1);
+  MANIFEST.voices.push({ id, clips });
+  return line => VoicePacks.has(id, line);
+}
+/* a line with a name in it → what is said before the name and after it */
+function around(line){
+  const m = NAME_AT.exec(line);
+  if (!m) return null;
+  const before = line.slice(0, m.index) + m[1], after = m[5];
+  return { before, name: m[2], after, odd: !!(after && !m[3] && !m[4]) };
+}
+/* tails that a run may not come to, from the lists the app makes them of */
+function tails(K){
+  const tsu = COUNTERS.tsu.slice(1), upTo = (n, f) => Array.from({ length: n }, (x, i) => f(kana(i + 1)));
+  const animals = ['うさぎ', 'くま', 'ねこ', 'かえる', 'いぬ', 'ぶた'];
+  const spots = ['箱の上', '箱の隣', '机の上', '机の下', ...animals.flatMap(a => [a + 'の右', a + 'の左', ...animals.filter(b => b !== a).map(b => a + 'と、' + b + 'の間')])];
+  const family = ['おうちのひと', 'おうちのひとひとりめ', 'おうちのひとふたりめ', 'おうちのひとさんにんめ', 'かずぴょん'];
+  return [
+    '木の実まで、歩かせよう', '追いかけよう', 'どこに、いるかな', 'どこかのマスに隠れたよ', '出てきたよ', '隠れたよ', '見つけた', 'つかまえた', '逃げられない', '何匹出す',
+    'ところだよ', 'ところ', 'ところも、あったよ', 'ぴったり', 'ぴったりのほうも、あったよ', '番だよ', '番', 'シール', 'シールを取りに行こう', 'どうぞ', 'ゴール', 'おうちに着いた',
+    'ジャンプ', '戻るマス', 'すすめ', 'どこに止まるかな', '止まると思うマスを、タップしてね', '宝箱を開けたよ', '仲間になったよ', '限定シールが、もらえるよ', '限定シールを、もらったよ',
+    'すごろく', 'すごろくを、しまっておいたよ', 'すごろくは、四つまでだよ', 'すごろくには、誰も止まれなかったね', 'あといくつ', 'あといくつかな', '門を、くぐろう',
+    ...spots.map(x => x + 'に、動かそう'), ...family.map(x => x + 'に、ついていったよ'), 'ついていったよ',
+    ...tsu.flatMap(n => [n + '、逃げた', n + '、進めよう', 'あと、' + n]), ...upTo(20, n => n), ...upTo(20, n => n + 'に隠れていたよ'),
+    ...upTo(50, n => n).flatMap((n, i) => { const all = i + 1, bags = Math.floor(all / 10), loose = all % 10;
+      return !bags ? [] : ['じゅうが、' + tsu[bags - 1] + (loose ? 'と、' + kana(loose) : '') + 'で、' + n]; }),
+    ...tsu.map((x, i) => COUNTERS.ko[i + 1]), 'くりは',
+    ...K.games.flatMap(g => g.levels.flatMap((x, i) => ['', '全部、最初から正解すると、'].map(gold => g.name + 'の、レベル' + (i + 1) + 'で、' + gold + '会えるよ'))),
+    ...K.labs.flatMap(name => ['いち', 'に', 'さん'].map(n => name + 'の、段階' + n + 'で、会えるよ'))
+  ];
+}
 /* who is met where: a daily sticker is never in a ball, an event's is the only limited one */
 function names(){
   const daily = named([...POKEMON.dailyPool, ...POKEMON.roundTwoDailyPool, ...POKEMON.newDailyPool, ...POKEMON.roundTwoNewDailyPool]);
@@ -311,7 +348,7 @@ function names(){
     const seed = Number(args.seed || 20261229), only = args.only ? String(args.only).split(',') : null;
     // すごろく has by far the most ways to be played
     const jobs = ['sugoroku', 'sugoroku', 'sugoroku', ...Object.keys(PLAYS)].filter(j => !only || only.includes(j)).map((name, i) => ({ name, seed: seed + i }));
-    const outs = [], queue = jobs.slice();
+    const outs = [], queue = jobs.slice(); let lists = null;
     await Promise.all(Array.from({ length: PAGES }, async () => {
       for (let job; (job = queue.shift());){
         const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -321,6 +358,7 @@ function names(){
         page.on('pageerror', e => errors.push('page: ' + e.message));
         await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
         await page.evaluate(setup);
+        if (!lists) lists = await page.evaluate(() => ({ games: K.Games.list.map(g => ({ name: g.name, levels: g.levels.map(l => l.t) })), labs: ['hakaru', 'iroita', 'wakeru', 'hako', 'michi', 'tonneru'].map(id => K.Labs.stickerInfo('lab:' + id + ':0').name) }));
         const out = await page.evaluate(`(async () => { await (${PLAYS[job.name]})(performance.now() + ${SECONDS * 1000}); return result(); })()`);
         outs.push({ ...out, name: job.name, errors });
         await context.close();
@@ -335,12 +373,28 @@ function names(){
     const corpus = JSON.parse(fs.readFileSync(CORPUS, 'utf8')), known = new Set(corpus.phrases.map(p => p.key));
     const met = heard.size;
     for (const text of [...everyNumber(heard), ...names()]) if (!heard.has(keyOf(text))) heard.set(keyOf(text), text);
-    const loose = [...heard.keys()].filter(key => !known.has(key) && ANY.test(key) && !FIXED.test(key));
+    /* a sentence with a name in it that is not recorded whole: its parts are wanted instead */
+    const parts = new Map(), odd = [], loose = [];
+    const part = (text, comma) => { const line = keyOf(mathYomi(text)).replace(/、$/, '') + (comma ? '、' : ''); if (/[\p{L}\p{N}]/u.test(line)) parts.set(line, comma ? line : line + '。'); };
+    const whole = new Set(names().map(keyOf));
+    for (const key of [...heard.keys()]){
+      const at = !known.has(key) && !whole.has(key) && around(key);
+      if (!at) continue;
+      loose.push(key); heard.delete(key);
+      if (at.odd){ odd.push(key); continue; }
+      if (at.before) part(at.before, true);
+      if (at.after && !around(at.after)) part(at.after, false);
+    }
+    for (const text of tails(lists)) part(text, text === 'くりは');
+    for (const text of everyNumber(new Map([...parts].filter(([line]) => !line.endsWith('、'))))) part(text, false);
+    for (const n of EVERY_NAME) for (const p of PARTICLES) part(n + p, true);
+    for (const [line, text] of parts) if (!known.has(line) && !heard.has(line)) heard.set(line, text);
+    const can = sayable([...known, ...heard.keys()]);
+    odd.push(...loose.filter(key => !odd.includes(key) && !can(key)));
     if (args.loose) fs.writeFileSync(args.loose, loose.join('\n') + '\n');
-    loose.forEach(key => heard.delete(key));
     const added = [...heard].filter(([key]) => !known.has(key)).map(([key, text]) => ({ key, text })).sort((a, b) => a.key.localeCompare(b.key, 'ja'));
     for (const o of outs) by[o.name] = (by[o.name] || 0) + o.lines.filter(([key]) => !known.has(key)).length;
-    console.log(JSON.stringify({ met, anyPokemon: loose.length, sentences: heard.size, added: added.length, characters: added.reduce((n, x) => n + x.text.length, 0), newByPlay: by,
+    console.log(JSON.stringify({ met, anyPokemon: loose.length, notSayable: odd, sentences: heard.size, added: added.length, characters: added.reduce((n, x) => n + x.text.length, 0), newByPlay: by,
       failed: outs.flatMap(o => [...o.failed.map(x => o.name + ' ' + x.join(' ×')), ...o.errors.map(e => o.name + ' ' + e)]).slice(0, 40) }, null, 1));
     if (args.output) fs.writeFileSync(args.output, JSON.stringify({ added }, null, 1) + '\n');
     if (args.write){

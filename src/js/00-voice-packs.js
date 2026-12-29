@@ -182,13 +182,76 @@ const VoicePacks = (() => {
     return null;
   }
 
-  function has(id, text){ const v = get(id); return !!(v && Object.prototype.hasOwnProperty.call(v.clips, key(text))); }
+  /* There are too many Pokémon to record every sentence with a name in it. Such a line is
+     put together from recordings of its parts: 「ピカチュウを、」＋「木の実まで、歩かせよう」.
+     A part that others follow is recorded with its 、 and is found under that. The line may
+     be cut after a 、, or after the particle of a part that is recorded so （「ピカチュウの、」
+     ＋「ところだよ」）. The fewest parts win; null when some words are not recorded. */
+  const plans = new Map();
+  function partsOf(id, text){
+    const v = get(id), line = key(text), planKey = id + ':' + line;
+    if (!v || !line) return null;
+    const own = k => Object.prototype.hasOwnProperty.call(v.clips, k);
+    if (own(line)) return [line];
+    if (!/[、のをが]/.test(line) || line.length > 120 || /[。！？!?]/.test(line)) return null;
+    if (plans.has(planKey)) return plans.get(planKey);
+    const best = Array(line.length + 1).fill(null);
+    best[line.length] = [];
+    for (let from = line.length - 1; from >= 0; from--){
+      if (from && !/[、のをが]/.test(line[from - 1])) continue;
+      for (let to = line.length; to > from; to--){
+        if (!best[to]) continue;
+        const part = line.slice(from, to), comma = part.endsWith('、');
+        if (to < line.length && !comma && !/[のをが]$/.test(part)) continue;
+        const clip = to === line.length ? part : comma ? (own(part) ? part : part.slice(0, -1)) : part + '、';
+        if (!own(clip)) continue;
+        if (!best[from] || best[to].length + 1 < best[from].length) best[from] = [{ clip, pause: comma }, ...best[to]];
+      }
+    }
+    const plan = best[0] && best[0].map((x, i, all) => i === all.length - 1 ? x.clip : x);
+    if (plans.size > 300) plans.clear();
+    plans.set(planKey, plan);
+    return plan;
+  }
+  /* The parts one after another, without the silence each recording begins and ends with:
+     a short breath where the line has a 、, and none where it has not. */
+  const BREATH = .16, QUIET = .004;   // under it is silence; the faint start of フ or ホ is over it
+  function join(context, pieces){
+    const rate = pieces[0].audio.sampleRate, spans = pieces.map(({ audio, pause }, i) => {
+      const data = audio.getChannelData(0);
+      let from = 0, to = data.length;
+      if (i) while (from < to && Math.abs(data[from]) < QUIET) from++;
+      if (i < pieces.length - 1) while (to > from && Math.abs(data[to - 1]) < QUIET) to--;
+      // a little is left on either side, so that no consonant or fading vowel is cut off
+      from = Math.max(0, from - Math.round(rate * .02)); to = Math.min(data.length, to + Math.round(rate * .03));
+      return { data: data.subarray(from, to), rest: i < pieces.length - 1 && pause ? Math.round(rate * BREATH) : 0 };
+    });
+    const whole = context.createBuffer(1, spans.reduce((n, s) => n + s.data.length + s.rest, 0), rate), out = whole.getChannelData(0);
+    let at = 0;
+    for (const s of spans){ out.set(s.data, at); at += s.data.length + s.rest; }
+    return whole;
+  }
+
+  function has(id, text){ return !!partsOf(id, text); }
   async function decode(id, text, context){
-    const v = get(id), k = key(text), cacheKey = id + ':' + k;
-    if (!v || !has(id, text)) return null;
+    const v = get(id), k = key(text), cacheKey = id + ':' + k, parts = partsOf(id, text);
+    if (!parts) return null;
     if (decoded.has(cacheKey)){
       const value = decoded.get(cacheKey); decoded.delete(cacheKey); decoded.set(cacheKey, value);
       return value;
+    }
+    if (parts.length > 1){
+      const pieces = await Promise.all(parts.map(async part => {
+        const name = part.clip || part;
+        return { audio: await decode(id, name, context), pause: !!part.pause };
+      }));
+      if (pieces.some(p => !p.audio)) return null;
+      try{
+        const audio = join(context, pieces);
+        if (decoded.size >= 18) decoded.delete(decoded.keys().next().value);
+        decoded.set(cacheKey, audio);
+        return audio;
+      }catch(e){ return null; }
     }
     const files = await load(id);
     let data = files && await clip(files, v.clips[k]);
@@ -207,6 +270,6 @@ const VoicePacks = (() => {
       return audio;
     }catch(e){ return null; }
   }
-  return { get, load, decode, has, key, sentences, status, notify, supported,
+  return { get, load, decode, has, partsOf, key, sentences, status, notify, supported,
     get voices(){ return manifest.voices.map(({ clips, ...v }) => v); } };
 })();

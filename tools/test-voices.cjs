@@ -80,6 +80,7 @@ function environment(options = {}){
   class AudioContext {
     constructor(){ this.state = options.audioState || 'running'; this.destination={}; this.currentTime=0; this.sampleRate=44100; }
     resume(){ log.resumes++; if(options.resumeError) return Promise.reject(new Error('gesture required')); this.state='running'; return Promise.resolve(); }
+    createBuffer(channels,length,rate){ const data=new Float32Array(length); return {duration:length/rate,length,sampleRate:rate,joined:true,getChannelData:()=>data}; }
     createGain(){ return {gain:{value:1},connect(){},disconnect(){}}; }
     async decodeAudioData(data){
       log.decoded.push([...new Uint8Array(data)]);
@@ -678,6 +679,48 @@ test('0 is れい, 4・7・9 change only while counting up, and nothing of somet
   assert.deepEqual([1,2,3,4,5,6,7,8,9,10].map(countUpKana),['いち','に','さん','し','ご','ろく','しち','はち','く','じゅう']);
   assert.deepEqual([14,17,19].map(countUpKana),['じゅうよん','じゅうなな','じゅうきゅう']);
   assert.equal(koKana(0),'ゼロこ');assert.equal(hikiKana(0),'ゼロひき');
+});
+
+/* a line with a Pokémon's name in it is put together from recordings of its parts */
+const parted=(...keys)=>({voices:[{...fixture.voices[0],clips:Object.fromEntries(keys.map((k,i)=>[k,[i%4*2,2]]))}]});
+const planOf=(env,line)=>{const plan=env.VoicePacks.partsOf('natural:a',line);return plan&&[...plan].map(p=>p.clip||p);};
+/* a thousand samples a second: quiet, then sound, then quiet */
+const spoken=(quiet,loud,after)=>{const data=new Float32Array(quiet+loud+after);data.fill(.5,quiet,quiet+loud);
+  return {duration:data.length/1000,sampleRate:1000,getChannelData:()=>data};};
+
+test('a line with a name is found by its parts, in as few of them as will do',()=>{
+  const env=environment({manifest:parted('ピカチュウを、','ピカチュウの、','ピカチュウが、','イーブイ','木の実まで、歩かせよう','木の実まで、','歩かせよう','ところだよ','今度は、','出てきたよ','りんご')});
+  assert.deepEqual(planOf(env,'ピカチュウを、木の実まで、歩かせよう。'),['ピカチュウを、','木の実まで、歩かせよう']);
+  assert.deepEqual(planOf(env,'ピカチュウのところだよ。'),['ピカチュウの、','ところだよ']);
+  assert.deepEqual(planOf(env,'今度は、ピカチュウが出てきたよ！'),['今度は、','ピカチュウが、','出てきたよ']);
+  assert.deepEqual(planOf(env,'イーブイ、出てきたよ。'),['イーブイ','出てきたよ']);
+  assert.deepEqual(planOf(env,'りんご'),['りんご']);
+  // any word that is not recorded leaves the whole line to the device's voice
+  for(const line of ['ピカチュウを、机の上に、動かそう','ゼニガメのところだよ','ピカチュウを','りんご出てきたよ','ピカチュウのところだよ。りんご',''])
+    assert.equal(env.VoicePacks.has('natural:a',line),false,line);
+});
+
+test('the parts of a line are played as one recording, without the silence between them',async()=>{
+  const env=environment({manifest:parted('ピカチュウを、','木の実まで、歩かせよう','ピカチュウの、','ところだよ'),decode:()=>spoken(100,300,150)});let ended=0;
+  env.Sound.say('ピカチュウを、木の実まで、歩かせよう。',{delay:0,onend:()=>ended++});await env.advance(0);
+  assert.equal(env.activeSources().length,1);assert.equal(env.realSpoken().length,0);
+  const line=env.activeSources()[0].buffer,data=[...line.getChannelData(0)];
+  assert.ok(line.joined);
+  const first=data.findIndex(x=>x),rest=data.slice(first+300).findIndex(x=>x);
+  assert.equal(first,100,'the start is left as it was');assert.equal(rest,30+160+20,'a breath at the 、');
+  assert.equal(data.filter(x=>x).length,600,'no sound is lost');
+  await env.endAudio();assert.equal(ended,1);assert.equal(env.log.sources.length,1);
+  env.Sound.say('ピカチュウのところだよ。',{delay:0});await env.advance(0);
+  const close=[...env.activeSources()[0].buffer.getChannelData(0)],at=close.findIndex(x=>x);
+  assert.equal(close.slice(at+300).findIndex(x=>x),50,'none where the line has no 、');await env.endAudio();
+  const decoded=env.log.decoded.length;
+  env.Sound.say('ピカチュウのところだよ。',{delay:0});await env.advance(0);assert.equal(env.log.decoded.length,decoded);
+});
+
+test('when a part cannot be decoded the whole line is left to the device voice',async()=>{
+  const env=environment({manifest:parted('ピカチュウを、','歩かせよう'),decode:data=>{if(new Uint8Array(data)[0]===3)throw new Error('bad');return spoken(10,30,10);}});
+  env.Sound.say('ピカチュウを、歩かせよう。',{delay:0});await env.advance(0);
+  assert.equal(env.activeSources().length,0);assert.equal(env.realSpoken().length,1);assert.match(env.realSpoken()[0].text,/ピカチュウを、歩かせよう/);
 });
 
 (async()=>{
