@@ -1209,7 +1209,7 @@ iPad のように保存が実際には効かない環境でも、ホームの印
   VOICEVOX Nemo で問題・ヒント・数え声などを事前生成した音声です。初回に選んだ声の
   データをダウンロードし、ブラウザーに保存できれば以後はオフラインでも使えます。
   1つの声は複数のファイルに分かれていますが、ダウンロードは1回で、容量と進み具合も合計で表示します。
-  容量は1つの声で約120〜190MBです。途中で切れても、読み込み終えたファイルは残り、次は続きからです。
+  容量は1つの声で約200〜320MBです。途中で切れても、読み込み終えたファイルは残り、次は続きからです。
   声ごとの容量・読み込み状態は設定に表示します。新規利用時の「おすすめ」は女声1です。
 - **この端末の声**：ブラウザーが利用できる日本語音声です。声質と種類は端末によって
   異なります。通信を使う音声には選択欄に表示が付きます。以前に選んだ端末音声も維持します。
@@ -1418,7 +1418,7 @@ BROWSER=webkit PERSISTENT_PROFILE=1 node tools/test-voice-browser.cjs
 ```
 
 既存の Chrome を使う場合、ブラウザーテストに `CHROME_PATH` を指定できます。
-音声文を変更したら `node tools/collect-speech.cjs`（3周目は `node tools/collect-school-speech.cjs --write`）で文章一覧を再収集し、
+音声文を変更したら `node tools/collect-speech.cjs`（3周目は `node tools/collect-school-speech.cjs --write`、すごろくや季節のイベントなどは `node tools/collect-play-speech.cjs --write`）で文章一覧を再収集し、
 [再生成の手順](src/voices/README.md)に従って音声データを更新してください。
 `node tools/audit-speech.cjs` は実際の学習操作で読まれる文の収録状況を確認します。
 音声を再生成したときは `node tools/audit-voice-assets.cjs` で全クリップをブラウザーで

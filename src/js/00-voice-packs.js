@@ -8,6 +8,8 @@ const VoicePacks = (() => {
   const CACHE = 'kazu-natural-voices-v1';
   const states = new Map(), pending = new Map(), buffers = new Map();
   const decoded = new Map();
+  /* The most bytes of recordings held in memory: an iPad closes a page that holds too much. */
+  const MEMORY = 200e6;
   const supported = () => /^https?:$/.test(location.protocol)
     && !!(window.AudioContext || window.webkitAudioContext);
   const key = text => String(text).replace(/\s+/g, '').replace(/[。！？!?]+$/g, '');
@@ -67,6 +69,29 @@ const VoicePacks = (() => {
     return data;
   }
 
+  /* The files of a voice, each with its bytes or — when they do not all fit in memory —
+     without them, to be read again from CacheStorage when a line of it is wanted. */
+  let clock = 0;
+  function trim(files, wanted){
+    let held = files.reduce((sum, f) => sum + (f.data ? f.part.bytes : 0), 0);
+    for (const f of files.filter(f => f.data && f.kept && f !== wanted).sort((a, b) => a.used - b.used)){
+      if (held <= MEMORY) return;
+      f.data = null; held -= f.part.bytes;
+    }
+  }
+  function bytesOf(files, file){
+    file.used = ++clock;
+    if (file.data) return Promise.resolve(file.data);
+    if (!file.reading) file.reading = (async () => {
+      let cache = null;
+      try{ cache = await caches.open(CACHE); }catch(e){}
+      const data = await fromCache(cache, file.url, file.part);
+      if (data){ file.data = data; trim(files, file); }
+      return data;
+    })().finally(() => { file.reading = null; });
+    return file.reading;
+  }
+
   /* A voice is several files, because GitHub takes none over 100 MiB. To the family it
      is one download: one size, one percentage, ready only when every file is here. */
   function load(id, retry){
@@ -87,10 +112,10 @@ const VoicePacks = (() => {
       try{
         let cache = null, before = 0, fetched = false, saved = true;
         try{ if (window.caches) cache = await caches.open(CACHE); }catch(e){}
-        const urls = voice.files.map(part => new URL(part.file, document.baseURI).href), parts = [];
+        const urls = voice.files.map(part => new URL(part.file, document.baseURI).href), files = [];
         for (let i = 0; i < urls.length; i++){
           const url = urls[i], part = voice.files[i];
-          let data = await fromCache(cache, url, part);
+          let data = await fromCache(cache, url, part), kept = !!data;
           if (!data){
             fetched = true;
             watch();
@@ -109,9 +134,12 @@ const VoicePacks = (() => {
             try{
               if (!cache) throw new Error('no cache');
               await cache.put(url, new Response(data, { headers: { 'Content-Type': 'application/octet-stream' } }));
+              kept = true;
             }catch(e){ saved = false; }
           }
-          parts.push(data);
+          const file = { url, part, data, kept, used: -i, reading: null };   // the first files, the lessons, stay longest
+          files.push(file); data = null;
+          trim(files);
           before += part.bytes;
         }
         // The version before this one goes only once every file of this one is kept.
@@ -123,16 +151,16 @@ const VoicePacks = (() => {
               .map(r => cache.delete(r)));
           }catch(e){}
         }
-        // Keep at most two compressed packs in memory, and no more than 200 MB of them: an
-        // iPad closes a page that holds too much. All downloaded voices remain in
+        // Keep at most two compressed packs in memory, and no more than MEMORY of
+        // them: of a voice larger than that, trim() leaves only some files. All downloaded voices remain in
         // CacheStorage and can be reloaded without the network.
         const held = () => [...buffers.keys()].reduce((sum, other) => sum + get(other).bytes, voice.bytes);
-        while (buffers.size && (buffers.size >= 2 || held() > 200e6)) buffers.delete(buffers.keys().next().value);
-        buffers.set(id, parts);
+        while (buffers.size && (buffers.size >= 2 || held() > MEMORY)) buffers.delete(buffers.keys().next().value);
+        buffers.set(id, files);
         state(id, { state: 'ready', text: saved
           ? '準備できました。この声はオフラインでも使えます。'
           : '準備できました。端末に保存できなかったため、次回は通信が必要です。' });
-        return parts;
+        return files;
       }catch(e){
         state(id, { state: 'error', text: '音声を読み込めませんでした。端末の声で読み上げます。通信を確認して「試しに聴く」で再試行できます。' });
         return null;
@@ -143,11 +171,13 @@ const VoicePacks = (() => {
   }
 
   /* Offsets run on through the files of a voice, and no recording lies across two. */
-  function clip(parts, [offset, length]){
+  async function clip(files, [offset, length]){
     if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length <= 0) return null;
-    for (const data of parts){
-      if (offset < data.byteLength) return offset + length <= data.byteLength ? data.slice(offset, offset + length) : null;
-      offset -= data.byteLength;
+    for (const file of files){
+      if (offset >= file.part.bytes){ offset -= file.part.bytes; continue; }
+      if (offset + length > file.part.bytes) return null;
+      const data = await bytesOf(files, file);
+      return data ? data.slice(offset, offset + length) : undefined;   // undefined: the device has dropped the file
     }
     return null;
   }
@@ -160,8 +190,13 @@ const VoicePacks = (() => {
       const value = decoded.get(cacheKey); decoded.delete(cacheKey); decoded.set(cacheKey, value);
       return value;
     }
-    const parts = await load(id);
-    const data = parts && clip(parts, v.clips[k]);
+    const files = await load(id);
+    let data = files && await clip(files, v.clips[k]);
+    if (data === undefined){   // fetch what is missing, once
+      if (buffers.get(id) === files) buffers.delete(id);
+      const again = await load(id);
+      data = again && await clip(again, v.clips[k]);
+    }
     if (!data) return null;
     try{
       // Each slice is an entire MP3, including its own header, not an arbitrary

@@ -124,7 +124,7 @@ function environment(options = {}){
     setTimeout:setTimer,clearTimeout:clearTimer,
     fetch:async(url,init)=>{log.fetch.push({url,init}); return options.fetch ? options.fetch(url,init) : new Response(byteBuffer());}
   });
-  vm.runInContext(packsSource.replace(/\/\*__VOICE_PACK_MANIFEST__\*\/\s*\{ voices: \[\] \}/, JSON.stringify(options.manifest || fixture)) + '\nglobalThis.VoicePacks = VoicePacks;', context);
+  vm.runInContext((options.memory ? packsSource.replace('MEMORY = 200e6', 'MEMORY = ' + options.memory) : packsSource).replace(/\/\*__VOICE_PACK_MANIFEST__\*\/\s*\{ voices: \[\] \}/, JSON.stringify(options.manifest || fixture)) + '\nglobalThis.VoicePacks = VoicePacks;', context);
   vm.runInContext(readingSource + '\nglobalThis.readings = { yomi, mathYomi, numKana, countUpKana, koKana, poKana, haiKana, hikiKana, honKana, tsuKana };', context);
   vm.runInContext(audioSource + '\nglobalThis.Sound = Sound;', context);
   const Sound=context.Sound, VoicePacks=context.VoicePacks;
@@ -385,7 +385,7 @@ test('streamed downloads report chunk progress and cache complete bytes only',as
     assert.match(env.VoicePacks.status('natural:a').text,new RegExp((i+1)*25+'%'));
     assert.equal(env.log.cacheWrites,0);
   }
-  stream.close();const [bytes]=await loaded;
+  stream.close();const [{data:bytes}]=await loaded;
   assert.deepEqual([...new Uint8Array(bytes)],[1,2,3,4,5,6,7,8]);
   assert.equal(progress.filter(text=>text.includes('%')).length,4);
   assert.equal(env.VoicePacks.status('natural:a').state,'ready');assert.equal(env.log.cacheWrites,1);
@@ -516,6 +516,36 @@ test('one damaged file is fetched again by itself; one that cannot be kept is no
     fetch:async url=>new Response(partBytes(url))});
   assert.ok(await full.VoicePacks.load('nemo-a'));
   assert.match(full.VoicePacks.status('nemo-a').text,/保存できなかった/);assert.equal(full.cacheData.has(PART+'old.bin'),true);
+});
+
+const heard=async(env,line)=>{env.Sound.say(line,{delay:0});await env.advance(0);await env.advance(0);await env.endAudio();};
+test('of a voice too big for memory only some files stay, and the rest are read again without the network',async()=>{
+  const env=environment({manifest:split,memory:4,fetch:async url=>new Response(partBytes(url))});
+  const files=await env.VoicePacks.load('nemo-a'), held=()=>[...files].map(f=>!!f.data);
+  assert.deepEqual(held(),[true,false]);assert.equal(env.log.fetch.length,2);
+  await heard(env,'こんにちは');const reads=env.log.cacheReads;
+  await heard(env,'一つ');assert.deepEqual(held(),[false,true]);assert.equal(env.log.cacheReads,reads+1);
+  await heard(env,'いっしょにあそぼう');assert.deepEqual(held(),[true,false]);
+  assert.deepEqual(env.log.decoded,[[1,2],[5,6],[3,4]]);
+  assert.equal(env.log.fetch.length,2);assert.equal(env.realSpoken().length,0);
+});
+
+test('a file that could not be kept stays in memory whatever its size',async()=>{
+  const env=environment({manifest:split,memory:4,cacheWriteError:true,fetch:async url=>new Response(partBytes(url))});
+  const files=await env.VoicePacks.load('nemo-a');assert.ok(files.every(f=>f.data));
+  await heard(env,'一つ');await heard(env,'こんにちは');
+  assert.deepEqual(env.log.decoded,[[5,6],[1,2]]);assert.equal(env.log.fetch.length,2);
+});
+
+test('a file the device has dropped is fetched again; with no network the device voice reads',async()=>{
+  let online=true;
+  const env=environment({manifest:split,memory:4,fetch:async url=>{if(!online)throw new Error('offline');return new Response(partBytes(url));}});
+  await env.VoicePacks.load('nemo-a');env.cacheData.delete(PART+'2.bin');
+  await heard(env,'一つ');assert.deepEqual(env.log.decoded,[[5,6]]);assert.equal(env.log.fetch.length,3);
+  await heard(env,'こんにちは');env.cacheData.clear();online=false;
+  const files=await env.VoicePacks.load('nemo-a');files.forEach(f=>{f.data=null;});
+  env.Sound.say('いっしょにあそぼう',{delay:0});await env.advance(0);await env.advance(0);
+  assert.equal(env.realSpoken().length,1);await env.endSpeech();
 });
 
 test('a recording said to lie across two files is refused, not half played',async()=>{

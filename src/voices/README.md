@@ -78,11 +78,13 @@ node tools/audit-speech.cjs
 
 いまの録音に無い文だけを録り、新しい `.bin` に入れます。前からある `.bin` はそのまま使うので、
 利用者の端末は増えた分だけを読み込み、Git の履歴も増えた分だけ大きくなります。
-3周目（しょうがっこうの さんすう）の文は、この方法で2026-12-28に足しました。
+3周目（しょうがっこうの さんすう）の文は2026-12-28に、それ以外の遊び・季節のイベント・ポケモンの
+名前の文は2026-12-29に、この方法で足しました。
 
 ```sh
 bash build.sh
-node tools/collect-school-speech.cjs --write
+node tools/collect-school-speech.cjs --write   # 3周目
+node tools/collect-play-speech.cjs --write     # それ以外
 /tmp/math-youji-voicevox/venv/bin/python tools/generate-voices.py \
   --runtime /tmp/math-youji-voicevox/runtime --add
 bash build.sh
@@ -90,6 +92,11 @@ bash build.sh
 
 `collect-school-speech.cjs` は、3周目の問題を何千回も組み立て、画面でも操作して、読み上げる文を
 1文ずつ集めます。`--write` を付けなければ何も書きかえず、未収録の文の数（`added`）を表示します。
+`collect-play-speech.cjs` は、すごろく・季節のイベント・新しい遊び・からだで かぞえよう・本の復習・
+冒険・レッスンなどを、時計を速めた画面で実際に遊び、読み上げた文を集めます。乱数で遊ぶので、
+`--seed` を変えて何回か走らせると、めったに出ない文も集まります（`--seconds` で1つの遊びの長さ）。
+数やポケモンの名前が入る文は、聞いた分から残りを補います。すごろくなどで、あいぼうの名前と
+数が組み合わさる文（「ピカチュウは、12」など）は数が多すぎるので集めません。端末の声で読みます。
 `collect-speech.cjs` は文章一覧を作り直すので、両方使うときは先に実行します。
 文章一覧から消えた文があるときは `--add` は止まります。そのときは `--previous` で録り直します。
 
@@ -126,6 +133,9 @@ python3 tools/generate-voices.py --repack
 - `nemo-*-<sha256 の先頭12桁>.bin`: 24 kHz / mono / 48 kbps の独立した MP3 を連結。
   各クリップは完全な MP3 なので、manifest の範囲を切り出し Web Audio でデコードできます。
 - `phrases.json`: 再生成用の文一覧。
+
+アプリがメモリに持つ録音は合計 200MB までです（`00-voice-packs.js` の `MEMORY`）。それより大きい声は、
+一部のファイルだけを持ち、ほかは必要になったときに端末の保存領域から読み直します。
 
 ハッシュ付きのファイル名は更新前の音声キャッシュと混ざることを防ぎます。
 音声合成では速さを 0.95 に設定し、声本来の高さと抑揚を維持しています。

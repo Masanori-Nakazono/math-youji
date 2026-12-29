@@ -1,0 +1,352 @@
+#!/usr/bin/env node
+/* Add what the app says outside the third lap to the speech corpus: すごろく, the year's
+ * events, the games of labs, からだで かぞえよう, こどもが せんせい, the book's review, the
+ * post-clear adventures, and the screens around the lessons.
+ *
+ * Usage: bash build.sh && node tools/collect-play-speech.cjs [--write] [--seconds=45] [--seed=] [--output=path] [--heard=dir]
+ * Without --write nothing in src/ is changed.
+ *
+ * The built page is really played, with its clocks hurried on: a question is begun, answered
+ * rightly or by pressing whatever is there, and everything handed to Sound.say is kept,
+ * sentence by sentence, as Sound looks it up. The words that lie about in the source are not
+ * collected: most of them are only for the screen. --heard adds lines heard elsewhere (a
+ * folder of JSON lists).
+ *
+ * A sentence with a number or a Pokémon in it was met with some of them; NUMBERS and NAMES
+ * below give it the rest. Lines already in the corpus are left as they are.
+ * For the third lap there is collect-school-speech.cjs. Never a child's records.
+ */
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const ROOT = path.resolve(__dirname, '..');
+const args = Object.fromEntries(process.argv.slice(2).map(x => { const [k, v] = x.replace(/^--/, '').split('='); return [k, v == null ? true : v]; }));
+const SECONDS = Number(args.seconds || 45), PAGES = 5;
+const CORPUS = path.join(ROOT, 'src/voices/phrases.json');
+const POKEMON = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/pokemon/manifest.json'), 'utf8'));
+const EXPORTS = 'SchoolPour, Progress,';
+let html = fs.readFileSync(path.join(ROOT, 'dist/kazu-no-bouken.html'), 'utf8');
+assert.equal(html.split(EXPORTS).length, 2, 'the exports of 99-main.js have changed');
+const mathYomi = require('node:vm').runInNewContext(['00-util.js', '00-yomi.js'].map(f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8')).join('\n') + '\nmathYomi');
+html = html.replace(EXPORTS, 'SchoolPour, mathYomi, Progress,');
+
+/* what a question practises（「5じを よむ」）is said on the result screen, one of them each time:
+   every name is kept as it is given instead */
+const LABEL = 'curLabel = label || null;';
+assert.equal(html.split(LABEL).length, 2, 'item() of 05-engine.js has changed');
+html = html.replace(LABEL, LABEL + " if (label && window.record) record(label + '。');");
+
+/* before the page's own script: a seeded Math.random, and timers forty times as fast */
+const early = seed => {
+  let a = seed >>> 0;
+  Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
+  window.realTimeout = st;
+  window.setTimeout = (f, ms, ...x) => st(f, (ms || 0) / 40, ...x);
+  window.setInterval = (f, ms, ...x) => si(f, Math.max(4, (ms || 0) / 40), ...x);
+  window.print = () => {}; window.open = () => null;
+};
+
+const setup = () => {
+  const K = window.K = KazuApp, S = K.Store;
+  window.lines = new Map(); window.failed = new Map();
+  window.record = text => {
+    if (text == null || text === '' || /NaN|undefined|null/.test(text)) return;
+    for (const part of K.mathYomi(text).match(/[^。！？!?]+[。！？!?]*/g) || []){
+      const line = part.replace(/\s+/g, ''), key = line.replace(/[。！？!?]+$/, '');
+      if (!/[\p{L}\p{N}]/u.test(key)) continue;
+      const old = lines.get(key);
+      if (!old || (!/[。！？!?]$/.test(old) && line !== key)) lines.set(key, line);
+    }
+  };
+  window.safe = (at, fn) => { try{ return fn(); }catch(e){ const k = at + ': ' + e.message; failed.set(k, (failed.get(k) || 0) + 1); } };
+  window.sleep = ms => new Promise(r => realTimeout(r, ms));
+  window.ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  window.pick = list => list[Math.floor(Math.random() * list.length)];
+  window.all = (s, at) => [...(at || document).querySelectorAll(s)];
+  K.Sound.hush(); K.Sound.voiceOn = true; K.Sound.sfxOn = false;
+  K.Sound.say = (text, o) => { record(text); if (o && o.onend) setTimeout(o.onend, 0); };
+  K.Sound.afterSpeech = fn => { const t = setTimeout(fn, 0); return () => clearTimeout(t); };
+  for (const x of [K.Sugoroku, K.Seasons, K.Labs, K.Teacher, K.Move]) if (x._test && x._test.instant) x._test.instant(true);
+  K.Session._test.intro(false); S.reset(); S.recordDiagnostic([], null);
+  /* everything open: each level done, `stars` each, with the stickers that brings */
+  window.grown = stars => {
+    for (const g of K.Games.list) for (let l = 0; l < 3; l++){
+      const k = g.id + ':' + l; S.data.stars[k] = stars == null ? ri(1, 3) : stars; S.data.plays[k] = 1; S.addSticker(k);
+    }
+    S.data.sugorokuPlays = [S.dayNumber(), 50];
+    S.setPref('transferReached', true); S.setPref('secondRoundReached', true);
+    K.TextbookReview.lessons.forEach(l => { S.data.reviewRecords[l.key] = { ...S.data.reviewRecords[l.key], runs: 3 }; });
+  };
+  /* press things on the screen that is showing, but not the way out of it */
+  window.monkey = (root, n = 1) => {
+    for (let i = 0; i < n; i++){
+      const at = document.querySelector(root); if (!at || at.hidden) return;
+      const on = all('button, [data-tap], [role="button"], .sg-sq, .obj', at).filter(b => !b.disabled && b.offsetParent
+        && !b.closest('.topbar .btn-round:first-child') && !/🏠|ホーム|もどる|←|いんさつ|印刷|けす/.test(b.textContent + (b.getAttribute('aria-label') || '')));
+      const talk = all('.speakbtn', at);
+      const b = Math.random() < .06 && talk.length ? pick(talk) : pick(on);
+      if (b) safe('press ' + root, () => b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })));
+    }
+  };
+  window.result = () => ({ lines: [...lines], failed: [...failed] });
+};
+
+/* one of these a page at a time, for as long as is given; `end` is when to stop */
+const PLAYS = {
+  sugoroku: async end => {
+    const G = K.Sugoroku, T = G._test; grown();
+    const ways = [];
+    for (const rival of ['kazu', 'family', 'crowd']) for (const dice of ['one', 'pick', 'card', 'twin', 'diff', 'two'])
+      for (const o of [{ play: 'goal' }, { play: 'goal', way: 'home' }, { play: 'goal', pattern: true, patLv: 0 }, { play: 'goal', pattern: true, patLv: 1 }, { play: 'goal', pattern: true, patLv: 2 },
+        { play: 'goal', station: true }, { play: 'chase' }, { play: 'collect' }, { play: 'hide' }, { play: 'river', river: 20 }, { play: 'river', river: 30 }, { play: 'river', boxes: true },
+        { play: 'treasure', cup: 10 }, { play: 'treasure', cup: 12 }, { play: 'treasure', cup: 15 }, { play: 'treasure', cup: 20 }, { play: 'make' }]) ways.push([rival, dice, o]);
+    while (performance.now() < end){
+      const [rival, dice, o] = pick(ways), bit = () => Math.random() < .35;
+      safe('sugoroku', () => {
+        K.Store.data.sugorokuPlays = [K.Store.dayNumber(), 50];
+        G.open(); T.look(pick(['', 'plain', 'newyear']));
+        if (Math.random() < .25){ monkey('#sugoroku', 25); return; }
+        if (o.play === 'make') T.make(null);
+        else T.start(pick([20, 20, 30, 50, 100]), rival, dice, '', { slow: Math.random() < .6, watch: bit(), ask: bit(), tally: bit(), ...o });
+      });
+      for (let i = 0; i < 140 && performance.now() < end; i++){
+        monkey('#sugoroku', 2); await sleep(i % 4 ? 0 : 6);
+        const s = G.state;
+        if (!s) continue;
+        if (s.done){ monkey('#sugoroku', 4); if (i > 40) break; }
+        // the right answer now and then: most of what follows one is not said after a wrong one
+        safe('sugoroku answer', () => {
+          if (s.phase === 'watch' && s.watch){ const right = s.watch.path[s.watch.path.length - 1]; T.judge(!s.watch.kind); if (s.watch.kind){ T.tap(right); T.why(s.watch.kind); } }
+        });
+      }
+    }
+  },
+  seasons: async end => {
+    const Z = K.Seasons, T = Z._test, C = K.EventCalendar; K.Store.data.createdAt = new Date('2026-01-01T09:00:00').getTime();
+    let day = C.dayOf(2027, 1, 1);
+    while (performance.now() < end){
+      safe('seasons', () => {
+        const d = C.partsOf(day); day += ri(1, 3);
+        T.at([d.y, String(d.m).padStart(2, '0'), String(d.d).padStart(2, '0')].join('-') + 'T10:00:00');
+        K.Home.render(); K.UI.show('home'); const g = safe('special', () => Z.special && Z.special()); if (g) record(g.say);
+        all('#home .speakbtn').forEach(b => b.click());
+        Z.openList(); all('#season .speakbtn').forEach(b => b.click()); monkey('#season', 3);
+        K.Book.open(); all('#book .ev-collectible').sort(() => Math.random() - .5).slice(0, 3).forEach(b => b.click());
+        for (const s of C.LIST){
+          Z.start(s.id);
+          for (let i = 0; i < 6; i++){ all('#season .speakbtn').forEach(b => b.click()); if (Math.random() < .4) monkey('#season', 3); if (Math.random() < .2 && T.wrong) T.wrong(); T.answer(); }
+          all('#season .speakbtn').forEach(b => b.click());
+        }
+      });
+      await sleep(0);
+    }
+  },
+  labs: async end => {
+    const L = K.Labs, T = L._test; grown();
+    while (performance.now() < end) for (const id of ['hakaru', 'iroita', 'wakeru', 'hako', 'michi', 'tonneru']) for (let s = 0; s < 3; s++){
+      safe(id + s, () => { L.open(); monkey('#lab', 1); T.start(id, s); });
+      const how = Math.random();
+      for (let i = 0; i < 60 && T.q; i++){
+        const q = T.q;
+        all('#lab .speakbtn').forEach(b => b.click());
+        if (how < .75) monkey('#lab', ri(1, 7));
+        await sleep(2);
+        if (T.q === q && Math.random() < .7){ safe(id + s + ' solve', () => T.solve()); await sleep(3); }
+      }
+      await sleep(4);
+    }
+  },
+  move: async end => {
+    const M = K.Move, T = M._test; grown();
+    const teach = K.Teacher, W = teach._test;
+    while (performance.now() < end){
+      safe('move', () => { M.open(); monkey('#move', 2); T.way(pick(['jump', 'step', 'clap'])); T.start(); });
+      for (let i = 0; i < 40; i++){ if (Math.random() < .3) safe('dots', () => T.countDots()); monkey('#move', 2); await sleep(3); }
+      safe('teacher', () => { teach.open(); monkey('#teacher', 2); W.pick({ who: pick(['family', 'kazu']), kind: pick(['+', '-', '−']) }); if (Math.random() < .5) W.kazuSays(ri(0, 10)); W.begin(); });
+      for (let i = 0; i < 40; i++){ monkey('#teacher', 2); if (Math.random() < .2) safe('count', () => W.countAll()); if (Math.random() < .2) safe('next', () => W.next()); await sleep(3); }
+    }
+  },
+  review: async end => {
+    const R = K.TextbookReview, S = K.Store; grown(3);
+    const press = s => { const b = all('#review ' + s)[0]; if (b) b.click(); return !!b; };
+    const right = () => {
+      const { q } = R.inspect(), n = v => press('[data-number="' + v + '"]');
+      if (q.type === 'match') for (let i = 0; i < q.a; i++){ press('[data-focus="target' + i + '"]'); press('[data-focus="pair' + i + '"]'); }
+      else if (q.type === 'group' || q.type === 'sumCards') q.answer.forEach(i => press('[data-focus="' + (q.type === 'group' ? 'object' : 'card') + i + '"]'));
+      else if (q.type === 'splitSmall' || q.type === 'splitLarge') for (let i = 0; i < q.b; i++) press('[aria-label="ひだりへ １つ"]');
+      else if (q.cardinality) for (let i = 0; i < q.n; i++) press('[data-focus="order' + i + '"]');
+      else if (['horizontal', 'vertical', 'train', 'cardinal', 'subStory'].includes(q.type)) press('[data-focus="' + (q.type === 'subStory' ? 'story' : 'order') + q.answer + '"]');
+      else if (['combine', 'increase', 'zeroAdd', 'subEquation'].includes(q.type)){ press('[data-focus="field0"]'); n(q.a); n(q.b); n(q.answer); press('[aria-label="' + (q.expectedOp === '＋' ? 'たす' : 'ひく') + '"]'); }
+      else n(q.answer);
+      press('.review-check'); press('.review-next');
+    };
+    while (performance.now() < end) for (let id = 0; id < 20; id++){
+      const how = Math.random();
+      safe('review ' + id, () => { if (Math.random() < .2) R.open(); all('#review .speakbtn').forEach(b => b.click()); R.open(id); });
+      for (let i = 0; i < 30 && R.inspect(); i++){
+        all('#review .speakbtn').forEach(b => b.click());
+        if (Math.random() > how) monkey('#review', ri(1, 5));
+        if (R.inspect()) safe('review answer ' + id, right);
+        if (i % 6 === 0) await sleep(0);
+      }
+      all('#review .speakbtn').forEach(b => b.click());
+      await sleep(1);
+    }
+  },
+  lessons: async end => {
+    const S = K.Store; let n = 0;
+    while (performance.now() < end) for (const g of K.Games.list) for (let l = 0; l < 3 && performance.now() < end; l++){
+      if (n++ % 40 === 0){ S.reset(); S.recordDiagnostic([], null); if (n > 60) grown(); }
+      safe('lesson ' + g.id, () => K.Session.startLevel(g, l));
+      const how = Math.random();
+      for (let i = 0; i < 50 && K.UI.currentName() === 'play'; i++){ all('#play .speakbtn').forEach(b => b.click()); monkey('#play', how < .5 ? 1 : 4); await sleep(3); }
+      monkey('#result', 1); await sleep(2);
+    }
+  },
+  /* question after question, answered for the child: all that a level can ask for */
+  questions: async end => {
+    const T = K.Session._test; let n = 0; grown();
+    while (performance.now() < end) for (const g of K.Games.list) for (let l = 0; l < 3 && performance.now() < end; l++){
+      safe('questions ' + g.id, () => K.Session.startLevel(g, l));
+      for (let i = 0; i < 30 && K.UI.currentName() === 'play'; i++) safe('question ' + g.id, () => { T.forceCorrect(); T.flushTimers(); });
+      if (n++ % 6 === 0) await sleep(0);
+    }
+  },
+  around: async end => {
+    const S = K.Store;
+    let n = 0;
+    grown(); S.unlockRoundTwo();
+    for (const lap of [1, 2]){   // every sticker of the book, met or not
+      S.selectRound(lap); K.Book.open(); await sleep(5);
+      for (const b of all('#book [data-sticker-key], #book .collectible, #book .slot')) safe('book', () => b.click());
+      S.selectRound(1); S.reset(); S.recordDiagnostic([], null); S.unlockRoundTwo();
+    }
+    while (performance.now() < end){
+      if (n++ % 25 === 0){ S.reset(); S.recordDiagnostic([], null); if (n > 26) grown(); if (n > 51 && S.unlockRoundTwo){ S.unlockRoundTwo(); S.selectRound(pick([1, 2])); } }
+      safe('around', () => {
+        pick([() => { K.Home.render(); K.UI.show('home'); }, () => K.Book.open(), () => K.StickerWorld.open(), () => K.TransferAdventure.open(), () => K.ProgressAlbum.open && K.ProgressAlbum.open(),
+          () => { K.Levels.render(pick(K.Games.list)); K.UI.show('levels'); K.Sound.say(K.Levels.speech()); }])();
+        const name = K.UI.currentName();
+        all('#' + name + ' .speakbtn').forEach(b => b.click());
+      });
+      for (let i = 0; i < 25; i++){ const now = K.UI.currentName(); if (/parent/.test(now)) break; monkey('#' + now, 2); await sleep(2); }
+    }
+  },
+  adventures: async end => {
+    const A = K.TransferAdventure; grown(3);
+    while (performance.now() < end) for (let id = 0; id < 6; id++){
+      safe('adventure', () => { A.open(); const c = all('#transfer [data-mission="' + id + '"]')[0]; if (c) c.click(); });
+      for (let i = 0; i < 160; i++){ monkey('#transfer', 2); if (i % 5 === 0) all('#transfer .speakbtn').forEach(b => b.click()); if (i % 8 === 0) await sleep(1); }
+    }
+  }
+};
+
+/* made up by the tests that --heard may come from */
+const ONLY_TESTS = new Set(['あ', '3こかぞえよう。ひとつずつかぞえよう', '選んでね。', '選んでね', 'テスト']);
+
+/* ---- the rest of the numbers and of the names ---- */
+const D = 'ゼロ|いち|に|さん|よん|ご|ろく|なな|はち|きゅう'.split('|');
+const kana = n => n < 10 ? D[n] : (n < 20 ? '' : D[Math.floor(n / 10)]) + 'じゅう' + (n % 10 ? D[n % 10] : '');
+const COUNTERS = {
+  ko: '|いっこ|にこ|さんこ|よんこ|ごこ|ろっこ|ななこ|はっこ|きゅうこ|じゅっこ', tsu: '|ひとつ|ふたつ|みっつ|よっつ|いつつ|むっつ|ななつ|やっつ|ここのつ|とお',
+  hiki: '|いっぴき|にひき|さんびき|よんひき|ごひき|ろっぴき|ななひき|はっぴき|きゅうひき|じゅっぴき', hon: '|いっぽん|にほん|さんぼん|よんほん|ごほん|ろっぽん|ななほん|はっぽん|きゅうほん|じゅっぽん' };
+for (const k of Object.keys(COUNTERS)) COUNTERS[k] = COUNTERS[k].split('|');
+/* one counted word (or, for a plain number, a whole phrase between 、) is put through 1 to 10,
+   or as far as the largest it was heard with. Two numbers in a sentence are left as heard. */
+function everyNumber(heard){
+  const forms = new Map();
+  const word = Object.entries(COUNTERS).flatMap(([kind, list]) => list.slice(1).map((w, i) => [w, kind, i + 1])).sort((a, b) => b[0].length - a[0].length);
+  const plain = Array.from({ length: 100 }, (x, n) => [kana(n), 'plain', n]).reverse().sort((a, b) => b[0].length - a[0].length);
+  for (const [key, text] of heard){
+    const found = [];
+    for (const [w, kind, n] of word){ const i = text.indexOf(w); if (i >= 0){ found.push([i, w, kind, n]); break; } }
+    if (!found.length) for (const [w, kind, n] of plain){
+      const m = new RegExp('(^|、)' + w + '(?=$|[、。！？]|(?:の|は|に(?!ん)|まで|だ|より|から)(?![ぁ-ん]*じゅう))').exec(text);
+      if (m){ found.push([m.index + m[1].length, w, kind, n]); break; }
+    }
+    if (!found.length) continue;
+    const [i, w, kind, n] = found[0], form = kind + '\t' + text.slice(0, i) + '\t' + text.slice(i + w.length);
+    (forms.get(form) || forms.set(form, []).get(form)).push(n);
+    void key;
+  }
+  const out = [];
+  for (const [form, ns] of forms){
+    const [kind, before, after] = form.split('\t'), seen = new Set(ns);
+    if (seen.size < 3) continue;                       // a number that belongs to the sentence
+    const lo = Math.min(...ns), hi = Math.max(...ns);
+    for (let n = lo; n <= hi; n++) out.push(before + (kind === 'plain' ? kana(n) : COUNTERS[kind][n]) + after);
+  }
+  return out;
+}
+
+const named = ids => ids.map(id => POKEMON.pokemon[id].name);
+const slots = o => named(Object.values(o).map(x => x.id));
+/* any Pokémon of the child's can walk, hide or be chased; a sentence about that one is not
+   worth recording for the few that happened to turn up, and there are too many for them all */
+const ANY = new RegExp('^(?:' + Object.values(POKEMON.pokemon).map(p => p.name).sort((a, b) => b.length - a.length).join('|') + ')(?=[、はがをのに])'
+  + '|(?:と一緒に|おうちの人は|えっ|は)、(?:' + Object.values(POKEMON.pokemon).map(p => p.name).sort((a, b) => b.length - a.length).join('|') + ')');
+const FIXED = /手に入れたよ|特別なシール|限定シール|シールだよ|あいぼうだよ|会えたね|仲間になったよ|宝箱|好きな場所に置いてね|の番$|ボールの中で、待ってるよ|[0-9１-９一二三にさん]で、会えるよ$/;
+/* who is met where: a daily sticker is never in a ball, an event's is the only limited one */
+function names(){
+  const daily = named([...POKEMON.dailyPool, ...POKEMON.roundTwoDailyPool, ...POKEMON.newDailyPool, ...POKEMON.roundTwoNewDailyPool]);
+  const lab = slots(POKEMON.labSlots), event = slots(POKEMON.eventSlots), school = slots(POKEMON.schoolSlots);
+  const everyone = [...new Set([...slots(POKEMON.slots), ...slots(POKEMON.roundTwoSlots), ...daily, ...lab, ...event, ...school])];
+  return [
+    ...everyone.flatMap(n => [n + '！', n + 'は、あいぼうだよ！', n + 'に、会えたね！', n + 'を、島の好きな場所に置いてね。', n + 'の番。']),
+    ...named([...Object.entries(POKEMON.slots), ...Object.entries(POKEMON.roundTwoSlots)].filter(([key]) => !key.endsWith(':g')).map(([, x]) => x.id)).map(n => n + 'は、ボールの中で、待ってるよ。'),
+    ...daily.map(n => n + 'の、シールだよ！'), ...lab.map(n => n + 'が、仲間になったよ！'), ...event.map(n => n + 'の、限定シールを、もらったよ！')
+  ];
+}
+
+(async () => {
+  const server = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  let browser;
+  try{
+    browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+    const seed = Number(args.seed || 20261229), only = args.only ? String(args.only).split(',') : null;
+    // すごろく has by far the most ways to be played
+    const jobs = ['sugoroku', 'sugoroku', 'sugoroku', ...Object.keys(PLAYS)].filter(j => !only || only.includes(j)).map((name, i) => ({ name, seed: seed + i }));
+    const outs = [], queue = jobs.slice();
+    await Promise.all(Array.from({ length: PAGES }, async () => {
+      for (let job; (job = queue.shift());){
+        const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+        await context.route(/^https:/, r => r.abort());
+        await context.addInitScript(early, job.seed);
+        const page = await context.newPage(), errors = [];
+        page.on('pageerror', e => errors.push('page: ' + e.message));
+        await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
+        await page.evaluate(setup);
+        const out = await page.evaluate(`(async () => { await (${PLAYS[job.name]})(performance.now() + ${SECONDS * 1000}); return result(); })()`);
+        outs.push({ ...out, name: job.name, errors });
+        await context.close();
+      }
+    }));
+    const heard = new Map(), by = {};
+    const add = (key, text) => { if (!heard.has(key) || (!/[。！？!?]$/.test(heard.get(key)) && /[。！？!?]$/.test(text))) heard.set(key, text); };
+    for (const o of outs) for (const [key, text] of o.lines) add(key, text);
+    const keyOf = text => text.replace(/\s+/g, '').replace(/[。！？!?]+$/, '');
+    if (args.heard) for (const f of fs.readdirSync(args.heard).filter(f => f.endsWith('.json')))
+      for (const text of JSON.parse(fs.readFileSync(path.join(args.heard, f), 'utf8'))) if (!/NaN|undefined|null|あおい|\d+がつ\d+にちは、難しかった/.test(text) && !ONLY_TESTS.has(text.replace(/\s+/g, ''))) for (const part of mathYomi(text).match(/[^。！？!?]+[。！？!?]*/g) || []){ const line = part.replace(/\s+/g, ''); if (/[\p{L}\p{N}]/u.test(keyOf(line))) add(keyOf(line), line); }
+    const corpus = JSON.parse(fs.readFileSync(CORPUS, 'utf8')), known = new Set(corpus.phrases.map(p => p.key));
+    const met = heard.size;
+    for (const text of [...everyNumber(heard), ...names()]) if (!heard.has(keyOf(text))) heard.set(keyOf(text), text);
+    const loose = [...heard.keys()].filter(key => !known.has(key) && ANY.test(key) && !FIXED.test(key));
+    if (args.loose) fs.writeFileSync(args.loose, loose.join('\n') + '\n');
+    loose.forEach(key => heard.delete(key));
+    const added = [...heard].filter(([key]) => !known.has(key)).map(([key, text]) => ({ key, text })).sort((a, b) => a.key.localeCompare(b.key, 'ja'));
+    for (const o of outs) by[o.name] = (by[o.name] || 0) + o.lines.filter(([key]) => !known.has(key)).length;
+    console.log(JSON.stringify({ met, anyPokemon: loose.length, sentences: heard.size, added: added.length, characters: added.reduce((n, x) => n + x.text.length, 0), newByPlay: by,
+      failed: outs.flatMap(o => [...o.failed.map(x => o.name + ' ' + x.join(' ×')), ...o.errors.map(e => o.name + ' ' + e)]).slice(0, 40) }, null, 1));
+    if (args.output) fs.writeFileSync(args.output, JSON.stringify({ added }, null, 1) + '\n');
+    if (args.write){
+      corpus.phrases.push(...added);
+      fs.writeFileSync(CORPUS, JSON.stringify(corpus, null, 2) + '\n');
+      console.log('Wrote ' + CORPUS);
+    }
+  } finally { if (browser) await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });
