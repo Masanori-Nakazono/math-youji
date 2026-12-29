@@ -382,6 +382,17 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       await trace(); const mid = await page.evaluate(() => until(() => /（0）/.test(q('.sc-prompt').textContent)).then(() => [G.state.phase, q('.sc-prompt').textContent]));
       await trace(); const end = await page.evaluate(() => until(() => G.state.outcomes.length === 1 || G.state.phase === 'end').then(() => G.state.outcomes)); await page.context().close();
       assert.deepEqual(mid, ['play', 'ふだに 10 を かこう（0）']); assert.deepEqual(end, ['independent']);
+    },
+    /* the label above every question of every lesson, a wrong turn included, is only ever its own words */
+    bandWords: async () => {
+      const r = await run({}, () => { enrolAll(); const o = { lessons: 0, bands: {} };
+        for (const l of K.SchoolUnits.lessons){ G.open(); H.start('lesson', l.id); o.lessons++;
+          for (let i = 0; i < 40 && G.state.phase === 'play'; i++){ const t = q('#school .sc-band').textContent; (o.bands[t] = o.bands[t] || []).push(l.id); if (i === 0) H.wrong(); H.solve(); } }
+        return o; });
+      assert.equal(r.lessons, 40);
+      const words = Object.keys(r.bands);
+      assert.deepEqual(words.filter(t => /null|undefined|NaN|\[object/.test(t)), []);
+      assert.ok(words.some(t => /じゅんび$/.test(t)) && words.some(t => /4／4$/.test(t)), words.join(' | '));
     }
   };
 

@@ -420,7 +420,8 @@ const School = (() => {
     clear(bandEl);
     bandEl.append(el('span', { text: st.ico, 'aria-hidden': 'true' }),
       el('b', { text: s.stage !== 'drill' ? st.t : run.kind === 'check' ? 'べつの ひの たしかめ' : run.kind === 'unit' ? 'まとめ' : st.t }),
-      s.stage === 'drill' ? el('small', { text: s.n + '／' + run.steps.filter(x => x.stage === 'drill').length }) : null);
+      // '' and not null: the browser's own append() writes a null out as the word
+      s.stage === 'drill' ? el('small', { text: s.n + '／' + run.steps.filter(x => x.stage === 'drill').length }) : '');
     const was = run.at ? run.steps[run.at - 1].stage : '';
     const lead = returned ? 'さっきの問題に、戻ってきたよ。今度は、どうかな？' : was !== s.stage && !(alone && s.stage === 'drill') ? st.say : '';
     eyeBtn.hidden = false;

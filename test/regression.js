@@ -21,6 +21,16 @@
   const results = [];
   let uncaught = 0;
   window.addEventListener('error', () => uncaught++);
+  // the browser's own append() writes a null out as the word 「null」 for the child to see
+  // (el() leaves one out); every page the suite opens is watched for it
+  const emptyParts = [];
+  ['append', 'prepend', 'replaceChildren', 'before', 'after', 'replaceWith'].forEach(k => {
+    const own = Element.prototype[k];
+    Element.prototype[k] = function(...parts){
+      if (parts.some(x => x === null || x === undefined)) emptyParts.push((this.className || this.id || this.tagName) + ' ' + k);
+      return own.apply(this, parts);
+    };
+  });
 
   const q  = sel => doc.querySelector(sel);
   const qa = sel => Array.from(doc.querySelectorAll(sel));
@@ -7053,6 +7063,7 @@
     firstCourseAndAlbum();
     islandJobsKeepArtwork();
     check('no uncaught errors during the whole suite', uncaught === 0, uncaught + ' errors');
+    check('no empty part is ever written out as the word null', !emptyParts.length, Array.from(new Set(emptyParts)).join(', '));
     K.Store.reset();
     K.Sound.voiceOn = narrationWasOn;
     return { pass: results.filter(r => r.ok).length, fail: results.filter(r => !r.ok).length, results };
