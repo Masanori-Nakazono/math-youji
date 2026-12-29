@@ -27,8 +27,8 @@ VOICES = [
     {"id": "nemo-male1", "name": "おだやかな声（男声1）", "description": "落ち着いた、低めの声", "styleId": 10001},
 ]
 CONFIG = {"core": "0.17.0", "model": "0.16.3/n0.vvm", "speed": 0.95,
-          "sampleRate": 24000, "bitrate": "48k", "prePause": 0.06, "postPause": 0.12,
-          "encodingVersion": 1}
+          "sampleRate": 24000, "vbrQuality": 7, "prePause": 0.06, "postPause": 0.12,
+          "encodingVersion": 2}
 # GitHub refuses a push with a file over 100 MiB, so a voice is several files.
 # tools/bundle-voices.cjs fails the build at the same size.
 MAX_FILE = 60 * 1048576
@@ -202,6 +202,26 @@ def previous_clips(voice, phrases, source):
             if p["key"] in clips and texts.get(p["key"]) == p["text"] == synthesis_text(p["text"])}
 
 
+def encode_mp3(encoder, wav):
+    """One recording as a small MP3 of its own.
+
+    The bit rate varies, so the file has to say how long it is (the Xing header). Without
+    that, Apple's decoder guesses from the first frames, up to a third too short, and Safari
+    could cut the end off. ffmpeg can write the header only into a file, not into a pipe.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / "clip.mp3"
+        subprocess.run([
+            encoder, "-v", "error", "-nostdin", "-i", "pipe:0", "-map_metadata", "-1",
+            "-ac", "1", "-ar", str(CONFIG["sampleRate"]), "-c:a", "libmp3lame",
+            "-q:a", str(CONFIG["vbrQuality"]), "-write_xing", "1", "-id3v2_version", "0", str(target)
+        ], input=wav, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+        encoded = target.read_bytes()
+    if b"Xing" not in encoded[:64]:
+        raise RuntimeError("The recording does not say how long it is")
+    return encoded
+
+
 def atomic_write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as target:
@@ -257,11 +277,7 @@ def generate_voice(voice, phrases, runtime, output, cache, threads, previous=Non
             with wave.open(io.BytesIO(wav)) as audio:
                 if audio.getnframes() < 1200 or audio.getnchannels() != 1:
                     raise RuntimeError("Unexpected generated audio for " + phrase["key"])
-            encoded = subprocess.run([
-                encoder, "-v", "error", "-nostdin", "-i", "pipe:0", "-map_metadata", "-1",
-                "-ac", "1", "-ar", str(CONFIG["sampleRate"]), "-c:a", "libmp3lame",
-                "-b:a", CONFIG["bitrate"], "-write_xing", "0", "-f", "mp3", "pipe:1"
-            ], input=wav, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
+            encoded = encode_mp3(encoder, wav)
             if len(encoded) < 100:
                 raise RuntimeError("Empty encoded audio for " + phrase["key"])
             atomic_write(clip_file, encoded)

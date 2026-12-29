@@ -32,17 +32,22 @@ for (const voice of manifest.voices){
   // offsets run on through the files of a voice; no recording may lie across two
   const ends = [];
   let total = 0;
+  const audios = [];
   for (const part of voice.files){
     if (!new RegExp('^voices/' + voice.id + '-[a-f0-9]{12}\\.bin$').test(part.file)) throw new Error('Invalid voice filename');
     const audio = fs.readFileSync(path.join(source, path.basename(part.file)));
     const hash = crypto.createHash('sha256').update(audio).digest('hex');
     if (audio.length !== part.bytes || hash !== part.sha256 || !part.file.includes(hash.slice(0, 12))) throw new Error('Audio does not match manifest: ' + part.file);
     ends.push(total += audio.length);
+    audios.push(audio);
   }
   if (total !== voice.bytes) throw new Error('Audio does not match manifest: ' + voice.id);
   for (const [offset, length] of Object.values(voice.clips)){
     if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length < 100
         || !(offset + length <= ends.find(end => offset < end))) throw new Error('Invalid clip: ' + voice.id);
+    // A variable-rate MP3 has to say how long it is: Apple's decoder guesses otherwise, and Safari could cut it short.
+    const file = ends.findIndex(end => offset < end), start = offset - (file ? ends[file - 1] : 0);
+    if (!audios[file].subarray(start, start + 64).includes('Xing')) throw new Error('A recording without its length: ' + voice.id);
   }
   // "retired" is where a recording lies that --redo has replaced: bytes no line plays
   const ranges = [...Object.values(voice.clips), ...(voice.retired || [])].sort((a, b) => a[0] - b[0]);
