@@ -700,6 +700,16 @@ test('a line with a name is found by its parts, in as few of them as will do',()
     assert.equal(env.VoicePacks.has('natural:a',line),false,line);
 });
 
+test('numbers put together in a line, and a month and its day, are found by their parts',()=>{
+  const env=environment({manifest:parted('すうじ11と、','20のくらべ','2と、','5と、','10のおおいほう','くがつ、','じゅうごにちまで','次は、','ついたちからだよ','いつつ','と、')});
+  assert.deepEqual(planOf(env,'すうじ11と20のくらべ。'),['すうじ11と、','20のくらべ']);
+  assert.deepEqual(planOf(env,'2と5と10のおおいほう'),['2と、','5と、','10のおおいほう']);
+  assert.deepEqual(planOf(env,'くがつじゅうごにちまで。'),['くがつ、','じゅうごにちまで']);
+  assert.deepEqual(planOf(env,'次は、くがつついたちからだよ。'),['次は、','くがつ、','ついたちからだよ']);
+  for(const line of ['すうじ12と20のくらべ','2と5と','くがつ','じゅうがつじゅうごにちまで'])
+    assert.equal(env.VoicePacks.has('natural:a',line),false,line);
+});
+
 test('the parts of a line are played as one recording, without the silence between them',async()=>{
   const env=environment({manifest:parted('ピカチュウを、','木の実まで、歩かせよう','ピカチュウの、','ところだよ'),decode:()=>spoken(100,300,150)});let ended=0;
   env.Sound.say('ピカチュウを、木の実まで、歩かせよう。',{delay:0,onend:()=>ended++});await env.advance(0);

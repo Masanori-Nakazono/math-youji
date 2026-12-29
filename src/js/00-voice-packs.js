@@ -186,23 +186,24 @@ const VoicePacks = (() => {
      put together from recordings of its parts: 「ピカチュウを、」＋「木の実まで、歩かせよう」.
      A part that others follow is recorded with its 、 and is found under that. The line may
      be cut after a 、, or after the particle of a part that is recorded so （「ピカチュウの、」
-     ＋「ところだよ」）. The fewest parts win; null when some words are not recorded. */
+     ＋「ところだよ」）, a と between two numbers （「すうじ11と、」＋「20のくらべ」） or a month
+     （「くがつ、」＋「じゅうごにちまで」）. The fewest parts win; null when some words are not recorded. */
   const plans = new Map();
   function partsOf(id, text){
     const v = get(id), line = key(text), planKey = id + ':' + line;
     if (!v || !line) return null;
     const own = k => Object.prototype.hasOwnProperty.call(v.clips, k);
     if (own(line)) return [line];
-    if (!/[、のをが]/.test(line) || line.length > 120 || /[。！？!?]/.test(line)) return null;
+    if (!/[、のをがとつ]/.test(line) || line.length > 120 || /[。！？!?]/.test(line)) return null;
     if (plans.has(planKey)) return plans.get(planKey);
     const best = Array(line.length + 1).fill(null);
     best[line.length] = [];
     for (let from = line.length - 1; from >= 0; from--){
-      if (from && !/[、のをが]/.test(line[from - 1])) continue;
+      if (from && !/[、のをがとつ]/.test(line[from - 1])) continue;
       for (let to = line.length; to > from; to--){
         if (!best[to]) continue;
         const part = line.slice(from, to), comma = part.endsWith('、');
-        if (to < line.length && !comma && !/[のをが]$/.test(part)) continue;
+        if (to < line.length && !comma && !/[のをがとつ]$/.test(part)) continue;
         const clip = to === line.length ? part : comma ? (own(part) ? part : part.slice(0, -1)) : part + '、';
         if (!own(clip)) continue;
         if (!best[from] || best[to].length + 1 < best[from].length) best[from] = [{ clip, pause: comma }, ...best[to]];

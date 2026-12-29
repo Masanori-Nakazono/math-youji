@@ -41,7 +41,9 @@ def phrase_key(text):
 # Words the engine's dictionary takes for others, with what it said: found by comparing its
 # reading of every line of the third lap with the line.
 READINGS = [
+    (r"欲しいのは", "欲しいのわ"),                         # ホシイノハイチワ
     (r"カジッチュ", "カジッちゅ"), (r"ネマシュ", "ねましゅ"), (r"バチュル", "ばちゅる"),   # カジッチユ, ネマシユ, バチユル
+    (r"ヘラクロス", "へらくろす"),                          # エラクロス
     (r"パフュートン", "パヒュートン"),                      # the engine has no フュ, and said パフユートン
     (r"さんじはん", "三時半"),                          # サンジワン
     (r"(いっ|に|さん|よん|ご|ろく|なな|はっ|きゅう|じゅっ|なん)さつ", r"\1サツ"),   # ゴサッ

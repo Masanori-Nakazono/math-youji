@@ -250,7 +250,7 @@ const ONLY_TESTS = new Set(['あ', '3こかぞえよう。ひとつずつかぞ�
 
 /* ---- the rest of the numbers and of the names ---- */
 const D = 'ゼロ|いち|に|さん|よん|ご|ろく|なな|はち|きゅう'.split('|');
-const kana = n => n < 10 ? D[n] : (n < 20 ? '' : D[Math.floor(n / 10)]) + 'じゅう' + (n % 10 ? D[n % 10] : '');
+const kana = n => n === 100 ? 'ひゃく' : n < 10 ? D[n] : (n < 20 ? '' : D[Math.floor(n / 10)]) + 'じゅう' + (n % 10 ? D[n % 10] : '');
 const COUNTERS = {
   ko: '|いっこ|にこ|さんこ|よんこ|ごこ|ろっこ|ななこ|はっこ|きゅうこ|じゅっこ', tsu: '|ひとつ|ふたつ|みっつ|よっつ|いつつ|むっつ|ななつ|やっつ|ここのつ|とお',
   hiki: '|いっぴき|にひき|さんびき|よんひき|ごひき|ろっぴき|ななひき|はっぴき|きゅうひき|じゅっぴき', hon: '|いっぽん|にほん|さんぼん|よんほん|ごほん|ろっぽん|ななほん|はっぽん|きゅうほん|じゅっぽん' };
@@ -265,7 +265,7 @@ function everyNumber(heard){
     const found = [];
     for (const [w, kind, n] of word){ const i = text.indexOf(w); if (i >= 0){ found.push([i, w, kind, n]); break; } }
     if (!found.length) for (const [w, kind, n] of plain){
-      const m = new RegExp('(^|、)' + w + '(?=$|[、。！？]|(?:の|は|に(?!ん)|まで|だ|より|から)(?![ぁ-ん]*じゅう))').exec(text);
+      const m = new RegExp('(^|、)' + w + '(?!(?:に|はち)(?:マス|ます|だ|かい|にち|と、))(?=$|[、。！？]|(?:の|は|に(?!ん)|まで|だ|より|から)(?![ぁ-ん]*じゅう))').exec(text);
       if (m){ found.push([m.index + m[1].length, w, kind, n]); break; }
     }
     if (!found.length) continue;
@@ -290,7 +290,7 @@ const slots = o => named(Object.values(o).map(x => x.id));
    recorded is every name with each PARTICLE that may follow it, and what comes before and
    after a name, once. */
 const EVERY_NAME = [...new Set(Object.values(POKEMON.pokemon).map(p => p.name))].sort((a, b) => b.length - a.length);
-const PARTICLES = ['を', 'は', 'が', 'に', 'の', 'まで', 'と一緒に'];
+const PARTICLES = ['を', 'は', 'が', 'に', 'の', 'まで', 'と一緒に', 'には'];
 const NAME_AT = new RegExp('(^|、)(' + EVERY_NAME.join('|') + ')(' + PARTICLES.slice().sort((a, b) => b.length - a.length).join('|') + ')?(?=(、?)(.*)$)');
 const MANIFEST = { voices: [] };
 const VoicePacks = require('node:vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'src/js/00-voice-packs.js'), 'utf8').replace('/*__VOICE_PACK_MANIFEST__*/ { voices: [] }', 'MANIFEST') + '\nVoicePacks', { MANIFEST, Map, window: {}, Event: class {} });
@@ -306,6 +306,56 @@ function around(line){
   if (!m) return null;
   const before = line.slice(0, m.index) + m[1], after = m[5];
   return { before, name: m[2], after, odd: !!(after && !m[3] && !m[4]) };
+}
+/* Lines a run meets one in a hundred of, from the lists and ranges the app makes them of.
+   Where two numbers meet there are hundreds, and those are in parts (a head ends in 、). */
+function rare(K){
+  const upTo = (n, f, from = 1) => Array.from({ length: n - from + 1 }, (x, i) => f(kana(from + i), from + i));
+  const { ko, tsu, hiki, hon } = COUNTERS, ones = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const counted = (last, irregular) => ones.reduce((l, n) => { l[n] = (irregular || {})[n] || kana(n) + last; return l; }, []);
+  const fusa = '|ひとふさ|ふたふさ|さんふさ|よんふさ|ごふさ|ろくふさ|ななふさ|はちふさ|きゅうふさ|じゅうふさ'.split('|');
+  const kai = n => n % 10 ? (n > 10 ? kana(n - n % 10) : '') + '|いっかい|にかい|さんかい|よんかい|ごかい|ろっかい|ななかい|はっかい|きゅうかい'.split('|')[n % 10] : kana(n).replace(/う$/, 'っ') + 'かい', squares = n => n <= 10 ? tsu[n] : kana(n) + 'マス';
+  const animals = ['うさぎ', 'くま', 'ねこ', 'かえる', 'いぬ', 'ぶた'], fruits = ['りんご', 'みかん', 'ぶどう', 'いちご', 'バナナ'], players = ['きみ', 'かずぴょん', 'おうちのひと', 'おうちのひとひとりめ', 'おうちのひとふたりめ', 'おうちのひとさんにんめ'];
+  const spots = ['箱の上', '箱の左', '箱の右', '机の上', '机の下', '机の右', ...animals.flatMap(a => [a + 'の右', a + 'の左', ...animals.filter(b => b !== a).map(b => a + 'と、' + b + 'の間')])];
+  return [
+    // the names of questions: 「すうじ 11 と 20 の くらべ」「2 と 5 と 10 の おおい ほう」
+    ...upTo(20, (x, n) => ['すうじ' + n + 'と、', n + 'と、', n + 'のくらべ', n + 'のおおいほう', n + 'のすくないほう', n + 'のつぎ', n + 'のまえ']).flat(),
+    ...upTo(9, (x, n) => n + 'のつぎから10まで、ゆびをおりながらかぞえよう'),
+    ...ones.flatMap(n => [ko[n] + 'あって、', ko[n] + 'ふえました', ko[n] + 'とりました', ko[n] + 'と、', ko[n] + 'をあわせました', ko[n] + '入れると、', ko[n] + 'に、したいね']), 'ゼロこ', 'ゼロこ入れると、', 'トンネルで、', ...ones.map(n => ko[n] + '、減ったんだね'),
+    ...['ボール', 'つみき'].flatMap(x => ['まず、' + x + 'を、リボンの上に、並べてみよう', 'リボンに、' + x + '一つ分ずつ、線を引いたよ', '並べた' + x + 'を、一つずつ数えよう']), '袋を、一つずつ数えよう', '色板を、一つずつ数えよう',
+    // counted things
+    ...[ko, hiki, hon, fusa, counted('わ'), counted('だい')].flatMap(list => ones.flatMap(n => [list[n], list[n] + 'になったら、できた、を押そう', '欲しいのは' + list[n]])),
+    ...[ko, hon, fusa].flatMap(list => ones.flatMap(n => [list[n] + '、もらった', list[n] + '、食べた'])),
+    ...['りんごが、', 'みかんが、', 'ぶどうが、', 'いちごが、', 'バナナが、', 'ケーキが、', 'くりが、'],
+    ...spots.map(x => x + 'に、いるね'),
+    ...['ティッシュの箱', 'お菓子の箱', 'サイコロ', '積み木', 'ジュースの缶', 'トイレットペーパー', 'ラップの芯', 'ボール', 'みかん', 'すいか', '三角の積み木'].map(x => x + 'だと、'),
+    ...['丸', '四角', '三角', '小さな点'].map(x => x + 'が、写ったね'),
+    ...[ko, hiki, hon, fusa, counted('わ'), counted('だい')].flatMap(list => ones.map(n => 'うすくなった' + list[n] + 'が、とったぶんだよ')),
+    ...ones.flatMap(a => ones.filter(b => a + b > 10).map(b => kana(a) + 'と' + kana(b) + 'で、')),
+    ...upTo(50, x => [x + 'に、', x + 'まで飛ぶよ', x + 'に戻るよ', x + 'のジャンプで、届くね']).flat(),
+    // すごろく
+    ...upTo(100, x => ['いま、' + x + 'にいるよ', x + 'だったね', x + 'だね', x]).flat(), 'いま、スタートにいるよ',
+    ...upTo(50, x => x + 'は、'), ...fruits.flatMap(f => [f, f + 'だったね', f + 'のマス', f + 'のマスだよ', f + 'は、どこかな', f + 'に止まるほうも、あったよ']),
+    ...upTo(12, x => [x + 'より、大きいね', x + 'より、小さいね', x + 'が出たから、']).flat(), ...ones.flatMap(n => ['あと、' + kana(n) + 'だよ', 'あと、' + kai(n)]), ...upTo(30, (x, n) => kai(n)),
+    ...ones.slice(0, 6).map(n => 'でも、' + kana(n) + 'が出たから、大きいサイコロか、普通のサイコロ'),
+    ...ones.map(n => kana(n * 10) + 'までは、'), ...ones.map(n => '次の駅、' + kana(n * 10) + 'まで、あと、いくつ'), ...ones.map(n => 'まず、駅の、' + kana(n * 10) + 'まで、進むよ'),
+    ...Array.from({ length: 99 }, (x, i) => squares(i + 1)).flatMap(x => [x + '、', x]), 'おっと、', 'まだ、', 'あと、', 'はね返って、', '通り過ぎたね', '通り過ぎるよ', '通り過ぎ',
+    ...players.flatMap(n => [n, ...PARTICLES.map(p => n + p + '、')]), ...upTo(50, x => x + 'ます'), '1から、100まで', '51から、100まで', 'くりは、なし',
+    ...ones.map(n => 'じゅうが、' + tsu[n]),
+    ...['大きい', '小さい', '普通の'].map(x => x + 'サイコロ').flatMap(x => [x, x + 'は、', x + 'か、', x + 'じゃないね']), 'ほかの箱に入っているね', '箱の中は、', ...['赤', '青', '黄色'].flatMap(x => [x + 'の箱だね', x + 'の箱は、', x + 'が、']),
+    ...upTo(50, x => x + 'を、消したよ'), ...upTo(100, x => [x + 'の、', x + 'より、', x + 'は、', x + 'の宝箱に、ちょうど止めた人が、開けられるよ', '宝箱は、' + x + 'のマス']).flat(), 'もっと大きい数だよ', 'もっと小さい数だよ', '大きいね', '小さいね', 'もっと、', 'ちがいは、', 'ちがうね', '間違えたね',
+    ...ones.flatMap(n => ['戻るマスに、' + kai(n) + '止まったね', 'ジャンプで、' + kai(n) + '飛んだね', 'じゅうが、' + tsu[n] + 'と、', 'じゅうが、' + tsu[n] + 'で、', kana(n * 10) + 'まで、', tsu[n] + '、数えよう', tsu[n] + 'ずつ、だね', '宝箱を、' + tsu[n] + '、開けたね',
+      hiki[n] + 'と、', hiki[n] + '、つかまえたね', hiki[n] + '、見つけたね', hiki[n] + 'めだよ', ko[n] + '、拾ったよ', ko[n] + '、拾ったね', 'くりが、' + ko[n] + 'のほうも、あったよ', 'あと、' + kai(n) + '、遊べるよ']),
+    ...upTo(20, x => [x + 'で、', x + 'から進むよ']).flat(), '大きいサイコロの、', 'そのあと、',
+    'なかまには、', '誰も止まれなかったね', 'ゼロ', 'れい', ...upTo(5, x => '段階' + x), ...ones.map(n => 'かずぴょんの間違いを、' + ko[n] + '、見つけたね'),
+    // こどもが せんせい
+    ...['れい', ...upTo(20, x => x)].flatMap(x => [x + 'だって', '本当は、' + x]),
+    ...upTo(12, x => x + 'と、'), 'そのうち川は、', '光っているのは、', ...upTo(20, x => x + 'だよ'),
+    // a day by itself, its month and its day
+    ...'いち|に|さん|し|ご|ろく|しち|はち|く|じゅう|じゅういち|じゅうに'.split('|').map(m => m + 'がつ、'), ...K.days.flatMap(d => [d, d + 'まで', d + 'からだよ', d + 'から、もらえるよ']), '次は、', '限定シールは、',
+    // the year's events
+    ...K.events
+  ];
 }
 /* tails that a run may not come to, from the lists the app makes them of */
 function tails(K){
@@ -347,7 +397,7 @@ function names(){
     browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
     const seed = Number(args.seed || 20261229), only = args.only ? String(args.only).split(',') : null;
     // すごろく has by far the most ways to be played
-    const jobs = ['sugoroku', 'sugoroku', 'sugoroku', ...Object.keys(PLAYS)].filter(j => !only || only.includes(j)).map((name, i) => ({ name, seed: seed + i }));
+    const jobs = (only || ['sugoroku', 'sugoroku', 'sugoroku', ...Object.keys(PLAYS)]).map((name, i) => ({ name, seed: seed + i }));
     const outs = [], queue = jobs.slice(); let lists = null;
     await Promise.all(Array.from({ length: PAGES }, async () => {
       for (let job; (job = queue.shift());){
@@ -358,7 +408,15 @@ function names(){
         page.on('pageerror', e => errors.push('page: ' + e.message));
         await page.goto('http://127.0.0.1:' + server.address().port + '/', { waitUntil: 'domcontentloaded' });
         await page.evaluate(setup);
-        if (!lists) lists = await page.evaluate(() => ({ games: K.Games.list.map(g => ({ name: g.name, levels: g.levels.map(l => l.t) })), labs: ['hakaru', 'iroita', 'wakeru', 'hako', 'michi', 'tonneru'].map(id => K.Labs.stickerInfo('lab:' + id + ':0').name) }));
+        if (!lists) lists = await page.evaluate(() => ({ games: K.Games.list.map(g => ({ name: g.name, levels: g.levels.map(l => l.t) })), days: Array.from({ length: 31 }, (x, i) => K.mathYomi('1がつ' + (i + 1) + 'にち').replace('いちがつ', '')),
+          events: (() => { const C = K.EventCalendar, out = new Set();
+            for (const s of C.LIST){
+              for (const x of ['今やっている、' + s.name + 'のイベントで、会えるよ', s.name + 'のイベントで、会えるよ', s.name + 'のイベントは、今日が最後の日だよ', '今、' + s.name + 'のイベントだよ', '次のイベントは、' + s.name, s.name + 'の、限定シールが、もらえるよ', '島に、' + s.deco.name + 'を、飾ったよ', '島に、' + s.deco.name + 'が増えたよ']) out.add(x);
+              const o = C.occurrence(s, 2027); for (let d = o.first; d <= o.last; d++){ const n = C.dayName(o, d); if (n) out.add('今日は、' + n + 'だよ'); }
+            }
+            for (let n = 2; n <= 40; n++) out.add('あと、' + n + 'にち、だよ');
+            return [...out]; })(),
+          labs: ['hakaru', 'iroita', 'wakeru', 'hako', 'michi', 'tonneru'].map(id => K.Labs.stickerInfo('lab:' + id + ':0').name) }));
         const out = await page.evaluate(`(async () => { await (${PLAYS[job.name]})(performance.now() + ${SECONDS * 1000}); return result(); })()`);
         outs.push({ ...out, name: job.name, errors });
         await context.close();
@@ -387,9 +445,11 @@ function names(){
     }
     for (const text of tails(lists)) part(text, text === 'くりは');
     for (const text of everyNumber(new Map([...parts].filter(([line]) => !line.endsWith('、'))))) part(text, false);
+    for (const text of rare(lists)) part(text, text.endsWith('、'));
     for (const n of EVERY_NAME) for (const p of PARTICLES) part(n + p, true);
     for (const [line, text] of parts) if (!known.has(line) && !heard.has(line)) heard.set(line, text);
-    const can = sayable([...known, ...heard.keys()]);
+    const pieces = new Set(parts.keys()), can = sayable([...known, ...pieces]);
+    for (const key of [...heard.keys()]) if (!known.has(key) && !pieces.has(key) && !whole.has(key) && can(key)) heard.delete(key);
     odd.push(...loose.filter(key => !odd.includes(key) && !can(key)));
     if (args.loose) fs.writeFileSync(args.loose, loose.join('\n') + '\n');
     const added = [...heard].filter(([key]) => !known.has(key)).map(([key, text]) => ({ key, text })).sort((a, b) => a.key.localeCompare(b.key, 'ja'));
