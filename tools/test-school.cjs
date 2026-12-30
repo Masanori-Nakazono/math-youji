@@ -394,6 +394,19 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       assert.deepEqual(words.filter(t => /null|undefined|NaN|\[object/.test(t)), []);
       assert.ok(words.some(t => /じゅんび$/.test(t)) && words.some(t => /4／4$/.test(t)), words.join(' | '));
     },
+    /* stepping down twice in a lesson does not bring the same easy questions twice */
+    easyKinds: async () => {
+      const r = await run({}, () => { enrolAll(); const o = { few: [], again: [] };
+        K.SchoolUnits.lessons.forEach(L => {
+          const kinds = [0, 1].map(i => new Set(Array.from({ length: 400 }, () => L.easy(i).key))), all = new Set([...kinds[0], ...kinds[1]]).size;
+          if (kinds.some(k => k.size < 3) || all < 6) o.few.push([L.id + 1, kinds[0].size, kinds[1].size, all].join());
+          let same = 0;
+          for (let t = 0; t < 40; t++){ const had = []; [0, 1, 0, 1].forEach(i => { let k; for (let n = 0; n < 14; n++){ k = L.easy(i).key; if (!had.includes(k)) break; } if (had.includes(k)) same++; had.push(k); }); }
+          if (same > 1) o.again.push([L.id + 1, same].join());
+        });
+        return o; });
+      assert.deepEqual(r.few, []); assert.deepEqual(r.again, []);
+    },
     /* as a child sees it: no third step down, pictures big enough to choose by, widths as at home, cups of their own colour, and pairs lined up by a hint */
     childsEye: async () => {
       const r = await run({}, async () => {
