@@ -135,8 +135,10 @@ const Coach = (() => {
     function fill(cell){
       if (api.locked || cell.firstChild || !cell.isConnected) return;
       cell.classList.remove('hole', 'coachhole');
-      cell.append(el('div.dot.' + (o.dot || 'b')));
+      const dot = el('div.dot.' + (o.dot || 'b'));
+      cell.append(dot);
       n++;
+      if (o.tag) tag(dot, n);          // the number reached stays on it, as when counting
       Sound.sfx.count(Math.min(n - 1, 10));
       Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
       if (holes.every(c => c.firstChild) && o.onDone) api.later(() => api.afterSpeech(() => {

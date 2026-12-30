@@ -207,7 +207,8 @@ const LabHako = (() => {
       tower.forEach((id, i) => {
         const d = draw(id);
         d.g.setAttribute('transform', `translate(${X} ${y})`);
-        if (i === tower.length - 1 && i > 0){ d.g.classList.add('hk3-top'); d.g.addEventListener('click', takeBack); }
+        if (i === tower.length - 1 && i > 0){ d.g.classList.add('hk3-top'); d.g.addEventListener('click', takeBack);
+          d.g.setAttribute('role', 'button'); d.g.setAttribute('tabindex', '0'); d.g.setAttribute('aria-label', THINGS[id].n + 'を もどす'); keyPress(d.g); }
         towerG.append(d.g);
         y -= heightOf(id);
       });
@@ -240,9 +241,10 @@ const LabHako = (() => {
           tray.push(id);
           drawTower(); drawTray();
           const n = api0.miss();
-          api0.hint('まるい ボールの うえには のらないね。ボールは どこに おくと いいかな', 'まるいボールの上には、乗らないね。ボールは、どこに置くといいかな。');
-          if (n >= 2) api0.helped();
-          if (n >= 3) pulse($('.hk3-top', towerG));
+          // from the second time, the way out: the ball can be taken off again
+          if (n < 2) api0.hint('まるい ボールの うえには のらないね。ボールは どこに おくと いいかな', 'まるいボールの上には、乗らないね。ボールは、どこに置くといいかな。');
+          else { api0.helped(); pulse($('.hk3-top', towerG));
+            api0.hint('ボールの うえには のらないね。ボールを タップすると もどせるよ', 'まるいボールの上には、乗らないね。塔の一番上を、タップすると、戻せるよ。'); }
         });
         return;
       }
@@ -523,7 +525,7 @@ const LabHako = (() => {
         plan.p.map(([k, x, y]) => pieceSVG(k, x, y)));
       trayEl = el('div.hk3-tray');
       const undo = el('button.btn.hk3-undo', { type: 'button', onclick(){ Sound.sfx.tap(); if (!busy && placed.length){ placed.pop(); draw2(); } } }, '↩️ もどす');
-      const check = el('button.btn.btn-accent.hk3-check', { type: 'button', onclick(){ Sound.sfx.tap(); judge(); } }, '✋ できた！');
+      const check = el('button.btn.btn-accent.hk3-check', { type: 'button', onclick(){ if (UI.echo()) return; Sound.sfx.tap(); judge(); } }, '✋ できた！');
       api.stage.append(el('div.hk3-buildwrap', null, el('div.hk3-modelbox', null, el('span', { text: 'おてほん' }), model), board));
       api.controls.append(trayEl, undo, check);
       draw2();

@@ -180,6 +180,12 @@ function signature(pts){
             .join(' ');
 }
 
+/** the same shape and the same way round, whatever its size: ◣ and a bigger ◣ */
+function likeness(pts){
+  const b = bbox(pts);
+  return pts.map(p => Math.round((p[0] - b.x0) / b.w * 20) + ',' + Math.round((p[1] - b.y0) / b.h * 20)).sort().join(' ');
+}
+
 function shapePuzzle(api){
   const pz = pick(PUZZLES);
   api.item('puz:' + pz.name, pz.name + ' を つくる');
@@ -304,7 +310,9 @@ function shapePuzzle(api){
         if (filled === slots.length) api.later(() => api.correct(), 260);
       } else {
         slot._shape.animate([{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 300 });
-        api.wrong(item);
+        /* おおきな き has two triangles alike but for their size:「おなじ かたち」was no help there */
+        const twin = likeness(pz.pieces[+item.dataset.idx].pts) === likeness(pz.pieces[slots.indexOf(slot)].pts);
+        api.wrong(item, null, twin ? { text: 'かたちは おなじ。おおきさが ちがうみたい', say: '形は同じだね。大きさを、比べてみよう。' } : undefined);
         dd.select(item);            // stay picked up so the next slot is one tap away
       }
     }
@@ -336,9 +344,11 @@ function shapePuzzle(api){
   /* Glowing the one hole a piece fits finished the puzzle for the child. The piece is
      picked up and every open hole with as many corners is marked: which way round it
      goes is still theirs to see (ちょうちょ's four triangles all light up). */
+  const sized = pz.pieces.some((p, i) => pz.pieces.some((o, j) => j > i && likeness(p.pts) === likeness(o.pts)
+    && signature(p.pts) !== signature(o.pts)));
   api.coach({
-    text: 'おなじ かたちの あなを さがそう。むきも みてね',
-    say: '同じ形の穴を探そう。向きも、よく見てね。',
+    text: sized ? 'おなじ かたちの あなを さがそう。おおきさも みてね' : 'おなじ かたちの あなを さがそう。むきも みてね',
+    say: sized ? '同じ形の穴を探そう。大きさも、よく見てね。' : '同じ形の穴を探そう。向きも、よく見てね。',
     tool(){
       const t = $('.shapetile:not(.used)', tray);
       if (!t) return;
@@ -542,6 +552,8 @@ function patternQuestion(api, unitKind, blanks){
   let hi = 0;
   function askHole(){
     if (hi >= holes.length) return;
+    // the second ？ is asked afresh: what was said about the first is done with
+    if (hi) api.newPart();
     const at = holes[hi];
     cars.forEach(c => c.classList.remove('now'));
     cars[at].classList.add('blank', 'now');
@@ -645,6 +657,12 @@ Games.add({
 /* Only times that mean one thing to a five-year-old regardless of am/pm. */
 const HOUR_SCENES = { 7: '🌅 あさごはん', 12: '🍛 おひるごはん', 3: '🧃 おやつ' };
 
+/* The slips a clock is read with:「8じはん」as「9じはん」, the number the short hand is
+   on its way to, and「じ」for「はん」. With hours drawn at random they were on the board
+   one time in eight, and in many questions only the answer was a「はん」. */
+const near = (h, m) => m === 30 || chance(.5) ? h % 12 + 1 : (h + 10) % 12 + 1;
+const nearTimes = (h, m) => [[near(h, m), m], [h, 30 - m]];
+
 function readClock(api, half){
   const h = ri(1, 12);
   const m = half && chance(.5) ? 30 : 0;
@@ -657,6 +675,8 @@ function readClock(api, half){
   if (m === 0 && HOUR_SCENES[h]) api.field.append(el('div.hintline', { text: HOUR_SCENES[h] }));
   const ans = h + ':' + m;
   const opts = new Set([ans]);
+  if (half) nearTimes(h, m).concat(shuffle([[near(h, m), 30 - m], [m ? 6 : 12, m], [ri(1, 12), m]]))
+    .forEach(([hh, mm]) => { if (opts.size < 4) opts.add(hh + ':' + mm); });
   let guard = 0;
   while (opts.size < 4 && guard++ < 60){
     const hh = ri(1, 12), mm = half ? pick([0, 30]) : 0;
@@ -693,6 +713,13 @@ function pickClock(api, half){
   api.setPrompt(`<b>${h}じ${m === 30 ? 'はん' : ''}</b> の とけいは どれ？`,
                 `${jiKana(h, m === 30)}の時計は、どれ？`);
   const opts = [{ h, m }];
+  /* the neighbour always; the third not always「おなじ じ」, or the answer would be the one
+     that has something in common with both of the others */
+  if (half){
+    const nb = near(h, m), third = pick([[h, 30 - m], [nb, 30 - m], [m ? 6 : 12, m]]);
+    opts.push({ h: nb, m });
+    if (!opts.some(o => o.h === third[0] && o.m === third[1])) opts.push({ h: third[0], m: third[1] });
+  }
   let guard = 0;
   while (opts.length < 3 && guard++ < 60){
     const hh = ri(1, 12), mm = half ? pick([0, 30]) : 0;

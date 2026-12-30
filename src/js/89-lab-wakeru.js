@@ -60,7 +60,7 @@ const LabWakeru = (() => {
       if (first) tipEl = el('div.wk-tip', { text: '👇 おさらを タップしてね' });
       extraEl = el('div.wk-extra');
       api.stage.append(el('div.wk-wrap', null, pileEl, el('div.wk-side', null, tipEl, board), extraEl));
-      api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
+      api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ if (UI.echo()) return; Sound.sfx.tap(); check(); } }, '✋ できた！'));
       draw();
       if (first) showPlates();
       api.prompt(total + 'この ' + 'きのみを ' + hikiText(k) + 'に おなじ かずずつ わけよう',
@@ -114,11 +114,15 @@ const LabWakeru = (() => {
       Sound.sfx.tap();
       draw();
     }
-    /** the next one to give to, dealing round and round */
+    /** the next one to give to, dealing round and round. With no berry left to give, the
+        ↩️ of the fullest plate: it said「あげてね」and lit a plate that could take none */
     function pulseNext(){
-      const least = Math.min.apply(null, plates);
-      const i = plates.indexOf(least);
-      const p = $$('.wk-plate', board)[i];
+      const least = Math.min.apply(null, plates), most = Math.max.apply(null, plates);
+      const doneBtn = $('.wk-done', api0.controls);
+      if (doneBtn) doneBtn.classList.remove('wk-next');
+      // even, and what is left stays over: only「できた！」is left to press
+      const p = least === most && pile < k ? doneBtn
+        : pile > 0 ? $$('.wk-plate', board)[plates.indexOf(least)] : $$('.wk-back', board)[plates.indexOf(most)];
       if (p){ p.classList.remove('wk-next'); void p.offsetWidth; p.classList.add('wk-next'); }
     }
     function check(){
@@ -128,15 +132,17 @@ const LabWakeru = (() => {
         const n = api0.miss();
         draw(true);
         if (n < 2) api0.hint('おなじに なって ないね。はみだして いる おさらが あるよ', '同じに、なってないね。はみ出しているお皿が、あるよ。');
-        else { api0.helped(); guided = true; pulseNext();
-          api0.hint('おなじに なって ないね。ひかって いる おさらに ひとつずつ あげてね', '同じに、なってないね。一つずつ、順番に配ろう。光っているお皿に、あげてね。'); }
-        if (n >= 3) dealForChild();
+        else if (n < 3){ api0.helped(); guided = true; pulseNext();
+          if (pile > 0) api0.hint('おなじに なって ないね。ひかって いる おさらに ひとつずつ あげてね', '同じに、なってないね。一つずつ、順番に配ろう。光っているお皿に、あげてね。');
+          else if (rest) api0.hint('おおい おさらから ↩️で ひとつ もどそう。おなじに できない ぶんは のこして いいよ', '多いお皿から、一つ戻してみよう。同じにできないぶんは、残しておいてね。');
+          else api0.hint('おおい おさらから ↩️で ひとつ もどして、すくない おさらに あげよう', '多いお皿から、一つ戻して、少ないお皿に、あげよう。'); }
+        else dealForChild();
         return;
       }
       if (pile >= k){
         const n = api0.miss();
         api0.hint('まだ みんなに ひとつずつ くばれるよ', 'まだ、みんなに一つずつ、配れるよ。');
-        if (n >= 2){ api0.helped(); guided = true; pulseNext(); }
+        if (n === 2){ api0.helped(); guided = true; pulseNext(); }
         if (n >= 3) dealForChild();
         return;
       }
@@ -177,12 +183,17 @@ const LabWakeru = (() => {
 
     function dealForChild(){
       if (dealing) return;
-      dealing = true;
+      dealing = true; guided = false; api0.helped();
+      api0.hint('いっしょに ひとつずつ くばるよ。みていてね', '一つずつ、順番に配ろう。');
       if (tipEl) tipEl.style.visibility = 'hidden';
       plates.fill(0); pile = total;
       const step = () => {
         if (phase !== 'deal'){ dealing = false; return; }
-        if (pile <= 0 || (pile < k && plates.every(n => n === plates[0]))){ dealing = false; draw(); return; }
+        if (pile <= 0 || (pile < k && plates.every(n => n === plates[0]))){
+          dealing = false; draw(); pulseNext();
+          api0.hint('おなじに なったね。「できた！」を おしてね', '同じになったね。できたら、できたを押してね。');
+          return;
+        }
         const least = Math.min.apply(null, plates);
         plates[plates.indexOf(least)]++; pile--;
         Sound.sfx.place();

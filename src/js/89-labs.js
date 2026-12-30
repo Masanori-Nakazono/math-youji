@@ -314,7 +314,7 @@ const Labs = (() => {
   };
   /** `v` is the key or choice pressed: a hint can try the child's own wrong answer */
   function answer(ok, btn, o, point, v){
-    if (!run || run.phase !== 'play') return;
+    if (!run || run.phase !== 'play' || UI.echo()) return;
     if (ok){
       if (btn) btn.classList.add('correct');
       if (o.then){ Sound.sfx.correct(); $$('.lab-key, .lab-choice', padEl).forEach(b => { b.disabled = true; }); later(o.then, 700); }

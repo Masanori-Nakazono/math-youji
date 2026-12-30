@@ -741,17 +741,19 @@ function traceQuestion(api, digits){
   });
 
   let si = 0, progress = 0, drawing = false, finger = null;
-  let strays = 0, nudged = false, idleTimer = null;
+  let strays = 0, nudged = false, idleTimer = null, idleTurn = 0;
   const TOL = 15, START_TOL = 22;
 
   function armIdle(){
     clearTimeout(idleTimer);
-    idleTimer = api.later(() => {           // no progress for a while: show, don't scold
-      if (si >= strokes.length) return;
+    const mine = ++idleTurn;
+    // no progress for a while: show, don't scold. Not over 🔊 or the hint still being read
+    idleTimer = api.later(() => api.afterSpeech(() => {
+      if (mine !== idleTurn || drawing || si >= strokes.length) return;
       nudged = true;
       showGuide();
-      Sound.say('赤い点から、なぞってみよう。', { delay: 100 });
-    }, 9000);
+      Sound.say('赤い丸から、なぞってね。', { delay: 100 });
+    }), 9000);
   }
   function showGuide(){
     if ($('.trace-ghost', box) || si >= strokes.length) return;
@@ -814,7 +816,7 @@ function traceQuestion(api, digits){
       if (++strays % 2 === 0){
         nudged = true;
         showGuide();
-        Sound.say('赤い点から、なぞってみよう。', { delay: 100 });
+        Sound.say('赤い丸から、なぞってね。', { delay: 100 });
       }
       armIdle();
     }

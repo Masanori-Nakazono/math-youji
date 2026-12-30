@@ -53,7 +53,7 @@ jobs:
       - name: Verify review fixes, backup compatibility and keyboard controls
         run: |
           # the log needs a sign-in; an annotation says which one failed, and why, without
-          for t in motivation review-fixes review-fixes-2 review-fixes-3 review-fixes-4 review-fixes-5 review-fixes-6 review-fixes-7 review-fixes-8 review-fixes-9 review-fixes-10 review-fixes-11 review-fixes-12 review-fixes-13 review-fixes-14; do
+          for t in motivation review-fixes review-fixes-2 review-fixes-3 review-fixes-4 review-fixes-5 review-fixes-6 review-fixes-7 review-fixes-8 review-fixes-9 review-fixes-10 review-fixes-11 review-fixes-12 review-fixes-13 review-fixes-14 review-fixes-15; do
             node "tools/test-$t.cjs" > out.log 2>&1 && { cat out.log; continue; }
             cat out.log
             echo "::error title=test-$t failed::$(grep -v '^PASS' out.log | head -c 900 | tr '\r\n' '  ')"
@@ -75,6 +75,11 @@ jobs:
       - name: Verify separate learning records, legacy migration and backup merging
         run: node tools/test-round-store.cjs
 
+      - name: Verify the rules of the saved record, and sleeping, waking and sharing
+        run: |
+          node tools/test-store-rules.cjs
+          node tools/test-lifecycle.cjs
+
       - name: Verify round navigation, visible identity and saved selection
         run: node tools/test-round-navigation.cjs
 
@@ -91,6 +96,10 @@ jobs:
           cat out.log
           echo "::error title=lines without a recording::$(grep -A3 'FAIL' out.log | head -c 900 | tr '\r\n' '  ')"
           exit 1
+
+      # it writes nothing here: it stood broken for a day because nothing ran it
+      - name: Verify that the collector of spoken lines still runs
+        run: node tools/collect-play-speech.cjs --seconds=5 > out.log 2>&1 || { tail -n 30 out.log; exit 1; }
 
       - name: Verify offline Pokémon artwork and rarity rewards
         run: node tools/test-pokemon.cjs

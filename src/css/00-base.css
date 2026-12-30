@@ -414,12 +414,12 @@ body::before{
   will-change: transform;
 }
 .obj:active{ transform: translate(-50%,-50%) scale(1.14); }
-.obj.counted{ filter: drop-shadow(0 0 calc(var(--u)*.5) var(--good)); }
+.obj.counted{ filter: drop-shadow(0 0 calc(var(--u)*.5) var(--good)); z-index: 1; }   /* its number over a neighbour not counted yet */
 /* inside the object's own box: hung outside it, the badge on a flower near the
    edge was cut by the board — and the last number said is the answer */
 .obj .tag{
   position: absolute;
-  top: 0; right: 0;
+  top: calc(var(--u)*.55); right: calc(var(--u)*.55);      /* on its own picture: at the very corner the next one lay over it */
   font-family: var(--fs-num); font-weight: 800;
   font-size: .42em; line-height: 1;
   color: var(--on-crayon); background: var(--good);

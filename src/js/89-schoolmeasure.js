@@ -23,9 +23,9 @@ const SchoolMeasure = (() => {
     area.setAttribute('aria-label', opts.aria || 'おして かぞえる');
     tappable(area, () => {
       if (api.locked || k >= cells.length) return;
-      const c = cells[k++], n = from + k;
+      const c = cells[k++], n = from + k * (opts.step || 1);
       c.classList.add('counted'); if (opts.each) opts.each(c); Coach.tag(c, n);
-      Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
+      Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(opts.step ? numKana(n) : countUpKana(n), { delay: 0, rate: 1.08 });
       if (k === cells.length && opts.then) opts.then();
     });
   }

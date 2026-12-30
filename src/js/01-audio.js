@@ -402,7 +402,7 @@ const Sound = (() => {
   return {
     sfx: S, unlock, say, hush, probeVoice, preview, prepareVoice, afterSpeech,
     get sfxOn(){ return sfxOn; },  set sfxOn(v){ sfxOn = !!v; },
-    get voiceOn(){ return voiceOn; }, set voiceOn(v){ voiceOn = !!v; if (!v) hush(); VoicePacks.notify(); },
+    get voiceOn(){ return voiceOn; }, set voiceOn(v){ voiceOn = !!v; if (!v) hush(); VoicePacks.rest(!v); VoicePacks.notify(); },
     get hasVoice(){ return !!jaVoice || naturalReady(); },
     /** The parent page lists these so a device with a better voice installed can use it. */
     get voices(){ if (!voicesReady) loadVoices(); return jaVoices.slice(); },
@@ -410,6 +410,6 @@ const Sound = (() => {
     get voicePreference(){ return prefVoice; },
     get voiceStatus(){ return voiceStatus(); },
     get voiceId(){ const v = naturalVoice(); return v ? v.id : jaVoice ? jaVoice.voiceURI : null; },
-    set voiceId(id){ hush(); prefVoice = id || null; playbackStatus = null; loadVoices(); VoicePacks.notify(); }
+    set voiceId(id){ hush(); prefVoice = id || null; playbackStatus = null; loadVoices(); const v = naturalVoice(); VoicePacks.only(v ? v.id : null); VoicePacks.notify(); }
   };
 })();

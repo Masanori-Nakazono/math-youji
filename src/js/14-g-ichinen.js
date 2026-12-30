@@ -481,31 +481,49 @@ function pairMakeSame(api){
     const short = A < B ? made.rowA : made.rowB;
     const shortThing = A < B ? made.a : made.b;
     const need = Math.abs(A - B);
+    /* the same now: what had been over has a partner, and the pairs go on being numbered */
+    const even = () => {
+      const tag = (x, i) => { x.classList.remove('leftover', 'marked'); x.classList.add('paired'); const t = $('.tag, .ctag', x); if (t) t.remove();
+        x.append(el('span.tag', { text: String(Math.min(A, B) + i + 1) })); };
+      $$('.pairitem.leftover', made.board).forEach(tag);
+      $$('.pairslot, .pairitem.added', short).forEach((x, i) => { x.className = 'qi pairitem added'; tag(x, i); });
+    };
     if (byTapping){
       api.setPrompt(`${shortThing.e} を たして <b>おなじ かず</b>に しよう`,
                     `${shortThing.n}を足して、同じ数にしよう。`);
       let added = 0;
+      /* The board used to stop by itself at the right number: pressing anywhere, that many
+         times, was「はじめから せいかい」. The child says when it is the same now, as in
+         「◯こ ちょうだい」, and one too many can be taken back. */
+      const doneBtn = el('button.btn.btn-accent.pair-done', { type: 'button', text: 'できた！', onclick(){
+        if (api.locked) return;
+        if (added !== need){
+          api.wrong(doneBtn, added === need + 1 ? 'up' : added === need - 1 ? 'down' : null,
+            added > need ? { text: 'ちょっと おおいみたい', say: 'ちょっと多いみたい。' }
+                         : { text: 'ちょっと たりないみたい', say: 'ちょっと足りないみたい。' });
+          return;
+        }
+        doneBtn.classList.add('choice', 'correct');
+        $$('.pairslot', short).forEach(s => { if (s.dataset.filled !== '1') s.remove(); });
+        even();
+        api.setPrompt(`どちらも <b>${Math.max(A, B)}</b>こ。おなじに なったね！`,
+                      `どちらも${koKana(Math.max(A, B))}。同じになったね。`);
+        api.correct({ quiet: true, delay: 1300 });
+        UI.bigMark('◯');
+      } });
       for (let i = 0; i < need + 2; i++){
         const slot = el('div.cell.tappable.pairslot');
         tappable(slot, () => {
-          if (api.locked || slot.dataset.filled === '1') return;
-          slot.dataset.filled = '1';
-          slot.classList.remove('tappable');
-          slot.textContent = shortThing.e;
-          added++;
-          Sound.sfx.place();
-          if (added === need){
-            $$('.pairslot', short).forEach(s => { if (s.dataset.filled !== '1') s.remove(); });
-            api.later(() => {
-              api.setPrompt(`どちらも <b>${Math.max(A, B)}</b>こ。おなじに なったね！`,
-                            `どちらも${koKana(Math.max(A, B))}。同じになったね。`);
-              api.correct({ quiet: true, delay: 1300 });
-              UI.bigMark('◯');
-            }, 300);
-          }
+          if (api.locked || UI.echo()) return;
+          const on = slot.dataset.filled !== '1';
+          slot.dataset.filled = on ? '1' : '';
+          slot.textContent = on ? shortThing.e : '';
+          added += on ? 1 : -1;
+          on ? Sound.sfx.place() : Sound.sfx.tap();
         });
         short.append(slot);
       }
+      clear(api.choices); api.choices.append(doneBtn);
       api.coach({
         text: 'あまって いる ぶんだけ たそう',
         say: '余っている分だけ、足そう。',
@@ -514,11 +532,14 @@ function pairMakeSame(api){
           const left = $$('.pairitem.leftover', made.board);
           const slot = $$('.pairslot', short).find(s => s.dataset.filled !== '1');
           return left.map((x, i) => ({ at: x, say: countUpKana(i + 1), ms: 650 }))
-            .concat(slot ? [{ at: slot, say: 'その分、ここに足そう。', ms: 1900 }] : []);
+            .concat(slot && added < need ? [{ at: slot, say: 'その分、ここに足そう。', ms: 1900 }] : [])
+            .concat([{ at: doneBtn, say: 'できたら、できたを押してね。', ms: 1900 }]);
         }
       });
       api.onShow(() => {
-        $$('.pairslot', short).filter(s => s.dataset.filled !== '1').slice(0, need - added).forEach(s => s.click());
+        $$('.pairslot', short).filter(s => s.dataset.filled === '1').forEach(s => s.click());
+        $$('.pairslot', short).slice(0, need).forEach(s => s.click());
+        doneBtn.click();
       });
     } else {
       api.setPrompt(`おなじ かずに するには ${shortThing.e} が あと いくつ？`,
@@ -531,6 +552,7 @@ function pairMakeSame(api){
               short.append(el('div.qi.pairitem.paired.added', { text: shortThing.e }));
             }, i * 200 + 200);
           }
+          api.later(even, need * 200 + 350);
         }
       });
       const cnt = Coach.once(() => Coach.countable(api, $$('.pairitem.leftover', made.board)));
@@ -648,7 +670,7 @@ function teenCalc(api){
   const fill = Coach.once(() => {
     const [, rest] = $$('.tenframe', frames());
     // in a colour of their own: the ones were red already, and what was added has to show
-    return Coach.fillable(api, $$('.cell', rest).filter(c => !c.firstChild).slice(0, b), { from: a, dot: 'add' });
+    return Coach.fillable(api, $$('.cell', rest).filter(c => !c.firstChild).slice(0, b), { from: a, dot: 'add', tag: true });
   });
   const away = Coach.once(() => {
     const [, rest] = $$('.tenframe', frames());

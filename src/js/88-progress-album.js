@@ -26,7 +26,8 @@ const ProgressAlbum = (() => {
     flowers.forEach(c => cards.append(c));
     const labs = Labs.albumCards();
     labs.forEach(c => cards.append(c));
-    if (!entries.length && !flowers.length && !labs.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
+    const empty = !entries.length && !flowers.length && !labs.length && !Store.growthMarks().length;
+    if (empty) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
     entries.forEach(m => {
       const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
       if (!lv) return;
@@ -40,7 +41,7 @@ const ProgressAlbum = (() => {
             Store.milestoneText(m.kind)))));
     });
     UI.show('progress-album');
-    Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'
+    Sound.say(Growth.sectionSay() + (!empty ? 'できたことを、いっしょに見てみよう。'
       : 'まだ空っぽだよ。まずは見るだけでもいいよ。'), { delay: 150 });
   }
   return { build, open };

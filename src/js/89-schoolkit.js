@@ -56,6 +56,10 @@ const SchoolKit = (() => {
       }); });
     api.stage.append(f);
   }
+  /** the second hint for a frame filled by hand: about what was put in, once it is all in. While
+      places are still empty there may be no blue block to ask about, so it asks for them instead */
+  const filledHint = (n, then) => () => $('.sc-stage .sk-fill .hole')
+    ? ['マスを おすと ブロックが でるよ。' + n + 'まで いれて みよう', 'マスを押すと、ブロックが出るよ。空いたマスを押して、' + num(n) + 'まで入れてみよう。'] : then;
   const pulseHoles = api => Coach.pulse($$('.sk-fill .hole', api.stage));
   const countOnce = (api, nodes) => Coach.countable(api, nodes);
   const card = (v, cls) => el('span.sk-num' + (cls ? '.' + cls : ''), { text: String(v) });
@@ -105,7 +109,7 @@ const SchoolKit = (() => {
     const on = () => $$('.sk-block.b', f), recount = () => { $$('.ctag', f).forEach(t => t.remove()); on().forEach((b, i) => Coach.tag(b, i + 1)); };
     let numbered = false;
     return { key: 'make:' + n, text: 'ブロックを ' + n + 'こ だそう', say: 'ブロックを、' + ko(n) + '、出そう。マスを押すと、ブロックが出るよ。できたら、できたのボタンを押してね。',
-      hints: [['ブロックに すうじが ついたよ。みて みよう', 'ブロックに、数字がついたよ。見てみよう。'],
+      hints: [() => on().length ? ['ブロックに すうじが ついたよ。みて みよう', 'ブロックに、数字がついたよ。見てみよう。'] : ['マスを おして ブロックを だしてね', 'マスを押して、ブロックを出してね。'],
         () => { const k = on().length; return ['いま ' + k + 'こ。' + n + 'こに しよう', 'いま、' + ko(k) + 'だよ。' + ko(n) + 'にしよう。']; }],
       right: ko(n) + '、出せたね。',
       render(api){
@@ -138,7 +142,7 @@ const SchoolKit = (() => {
         const first = i === 0, d = digits[i];
         skip = () => { i++; if (i < digits.length) next(); else { skip = null; api.done(); } };
         /* the map's own tracing board, with this screen behind it */
-        traceQuestion({ get field(){ return api.stage; }, item(){}, later: api.later, correct: () => skip && skip(),
+        traceQuestion({ get field(){ return api.stage; }, item(){}, later: api.later, afterSpeech: api.afterSpeech, correct: () => skip && skip(),
           setPrompt(){ api.prompt('ふだに ' + n + ' を かこう' + (digits.length > 1 ? '（' + d + '）' : ''), first ? '札に、' + num(n) + 'を書こう。赤い丸から、なぞってね。' : '次は、' + num(d) + 'だよ。'); },
           coach(c){ guide = c; } }, [d]);
       };
@@ -194,9 +198,10 @@ const SchoolKit = (() => {
     return { key: 'give:' + mode + a + ',' + b,
       text: mode === 'try' ? 'ひとりに 1こずつ わたそう' : mode === 'diff' ? '1こずつ くばるよ。' + thing.n + 'は ' + (b < a ? 'あと なんこ いる？' : 'なんこ あまる？') : q,
       say: mode === 'try' ? '一人に一こずつ、' + sayName(thing) + 'を渡そう。友だちを押してね。' : mode === 'diff' ? '一人に一こずつ、配るよ。' + sayName(thing) + 'は、' + (b < a ? 'あと、なんこいるかな？' : 'なんこ、余るかな？') : qs,
-      hints: [['ひとりに 1こずつ わたして みよう', '友だちを押して、一こずつ、渡してみよう。'],
-        mode === 'diff' ? (b < a ? ['もらって いない こは なんにん？', 'もらっていない子は、何人かな？'] : ['のこった ' + thing.n + 'を かぞえて みよう', '残った' + sayName(thing) + 'を、数えてみよう。'])
-          : ['もらって いない こは いる？ のこって いる ものは ある？', 'もらっていない子は、いるかな？残っているものは、あるかな？']],
+      /* once they are all handed out there is nothing left to hand: look at how it came out */
+      get hints(){ const look = mode === 'diff' ? (b < a ? ['もらって いない こは なんにん？', 'もらっていない子は、何人かな？'] : ['のこった ' + thing.n + 'を かぞえて みよう', '残った' + sayName(thing) + 'を、数えてみよう。'])
+        : ['もらって いない こは いる？ のこって いる ものは ある？', 'もらっていない子は、いるかな？残っているものは、あるかな？'];
+        return open && over() ? [look] : [['ひとりに 1こずつ わたして みよう', '友だちを押して、一こずつ、渡してみよう。'], look]; },
       right: ['足りなかったね。あと、' + ko(a - b) + 'いるね。', 'ぴったりだね。', ko(b - a) + '、余るね。'][kind],
       render(api){
         reset();
@@ -228,7 +233,7 @@ const SchoolKit = (() => {
     const { n, a, view } = o, ans = n - a;
     return { key: 'split:' + n + ',' + a, text: o.text || n + 'は ' + a + 'と いくつ？', say: o.say || num(n) + 'は、' + num(a) + 'と、いくつかな？',
       hints: o.hints || (view === 'blocks' ? [['あおい ブロックを さわって かぞえて みよう', '青いブロックを、触って数えてみよう。'], ['あおい ブロックだけ かぞえるよ', '青いブロックだけ、数えるよ。']]
-        : [['あいた マスを おして、' + n + 'まで いれて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], ['あとから いれた あおい ブロックは なんこ？', 'あとから入れた、青いブロックは、なんこかな？']]),
+        : [['あいた マスを おして、' + n + 'まで いれて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], filledHint(n, ['あとから いれた あおい ブロックは なんこ？', 'あとから入れた、青いブロックは、なんこかな？'])]),
       right: num(n) + 'は、' + num(a) + 'と、' + num(ans) + 'だね。',
       render(api){
         const top = view === 'bond' ? null : el('div.sk-total', null, 'ぜんぶで ', card(n));
@@ -324,7 +329,7 @@ const SchoolKit = (() => {
   /* ---------------- ひよこと たまご: one goes up, the other goes down ---------------- */
   const CHICK = '🐥', EGG = '🥚';
   const nest = (n, k) => el('div.sk-nest', null, range(0, n - 1).map(i => el('span.sk-egg' + (i < k ? '.born' : ''), { text: i < k ? CHICK : EGG })));
-  const EGG_HINTS = n => [['ますに ' + n + 'こ ぶん ならべて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], ['あとから いれた ブロックが たまごの かずだよ', 'あとから入れたブロックが、卵の数だよ。']];
+  const EGG_HINTS = n => [['ますに ' + n + 'こ ぶん ならべて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], filledHint(n, ['あとから いれた ブロックが たまごの かずだよ', 'あとから入れたブロックが、卵の数だよ。'])];
   /** hatch k of n, then how many eggs are left */
   function hatchQ(n, k){
     let born, box;
@@ -392,12 +397,13 @@ const SchoolKit = (() => {
     const seats = k => el('div.sk-seats', null, el('span.sk-bus', { text: '🚌', 'aria-hidden': 'true' }), el('div.sk-frame', null, range(0, n - 1).map(i => el('span.sk-seat' + (i < k ? '.on' : ''), { text: i < k ? '🧒' : '💺' }))));
     let now = a;
     return { key: 'seats:' + n + ',' + a, text: n + 'この せきに ' + a + 'にん すわったよ。あいて いる せきは？', say: ko(n) + 'の席に、' + nin(a) + '、座ったよ。空いている席は、いくつかな？',
-      hints: [['あいて いる せきを さわって かぞえて みよう', '空いている席を、触って、数えてみよう。'], ['ひとり すわると、あいて いる せきは ひとつ へるよ', '一人座ると、空いている席は、一つ減るよ。']],
+      hints: [['あいて いる せきを さわって かぞえて みよう', '空いている席を、触って、数えてみよう。'], () => now === a ? ['あいて いる せきは いくつ？', '空いている席は、いくつかな？'] : ['ひとり すわると、あいて いる せきは ひとつ へるよ', '一人座ると、空いている席は、一つ減るよ。']],
       right: '一人増えると、空いている席は、一つ減るね。',
       render(api){ now = a; api.stage.append(seats(a));
         api.ask(n - a, { then(){ now = a + 1; clear(api.stage); api.stage.append(seats(now));
           api.prompt('もう ひとり すわったよ。あいて いる せきは？', 'もう一人、座ったよ。空いている席は、いくつになったかな？'); api.ask(n - now); } }); },
-      tool(api){ countOnce(api, $$('.sk-seat:not(.on)', api.stage)); } };
+      tool(api){ countOnce(api, $$('.sk-seat:not(.on)', api.stage)); },
+      strong(api){ if (now === a) Coach.glow($$('.sk-seat:not(.on)', api.stage)); } };
   }
 
   /* ---------------- なんばんめ ---------------- */
@@ -505,7 +511,7 @@ const SchoolKit = (() => {
     const v = pick(['うえ', 'した']), h = pick(['ひだり', 'みぎ']); let mine = null, side = null;
     const ask2 = (api, d, i, n, then) => { side = d; api.prompt('きみの くつばこは ' + d + 'から なんばんめ？', 'きみの靴箱は、' + from(d) + '何番目かな？'); api.ask(nth(i, n, d), { min: 1, max: n, then }); };
     return { key: 'mybox:' + v + h, text: 'じぶんの くつばこを えらぼう', say: '自分の靴箱を、一つ選ぼう。どこでもいいよ。',
-      hints: [['はしから じゅんに かぞえて みよう', '端から順に、数えてみよう。'], ['すうじが ついたよ。きみの くつばこの すうじは？', '数字がついたよ。きみの靴箱の、数字はいくつかな？']],
+      get hints(){ return !side ? [['じぶんの くつばこを ひとつ えらぼう。どこでも いいよ', '自分の靴箱を、一つ選ぼう。どこでもいいよ。']] : [['はしから じゅんに かぞえて みよう', '端から順に、数えてみよう。'], ['すうじが ついたよ。きみの くつばこの すうじは？', '数字がついたよ。きみの靴箱の、数字はいくつかな？']]; },
       right: '場所を、ちゃんと言えたね。',
       render(api){ mine = null; side = null; api.stage.append(shelf(R, C));
         boxes(api).forEach(b => b.addEventListener('click', () => {

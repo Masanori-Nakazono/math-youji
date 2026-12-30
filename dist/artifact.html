@@ -420,12 +420,12 @@ body::before{
   will-change: transform;
 }
 .obj:active{ transform: translate(-50%,-50%) scale(1.14); }
-.obj.counted{ filter: drop-shadow(0 0 calc(var(--u)*.5) var(--good)); }
+.obj.counted{ filter: drop-shadow(0 0 calc(var(--u)*.5) var(--good)); z-index: 1; }   /* its number over a neighbour not counted yet */
 /* inside the object's own box: hung outside it, the badge on a flower near the
    edge was cut by the board — and the last number said is the answer */
 .obj .tag{
   position: absolute;
-  top: 0; right: 0;
+  top: calc(var(--u)*.55); right: calc(var(--u)*.55);      /* on its own picture: at the very corner the next one lay over it */
   font-family: var(--fs-num); font-weight: 800;
   font-size: .42em; line-height: 1;
   color: var(--on-crayon); background: var(--good);
@@ -848,6 +848,7 @@ body::before{
 .treasure-sheet h3{ font-size:calc(var(--u)*1.9); margin:0; }
 .treasure-sheet p{ font-size:calc(var(--u)*1.3); color:var(--ink-soft); margin:0; }
 .treasure-showcase{ flex:0 0 auto; width:min(70%,calc(var(--u)*18)); }
+.treasure-showcase.ready{ cursor:pointer; }
 .treasure-showcase svg{ display:block; width:100%; height:auto; }
 .treasure-showcase.reveal{ animation:treasureReveal .65s ease-out both; }
 @keyframes treasureReveal{ from{ transform:scale(.55) rotate(-12deg); opacity:0; } to{ transform:scale(1); opacity:1; } }
@@ -1824,6 +1825,8 @@ body::before{
   border-color: var(--accent); background: color-mix(in srgb, var(--accent) 26%, var(--card));
   animation: showme .7s ease-in-out 2;
 }
+/* pressed for the child: green like any right answer (its letters had turned dark for the green, on the pale) */
+.choice.showme.correct{ background: var(--good); border-color: var(--good); }
 @keyframes showme{ 0%,100%{ transform: none } 50%{ transform: scale(1.12) } }
 @media (prefers-reduced-motion: reduce){ .choice.showme{ animation: none } }
 
@@ -2934,7 +2937,8 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-object-choice,.review-pair-target,.review-pair-object,.review-piece{font:inherit;color:var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:68px;min-height:68px;background:var(--paper);border:2px solid var(--card-edge);border-radius:16px;padding:4px;cursor:pointer;}
 .review-pair-target,.review-pair-object{flex-direction:row;gap:10px;min-width:124px;min-height:70px;}
 .review-pair-target small,.review-pair-object small{font-size:18px;min-width:30px;}
-.review-pair-target:disabled,.review-pair-object:disabled{opacity:1;border-color:var(--c-green);background:var(--good-soft);color:var(--ink);}
+.review-pair-object.spare small{visibility:hidden;}
+.review-pair-target:disabled,.review-pair-object:disabled:not(.spare){opacity:1;border-color:var(--c-green);background:var(--good-soft);color:var(--ink);}
 .review-pair-columns{display:grid;grid-template-columns:1fr 32px 1fr;gap:16px;max-width:480px;margin:auto;}
 .review-pair-columns>div{display:flex;flex-direction:column;gap:8px;align-items:center;}
 .review-pair-arrow{align-self:center;font-size:26px;}
@@ -2975,6 +2979,7 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-part-whole>span{font-size:24px;}
 .review-blocks{display:grid;grid-template-columns:repeat(5,38px);gap:7px;min-height:38px;align-content:center;justify-content:center;}
 .review-block{width:38px;height:38px;border-radius:7px;background:#E9C26C;border:2px solid #8B723C;box-shadow:inset 0 -4px #C39F50;}
+.review-block.ghost{background:transparent;border:2px dashed var(--accent);box-shadow:none;}
 .review-hidden{width:230px;min-height:112px;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--paper-2);border:2px dashed var(--ink-soft);border-radius:16px;box-sizing:border-box;}
 .review-hidden>span{font-size:54px;font-weight:900;}
 .review-sequence{display:flex;gap:16px;justify-content:center;align-items:flex-end;margin-bottom:10px;}
@@ -3101,7 +3106,14 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .review-body.tight .review-tray{padding:4px 10px;border-radius:14px;}
 .review-body.tight .review-scene .review-objects{grid-template-columns:repeat(5,var(--rv-art));gap:4px;padding:4px 0;min-height:var(--rv-art);}
 .review-body.tight .review-tray .review-objects:empty{min-height:var(--rv-art);margin-top:4px;}
-.review-body.tight .review-two-scenes .review-objects{display:grid;}
+/* never wider than its half: at 507 the fifth of the left hand lay on the ＋ and the first of the right */
+.review-body.tight .review-two-scenes .review-objects{display:grid;grid-template-columns:repeat(5,minmax(0,var(--rv-art)));}
+.review-body.tight .review-two-scenes .review-art{width:min(var(--rv-art),100%);height:auto;aspect-ratio:1;flex-basis:auto;justify-self:center;}
+/* くまと かさ: every umbrella in view at once, the last one too, as the one left over is the point */
+.review-body.tight :is(.review-pair-target,.review-pair-object){min-height:52px;padding:2px 4px;}
+.review-body.tight .review-pair-columns>div{gap:5px;}
+.review-body.tighter :is(.review-pair-target,.review-pair-object){min-height:44px;padding:1px 4px;}
+.review-body.tighter .review-pair-columns>div{gap:4px;}
 .review-body.tight .review-total{font-size:22px!important;margin:0 0 4px!important;}
 .review-body.tight .review-part-whole{margin-top:4px;}
 .review-body.tight .review-hidden{min-height:70px;padding:4px;}
@@ -5090,7 +5102,7 @@ button.sticker:active{ transform: scale(.96); }
   background: var(--card); border: calc(var(--u)*.22) solid var(--card-edge); border-radius: 999px; font: inherit; cursor: pointer; }
 .wk-plate.static{ cursor: default; }
 .wk-slot{ position: relative; width: calc(var(--u)*3.4); height: calc(var(--u)*3.4); display: grid; place-items: center; font-size: calc(var(--u)*2.3); line-height: 1;
-  border-radius: 50%; border: calc(var(--u)*.12) dotted var(--card-edge); }
+  border-radius: 50%; border: max(2px, calc(var(--u)*.14)) dotted color-mix(in srgb, var(--ink) 36%, transparent); }
 .wk-slot.has{ border-color: transparent; }
 .wk-slot.over{ background: color-mix(in srgb, var(--c-orange) 35%, transparent); }
 .wk-slot.lack{ border: calc(var(--u)*.18) dashed var(--c-red); }
@@ -5329,7 +5341,9 @@ button.sg-chase-note{ display: flex; align-items: center; gap: calc(var(--u)*.5)
   border-radius: calc(var(--u)*.8); min-height: var(--tap); }
 button.sg-chase-note:active{ background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .sg-note-ear{ flex: none; }
-
+/* the two see-through sheets, on a pale table in the dark: over the dark page orange was brown */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .hk-sheets{ background: color-mix(in srgb, var(--ink) 88%, var(--card)); border-radius: calc(var(--u)*.8); } }
+:root[data-theme="dark"] .hk-sheets{ background: color-mix(in srgb, var(--ink) 88%, var(--card)); border-radius: calc(var(--u)*.8); }
 /* ===========================================================
    きせつの イベント — what is on, until when, what is next; and the limited stickers
    =========================================================== */
@@ -6520,8 +6534,16 @@ const VoicePacks = (() => {
      Its lines do not wait for that: `partial` holds a voice of which something is still
      missing, and a line is read from it as soon as the file it lies in is here. So a small
      file added by an update, not yet fetched, costs only its own few lines. */
-  const partial = new Map();
-  let lastAsked = null;
+  const partial = new Map(), aborts = new Map(), dropped = new Set();
+  let lastAsked = null, resting = false;      // resting: reading aloud is off
+  /** Only this voice is wanted from here on (null: none, the device's own voice or reading
+      off). A download of another one stops, and is not begun again when the app comes back:
+      two hundred megabytes went on arriving for a voice nobody had chosen any more. What
+      is here already is kept, and choosing the voice again asks only for the rest. */
+  function only(id){
+    if (lastAsked !== id) lastAsked = null;
+    aborts.forEach((abort, other) => { if (other !== id){ dropped.add(other); abort(); } });
+  }
   const expect = file => { file.here = new Promise(resolve => { file.arrived = resolve; }); };
   // Keep at most two compressed packs in memory, and no more than MEMORY of
   // them: of a voice larger than that, trim() leaves only some files. All downloaded voices remain in
@@ -6549,9 +6571,12 @@ const VoicePacks = (() => {
     partial.set(id, files);
     const job = (async () => {
       const abort = new AbortController();
+      aborts.set(id, () => abort.abort());
       let stalled = null, lastPercent = -1;
       const watch = () => { clearTimeout(stalled); stalled = setTimeout(() => abort.abort(), 45000); };
-      // Five minutes for each file, not for all of them: files already here are kept.
+      /* A limit for each file, not for all of them: files already here are kept. Five minutes,
+         or as long as the file takes at 25 KB a second: sixty megabytes on a slow line were
+         given up at five minutes and begun again from nothing, each time the app was opened. */
       let deadline = null;
       const arrive = (file, data, kept) => { file.data = data; file.kept = kept; file.absent = false; trim(files); file.arrived(); };
       try{
@@ -6567,7 +6592,7 @@ const VoicePacks = (() => {
           fetched = true;
           watch();
           clearTimeout(deadline);
-          deadline = setTimeout(() => abort.abort(), 300000);
+          deadline = setTimeout(() => abort.abort(), Math.max(300000, file.part.bytes / 25));
           const data = await download(file.url, file.part, abort.signal, count => {
             watch();
             const percent = Math.floor((before + count) * 100 / voice.bytes);
@@ -6606,18 +6631,19 @@ const VoicePacks = (() => {
       }catch(e){
         const some = files.some(f => !f.absent);
         if (some) makeRoom(voice); else partial.delete(id);
+        if (dropped.has(id)){ states.delete(id); notify(); return null; }      // not wanted any more: no failure
         state(id, { state: 'error', some, text: some
           ? '音声の一部をまだ読み込めていません。その文だけ端末の声で読み上げます。通信できるときに、続きを読み込みます。'
           : '音声を読み込めませんでした。端末の声で読み上げます。通信を確認して「試しに聴く」で再試行できます。' });
         return null;
       } finally { clearTimeout(stalled); clearTimeout(deadline); }
-    })().finally(() => { pending.delete(id); files.forEach(f => f.arrived && f.arrived()); });
+    })().finally(() => { pending.delete(id); aborts.delete(id); dropped.delete(id); files.forEach(f => f.arrived && f.arrived()); });
     pending.set(id, job);
     return job;
   }
   /** the voice in use failed to load, whole or in part: once more, when that may have changed */
   function again(){
-    if (lastAsked && status(lastAsked).state === 'error') load(lastAsked, true);
+    if (!resting && lastAsked && status(lastAsked).state === 'error') load(lastAsked, true);
   }
   window.addEventListener('online', again);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
@@ -6741,7 +6767,7 @@ const VoicePacks = (() => {
       return audio;
     }catch(e){ return null; }
   }
-  return { get, load, decode, has, here, partsOf, key, sentences, status, notify, supported,
+  return { get, load, only, rest(on){ resting = !!on; if (on) only(null); }, decode, has, here, partsOf, key, sentences, status, notify, supported,
     get voices(){ return manifest.voices.map(({ clips, ...v }) => v); } };
 })();
 
@@ -7256,7 +7282,7 @@ const Sound = (() => {
   return {
     sfx: S, unlock, say, hush, probeVoice, preview, prepareVoice, afterSpeech,
     get sfxOn(){ return sfxOn; },  set sfxOn(v){ sfxOn = !!v; },
-    get voiceOn(){ return voiceOn; }, set voiceOn(v){ voiceOn = !!v; if (!v) hush(); VoicePacks.notify(); },
+    get voiceOn(){ return voiceOn; }, set voiceOn(v){ voiceOn = !!v; if (!v) hush(); VoicePacks.rest(!v); VoicePacks.notify(); },
     get hasVoice(){ return !!jaVoice || naturalReady(); },
     /** The parent page lists these so a device with a better voice installed can use it. */
     get voices(){ if (!voicesReady) loadVoices(); return jaVoices.slice(); },
@@ -7264,7 +7290,7 @@ const Sound = (() => {
     get voicePreference(){ return prefVoice; },
     get voiceStatus(){ return voiceStatus(); },
     get voiceId(){ const v = naturalVoice(); return v ? v.id : jaVoice ? jaVoice.voiceURI : null; },
-    set voiceId(id){ hush(); prefVoice = id || null; playbackStatus = null; loadVoices(); VoicePacks.notify(); }
+    set voiceId(id){ hush(); prefVoice = id || null; playbackStatus = null; loadVoices(); const v = naturalVoice(); VoicePacks.only(v ? v.id : null); VoicePacks.notify(); }
   };
 })();
 
@@ -9701,6 +9727,14 @@ const UI = (() => {
     && !!lastTap.node && !lastTap.node.isConnected
     && !(lastTap.repeat && lastTap.repeat === repeatOf(e.target));
 
+  /* The same double tap once more, on a button that stays where it is and has just said
+     「ちがう」: the second half is the same answer, not another mistake. A game asks
+     UI.echo() before it counts one. True only while that very tap is being handled, so
+     neither a key, a switch nor a test's click() is ever an echo. A card wanted twice
+     (3＋3) asks for a shorter time, so that two taps meant as two are not lost. */
+  let echoOf = null, echoGap = 0;
+  const echo = ms => !!echoOf && window.event === echoOf && echoGap < (ms || SETTLE_MS);
+
   function init(){
     stage = $('#stage');
     fx    = $('#fx');
@@ -9709,7 +9743,11 @@ const UI = (() => {
     }, true);
     document.addEventListener('click', e => {
       if (redrawn(e)){ e.stopPropagation(); e.preventDefault(); return; }
-      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: pressed(e.target), repeat: repeatOf(e.target) };
+      const on = pressed(e.target);
+      echoGap = lastTap ? performance.now() - lastTap.t : Infinity;
+      echoOf = e.isTrusted && e.detail > 0 && lastTap && lastTap.node === on && performance.now() - lastTap.t < SETTLE_MS
+        && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < SAME_SPOT_PX ? e : null;
+      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: on, repeat: repeatOf(e.target) };
     }, true);
   }
   /** ← in the middle of a run of questions, as the lessons and すごろく have it: the
@@ -10081,7 +10119,7 @@ const UI = (() => {
     return { bindItem, bindTarget, clearSel, select, get selected(){ return selected; } };
   }
 
-  return { init, tooSoon, backAsk, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
+  return { init, tooSoon, echo, backAsk, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
            fitPlayfield, watchFit };
 })();
 
@@ -10860,7 +10898,7 @@ const Session = (() => {
   /** Is there anything on the board the child could count right now? The recall
       levels keep the ten-frame back until the hint, and ぱっと みて hides its dots
       on purpose — telling a child to point at things that are not there is noise. */
-  const COUNTABLE = '.obj, .dot, .item, .qi, .pairitem, .cell.tappable';
+  const COUNTABLE = '.obj, .dot, .item, .qi, .pairitem, .actor, .cell.tappable';
   function hasCountables(){
     return $$(COUNTABLE, fieldEl).some(n => {
       /* Not opacity: the whole screen fades in, and a tap during that fade is
@@ -11744,6 +11782,9 @@ const Session = (() => {
     }
     afterNarration(() => {
       if (locked) return;
+      /* teach() put the choices out of use, and a question that shows its answer by pressing
+         its own pressed nothing:「こたえは これだよ」over an empty board */
+      if (showFn) $$('.choice', choicesEl).forEach(b => { b.disabled = false; });
       if (showFn){ try{ showFn(); }catch(e){ console.error('show failed', e); } }
       afterNarration(() => {
         if (!locked) onCorrect({ quiet: true, delay: 1400 });
@@ -11801,7 +11842,8 @@ const Session = (() => {
   }
 
   function askForHelp(){
-    if (locked || taught || demoRunning || node.classList.contains('walking')) return;
+    // the second half of a double tap: the next help would talk over the one just given
+    if (locked || taught || demoRunning || node.classList.contains('walking') || UI.echo()) return;
     if (!coach || (!coach.tool && !coach.walk)){ if (lastSpeech) Sound.say(lastSpeech, { delay: 40 }); return; }
     helped = true;
     if (!hintShown && coach.tool){ hint(); return; }
@@ -12487,8 +12529,10 @@ const Coach = (() => {
     function fill(cell){
       if (api.locked || cell.firstChild || !cell.isConnected) return;
       cell.classList.remove('hole', 'coachhole');
-      cell.append(el('div.dot.' + (o.dot || 'b')));
+      const dot = el('div.dot.' + (o.dot || 'b'));
+      cell.append(dot);
       n++;
+      if (o.tag) tag(dot, n);          // the number reached stays on it, as when counting
       Sound.sfx.count(Math.min(n - 1, 10));
       Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
       if (holes.every(c => c.firstChild) && o.onDone) api.later(() => api.afterSpeech(() => {
@@ -13285,17 +13329,19 @@ function traceQuestion(api, digits){
   });
 
   let si = 0, progress = 0, drawing = false, finger = null;
-  let strays = 0, nudged = false, idleTimer = null;
+  let strays = 0, nudged = false, idleTimer = null, idleTurn = 0;
   const TOL = 15, START_TOL = 22;
 
   function armIdle(){
     clearTimeout(idleTimer);
-    idleTimer = api.later(() => {           // no progress for a while: show, don't scold
-      if (si >= strokes.length) return;
+    const mine = ++idleTurn;
+    // no progress for a while: show, don't scold. Not over 🔊 or the hint still being read
+    idleTimer = api.later(() => api.afterSpeech(() => {
+      if (mine !== idleTurn || drawing || si >= strokes.length) return;
       nudged = true;
       showGuide();
-      Sound.say('赤い点から、なぞってみよう。', { delay: 100 });
-    }, 9000);
+      Sound.say('赤い丸から、なぞってね。', { delay: 100 });
+    }), 9000);
   }
   function showGuide(){
     if ($('.trace-ghost', box) || si >= strokes.length) return;
@@ -13358,7 +13404,7 @@ function traceQuestion(api, digits){
       if (++strays % 2 === 0){
         nudged = true;
         showGuide();
-        Sound.say('赤い点から、なぞってみよう。', { delay: 100 });
+        Sound.say('赤い丸から、なぞってね。', { delay: 100 });
       }
       armIdle();
     }
@@ -13618,7 +13664,7 @@ function conserveNumber(api){
     things.filter(x => !x.classList.contains('away')).forEach((x, i) => Coach.tag(x, i + 1));
   };
   let isAfter = false, counted = false;
-  const back = el('button.btn.btn-ghost.conserve-back', { type: 'button', onclick(){
+  const back = el('button.btn.conserve-back', { type: 'button', onclick(){
     if (api.locked) return;
     Sound.sfx.swoosh();
     turn(!isAfter);
@@ -13646,7 +13692,7 @@ function conserveNumber(api){
   api.coach({
     text: 'まえに もどして、ひろげる まえと あとを かぞえて みよう',
     say: '前に戻して、広げる前と後を、数えてみよう。',
-    tool(){ counted = true; tags(); },
+    tool(){ counted = true; tags(); if (isAfter && back.isConnected) Coach.pulse(back); },
     walk(){
       const bare = to => { counted = false; turn(to); $$('.ctag', row).forEach(t => t.remove()); };
       const count = m => range(0, m - 1).map(i => ({ at: things[i], act(){ Coach.tag(things[i], i + 1); }, say: countUpKana(i + 1), ms: 480 }));
@@ -13730,13 +13776,28 @@ function ordinalVsCount(api, n){
     countMode ? `前から${koKana(k)}、タップしてね。` : `前から${banmeKana(k)}だけタップしてね。`);
   const q = el('div.queue', { style: { '--n': String(n) } });
   const marked = new Set();
+  /* 「まえから 3こ」: a child who takes it for「3ばんめ」taps one animal and waits, and
+     nothing ever answered. How many are chosen is written under the row, and after a
+     quiet moment the question is asked again. Neither is a mistake. */
+  const readout = countMode ? el('div.hintline.ovc-now', { text: ' ' }) : null;
+  let taps = 0;
+  const chosen = () => {
+    const at = ++taps, left = k - marked.size;
+    readout.textContent = marked.size && left > 0 ? 'いま ' + marked.size + 'こ　／　あと ' + left + 'こ' : ' ';
+    if (!marked.size || left <= 0) return;
+    api.later(() => api.afterSpeech(() => {
+      if (api.locked || at !== taps) return;
+      Coach.pulse(readout);
+      Sound.say(`前から${koKana(k)}、タップしてね。`, { delay: 0 });
+    }), 3500);
+  };
   critters.forEach((c, i) => {
     const item = el('div.qi', { text: c });
     tappable(item, () => {
       if (api.locked) return;
       if (countMode){
-        if (marked.has(i)){ marked.delete(i); item.classList.remove('marked'); Sound.sfx.tap(); return; }
-        marked.add(i); item.classList.add('marked'); Sound.sfx.count(marked.size - 1);
+        if (marked.has(i)){ marked.delete(i); item.classList.remove('marked'); Sound.sfx.tap(); chosen(); return; }
+        marked.add(i); item.classList.add('marked'); Sound.sfx.count(marked.size - 1); chosen();
         if (marked.size === k){
           const ok = Array.from(marked).every(v => v < k);
           if (ok){ $$('.qi', q).forEach((x, j) => { if (j < k) x.classList.add('correct'); }); api.correct(); }
@@ -13760,10 +13821,13 @@ function ordinalVsCount(api, n){
   api.onShow(() => {
     const items = $$('.qi', q);
     if (!countMode){ if (items[k - 1]) items[k - 1].click(); return; }
-    items.forEach((x, i) => { if (i < k && !x.classList.contains('marked')) x.click(); });
+    // what the child had chosen is put down first: one wrong one among them, and only the 3rd was shown
+    marked.forEach(v => items[v].classList.remove('marked')); marked.clear();
+    items.slice(0, k).forEach(x => x.click());
   });
   api.field.append(el('div.row.queuerow', { style: { gap: 'calc(var(--u)*.6)', maxWidth: '100%' } },
     el('div.dirmark', null, 'まえ', arrowSVG('right')), q));
+  if (readout) api.field.append(readout);
   api.coach({
     text: countMode ? `「${k}こ」は まえから ${hikiText(k)} ぜんぶ` : `「${k}ばんめ」は その 1ぴき だけ`,
     say: countMode ? `${koKana(k)}は、前から${k}匹、全部だよ。` : `${banmeKana(k)}は、その一匹だけだよ。`,
@@ -13863,9 +13927,20 @@ function barRow(len, offset, color, cap){
 
 function lengthCompare(api, aligned){
   const n = ri(3, 4);
-  const lens = lengthsApart(n, 24, 92, 12);
   const cap = pick(MEAS_ICONS);
   const longest = chance(.55);
+  /* Ragged starts: in more than half of them the bar that reaches furthest right is not
+     the longest (nor the one that ends first the shortest). Drawn without looking it was
+     nineteen times in twenty, and「みぎの はし」alone got every star. */
+  const trap = !aligned && chance(.6);
+  const { lens, offs } = until(() => {
+    const lens = lengthsApart(n, 24, 92, 12);
+    const offs = lens.map(L => aligned ? 0 : ri(0, Math.max(0, Math.min(22, 97 - L))));
+    if (!trap) return { lens, offs };
+    const ends = lens.map((L, i) => L + offs[i]), far = longest ? Math.max : Math.min;
+    const at = lens.indexOf(far.apply(null, lens));
+    return Math.abs(far.apply(null, ends) - ends[at]) >= 4 ? { lens, offs } : undefined;
+  }, 3000) || { lens: [84, 68, 40], offs: [0, 22, 10] };
   const ans = longest ? Math.max.apply(null, lens) : Math.min.apply(null, lens);
   api.item('len:' + (aligned ? 'aligned' : 'ragged') + ':' + (longest ? 'L' : 'S') + ':' + n,
     (aligned ? 'はしが そろった ' : 'はしが ずれた ') + (longest ? 'いちばん ながい' : 'いちばん みじかい'));
@@ -13875,7 +13950,7 @@ function lengthCompare(api, aligned){
   const colors = shuffle(['var(--c-red)','var(--c-blue)','var(--c-green)','var(--c-purple)']);
   const ends = [];
   lens.forEach((L, i) => {
-    const off = aligned ? 0 : ri(0, Math.max(0, Math.min(22, 97 - L)));
+    const off = offs[i];
     ends.push(off + L);
     const row = barRow(L, off, colors[i % colors.length], cap);
     row.dataset.len = L;
@@ -13967,6 +14042,10 @@ function capacityCompare(api){
   const clearOf = (list, s) => list.every(o =>
     Math.abs(o.cells - s.cells) / Math.max(o.cells, s.cells) > 0.18);
 
+  /* Two ways to be taken in: the tallest glass is not the fullest (six in ten), or the
+     widest does not say either: as wide as another, or wider and yet less. Only the first
+     was ever asked, and「ふとい ほう」was then always right. */
+  const byHeight = chance(.6);
   let specs = [];
   for (let attempt = 0; attempt < 60 && !specs.length; attempt++){
     const trial = [];
@@ -13979,7 +14058,7 @@ function capacityCompare(api){
     // is not the fullest one, and only give up on that near the end
     const tallest = trial.reduce((a, b) => a.rows > b.rows ? a : b);
     const fullest = trial.reduce((a, b) => a.cells > b.cells ? a : b);
-    if (attempt < 45 && tallest === fullest) continue;
+    if (attempt < 45 && (byHeight ? tallest === fullest : !trial.some(o => o !== fullest && o.cols >= fullest.cols))) continue;
     specs = trial;
   }
   if (specs.length < n) specs = CAP_FALLBACK.slice(0, n).map(([c, r]) => capSpec(c, r));
@@ -13988,7 +14067,10 @@ function capacityCompare(api){
   const ans = more ? Math.max.apply(null, specs.map(s => s.cells))
                    : Math.min.apply(null, specs.map(s => s.cells));
   api.item('cap:' + (more ? 'more' : 'less') + ':' + n, 'かさが ' + (more ? 'おおい' : 'すくない') + ' コップ');
-  api.setPrompt(more ? 'ジュースが <b>おおい</b> のは どれ？' : 'ジュースが <b>すくない</b> のは どれ？',
+  // of three, 「いちばん」: two of them are more than the third
+  if (n > 2) api.setPrompt(more ? 'ジュースが いちばん <b>おおい</b> のは どれ？' : 'ジュースが いちばん <b>すくない</b> のは どれ？',
+                more ? '一番多いのは、どれ？' : '一番少ないのは、どれ？');
+  else api.setPrompt(more ? 'ジュースが <b>おおい</b> のは どれ？' : 'ジュースが <b>すくない</b> のは どれ？',
                 more ? 'ジュースが多いのは、どれ？' : 'ジュースが少ないのは、どれ？');
   const colors = shuffle(['var(--c-orange)','var(--c-red)','var(--c-purple)']);
   const wrap = el('div.vessels');
@@ -14012,7 +14094,7 @@ function capacityCompare(api){
     const v = $$('.vessel', wrap).find(x => Number(x.dataset.cells) === ans);
     if (v) v.click();
   });
-  api.field.append(wrap, el('div.hintline', { text: 'せが たかい ＝ おおい とは かぎらないよ' }));
+  api.field.append(wrap, el('div.hintline', { text: 'たかさ だけ、ふとさ だけでは わからないよ' }));
   // one unit, the same in every glass, dividing the water exactly
   const unitGrid = () => {
     $$('.vessel svg', wrap).forEach(sv => {
@@ -15078,6 +15160,12 @@ function signature(pts){
             .join(' ');
 }
 
+/** the same shape and the same way round, whatever its size: ◣ and a bigger ◣ */
+function likeness(pts){
+  const b = bbox(pts);
+  return pts.map(p => Math.round((p[0] - b.x0) / b.w * 20) + ',' + Math.round((p[1] - b.y0) / b.h * 20)).sort().join(' ');
+}
+
 function shapePuzzle(api){
   const pz = pick(PUZZLES);
   api.item('puz:' + pz.name, pz.name + ' を つくる');
@@ -15202,7 +15290,9 @@ function shapePuzzle(api){
         if (filled === slots.length) api.later(() => api.correct(), 260);
       } else {
         slot._shape.animate([{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 300 });
-        api.wrong(item);
+        /* おおきな き has two triangles alike but for their size:「おなじ かたち」was no help there */
+        const twin = likeness(pz.pieces[+item.dataset.idx].pts) === likeness(pz.pieces[slots.indexOf(slot)].pts);
+        api.wrong(item, null, twin ? { text: 'かたちは おなじ。おおきさが ちがうみたい', say: '形は同じだね。大きさを、比べてみよう。' } : undefined);
         dd.select(item);            // stay picked up so the next slot is one tap away
       }
     }
@@ -15234,9 +15324,11 @@ function shapePuzzle(api){
   /* Glowing the one hole a piece fits finished the puzzle for the child. The piece is
      picked up and every open hole with as many corners is marked: which way round it
      goes is still theirs to see (ちょうちょ's four triangles all light up). */
+  const sized = pz.pieces.some((p, i) => pz.pieces.some((o, j) => j > i && likeness(p.pts) === likeness(o.pts)
+    && signature(p.pts) !== signature(o.pts)));
   api.coach({
-    text: 'おなじ かたちの あなを さがそう。むきも みてね',
-    say: '同じ形の穴を探そう。向きも、よく見てね。',
+    text: sized ? 'おなじ かたちの あなを さがそう。おおきさも みてね' : 'おなじ かたちの あなを さがそう。むきも みてね',
+    say: sized ? '同じ形の穴を探そう。大きさも、よく見てね。' : '同じ形の穴を探そう。向きも、よく見てね。',
     tool(){
       const t = $('.shapetile:not(.used)', tray);
       if (!t) return;
@@ -15440,6 +15532,8 @@ function patternQuestion(api, unitKind, blanks){
   let hi = 0;
   function askHole(){
     if (hi >= holes.length) return;
+    // the second ？ is asked afresh: what was said about the first is done with
+    if (hi) api.newPart();
     const at = holes[hi];
     cars.forEach(c => c.classList.remove('now'));
     cars[at].classList.add('blank', 'now');
@@ -15543,6 +15637,12 @@ Games.add({
 /* Only times that mean one thing to a five-year-old regardless of am/pm. */
 const HOUR_SCENES = { 7: '🌅 あさごはん', 12: '🍛 おひるごはん', 3: '🧃 おやつ' };
 
+/* The slips a clock is read with:「8じはん」as「9じはん」, the number the short hand is
+   on its way to, and「じ」for「はん」. With hours drawn at random they were on the board
+   one time in eight, and in many questions only the answer was a「はん」. */
+const near = (h, m) => m === 30 || chance(.5) ? h % 12 + 1 : (h + 10) % 12 + 1;
+const nearTimes = (h, m) => [[near(h, m), m], [h, 30 - m]];
+
 function readClock(api, half){
   const h = ri(1, 12);
   const m = half && chance(.5) ? 30 : 0;
@@ -15555,6 +15655,8 @@ function readClock(api, half){
   if (m === 0 && HOUR_SCENES[h]) api.field.append(el('div.hintline', { text: HOUR_SCENES[h] }));
   const ans = h + ':' + m;
   const opts = new Set([ans]);
+  if (half) nearTimes(h, m).concat(shuffle([[near(h, m), 30 - m], [m ? 6 : 12, m], [ri(1, 12), m]]))
+    .forEach(([hh, mm]) => { if (opts.size < 4) opts.add(hh + ':' + mm); });
   let guard = 0;
   while (opts.size < 4 && guard++ < 60){
     const hh = ri(1, 12), mm = half ? pick([0, 30]) : 0;
@@ -15591,6 +15693,13 @@ function pickClock(api, half){
   api.setPrompt(`<b>${h}じ${m === 30 ? 'はん' : ''}</b> の とけいは どれ？`,
                 `${jiKana(h, m === 30)}の時計は、どれ？`);
   const opts = [{ h, m }];
+  /* the neighbour always; the third not always「おなじ じ」, or the answer would be the one
+     that has something in common with both of the others */
+  if (half){
+    const nb = near(h, m), third = pick([[h, 30 - m], [nb, 30 - m], [m ? 6 : 12, m]]);
+    opts.push({ h: nb, m });
+    if (!opts.some(o => o.h === third[0] && o.m === third[1])) opts.push({ h: third[0], m: third[1] });
+  }
   let guard = 0;
   while (opts.length < 3 && guard++ < 60){
     const hh = ri(1, 12), mm = half ? pick([0, 30]) : 0;
@@ -16262,31 +16371,49 @@ function pairMakeSame(api){
     const short = A < B ? made.rowA : made.rowB;
     const shortThing = A < B ? made.a : made.b;
     const need = Math.abs(A - B);
+    /* the same now: what had been over has a partner, and the pairs go on being numbered */
+    const even = () => {
+      const tag = (x, i) => { x.classList.remove('leftover', 'marked'); x.classList.add('paired'); const t = $('.tag, .ctag', x); if (t) t.remove();
+        x.append(el('span.tag', { text: String(Math.min(A, B) + i + 1) })); };
+      $$('.pairitem.leftover', made.board).forEach(tag);
+      $$('.pairslot, .pairitem.added', short).forEach((x, i) => { x.className = 'qi pairitem added'; tag(x, i); });
+    };
     if (byTapping){
       api.setPrompt(`${shortThing.e} を たして <b>おなじ かず</b>に しよう`,
                     `${shortThing.n}を足して、同じ数にしよう。`);
       let added = 0;
+      /* The board used to stop by itself at the right number: pressing anywhere, that many
+         times, was「はじめから せいかい」. The child says when it is the same now, as in
+         「◯こ ちょうだい」, and one too many can be taken back. */
+      const doneBtn = el('button.btn.btn-accent.pair-done', { type: 'button', text: 'できた！', onclick(){
+        if (api.locked) return;
+        if (added !== need){
+          api.wrong(doneBtn, added === need + 1 ? 'up' : added === need - 1 ? 'down' : null,
+            added > need ? { text: 'ちょっと おおいみたい', say: 'ちょっと多いみたい。' }
+                         : { text: 'ちょっと たりないみたい', say: 'ちょっと足りないみたい。' });
+          return;
+        }
+        doneBtn.classList.add('choice', 'correct');
+        $$('.pairslot', short).forEach(s => { if (s.dataset.filled !== '1') s.remove(); });
+        even();
+        api.setPrompt(`どちらも <b>${Math.max(A, B)}</b>こ。おなじに なったね！`,
+                      `どちらも${koKana(Math.max(A, B))}。同じになったね。`);
+        api.correct({ quiet: true, delay: 1300 });
+        UI.bigMark('◯');
+      } });
       for (let i = 0; i < need + 2; i++){
         const slot = el('div.cell.tappable.pairslot');
         tappable(slot, () => {
-          if (api.locked || slot.dataset.filled === '1') return;
-          slot.dataset.filled = '1';
-          slot.classList.remove('tappable');
-          slot.textContent = shortThing.e;
-          added++;
-          Sound.sfx.place();
-          if (added === need){
-            $$('.pairslot', short).forEach(s => { if (s.dataset.filled !== '1') s.remove(); });
-            api.later(() => {
-              api.setPrompt(`どちらも <b>${Math.max(A, B)}</b>こ。おなじに なったね！`,
-                            `どちらも${koKana(Math.max(A, B))}。同じになったね。`);
-              api.correct({ quiet: true, delay: 1300 });
-              UI.bigMark('◯');
-            }, 300);
-          }
+          if (api.locked || UI.echo()) return;
+          const on = slot.dataset.filled !== '1';
+          slot.dataset.filled = on ? '1' : '';
+          slot.textContent = on ? shortThing.e : '';
+          added += on ? 1 : -1;
+          on ? Sound.sfx.place() : Sound.sfx.tap();
         });
         short.append(slot);
       }
+      clear(api.choices); api.choices.append(doneBtn);
       api.coach({
         text: 'あまって いる ぶんだけ たそう',
         say: '余っている分だけ、足そう。',
@@ -16295,11 +16422,14 @@ function pairMakeSame(api){
           const left = $$('.pairitem.leftover', made.board);
           const slot = $$('.pairslot', short).find(s => s.dataset.filled !== '1');
           return left.map((x, i) => ({ at: x, say: countUpKana(i + 1), ms: 650 }))
-            .concat(slot ? [{ at: slot, say: 'その分、ここに足そう。', ms: 1900 }] : []);
+            .concat(slot && added < need ? [{ at: slot, say: 'その分、ここに足そう。', ms: 1900 }] : [])
+            .concat([{ at: doneBtn, say: 'できたら、できたを押してね。', ms: 1900 }]);
         }
       });
       api.onShow(() => {
-        $$('.pairslot', short).filter(s => s.dataset.filled !== '1').slice(0, need - added).forEach(s => s.click());
+        $$('.pairslot', short).filter(s => s.dataset.filled === '1').forEach(s => s.click());
+        $$('.pairslot', short).slice(0, need).forEach(s => s.click());
+        doneBtn.click();
       });
     } else {
       api.setPrompt(`おなじ かずに するには ${shortThing.e} が あと いくつ？`,
@@ -16312,6 +16442,7 @@ function pairMakeSame(api){
               short.append(el('div.qi.pairitem.paired.added', { text: shortThing.e }));
             }, i * 200 + 200);
           }
+          api.later(even, need * 200 + 350);
         }
       });
       const cnt = Coach.once(() => Coach.countable(api, $$('.pairitem.leftover', made.board)));
@@ -16429,7 +16560,7 @@ function teenCalc(api){
   const fill = Coach.once(() => {
     const [, rest] = $$('.tenframe', frames());
     // in a colour of their own: the ones were red already, and what was added has to show
-    return Coach.fillable(api, $$('.cell', rest).filter(c => !c.firstChild).slice(0, b), { from: a, dot: 'add' });
+    return Coach.fillable(api, $$('.cell', rest).filter(c => !c.firstChild).slice(0, b), { from: a, dot: 'add', tag: true });
   });
   const away = Coach.once(() => {
     const [, rest] = $$('.tenframe', frames());
@@ -16822,7 +16953,9 @@ const Treasures = (() => {
     const w = WORLDS.find(w => w.id === worldId), s = status(worldId);
     heading.textContent = w.name + 'の たからばこ';
     clear(sheet);
-    sheet.append(el('div.treasure-showcase' + (celebrate ? '.reveal' : ''), null, s.opened ? artwork(worldId) : chestSVG(false)),
+    // 「宝箱をタップして、開けてみよう」: so the chest itself opens too, not only its button
+    const tapChest = !s.opened && s.ready ? { onclick(){ const b = $('.treasure-open', sheet); if (b) b.click(); } } : null;
+    sheet.append(el('div.treasure-showcase' + (celebrate ? '.reveal' : '') + (tapChest ? '.ready' : ''), tapChest, s.opened ? artwork(worldId) : chestSVG(false)),
       el('h3', { text: s.opened ? REWARDS[worldId].name : s.ready ? 'きんの シールが ぜんぶ そろった！' : 'きんの シールで ひらくよ' }),
       el('p', { role: 'status', text: s.opened ? 'とくべつな たからものを ゲット！ じぶんの しまに かざれるよ'
         : s.ready ? 'どんな たからものが でるかな？' : 'きんの シール ' + s.got + '／' + s.total + '　あと ' + (s.total - s.got) + 'まい' }));
@@ -17287,7 +17420,8 @@ const ProgressAlbum = (() => {
     flowers.forEach(c => cards.append(c));
     const labs = Labs.albumCards();
     labs.forEach(c => cards.append(c));
-    if (!entries.length && !flowers.length && !labs.length && !Store.growthMarks().length) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
+    const empty = !entries.length && !flowers.length && !labs.length && !Store.growthMarks().length;
+    if (empty) cards.append(el('div.album-empty', { text: 'まだ からっぽ。 まずは みるだけでも いいよ 👀' }));
     entries.forEach(m => {
       const g = Games.byId[m.gameId], lv = g && g.levels[m.levelIndex];
       if (!lv) return;
@@ -17301,7 +17435,7 @@ const ProgressAlbum = (() => {
             Store.milestoneText(m.kind)))));
     });
     UI.show('progress-album');
-    Sound.say(Growth.sectionSay() + (entries.length || flowers.length ? 'できたことを、いっしょに見てみよう。'
+    Sound.say(Growth.sectionSay() + (!empty ? 'できたことを、いっしょに見てみよう。'
       : 'まだ空っぽだよ。まずは見るだけでもいいよ。'), { delay: 150 });
   }
   return { build, open };
@@ -18327,8 +18461,12 @@ const LabHakaru = (() => {
         right: (right === 0 ? '縦の棒' : '横の棒') + 'のほうが、長いね！',
         hint(n){
           if (n === 1){ api.hint('テープで くらべよう。ぼうを タップしてね', 'テープで比べよう。棒をタップしてね。'); $$('.hk-obj', s).forEach(flash); }
-          if (n === 2){ api.helped(); V.len > H.len ? api.hint('テープを あてて みるね。はみだしたら、その ぼうの ほうが みじかいよ', 'テープを、当ててみるね。はみ出したら、その棒のほうが、短いよ。')
-            : api.hint('テープを あてて みるね。たりなかったら、その ぼうの ほうが ながいよ', 'テープを、当ててみるね。足りなかったら、その棒のほうが、長いよ。'); lay(V, api, true); api.later(() => lay(H, api, true), 900); }
+          if (n === 2){ api.helped();
+            /* the one the tape is cut from first, then the other: what is said is what the
+               other one shows. Always たて first, a tape cut from よこ said the opposite. */
+            const first = tape && tape.from === 'h' ? H : V, then = first === V ? H : V;
+            first.len > then.len ? api.hint('テープを あてて みるね。はみだしたら、その ぼうの ほうが みじかいよ', 'テープを、当ててみるね。はみ出したら、その棒のほうが、短いよ。')
+            : api.hint('テープを あてて みるね。たりなかったら、その ぼうの ほうが ながいよ', 'テープを、当ててみるね。足りなかったら、その棒のほうが、長いよ。'); lay(first, api, true); api.later(() => lay(then, api, true), 900); }
         }
       });
     }
@@ -18410,7 +18548,9 @@ const LabHakaru = (() => {
               api.hint('まず ' + unit + 'を リボンの うえに ならべて みよう', 'まず、' + unit + 'を、リボンの上に、並べてみよう。');
               flash($('.hk-pile', s));
             }
-            else if (!laidRight()){ draw(true); if (!markG.childNodes.length) api.hint('リボンの おわりまで ならべよう', 'リボンの終わりまで、並べよう。'); else api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            else if (!laidRight()){ draw(true);
+              if (!$('.hk-gap', markG) && $('.hk-past', markG)) api.hint('リボンから はみだした ' + unit + 'が あるよ。そとに だして みよう', 'リボンから、はみ出した、' + unit + 'があるよ。外に、出してみよう。');
+              else if (!markG.childNodes.length) api.hint('リボンの おわりまで ならべよう', 'リボンの終わりまで、並べよう。'); else api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
             else { number(); api.hint('ならべた ' + unit + 'を ひとつずつ かぞえよう', '並べた' + unit + 'を、一つずつ数えよう。'); }
           }
           if (n === 2){ api.helped(); showTicks(); api.hint('リボンに ' + unit + ' ひとつぶんずつ せんを ひいたよ', 'リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }
@@ -19080,7 +19220,8 @@ const LabHako = (() => {
       tower.forEach((id, i) => {
         const d = draw(id);
         d.g.setAttribute('transform', `translate(${X} ${y})`);
-        if (i === tower.length - 1 && i > 0){ d.g.classList.add('hk3-top'); d.g.addEventListener('click', takeBack); }
+        if (i === tower.length - 1 && i > 0){ d.g.classList.add('hk3-top'); d.g.addEventListener('click', takeBack);
+          d.g.setAttribute('role', 'button'); d.g.setAttribute('tabindex', '0'); d.g.setAttribute('aria-label', THINGS[id].n + 'を もどす'); keyPress(d.g); }
         towerG.append(d.g);
         y -= heightOf(id);
       });
@@ -19113,9 +19254,10 @@ const LabHako = (() => {
           tray.push(id);
           drawTower(); drawTray();
           const n = api0.miss();
-          api0.hint('まるい ボールの うえには のらないね。ボールは どこに おくと いいかな', 'まるいボールの上には、乗らないね。ボールは、どこに置くといいかな。');
-          if (n >= 2) api0.helped();
-          if (n >= 3) pulse($('.hk3-top', towerG));
+          // from the second time, the way out: the ball can be taken off again
+          if (n < 2) api0.hint('まるい ボールの うえには のらないね。ボールは どこに おくと いいかな', 'まるいボールの上には、乗らないね。ボールは、どこに置くといいかな。');
+          else { api0.helped(); pulse($('.hk3-top', towerG));
+            api0.hint('ボールの うえには のらないね。ボールを タップすると もどせるよ', 'まるいボールの上には、乗らないね。塔の一番上を、タップすると、戻せるよ。'); }
         });
         return;
       }
@@ -19396,7 +19538,7 @@ const LabHako = (() => {
         plan.p.map(([k, x, y]) => pieceSVG(k, x, y)));
       trayEl = el('div.hk3-tray');
       const undo = el('button.btn.hk3-undo', { type: 'button', onclick(){ Sound.sfx.tap(); if (!busy && placed.length){ placed.pop(); draw2(); } } }, '↩️ もどす');
-      const check = el('button.btn.btn-accent.hk3-check', { type: 'button', onclick(){ Sound.sfx.tap(); judge(); } }, '✋ できた！');
+      const check = el('button.btn.btn-accent.hk3-check', { type: 'button', onclick(){ if (UI.echo()) return; Sound.sfx.tap(); judge(); } }, '✋ できた！');
       api.stage.append(el('div.hk3-buildwrap', null, el('div.hk3-modelbox', null, el('span', { text: 'おてほん' }), model), board));
       api.controls.append(trayEl, undo, check);
       draw2();
@@ -19689,7 +19831,7 @@ const LabIroita = (() => {
       return [Math.floor(p.x / C), Math.floor(p.y / C)];
     }
     function tapBoard(e){
-      if (finished) return;
+      if (finished || UI.echo()) return;
       const [x, y] = cellAt(e);
       put(x, y);
     }
@@ -19704,7 +19846,7 @@ const LabIroita = (() => {
       const mine = quartersOf(p), taken = covers(placed.map(z => z.p));
       const inView = x >= view.x0 && x <= view.x1 && y >= view.y0 && y <= view.y1;
       const fits = inView && mine.every(k => !taken.has(k) && (mode === 'move' || target.has(k)));
-      if (!fits){ reject(p); return false; }
+      if (!fits){ reject(p, inView && mine.some(k => taken.has(k))); return false; }
       placed.push({ p, color: t.color });
       tray.splice(sel, 1);
       Sound.sfx.place();
@@ -19723,11 +19865,13 @@ const LabIroita = (() => {
       draw();
     }
     /* where it would have gone, in red, for a moment; the hints come from the second */
-    function reject(p){
+    function reject(p, onTop){
       rejects++;
       redG.append(svg('polygon', { points: piecePoints(p), fill: 'var(--c-red)', opacity: .45, stroke: 'var(--c-red)', 'stroke-width': .6, class: 'ir-reject' }));
       api0.later(() => clear(redG), 800);
-      if (rejects < 2){ Sound.sfx.wrong(); api0.hint('はみだしちゃうね。まわして みよう', 'はみ出しちゃうね。回してみよう。'); return; }
+      if (rejects < 2){ Sound.sfx.wrong();
+        onTop ? api0.hint('ほかの いろいたと かさなっちゃうね', 'ほかの色板と、重なっちゃうね。')
+          : api0.hint('はみだしちゃうね。まわして みよう', 'はみ出しちゃうね。回してみよう。'); return; }
       const n = api0.miss();
       hint(n);
     }
@@ -19748,7 +19892,7 @@ const LabIroita = (() => {
     }
     function hint(n){
       if (n === 1){ api0.hint('とがった ところの むきを よく みてね', 'とがったところの向きを、よく見てね。'); return; }
-      if (mode === 'move') return;
+      if (mode === 'move'){ api0.helped(); showWant(); api0.hint('ひかって いる ところに おいて みよう', '光っているところに、置いてみよう。'); return; }
       const one = nextPiece();
       if (!one){ if (n === 2) api0.hint('おいた いろいたを ひとつ とって みよう', '置いた色板を、一つ取ってみよう。'); return; }
       if (n === 2){
@@ -19774,11 +19918,16 @@ const LabIroita = (() => {
         api0.hint('おてほんと くらべて みよう。ちがう ところは どこかな', 'お手本と、比べてみよう。違うところは、どこかな。');
         if (n >= 2){
           api0.helped();
-          // which one: the piece that is not where the おてほん has one
-          const want = solution.find(p => !quartersOf(p).every(k => have.has(k)));
-          if (want) ghostG.append(svg('polygon', { points: piecePoints(want), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
+          showWant();
         }
       }
+    }
+    /** where the おてほん has a piece and the board has none */
+    function showWant(){
+      const have = covers(placed.map(z => z.p));
+      const want = solution.find(p => !quartersOf(p).every(k => have.has(k)));
+      clear(ghostG);
+      if (want) ghostG.append(svg('polygon', { points: piecePoints(want), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
     }
     function finish(){
       finished = true;
@@ -20018,7 +20167,7 @@ const LabMichi = (() => {
         h.name + 'を、' + ask.say + 'に、動かそう。点線の丸を、タップしてね。');
     }
     function tap(i){
-      if (!api0.playing) return;
+      if (!api0.playing || UI.echo()) return;
       const sp = scene.spots[i];
       at = i;
       place(me, sp.x, sp.y);
@@ -20274,7 +20423,11 @@ const LabMichi = (() => {
     function render(api){
       api0 = api;
       g = gridSVG(f, h);
-      $$('.mc-cell', g.s).forEach(c => tappable(c, () => tap(Number(c.dataset.x), Number(c.dataset.y))));
+      $$('.mc-cell', g.s).forEach(c => {
+        const cx = Number(c.dataset.x), cy = Number(c.dataset.y);
+        tappable(c, () => tap(cx, cy));
+        c.setAttribute('aria-label', 'うえから ' + (cy + 1) + '、ひだりから ' + (cx + 1) + (cx === f.start[0] && cy === f.start[1] ? '　' + h.name + 'が いる マス' : ''));
+      });
       const strip = el('div.mc-strip.read');
       drawStrip(strip, plan.prog);
       api.stage.append(el('div.mc-gridwrap', null, g.s), strip);
@@ -20752,7 +20905,7 @@ const LabWakeru = (() => {
       if (first) tipEl = el('div.wk-tip', { text: '👇 おさらを タップしてね' });
       extraEl = el('div.wk-extra');
       api.stage.append(el('div.wk-wrap', null, pileEl, el('div.wk-side', null, tipEl, board), extraEl));
-      api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ Sound.sfx.tap(); check(); } }, '✋ できた！'));
+      api.controls.append(el('button.btn.btn-accent.wk-done', { type: 'button', onclick(){ if (UI.echo()) return; Sound.sfx.tap(); check(); } }, '✋ できた！'));
       draw();
       if (first) showPlates();
       api.prompt(total + 'この ' + 'きのみを ' + hikiText(k) + 'に おなじ かずずつ わけよう',
@@ -20806,11 +20959,15 @@ const LabWakeru = (() => {
       Sound.sfx.tap();
       draw();
     }
-    /** the next one to give to, dealing round and round */
+    /** the next one to give to, dealing round and round. With no berry left to give, the
+        ↩️ of the fullest plate: it said「あげてね」and lit a plate that could take none */
     function pulseNext(){
-      const least = Math.min.apply(null, plates);
-      const i = plates.indexOf(least);
-      const p = $$('.wk-plate', board)[i];
+      const least = Math.min.apply(null, plates), most = Math.max.apply(null, plates);
+      const doneBtn = $('.wk-done', api0.controls);
+      if (doneBtn) doneBtn.classList.remove('wk-next');
+      // even, and what is left stays over: only「できた！」is left to press
+      const p = least === most && pile < k ? doneBtn
+        : pile > 0 ? $$('.wk-plate', board)[plates.indexOf(least)] : $$('.wk-back', board)[plates.indexOf(most)];
       if (p){ p.classList.remove('wk-next'); void p.offsetWidth; p.classList.add('wk-next'); }
     }
     function check(){
@@ -20820,15 +20977,17 @@ const LabWakeru = (() => {
         const n = api0.miss();
         draw(true);
         if (n < 2) api0.hint('おなじに なって ないね。はみだして いる おさらが あるよ', '同じに、なってないね。はみ出しているお皿が、あるよ。');
-        else { api0.helped(); guided = true; pulseNext();
-          api0.hint('おなじに なって ないね。ひかって いる おさらに ひとつずつ あげてね', '同じに、なってないね。一つずつ、順番に配ろう。光っているお皿に、あげてね。'); }
-        if (n >= 3) dealForChild();
+        else if (n < 3){ api0.helped(); guided = true; pulseNext();
+          if (pile > 0) api0.hint('おなじに なって ないね。ひかって いる おさらに ひとつずつ あげてね', '同じに、なってないね。一つずつ、順番に配ろう。光っているお皿に、あげてね。');
+          else if (rest) api0.hint('おおい おさらから ↩️で ひとつ もどそう。おなじに できない ぶんは のこして いいよ', '多いお皿から、一つ戻してみよう。同じにできないぶんは、残しておいてね。');
+          else api0.hint('おおい おさらから ↩️で ひとつ もどして、すくない おさらに あげよう', '多いお皿から、一つ戻して、少ないお皿に、あげよう。'); }
+        else dealForChild();
         return;
       }
       if (pile >= k){
         const n = api0.miss();
         api0.hint('まだ みんなに ひとつずつ くばれるよ', 'まだ、みんなに一つずつ、配れるよ。');
-        if (n >= 2){ api0.helped(); guided = true; pulseNext(); }
+        if (n === 2){ api0.helped(); guided = true; pulseNext(); }
         if (n >= 3) dealForChild();
         return;
       }
@@ -20869,12 +21028,17 @@ const LabWakeru = (() => {
 
     function dealForChild(){
       if (dealing) return;
-      dealing = true;
+      dealing = true; guided = false; api0.helped();
+      api0.hint('いっしょに ひとつずつ くばるよ。みていてね', '一つずつ、順番に配ろう。');
       if (tipEl) tipEl.style.visibility = 'hidden';
       plates.fill(0); pile = total;
       const step = () => {
         if (phase !== 'deal'){ dealing = false; return; }
-        if (pile <= 0 || (pile < k && plates.every(n => n === plates[0]))){ dealing = false; draw(); return; }
+        if (pile <= 0 || (pile < k && plates.every(n => n === plates[0]))){
+          dealing = false; draw(); pulseNext();
+          api0.hint('おなじに なったね。「できた！」を おしてね', '同じになったね。できたら、できたを押してね。');
+          return;
+        }
         const least = Math.min.apply(null, plates);
         plates[plates.indexOf(least)]++; pile--;
         Sound.sfx.place();
@@ -21340,7 +21504,7 @@ const Labs = (() => {
   };
   /** `v` is the key or choice pressed: a hint can try the child's own wrong answer */
   function answer(ok, btn, o, point, v){
-    if (!run || run.phase !== 'play') return;
+    if (!run || run.phase !== 'play' || UI.echo()) return;
     if (ok){
       if (btn) btn.classList.add('correct');
       if (o.then){ Sound.sfx.correct(); $$('.lab-key, .lab-choice', padEl).forEach(b => { b.disabled = true; }); later(o.then, 700); }
@@ -22256,7 +22420,9 @@ const TextbookReview = (() => {
       if(step%2===0){r.type='zeroCount';r.a=step%4===0?0:ri(1,10);r.answer=r.a;r.prompt='おさらの なかは いくつ？';}
       else{r.type='sequence';r.a=ri(1,9);r.reverse=step%4===3;r.answer=r.a;r.prompt=(r.reverse?'おおきい かずから':'ちいさい かずから')+' じゅんに ならべよう。□は いくつ？';}
     }else if(['horizontal','vertical','train','cardinal'].includes(r.type)){
-      r.a=ri(5,8);r.n=ri(1,r.a);r.reverse=step%2===1;r.answer=r.reverse?r.a-r.n:r.n-1;
+      r.a=ri(5,8);r.n=ri(1,r.a);
+      /* 「なんこ？ なんばんめ？」 asks 「なんばんめ」 at the odd steps only: from either side in turn there too */
+      r.reverse=r.type==='cardinal'?step%4===1:step%2===1;r.answer=r.reverse?r.a-r.n:r.n-1;
       r.cardinality=r.type==='cardinal'&&step%2===0;
       const dir=r.type==='vertical'?(r.reverse?'した':'うえ'):r.type==='train'?(r.reverse?'うしろ':'まえ'):(r.reverse?'みぎ':'ひだり');
       r.prompt=r.cardinality?hikiText(r.n)+' えらぼう。':dir+'から '+r.n+'ばんめを えらぼう。';
@@ -22318,7 +22484,7 @@ const TextbookReview = (() => {
       scene.append(el('div.review-pair-columns',null,
         el('div',null,range(0,q.a-1).map(i=>el('button.review-pair-target',{type:'button',disabled:q.pairs.some(p=>p[0]===i),dataset:{focus:'target'+i},'aria-label':(i+1)+'ばんめの くま','aria-pressed':String(q.target===i),onclick:()=>action(()=>{q.target=i;pairUp();})},illustration('animal',i),el('small',{text:q.pairs.some(p=>p[0]===i)?'✓ '+(q.pairs.find(p=>p[0]===i)[1]+1):i+1})))),
         el('span.review-pair-arrow',{'aria-hidden':'true',text:'↔'}),
-        el('div',null,range(0,q.b-1).map(i=>el('button.review-pair-object',{type:'button',disabled:q.pairs.some(p=>p[1]===i),dataset:{focus:'pair'+i},'aria-label':(i+1)+'ばんめの かさ','aria-pressed':String(q.object===i),onclick:()=>action(()=>{q.object=i;pairUp();})},illustration('umbrella',i),el('small',{text:q.pairs.some(p=>p[1]===i)?'✓ '+(q.pairs.find(p=>p[1]===i)[0]+1):i+1}))))),
+        el('div',null,range(0,q.b-1).map(i=>el('button.review-pair-object'+(q.done&&!q.pairs.some(p=>p[1]===i)?'.spare':''),{type:'button',disabled:q.pairs.some(p=>p[1]===i),dataset:{focus:'pair'+i},'aria-label':(i+1)+'ばんめの かさ','aria-pressed':String(q.object===i),onclick:()=>action(()=>{q.object=i;pairUp();})},illustration('umbrella',i),el('small',{text:q.pairs.some(p=>p[1]===i)?'✓ '+(q.pairs.find(p=>p[1]===i)[0]+1):i+1}))))),
         el('p',{text:'くまと かさを １つずつ タップ。１ぴきに １つずつ。'}));
     }else if(['horizontal','vertical','train','cardinal'].includes(q.type)){
       const row=el('div.review-order.'+(q.type==='vertical'?'vertical':'horizontal')+(q.type==='train'?'.train':''));
@@ -22340,7 +22506,7 @@ const TextbookReview = (() => {
       const known=q.type==='five'?5:q.b;
       scene.append(el('p.review-total',{text:'ぜんぶで '+q.a}),el('div.review-part-whole',null,blocks(known),el('span',{text:'と'}),
         el('div.review-hidden',{'aria-label':q.done?'かくれていた '+q.answer:'かずを かくした はこ'},
-          q.done?blocks(q.answer):el('span',{text:'？','aria-hidden':'true'}))));
+          q.done?blocks(q.answer):q.showHint&&q.type!=='five'?el('div.review-blocks',{role:'img','aria-label':'てんせんの ブロック'},range(0,q.answer-1).map(()=>el('span.review-block.ghost',{'aria-hidden':'true'}))):el('span',{text:'？','aria-hidden':'true'}))));
       if(q.type==='five') scene.prepend(tray(q.a,'５つで ひとまとまり'));
     }else if(q.type==='sequence'){
       const seq=range(q.a-1,q.a+1);if(q.reverse)seq.reverse();
@@ -22366,7 +22532,7 @@ const TextbookReview = (() => {
         /* what is taken is drawn faint: in full colour under the first row it looked like
            four more bears arriving. The hint fades the same number in the row itself. */
         scene.append(tray(q.a,'はじめに '+nOf(q.a,q.thing),q.showHint||q.done?q.b:0),tray(q.b,'とる '+nOf(q.b,q.thing),q.b),el('p',{text:'はじめの '+nOf(q.a,q.thing)+'から、'+nOf(q.b,q.thing)+'を とります。'}));
-      else scene.append(el('div.review-two-scenes',null,tray(q.a,'はじめに '+nOf(q.a,q.thing)),el('span.review-action-arrow',{text:q.type==='combine'?'＋':'←','aria-hidden':'true'}),tray(q.b,(q.type==='combine'?'あわせる ': 'ふえる ')+nOf(q.b,q.thing))),
+      else scene.append(el('div.review-two-scenes',null,tray(q.a,(q.type==='combine'?'':'はじめに ')+nOf(q.a,q.thing)),el('span.review-action-arrow',{text:q.type==='combine'?'＋':'←','aria-hidden':'true'}),tray(q.b,(q.type==='combine'?'':'ふえる ')+nOf(q.b,q.thing))),
         el('p',{text:nOf(q.a,q.thing)+(q.type==='combine'?'と '+nOf(q.b,q.thing)+'を あわせます。':(q.thing==='animal'?' いて、':' あって、')+nOf(q.b,q.thing)+' ふえます。')}));
       if(equationTypes.includes(q.type))scene.append(equation());
     }else scene.append(tray(q.a,q.type==='zeroCount'?'おさらの なか':'よく みて かぞえよう'));
@@ -22381,7 +22547,7 @@ const TextbookReview = (() => {
     const foot=el('div.review-foot',null,feedback);
     if(q.showHint&&!q.done)foot.append(el('div.review-hint',{role:'status'},el('p',{text:'💡 '+q.hintText}),button('いっしょに やってみる',model)));
     body.append(foot);foot.append(el('div.review-actions',null,q.done?button(run.step+1===run.total?'できた！':'つぎの もんだい',advance,'btn-accent.review-next'):
-      [button('👀 ヒント',()=>hint()),button('たしかめる',check,'btn-accent.review-check')]));
+      [button('👀 ヒント',()=>{if(!UI.echo())hint();}),button('たしかめる',check,'btn-accent.review-check')]));
     if(q.done) $$('button',scene).forEach(b=>b.disabled=true);
     const column=$('.review-order.vertical',body);
     body.classList.remove('tight','tighter');
@@ -22444,14 +22610,14 @@ const TextbookReview = (() => {
     if(!run||q.done) return;
     const incomplete=equationTypes.includes(q.type)?q.values.some(v=>v===null)||!q.op:
       ['count','five','zeroCount','sequence','hidden','makeTen','take','difference'].includes(q.type)?q.value===undefined:
-      q.type==='match'?q.pairs.length<q.a:['splitSmall','splitLarge'].includes(q.type)?false:q.selected.length===0;
+      q.type==='match'?q.pairs.length<q.a:['splitSmall','splitLarge'].includes(q.type)?false:q.selected.length<(q.type==='sumCards'?2:1);
     if(incomplete){q.again=false;q.message='まだ えらんでいない ところが あるよ。';renderQuestion();$('.review-check',body).focus({preventScroll:true});tell(q.message);return;}
     if(!correct()){
       q.missed=true;q.misses++;Sound.sfx.tap();
       /* help at the second mistake, as in the lessons: it waited for 👀 to be pressed,
          however many times the answer was wrong */
       if(q.misses>=2&&!q.showHint){hint('まだ ちがうね。');return;}
-      q.again=q.showHint;q.message=q.showHint?'まだ ちがうね。ヒントを つかって みよう。':'もういちど、えや むきを よく みてみよう。';
+      q.again=q.showHint;q.message=q.showHint?'まだ ちがうね。ヒントを つかって みよう。':AGAIN[q.type]||'もういちど、えや むきを よく みてみよう。';
       renderQuestion();$('.review-check',body).focus({preventScroll:true});
       tell(q.message+(q.showHint?q.hintText:''));return;
     }
@@ -22461,6 +22627,8 @@ const TextbookReview = (() => {
     Sound.sfx.correct();renderQuestion();say(q.result);
     const next=$('.review-next',body);if(next)next.focus({preventScroll:true});
   }
+  /* cards and stories have neither a picture nor a side to look at again */
+  const AGAIN={sumCards:'カードの ２つの かずを たして みよう。',subStory:'しきと おはなしを、もういちど よく みてみよう。'};
   /* one for each kind of question: seven kinds shared「１つずつ かぞえたり、５つの
      まとまりを つかったり」, which was no help with cards, a stair or two plates */
   const HINTS={
@@ -22470,7 +22638,9 @@ const TextbookReview = (() => {
     sequence:()=>'てんせんの ブロックが ぬけた だんだよ。いくつ あるかな？',
     splitSmall:()=>'ひだりが '+nOf(q.b,q.thing)+'に なるまで、１つずつ うつそう。',
     splitLarge:()=>'ひだりが '+nOf(q.b,q.thing)+'に なるまで、１つずつ うつそう。',
-    makeTen:()=>q.b+'の つぎから 10まで、ゆびを おりながら かぞえよう。',
+    /* taking away comes two chapters later: here the places still empty are drawn, to be counted */
+    hidden:()=>'てんせんの ブロックが かくれた かずだよ。いくつ あるかな？',
+    makeTen:()=>'てんせんの ところまで いれると 10だよ。てんせんは いくつ？',
     take:()=>'うすく なった '+nOf(q.b,q.thing)+'が、とった ぶんだよ。のこりは いくつ？',
     sumCards:()=>'カードの ２つの かずを たして みよう。'+q.a+'に なるのは ２まい あるよ。',
     combine:()=>'ひだりの かずと みぎの かずを しきに しよう。あわせると ふえるよ。',
@@ -22482,7 +22652,6 @@ const TextbookReview = (() => {
     if(!q||q.done) return;q.supported=true;q.showHint=true;q.message='';
     q.hintText=q.cardinality?'どれを えらんでも いいよ。'+hikiText(q.n)+'に なるまで えらぼう。'
       :HINTS[q.type]?HINTS[q.type]()
-      :q.type==='hidden'?'ぜんぶの かずから、みえている かずを とると、かくれた かずが わかるよ。'
       :['horizontal','vertical','train','cardinal'].includes(q.type)?'「どちらから」と「なんばんめ」を たしかめて、１つずつ かぞえよう。'
       :q.type==='match'?'くまを １ぴき えらんで、まだ むすんでいない かさを １つ えらぼう。'
       :q.type==='group'?'おなじ なかまだけを えらぼう。ちがう なかまは えらばないよ。'
@@ -22771,7 +22940,7 @@ const School = (() => {
     stageEl = el('div.sc-stage');
     controlsEl = el('div.lab-controls');
     padEl = el('div.tc-pad.lab-pad');
-    eyeBtn = el('button.btn.sc-eye', { type: 'button', onclick(){ Sound.sfx.tap(); showMe(); } }, '👀 ヒント');
+    eyeBtn = el('button.btn.sc-eye', { type: 'button', onclick(){ if (UI.echo()) return; Sound.sfx.tap(); showMe(); } }, '👀 ヒント');
     playEl = el('div.lab-play.sc-play', { hidden: true }, el('div.sc-top', null, bandEl, eyeBtn),
       el('div.lab-head', null, promptEl, speakBtn(replay), buddyEl), hintEl, stageEl, controlsEl, padEl);
     endEl = el('div.ss-end.sc-end', { hidden: true });
@@ -23044,7 +23213,7 @@ const School = (() => {
     stop();
     const s = cur();
     if (!s.q) s.q = fresh(s.make);
-    run.q = s.q; run.misses = returned ? 1 : 0; run.eyes = 0; run.returned = !!returned; run.helped = !!returned;
+    run.q = s.q; run.misses = returned ? 1 : 0; run.returned = !!returned; run.helped = !!returned;
     run.phase = 'play'; run.hint = ''; want = null;
     const main = run.steps.slice(0, run.at).filter(x => !x.extra).length;
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === main); p.classList.toggle('done', i < main); });
@@ -23060,6 +23229,7 @@ const School = (() => {
     const lead = returned ? 'さっきの問題に、戻ってきたよ。今度は、どうかな？' : was !== s.stage && !(alone && s.stage === 'drill') ? st.say : '';
     eyeBtn.hidden = false;
     api.prompt(run.q.text, run.q.say, lead);
+    if (returned) run.part.misses = 1;
     run.q.render(api);
     if (returned && run.q.tool) run.q.tool(api);
   }
@@ -23075,7 +23245,11 @@ const School = (() => {
     /** what is asked; `lead` is said first and not repeated by 🔊 */
     prompt(text, say, lead){
       promptEl.textContent = text;
-      if (run){ run.say = say || text; run.hint = ''; }
+      /* A new thing asked begins its hints at the first again. Counted over the whole question,
+         two misses at 「しきを つくろう」 made the first one at 「こたえは？」 a step down, and the
+         first 👀 there put the hand on the answer. What is kept of the question (run.misses,
+         run.helped) goes on over all its parts. */
+      if (run){ run.say = say || text; run.hint = ''; run.part = { misses: 0, eyes: 0 }; }
       showHint(null);
       Sound.say((lead || '') + (say || text), { delay: 120 });
     },
@@ -23119,7 +23293,7 @@ const School = (() => {
     /** 「できた！」 for a board the child makes: `test` says whether it is right */
     ready(test, then){
       const b = el('button.btn.btn-accent.sc-ready', { type: 'button', onclick(){
-        if (!api.playing) return;
+        if (!api.playing || UI.echo()) return;
         Sound.sfx.tap();
         const ok = test();
         // null: not judged (nothing made yet), and `test` has said why
@@ -23130,7 +23304,7 @@ const School = (() => {
     }
   };
   function answer(ok, btn, o, v){
-    if (!run || run.phase !== 'play') return;
+    if (!run || run.phase !== 'play' || UI.echo()) return;
     if (ok){
       btn.classList.add('correct');
       if (o.then) api.part(() => o.then(v)); else done();
@@ -23144,11 +23318,11 @@ const School = (() => {
   function miss(v){
     if (!run || run.phase !== 'play') return;
     api.note(null);
-    run.misses++; Sound.sfx.wrong();
+    run.misses++; run.part.misses++; Sound.sfx.wrong();
     if (cur().stage === 'warm' || cur().stage === 'again') run.warmMiss = true;
     /* twice in a run at most, then the hints alone: the child who finds it hardest must not get the longest lesson */
-    if (run.misses >= 3 && counted() && !run.returned && run.downs < 2){ stepDown(); return; }
-    rung(run.misses, v);
+    if (run.part.misses >= 3 && counted() && !run.returned && run.downs < 2){ stepDown(); return; }
+    rung(run.part.misses, v);
   }
   function rung(n, v){
     const q = run.q, h = q.hints || [];
@@ -23162,8 +23336,8 @@ const School = (() => {
   function showMe(){
     if (!run || run.phase !== 'play') return;
     api.note(null);
-    run.helped = true; run.eyes++;
-    rung(Math.min(3, Math.max(run.eyes, run.misses)));
+    run.helped = true; run.part.eyes++;
+    rung(Math.min(3, Math.max(run.part.eyes, run.part.misses)));
   }
   function pointAt(){
     const b = want && ('key' in want ? $$('.lab-key', padEl).find(x => x.dataset.v === String(want.key)) : $$('.lab-choice', padEl)[want.i]);
@@ -23345,7 +23519,7 @@ const School = (() => {
   return {
     door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, stickerInfo, newDay, mateState, lessonOpen,
     photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
-    get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, returned: run.returned,
+    get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, part: Object.assign({}, run.part), returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }
       : { phase: roomEl && !roomEl.hidden ? 'room' : 'none' }; },
     _test: {
@@ -23431,6 +23605,10 @@ const SchoolKit = (() => {
       }); });
     api.stage.append(f);
   }
+  /** the second hint for a frame filled by hand: about what was put in, once it is all in. While
+      places are still empty there may be no blue block to ask about, so it asks for them instead */
+  const filledHint = (n, then) => () => $('.sc-stage .sk-fill .hole')
+    ? ['マスを おすと ブロックが でるよ。' + n + 'まで いれて みよう', 'マスを押すと、ブロックが出るよ。空いたマスを押して、' + num(n) + 'まで入れてみよう。'] : then;
   const pulseHoles = api => Coach.pulse($$('.sk-fill .hole', api.stage));
   const countOnce = (api, nodes) => Coach.countable(api, nodes);
   const card = (v, cls) => el('span.sk-num' + (cls ? '.' + cls : ''), { text: String(v) });
@@ -23480,7 +23658,7 @@ const SchoolKit = (() => {
     const on = () => $$('.sk-block.b', f), recount = () => { $$('.ctag', f).forEach(t => t.remove()); on().forEach((b, i) => Coach.tag(b, i + 1)); };
     let numbered = false;
     return { key: 'make:' + n, text: 'ブロックを ' + n + 'こ だそう', say: 'ブロックを、' + ko(n) + '、出そう。マスを押すと、ブロックが出るよ。できたら、できたのボタンを押してね。',
-      hints: [['ブロックに すうじが ついたよ。みて みよう', 'ブロックに、数字がついたよ。見てみよう。'],
+      hints: [() => on().length ? ['ブロックに すうじが ついたよ。みて みよう', 'ブロックに、数字がついたよ。見てみよう。'] : ['マスを おして ブロックを だしてね', 'マスを押して、ブロックを出してね。'],
         () => { const k = on().length; return ['いま ' + k + 'こ。' + n + 'こに しよう', 'いま、' + ko(k) + 'だよ。' + ko(n) + 'にしよう。']; }],
       right: ko(n) + '、出せたね。',
       render(api){
@@ -23513,7 +23691,7 @@ const SchoolKit = (() => {
         const first = i === 0, d = digits[i];
         skip = () => { i++; if (i < digits.length) next(); else { skip = null; api.done(); } };
         /* the map's own tracing board, with this screen behind it */
-        traceQuestion({ get field(){ return api.stage; }, item(){}, later: api.later, correct: () => skip && skip(),
+        traceQuestion({ get field(){ return api.stage; }, item(){}, later: api.later, afterSpeech: api.afterSpeech, correct: () => skip && skip(),
           setPrompt(){ api.prompt('ふだに ' + n + ' を かこう' + (digits.length > 1 ? '（' + d + '）' : ''), first ? '札に、' + num(n) + 'を書こう。赤い丸から、なぞってね。' : '次は、' + num(d) + 'だよ。'); },
           coach(c){ guide = c; } }, [d]);
       };
@@ -23569,9 +23747,10 @@ const SchoolKit = (() => {
     return { key: 'give:' + mode + a + ',' + b,
       text: mode === 'try' ? 'ひとりに 1こずつ わたそう' : mode === 'diff' ? '1こずつ くばるよ。' + thing.n + 'は ' + (b < a ? 'あと なんこ いる？' : 'なんこ あまる？') : q,
       say: mode === 'try' ? '一人に一こずつ、' + sayName(thing) + 'を渡そう。友だちを押してね。' : mode === 'diff' ? '一人に一こずつ、配るよ。' + sayName(thing) + 'は、' + (b < a ? 'あと、なんこいるかな？' : 'なんこ、余るかな？') : qs,
-      hints: [['ひとりに 1こずつ わたして みよう', '友だちを押して、一こずつ、渡してみよう。'],
-        mode === 'diff' ? (b < a ? ['もらって いない こは なんにん？', 'もらっていない子は、何人かな？'] : ['のこった ' + thing.n + 'を かぞえて みよう', '残った' + sayName(thing) + 'を、数えてみよう。'])
-          : ['もらって いない こは いる？ のこって いる ものは ある？', 'もらっていない子は、いるかな？残っているものは、あるかな？']],
+      /* once they are all handed out there is nothing left to hand: look at how it came out */
+      get hints(){ const look = mode === 'diff' ? (b < a ? ['もらって いない こは なんにん？', 'もらっていない子は、何人かな？'] : ['のこった ' + thing.n + 'を かぞえて みよう', '残った' + sayName(thing) + 'を、数えてみよう。'])
+        : ['もらって いない こは いる？ のこって いる ものは ある？', 'もらっていない子は、いるかな？残っているものは、あるかな？'];
+        return open && over() ? [look] : [['ひとりに 1こずつ わたして みよう', '友だちを押して、一こずつ、渡してみよう。'], look]; },
       right: ['足りなかったね。あと、' + ko(a - b) + 'いるね。', 'ぴったりだね。', ko(b - a) + '、余るね。'][kind],
       render(api){
         reset();
@@ -23603,7 +23782,7 @@ const SchoolKit = (() => {
     const { n, a, view } = o, ans = n - a;
     return { key: 'split:' + n + ',' + a, text: o.text || n + 'は ' + a + 'と いくつ？', say: o.say || num(n) + 'は、' + num(a) + 'と、いくつかな？',
       hints: o.hints || (view === 'blocks' ? [['あおい ブロックを さわって かぞえて みよう', '青いブロックを、触って数えてみよう。'], ['あおい ブロックだけ かぞえるよ', '青いブロックだけ、数えるよ。']]
-        : [['あいた マスを おして、' + n + 'まで いれて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], ['あとから いれた あおい ブロックは なんこ？', 'あとから入れた、青いブロックは、なんこかな？']]),
+        : [['あいた マスを おして、' + n + 'まで いれて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], filledHint(n, ['あとから いれた あおい ブロックは なんこ？', 'あとから入れた、青いブロックは、なんこかな？'])]),
       right: num(n) + 'は、' + num(a) + 'と、' + num(ans) + 'だね。',
       render(api){
         const top = view === 'bond' ? null : el('div.sk-total', null, 'ぜんぶで ', card(n));
@@ -23699,7 +23878,7 @@ const SchoolKit = (() => {
   /* ---------------- ひよこと たまご: one goes up, the other goes down ---------------- */
   const CHICK = '🐥', EGG = '🥚';
   const nest = (n, k) => el('div.sk-nest', null, range(0, n - 1).map(i => el('span.sk-egg' + (i < k ? '.born' : ''), { text: i < k ? CHICK : EGG })));
-  const EGG_HINTS = n => [['ますに ' + n + 'こ ぶん ならべて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], ['あとから いれた ブロックが たまごの かずだよ', 'あとから入れたブロックが、卵の数だよ。']];
+  const EGG_HINTS = n => [['ますに ' + n + 'こ ぶん ならべて みよう', '空いたマスを押して、' + num(n) + 'まで入れてみよう。'], filledHint(n, ['あとから いれた ブロックが たまごの かずだよ', 'あとから入れたブロックが、卵の数だよ。'])];
   /** hatch k of n, then how many eggs are left */
   function hatchQ(n, k){
     let born, box;
@@ -23767,12 +23946,13 @@ const SchoolKit = (() => {
     const seats = k => el('div.sk-seats', null, el('span.sk-bus', { text: '🚌', 'aria-hidden': 'true' }), el('div.sk-frame', null, range(0, n - 1).map(i => el('span.sk-seat' + (i < k ? '.on' : ''), { text: i < k ? '🧒' : '💺' }))));
     let now = a;
     return { key: 'seats:' + n + ',' + a, text: n + 'この せきに ' + a + 'にん すわったよ。あいて いる せきは？', say: ko(n) + 'の席に、' + nin(a) + '、座ったよ。空いている席は、いくつかな？',
-      hints: [['あいて いる せきを さわって かぞえて みよう', '空いている席を、触って、数えてみよう。'], ['ひとり すわると、あいて いる せきは ひとつ へるよ', '一人座ると、空いている席は、一つ減るよ。']],
+      hints: [['あいて いる せきを さわって かぞえて みよう', '空いている席を、触って、数えてみよう。'], () => now === a ? ['あいて いる せきは いくつ？', '空いている席は、いくつかな？'] : ['ひとり すわると、あいて いる せきは ひとつ へるよ', '一人座ると、空いている席は、一つ減るよ。']],
       right: '一人増えると、空いている席は、一つ減るね。',
       render(api){ now = a; api.stage.append(seats(a));
         api.ask(n - a, { then(){ now = a + 1; clear(api.stage); api.stage.append(seats(now));
           api.prompt('もう ひとり すわったよ。あいて いる せきは？', 'もう一人、座ったよ。空いている席は、いくつになったかな？'); api.ask(n - now); } }); },
-      tool(api){ countOnce(api, $$('.sk-seat:not(.on)', api.stage)); } };
+      tool(api){ countOnce(api, $$('.sk-seat:not(.on)', api.stage)); },
+      strong(api){ if (now === a) Coach.glow($$('.sk-seat:not(.on)', api.stage)); } };
   }
 
   /* ---------------- なんばんめ ---------------- */
@@ -23880,7 +24060,7 @@ const SchoolKit = (() => {
     const v = pick(['うえ', 'した']), h = pick(['ひだり', 'みぎ']); let mine = null, side = null;
     const ask2 = (api, d, i, n, then) => { side = d; api.prompt('きみの くつばこは ' + d + 'から なんばんめ？', 'きみの靴箱は、' + from(d) + '何番目かな？'); api.ask(nth(i, n, d), { min: 1, max: n, then }); };
     return { key: 'mybox:' + v + h, text: 'じぶんの くつばこを えらぼう', say: '自分の靴箱を、一つ選ぼう。どこでもいいよ。',
-      hints: [['はしから じゅんに かぞえて みよう', '端から順に、数えてみよう。'], ['すうじが ついたよ。きみの くつばこの すうじは？', '数字がついたよ。きみの靴箱の、数字はいくつかな？']],
+      get hints(){ return !side ? [['じぶんの くつばこを ひとつ えらぼう。どこでも いいよ', '自分の靴箱を、一つ選ぼう。どこでもいいよ。']] : [['はしから じゅんに かぞえて みよう', '端から順に、数えてみよう。'], ['すうじが ついたよ。きみの くつばこの すうじは？', '数字がついたよ。きみの靴箱の、数字はいくつかな？']]; },
       right: '場所を、ちゃんと言えたね。',
       render(api){ mine = null; side = null; api.stage.append(shelf(R, C));
         boxes(api).forEach(b => b.addEventListener('click', () => {
@@ -23923,9 +24103,9 @@ const SchoolMeasure = (() => {
     area.setAttribute('aria-label', opts.aria || 'おして かぞえる');
     tappable(area, () => {
       if (api.locked || k >= cells.length) return;
-      const c = cells[k++], n = from + k;
+      const c = cells[k++], n = from + k * (opts.step || 1);
       c.classList.add('counted'); if (opts.each) opts.each(c); Coach.tag(c, n);
-      Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(countUpKana(n), { delay: 0, rate: 1.08 });
+      Sound.sfx.count(Math.min(k - 1, 10)); Sound.say(opts.step ? numKana(n) : countUpKana(n), { delay: 0, rate: 1.08 });
       if (k === cells.length && opts.then) opts.then();
     });
   }
@@ -24604,7 +24784,8 @@ const SchoolSums = (() => {
     const paint = () => slots.forEach((n, i) => { n.textContent = put[i] === null ? '' : String(put[i]); n.classList.toggle('filled', put[i] !== null); });
     const cardOf = (api, v) => $$('.sk-cardbtn', api.stage).find(n => n.dataset.card === String(v));
     function place(api, v){
-      if (api.locked || made) return;
+      // a double tap is one card; for 3＋3 the card is tapped twice, more slowly
+      if (api.locked || made || UI.echo(250)) return;
       api.note(null);
       const i = v === PLUS || v === MINUS ? 1 : put[0] === null ? 0 : put[2] === null ? 2 : -1;
       if (i < 0){ api.note('うえの カードを おすと、もどせるよ', '上のカードを押すと、戻せるよ。'); return; }
@@ -24891,7 +25072,7 @@ const SchoolSums = (() => {
    The mistakes to be ready for are 103 for 13, and 31 for 13: they stand among the
    choices, so that a right answer means the places have been seen. */
 const SchoolTens = (() => {
-  const { counting } = SchoolMeasure.parts, { card, face, kids, THINGS } = SchoolKit.parts;
+  const { counting } = SchoolMeasure.parts, { card, face, kids, emptyPlate, THINGS } = SchoolKit.parts;
   const num = numKana, PLUS = SchoolSums.PLUS, MINUS = SchoolSums.MINUS;
   const T = n => Math.floor(n / 10), O = n => n % 10;
   /** 「10と 3」, 「10が 2つと 3」 */
@@ -24914,6 +25095,9 @@ const SchoolTens = (() => {
   const tagSticks = root => sticks(root).forEach((s, i) => Coach.tag(s, (i + 1) * 10));
   /** ten, and on from there by hand: every press counts one more loose block */
   function countOn(api, root, n){
+    /* 20, 30, 40: nothing to count on with, so the sticks themselves are counted, ten at a time */
+    const bars = $('.sk-sticks', root);
+    if (!O(n) && bars){ counting(api, bars, sticks(root), { step: 10, aria: '10の ぼうを かぞえる' }); return; }
     tagSticks(root);
     const box = $('.sk-loose', root);
     if (O(n) && box) counting(api, box, ones(root), { from: T(n) * 10, aria: 'ばらの ブロックを かぞえる' });
@@ -24925,14 +25109,15 @@ const SchoolTens = (() => {
   }
   const askBig = (api, n, o) => api.ask(n, Object.assign(n <= 20 ? { min: 10, max: 20 } : { keys: keysNear(n) }, o));
 
-  const HINT = n => [['ぼうは ' + T(n) * 10 + '。その つぎから かぞえて みよう', '棒は、' + num(T(n) * 10) + '。ばらのブロックを押して、続きを数えてみよう。'],
+  const NO_LOOSE = ['ばらは ひとつも ないね。10、20 と、10こずつ かぞえて みよう', 'ばらは、一つもないね。じゅう、にじゅう、と、十こずつ数えてみよう。'];
+  const HINT = n => [!O(n) ? NO_LOOSE : ['ぼうは ' + T(n) * 10 + '。その つぎから かぞえて みよう', '棒は、' + num(T(n) * 10) + '。ばらのブロックを押して、続きを数えてみよう。'],
     [partsText(n) + 'だね', partsSay(n) + 'だね。合わせて、いくつかな？']];
   /** how many. view: 'sticks', 'loose' (things not grouped yet), 'words' (10と 3で いくつ) */
   function tensQ(o){
     const { n, view } = o, thing = o.thing || pick(THINGS);
     return { key: 'tens:' + n + view, text: view === 'words' ? partsText(n) + 'で いくつ？' : view === 'loose' ? thing.n + 'は いくつ？' : 'ブロックは いくつ？',
       say: view === 'words' ? partsSay(n) + 'で、いくつかな？' : (view === 'loose' ? thing.s || thing.n : 'ブロック') + 'は、いくつかな？',
-      hints: view === 'loose' ? [['10こずつ まとめたよ。ぼうは ' + T(n) * 10, '十こずつ、棒にまとめたよ。ばらのブロックを押して、続きを数えてみよう。'], HINT(n)[1]] : HINT(n), right: partsSay(n) + 'で、' + num(n) + 'だね。',
+      hints: view === 'loose' && O(n) ? [['10こずつ まとめたよ。ぼうは ' + T(n) * 10, '十こずつ、棒にまとめたよ。ばらのブロックを押して、続きを数えてみよう。'], HINT(n)[1]] : HINT(n), right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(view === 'words' ? partsCards(n)
         : view === 'loose' ? el('div.sk-heap', null, range(1, n).map(() => el('span.sk-thing', { text: thing.e }))) : tens(n)); askBig(api, n); },
       tool(api){ if (view !== 'sticks' && !$('.sk-tens', api.stage)){ const h = $('.sk-heap', api.stage); if (h) h.replaceWith(tens(n)); else api.stage.append(tens(n)); } countOn(api, api.stage, n); },
@@ -24989,7 +25174,7 @@ const SchoolTens = (() => {
   function numeralQ(n){
     const wrong = [Number(String(T(n) * 10) + O(n)), O(n) * 10 + T(n)], all = shuffle([n, ...wrong]), right = all.indexOf(n);
     return { key: 'numeral:' + n, text: partsText(n) + 'を すうじで かくと どれ？', say: partsSay(n) + 'を、数字で書くと、どれかな？',
-      hints: [['ぼうが 10、ばらが 1だよ', '棒は、十のまとまり。ばらは、一つずつだよ。'], ['ひだりに ぼうの かず、みぎに ばらの かずを かくよ', '左に、棒の数。右に、ばらの数を書くよ。']],
+      hints: [['ぼうは 10の まとまり。ばらは 1つずつだよ', '棒は、十のまとまり。ばらは、一つずつだよ。'], ['ひだりに ぼうの かず、みぎに ばらの かずを かくよ', '左に、棒の数。右に、ばらの数を書くよ。']],
       right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(partsCards(n)); api.pick(all.map(v => ({ node: card(v), aria: String(v) })), right); },
       tool(api){ showTens(api, n); },
@@ -25012,19 +25197,19 @@ const SchoolTens = (() => {
     const paint = () => slots.forEach((s, i) => { s.textContent = put[i] === null ? '' : String(put[i]); s.classList.toggle('filled', put[i] !== null); });
     const cardOf = (api, v) => $$('.sk-cardbtn', api.stage).find(x => x.dataset.card === String(v)), wrongAt = () => put.findIndex((v, i) => v !== null && v !== want[i]);
     return { key: 'place:' + n + (show ? 's' : ''), text: o.text || (show ? 'ブロックの かずを カードで つくろう' : '「' + num(n) + '」を カードで つくろう'), say: (o.say || (show ? 'ブロックの数を、数字のカードで作ろう。' : num(n) + '。この数を、数字のカードで作ろう。')) + 'できたら、できたを押してね。',
-      hints: [['ひだりに 10の ぼうの かずを いれよう', '左に、じゅうの棒の数を、入れてみよう。'], ['みぎに ばらの かずを いれよう', '右に、ばらの数を、入れてみよう。']], right: num(n) + '、できたね。',
+      hints: [['ひだりに 10の ぼうの かずを いれよう', '左に、じゅうの棒の数を、入れてみよう。'], O(n) ? ['みぎに ばらの かずを いれよう', '右に、ばらの数を、入れてみよう。'] : ['ばらは ひとつも ないね。ひとつも ない ことを あらわす すうじが あるよ', 'ばらは、一つもないね。一つもないことを表す、数字があるよ。']], right: num(n) + '、できたね。',
       render(api){
         put = [null, null];
         slots = [0, 1].map(i => el('button.sk-cardslot', { type: 'button', 'aria-label': i ? 'みぎの すうじ' : 'ひだりの すうじ', onclick(){ if (api.locked || put[i] === null) return; put[i] = null; Sound.sfx.tap(); paint(); } }));
         if (show) api.stage.append(tens(n));
         api.stage.append(el('div.sk-eq.sk-slots2', null, slots), el('div.sk-hand', null, digits.map(v => el('button.sk-cardbtn', { type: 'button', dataset: { card: String(v), repeat: 'card' }, text: String(v), onclick(){
-          if (api.locked) return; api.note(null); const i = put.indexOf(null);
+          if (api.locked || UI.echo(250)) return; api.note(null); const i = put.indexOf(null);
           if (i < 0){ api.note('うえの カードを おすと、もどせるよ', '上のカードを押すと、戻せるよ。'); return; }
           put[i] = v; Sound.sfx.place(); paint(); } }))));
         api.ready(() => { if (put.includes(null)){ api.note('2つの ますに カードを いれてね', '二つのマスに、カードを入れてね。'); return null; } return wrongAt() < 0; });
       },
       tool(api){ if (!$('.sk-tens', api.stage)) api.stage.prepend(tens(n)); else tagSticks(api.stage); Coach.pulse(sticks(api.stage)); },
-      strong(api){ if (put[0] !== want[0]){ put[0] = want[0]; paint(); } Coach.pulse(ones(api.stage)); },
+      strong(api){ if (put[0] !== want[0]){ put[0] = want[0]; paint(); } if (O(n)) Coach.pulse(ones(api.stage)); else emptyPlate(cardOf(api, 0)); },
       where(api){ const w = wrongAt(), i = put.indexOf(null); return w >= 0 ? slots[w] : i < 0 ? $('.sc-ready', api.controls) : cardOf(api, want[i]); },
       solve(api){ const w = wrongAt(); if (w >= 0) slots[w].click(); else if (put.includes(null)) cardOf(api, want[put.indexOf(null)]).click(); else $('.sc-ready', api.controls).click(); },
       fail(api){ slots.forEach((s, i) => { if (put[i] !== null) s.click(); }); const v = digits.find(x => x !== want[1]); cardOf(api, want[0]).click(); cardOf(api, v).click(); $('.sc-ready', api.controls).click(); } };
@@ -26406,15 +26591,17 @@ const Seasons = (() => {
     $$('.ss-bean', pile).forEach(b => b.addEventListener('click', () => {
       if (!run || !run.q || run.q.solved) return;
       (b.parentNode === pile ? box : pile).append(b);
+      // 「いま 4こ だよ」was true of the ます before this one moved
+      showHint(null);
       Sound.sfx.count(Math.max(0, tally() - 1));
       if (b.parentNode === box) Sound.say(countUpKana(tally()), { delay: 0, rate: 1.08 });
     }));
     choicesEl.append(el('button.btn.btn-accent.ss-done', { type: 'button', text: 'できた！',
-      onclick(e){ if (!run || !run.q || run.q.solved) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + count(n) + ' だよ。', '今、' + countSay(n) + 'だよ。'); } }));
+      onclick(e){ if (!run || !run.q || run.q.solved || UI.echo()) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + count(n) + ' だよ。', '今、' + countSay(n) + 'だよ。'); } }));
   }
 
   function pick(v, btn){
-    if (!run || !run.q || run.q.solved) return;
+    if (!run || !run.q || run.q.solved || UI.echo()) return;
     if (v === run.q.ans) return right(btn);
     miss(btn);
   }
@@ -28114,6 +28301,7 @@ const Sugoroku = (() => {
       return laterSaid(nextTurn, p.auto ? 1000 : pace(1700, 700));
     }
     const self = p.auto || !g.slow;             // the chestnuts go into the frame by themselves
+    g.nutWaits = !self;                         // … or wait for the button, which is out only then
     g.nuts[p.pos] = 0; g.pending = k; g.phase = 'gather';
     redrawSquare(p.pos); drawBaskets(); showButtons();
     Sound.sfx.star(0);
@@ -28123,7 +28311,10 @@ const Sugoroku = (() => {
   }
   function nutTapped(){
     const g = game;
-    if (!g || g.done || g.players[g.turn].auto) return;
+    /* pressed while the step was about to run by itself, it ran twice: a chestnut more
+       than were picked up, and かずぴょん's turn passed over */
+    if (!g || g.done || g.players[g.turn].auto || !g.nutWaits) return;
+    g.nutWaits = false;
     if (g.phase === 'gather'){ Sound.sfx.tap(); fillFrame(); }
     else if (g.phase === 'wrap') wrapTen();
   }
@@ -28131,9 +28322,9 @@ const Sugoroku = (() => {
   function fillFrame(){
     const g = game, p = g.players[g.turn];
     if (p.loose === 10){
-      g.phase = 'wrap'; showButtons();
-      setStatus('10こ そろった！ かごに いれよう');
-      if (p.auto || !g.slow) return later(wrapTen, 350);
+      g.phase = 'wrap'; g.nutWaits = !p.auto && g.slow; showButtons();
+      setStatus('10こ そろった！' + (g.nutWaits ? ' かごに いれよう' : ''));
+      if (!g.nutWaits) return later(wrapTen, 350);
       return Sound.say('十個、そろった！かごに入れよう。', { delay: 260 });
     }
     if (!g.pending) return gathered();
@@ -28702,7 +28893,7 @@ const Sugoroku = (() => {
     ask.textContent = 'いちばん たくさん でた めは どれ？ さわってね';
     tallyTapped = face => {
       const q = g.tallyQ;
-      if (!q || q.step !== 'most') return;
+      if (!q || q.step !== 'most' || UI.echo()) return;
       const k = t[face - 1];
       if (k !== most){
         q.misses++;
@@ -28724,7 +28915,7 @@ const Sugoroku = (() => {
       const choices = shuffle(shuffle(Array.from(new Set([right, right + 1, Math.max(0, right - 1), right + 2])).filter(x => x !== right).slice(0, 2)).concat(right));
       clear(answers).append(...choices.map(n => el('button.btn.sg-judge.sg-tally-n', { type: 'button', dataset: { n: String(n) }, onclick(){ diffAnswered(n); } }, String(n))));
       function diffAnswered(n){
-        if (q.step !== 'diff') return;
+        if (q.step !== 'diff' || UI.echo()) return;
         if (n !== right){
           q.misses++;
           Sound.sfx.wrong();
@@ -28915,7 +29106,7 @@ const Sugoroku = (() => {
     twinEl.hidden = !(g && g.twin && !g.done && (g.phase === 'choose' || g.phase === 'advise'));
     goBtn.disabled = !(g && g.chosen !== -1);
     stepBtn.hidden = !(human && g.phase === 'guess');
-    const nuts = human && g.collect && (g.phase === 'gather' || g.phase === 'wrap');
+    const nuts = human && g.collect && g.nutWaits && (g.phase === 'gather' || g.phase === 'wrap');
     nutBtn.hidden = !nuts;
     if (nuts) nutBtn.textContent = g.phase === 'wrap' ? BAG + ' かごに いれる' : NUT + ' わくに いれる';
     rollBtn.hidden = rollBtn.hidden || !!(human && g.collect && ['gather', 'filling', 'wrap'].includes(g.phase));
@@ -29377,6 +29568,7 @@ const Sugoroku = (() => {
   }
   function guessTapped(n){
     const g = game, p = g.players[g.turn], target = landOf(g.die);
+    if (UI.echo()) return;
     if (n <= p.pos){ Sound.sfx.wrong(); Sound.say('今いるマスより、先だよ。', { delay: 40 }); return; }
     if (n === target){
       Sound.sfx.correct();
@@ -29390,14 +29582,14 @@ const Sugoroku = (() => {
     Sound.sfx.wrong();
     const sq = cellOf(n);
     if (sq){ sq.classList.remove('nudge'); void sq.offsetWidth; sq.classList.add('nudge'); }
-    if (g.stationUsed) return stationFirst();
+    if (g.stationUsed) return stationFirst(true);
     biggerFirst(true);
   }
   function humanStepwise(){
     const g = game;
     if (!g || g.phase !== 'guess' || g.players[g.turn].auto) return;
     Sound.sfx.tap();
-    if (g.stationUsed) return stationFirst();
+    if (g.stationUsed) return stationFirst(false);
     biggerFirst(false);
   }
   /* The bigger die is walked for the child, number by number; the rest they count
@@ -29551,6 +29743,7 @@ const Sugoroku = (() => {
       Sound.say(numKana(right) + '！そうだね。' + WATCH_WHY, { delay: 40 });
       return;
     }
+    if (UI.echo()) return;
     w.misses++;
     Sound.sfx.wrong();
     const sq = cellOf(n);
@@ -29574,7 +29767,7 @@ const Sugoroku = (() => {
   }
   function explain(y){
     const g = game, w = g && g.watch;
-    if (!w || g.phase !== 'why') return;
+    if (!w || g.phase !== 'why' || UI.echo()) return;
     if (y.kind !== w.kind){
       Sound.sfx.wrong();
       const btn = $('[data-why="' + y.kind + '"]', watchEl);
@@ -29721,6 +29914,7 @@ const Sugoroku = (() => {
   function predictTapped(n){
     const g = game, p = g.players[g.turn];
     const back = g.home && pathLeft().slice(-1)[0] === p.pos;       // off home and back to where it stands
+    if (UI.echo()) return;
     if ((n === p.pos && !back) || (!g.home && (n - p.pos) * g.dir < 0)){
       Sound.sfx.wrong(); nudge(n);
       Sound.say(n === p.pos ? '今いるのは、そのマスだよ。どこまで進むかな？' : 'ぼくは、先に進むよ。', { delay: 40 });
@@ -29903,6 +30097,7 @@ const Sugoroku = (() => {
   }
   function reachTapped(n){
     if (reachOf()[n] === undefined){
+      if (UI.echo()) return;
       Sound.sfx.wrong(); nudge(n);
       Sound.say('光っているマスから、選んでね。', { delay: 40 });
       return;
@@ -29969,6 +30164,7 @@ const Sugoroku = (() => {
   const lastClue = () => game.clues[game.clues.length - 1];
   function grassTapped(n){
     const g = game, c = lastClue(), side = ruledOut(c);
+    if (UI.echo()) return;
     if (side.includes(n)){ Sound.sfx.tap(); return cover(c); }
     if (g.grass[n]){
       Sound.say('そこは、もう草だよ。', { delay: 40 });
@@ -30018,6 +30214,7 @@ const Sugoroku = (() => {
   function pointTapped(n){
     const g = game, open = openSquares();
     if (n !== open[0]){
+      if (UI.echo()) return;
       Sound.sfx.wrong(); nudge(n);
       Sound.say('そこは、草のマスだよ。草のないマスは、どこかな？', { delay: 40 });
       return;
@@ -30046,7 +30243,7 @@ const Sugoroku = (() => {
       redrawSquare(n); showButtons();
       setStatus(hiderName() + 'は ' + n + 'に かくれて いたよ！');
       Sound.say(hiderName() + 'は、' + numKana(n) + 'に隠れていたよ！', { delay: 60 });
-      return later(end, 2600);
+      return laterSaid(end, 1200);
     }
     if (!g.hidden){
       nextHider(); g.fresh = true;
@@ -30147,7 +30344,7 @@ const Sugoroku = (() => {
   const SURES = [['no', 'ぜったい おちない', '絶対、落ちない。'], ['maybe', 'おちるかも', '落ちるかも。'], ['yes', 'ぜったい おちる', '絶対、落ちる。']];
   function sureTapped(v){
     const g = game;
-    if (!g || !g.river || g.phase !== 'sure') return;
+    if (!g || !g.river || g.phase !== 'sure' || UI.echo()) return;
     const wet = wetFaces(g.kind), right = !wet ? 'no' : wet === 6 ? 'yes' : 'maybe';
     if (v !== right){
       g.misses++;
@@ -30279,7 +30476,7 @@ const Sugoroku = (() => {
   const stationSay = () => '次の駅、' + numKana(game.stationQ.s) + 'まで、あと、いくつ？光っているマスを、数えてもいいよ。';
   function stationTapped(k){
     const g = game, q = g.stationQ;
-    if (!g || g.phase !== 'station' || !q) return;
+    if (!g || g.phase !== 'station' || !q || UI.echo()) return;
     if (k !== q.need){
       q.misses++;
       Sound.sfx.wrong();
@@ -30297,13 +30494,13 @@ const Sugoroku = (() => {
     setStatus('🚉 ' + q.s + 'まで ' + q.need + '。のこりを かぞえて、とまる マスを タップ');
     Sound.say(told + '薄くなった点で、駅に着くよ。残りの点を数えて、止まるマスを、タップしてね。', { delay: 40 });
   }
-  /** a miss after the station: walked to it, and the rest counted on from there */
-  function stationFirst(){
+  /** after the station, a miss (`missed`) or 「1つずつ すすむ」: walked to it, and the rest counted on from there */
+  function stationFirst(missed){
     const g = game, q = g.stationQ;
     g.phase = 'move'; g.walking = true; g.walkTo = q.need;
     showButtons(); showTip();
     setStatus('🚉 ' + q.s + 'まで すすむよ　そこから のこりを かぞえよう');
-    Sound.say('おしい！まず、駅の、' + numKana(q.s) + 'まで、進むよ。そこから、残りを、数えよう。', { delay: 40 });
+    Sound.say((missed ? 'おしい！' : '') + 'まず、駅の、' + numKana(q.s) + 'まで、進むよ。そこから、残りを、数えよう。', { delay: 40 });
     laterSaid(autoStep, 1300);
   }
   function paintStation(){
@@ -30393,7 +30590,7 @@ const Sugoroku = (() => {
   const fruitSay = () => wanted()[1] + 'は、どこかな？雲のマスを、タップしてね。';
   function fruitTapped(n){
     const g = game, t = g.pat;
-    if (!t || g.phase !== 'fruit' || !t.q || t.q.done) return;     // answered: the pause before choosing counts nothing
+    if (!t || g.phase !== 'fruit' || !t.q || t.q.done || UI.echo()) return;     // answered: the pause before choosing counts nothing
     if (t.seen[n] || n < 1 || n >= g.size){ nudge(n); Sound.sfx.wrong(); Sound.say('雲のかかったマスを、触ってね。', { delay: 40 }); return; }
     const f = wanted();
     t.seen[n] = true; redrawSquare(n);
@@ -30622,6 +30819,7 @@ const Sugoroku = (() => {
     boxMiss(b, v, whyNot(b, v));
   }
   function boxMiss(b, v, why){
+    if (UI.echo()) return;
     const g = game, cands = boxCands(b), q = g.boxQ;
     q.misses++;
     Sound.sfx.wrong();
@@ -30840,6 +31038,7 @@ const Sugoroku = (() => {
     }
     if (g.phase !== 'take' || !human(g.turn)) return;
     if (n === g.car + 1 || n === g.car + 2) return takeTapped(n - g.car);
+    if (UI.echo()) return;
     Sound.sfx.wrong(); nudge(n);
     Sound.say('進めるのは、一マスか、二マスだよ。', { delay: 40 });
   }
@@ -32155,7 +32354,7 @@ const TransferAdventure = (() => {
 'use strict';
 
 const Book = (() => {
-  let node, grid, count, missing, headEl, detailEl, detailSpeech = '';
+  let node, grid, count, missing, headEl, detailEl, detailSpeech = '', detailAt = -Infinity;
   /* ---------- one Pokémon, up close ----------
      The slots were pictures to look at: a child who wanted リザードン had no way to
      learn which game it lives in, and one who had it could do nothing with it here.
@@ -32236,7 +32435,7 @@ const Book = (() => {
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
           el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' }))));
     detailEl.append(card);
-    detailEl.hidden = false;
+    detailEl.hidden = false; detailAt = performance.now();
     Sound.say(say, { delay: 120 });
   }
   /* a new game's Pokémon: in its ball, out, or not met yet — and the way to its だんかい.
@@ -32279,7 +32478,7 @@ const Book = (() => {
           el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
           el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' })))));
-    detailEl.hidden = false;
+    detailEl.hidden = false; detailAt = performance.now();
     Sound.say(say, { delay: 120 });
   }
   function build(){
@@ -32296,7 +32495,9 @@ const Book = (() => {
         headEl = el('h2'), speakBtn(() => speech())),
       grid,
       detailEl = el('div.book-detail', { hidden: true,
+        // the second half of the double tap that opened it: neither beside the card (which shuts it) nor on it
         onclick(e){ if (e.target === detailEl){ Sound.hush(); closeDetail(); } } }));
+    detailEl.addEventListener('click', e => { if (UI.tooSoon(e, detailAt)){ e.stopPropagation(); e.preventDefault(); } }, true);
     return UI.register('book', node);
   }
   /** Said on the way in: the count under the heading is a sentence a child cannot read yet. */

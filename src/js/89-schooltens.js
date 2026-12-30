@@ -11,7 +11,7 @@
    The mistakes to be ready for are 103 for 13, and 31 for 13: they stand among the
    choices, so that a right answer means the places have been seen. */
 const SchoolTens = (() => {
-  const { counting } = SchoolMeasure.parts, { card, face, kids, THINGS } = SchoolKit.parts;
+  const { counting } = SchoolMeasure.parts, { card, face, kids, emptyPlate, THINGS } = SchoolKit.parts;
   const num = numKana, PLUS = SchoolSums.PLUS, MINUS = SchoolSums.MINUS;
   const T = n => Math.floor(n / 10), O = n => n % 10;
   /** 「10と 3」, 「10が 2つと 3」 */
@@ -34,6 +34,9 @@ const SchoolTens = (() => {
   const tagSticks = root => sticks(root).forEach((s, i) => Coach.tag(s, (i + 1) * 10));
   /** ten, and on from there by hand: every press counts one more loose block */
   function countOn(api, root, n){
+    /* 20, 30, 40: nothing to count on with, so the sticks themselves are counted, ten at a time */
+    const bars = $('.sk-sticks', root);
+    if (!O(n) && bars){ counting(api, bars, sticks(root), { step: 10, aria: '10の ぼうを かぞえる' }); return; }
     tagSticks(root);
     const box = $('.sk-loose', root);
     if (O(n) && box) counting(api, box, ones(root), { from: T(n) * 10, aria: 'ばらの ブロックを かぞえる' });
@@ -45,14 +48,15 @@ const SchoolTens = (() => {
   }
   const askBig = (api, n, o) => api.ask(n, Object.assign(n <= 20 ? { min: 10, max: 20 } : { keys: keysNear(n) }, o));
 
-  const HINT = n => [['ぼうは ' + T(n) * 10 + '。その つぎから かぞえて みよう', '棒は、' + num(T(n) * 10) + '。ばらのブロックを押して、続きを数えてみよう。'],
+  const NO_LOOSE = ['ばらは ひとつも ないね。10、20 と、10こずつ かぞえて みよう', 'ばらは、一つもないね。じゅう、にじゅう、と、十こずつ数えてみよう。'];
+  const HINT = n => [!O(n) ? NO_LOOSE : ['ぼうは ' + T(n) * 10 + '。その つぎから かぞえて みよう', '棒は、' + num(T(n) * 10) + '。ばらのブロックを押して、続きを数えてみよう。'],
     [partsText(n) + 'だね', partsSay(n) + 'だね。合わせて、いくつかな？']];
   /** how many. view: 'sticks', 'loose' (things not grouped yet), 'words' (10と 3で いくつ) */
   function tensQ(o){
     const { n, view } = o, thing = o.thing || pick(THINGS);
     return { key: 'tens:' + n + view, text: view === 'words' ? partsText(n) + 'で いくつ？' : view === 'loose' ? thing.n + 'は いくつ？' : 'ブロックは いくつ？',
       say: view === 'words' ? partsSay(n) + 'で、いくつかな？' : (view === 'loose' ? thing.s || thing.n : 'ブロック') + 'は、いくつかな？',
-      hints: view === 'loose' ? [['10こずつ まとめたよ。ぼうは ' + T(n) * 10, '十こずつ、棒にまとめたよ。ばらのブロックを押して、続きを数えてみよう。'], HINT(n)[1]] : HINT(n), right: partsSay(n) + 'で、' + num(n) + 'だね。',
+      hints: view === 'loose' && O(n) ? [['10こずつ まとめたよ。ぼうは ' + T(n) * 10, '十こずつ、棒にまとめたよ。ばらのブロックを押して、続きを数えてみよう。'], HINT(n)[1]] : HINT(n), right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(view === 'words' ? partsCards(n)
         : view === 'loose' ? el('div.sk-heap', null, range(1, n).map(() => el('span.sk-thing', { text: thing.e }))) : tens(n)); askBig(api, n); },
       tool(api){ if (view !== 'sticks' && !$('.sk-tens', api.stage)){ const h = $('.sk-heap', api.stage); if (h) h.replaceWith(tens(n)); else api.stage.append(tens(n)); } countOn(api, api.stage, n); },
@@ -109,7 +113,7 @@ const SchoolTens = (() => {
   function numeralQ(n){
     const wrong = [Number(String(T(n) * 10) + O(n)), O(n) * 10 + T(n)], all = shuffle([n, ...wrong]), right = all.indexOf(n);
     return { key: 'numeral:' + n, text: partsText(n) + 'を すうじで かくと どれ？', say: partsSay(n) + 'を、数字で書くと、どれかな？',
-      hints: [['ぼうが 10、ばらが 1だよ', '棒は、十のまとまり。ばらは、一つずつだよ。'], ['ひだりに ぼうの かず、みぎに ばらの かずを かくよ', '左に、棒の数。右に、ばらの数を書くよ。']],
+      hints: [['ぼうは 10の まとまり。ばらは 1つずつだよ', '棒は、十のまとまり。ばらは、一つずつだよ。'], ['ひだりに ぼうの かず、みぎに ばらの かずを かくよ', '左に、棒の数。右に、ばらの数を書くよ。']],
       right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(partsCards(n)); api.pick(all.map(v => ({ node: card(v), aria: String(v) })), right); },
       tool(api){ showTens(api, n); },
@@ -132,19 +136,19 @@ const SchoolTens = (() => {
     const paint = () => slots.forEach((s, i) => { s.textContent = put[i] === null ? '' : String(put[i]); s.classList.toggle('filled', put[i] !== null); });
     const cardOf = (api, v) => $$('.sk-cardbtn', api.stage).find(x => x.dataset.card === String(v)), wrongAt = () => put.findIndex((v, i) => v !== null && v !== want[i]);
     return { key: 'place:' + n + (show ? 's' : ''), text: o.text || (show ? 'ブロックの かずを カードで つくろう' : '「' + num(n) + '」を カードで つくろう'), say: (o.say || (show ? 'ブロックの数を、数字のカードで作ろう。' : num(n) + '。この数を、数字のカードで作ろう。')) + 'できたら、できたを押してね。',
-      hints: [['ひだりに 10の ぼうの かずを いれよう', '左に、じゅうの棒の数を、入れてみよう。'], ['みぎに ばらの かずを いれよう', '右に、ばらの数を、入れてみよう。']], right: num(n) + '、できたね。',
+      hints: [['ひだりに 10の ぼうの かずを いれよう', '左に、じゅうの棒の数を、入れてみよう。'], O(n) ? ['みぎに ばらの かずを いれよう', '右に、ばらの数を、入れてみよう。'] : ['ばらは ひとつも ないね。ひとつも ない ことを あらわす すうじが あるよ', 'ばらは、一つもないね。一つもないことを表す、数字があるよ。']], right: num(n) + '、できたね。',
       render(api){
         put = [null, null];
         slots = [0, 1].map(i => el('button.sk-cardslot', { type: 'button', 'aria-label': i ? 'みぎの すうじ' : 'ひだりの すうじ', onclick(){ if (api.locked || put[i] === null) return; put[i] = null; Sound.sfx.tap(); paint(); } }));
         if (show) api.stage.append(tens(n));
         api.stage.append(el('div.sk-eq.sk-slots2', null, slots), el('div.sk-hand', null, digits.map(v => el('button.sk-cardbtn', { type: 'button', dataset: { card: String(v), repeat: 'card' }, text: String(v), onclick(){
-          if (api.locked) return; api.note(null); const i = put.indexOf(null);
+          if (api.locked || UI.echo(250)) return; api.note(null); const i = put.indexOf(null);
           if (i < 0){ api.note('うえの カードを おすと、もどせるよ', '上のカードを押すと、戻せるよ。'); return; }
           put[i] = v; Sound.sfx.place(); paint(); } }))));
         api.ready(() => { if (put.includes(null)){ api.note('2つの ますに カードを いれてね', '二つのマスに、カードを入れてね。'); return null; } return wrongAt() < 0; });
       },
       tool(api){ if (!$('.sk-tens', api.stage)) api.stage.prepend(tens(n)); else tagSticks(api.stage); Coach.pulse(sticks(api.stage)); },
-      strong(api){ if (put[0] !== want[0]){ put[0] = want[0]; paint(); } Coach.pulse(ones(api.stage)); },
+      strong(api){ if (put[0] !== want[0]){ put[0] = want[0]; paint(); } if (O(n)) Coach.pulse(ones(api.stage)); else emptyPlate(cardOf(api, 0)); },
       where(api){ const w = wrongAt(), i = put.indexOf(null); return w >= 0 ? slots[w] : i < 0 ? $('.sc-ready', api.controls) : cardOf(api, want[i]); },
       solve(api){ const w = wrongAt(); if (w >= 0) slots[w].click(); else if (put.includes(null)) cardOf(api, want[put.indexOf(null)]).click(); else $('.sc-ready', api.controls).click(); },
       fail(api){ slots.forEach((s, i) => { if (put[i] !== null) s.click(); }); const v = digits.find(x => x !== want[1]); cardOf(api, want[0]).click(); cardOf(api, v).click(); $('.sc-ready', api.controls).click(); } };

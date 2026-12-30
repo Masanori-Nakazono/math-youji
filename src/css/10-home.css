@@ -358,6 +358,7 @@
 .treasure-sheet h3{ font-size:calc(var(--u)*1.9); margin:0; }
 .treasure-sheet p{ font-size:calc(var(--u)*1.3); color:var(--ink-soft); margin:0; }
 .treasure-showcase{ flex:0 0 auto; width:min(70%,calc(var(--u)*18)); }
+.treasure-showcase.ready{ cursor:pointer; }
 .treasure-showcase svg{ display:block; width:100%; height:auto; }
 .treasure-showcase.reveal{ animation:treasureReveal .65s ease-out both; }
 @keyframes treasureReveal{ from{ transform:scale(.55) rotate(-12deg); opacity:0; } to{ transform:scale(1); opacity:1; } }

@@ -86,7 +86,9 @@ const Treasures = (() => {
     const w = WORLDS.find(w => w.id === worldId), s = status(worldId);
     heading.textContent = w.name + 'の たからばこ';
     clear(sheet);
-    sheet.append(el('div.treasure-showcase' + (celebrate ? '.reveal' : ''), null, s.opened ? artwork(worldId) : chestSVG(false)),
+    // 「宝箱をタップして、開けてみよう」: so the chest itself opens too, not only its button
+    const tapChest = !s.opened && s.ready ? { onclick(){ const b = $('.treasure-open', sheet); if (b) b.click(); } } : null;
+    sheet.append(el('div.treasure-showcase' + (celebrate ? '.reveal' : '') + (tapChest ? '.ready' : ''), tapChest, s.opened ? artwork(worldId) : chestSVG(false)),
       el('h3', { text: s.opened ? REWARDS[worldId].name : s.ready ? 'きんの シールが ぜんぶ そろった！' : 'きんの シールで ひらくよ' }),
       el('p', { role: 'status', text: s.opened ? 'とくべつな たからものを ゲット！ じぶんの しまに かざれるよ'
         : s.ready ? 'どんな たからものが でるかな？' : 'きんの シール ' + s.got + '／' + s.total + '　あと ' + (s.total - s.got) + 'まい' }));

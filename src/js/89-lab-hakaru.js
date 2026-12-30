@@ -67,8 +67,12 @@ const LabHakaru = (() => {
         right: (right === 0 ? '縦の棒' : '横の棒') + 'のほうが、長いね！',
         hint(n){
           if (n === 1){ api.hint('テープで くらべよう。ぼうを タップしてね', 'テープで比べよう。棒をタップしてね。'); $$('.hk-obj', s).forEach(flash); }
-          if (n === 2){ api.helped(); V.len > H.len ? api.hint('テープを あてて みるね。はみだしたら、その ぼうの ほうが みじかいよ', 'テープを、当ててみるね。はみ出したら、その棒のほうが、短いよ。')
-            : api.hint('テープを あてて みるね。たりなかったら、その ぼうの ほうが ながいよ', 'テープを、当ててみるね。足りなかったら、その棒のほうが、長いよ。'); lay(V, api, true); api.later(() => lay(H, api, true), 900); }
+          if (n === 2){ api.helped();
+            /* the one the tape is cut from first, then the other: what is said is what the
+               other one shows. Always たて first, a tape cut from よこ said the opposite. */
+            const first = tape && tape.from === 'h' ? H : V, then = first === V ? H : V;
+            first.len > then.len ? api.hint('テープを あてて みるね。はみだしたら、その ぼうの ほうが みじかいよ', 'テープを、当ててみるね。はみ出したら、その棒のほうが、短いよ。')
+            : api.hint('テープを あてて みるね。たりなかったら、その ぼうの ほうが ながいよ', 'テープを、当ててみるね。足りなかったら、その棒のほうが、長いよ。'); lay(first, api, true); api.later(() => lay(then, api, true), 900); }
         }
       });
     }
@@ -150,7 +154,9 @@ const LabHakaru = (() => {
               api.hint('まず ' + unit + 'を リボンの うえに ならべて みよう', 'まず、' + unit + 'を、リボンの上に、並べてみよう。');
               flash($('.hk-pile', s));
             }
-            else if (!laidRight()){ draw(true); if (!markG.childNodes.length) api.hint('リボンの おわりまで ならべよう', 'リボンの終わりまで、並べよう。'); else api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
+            else if (!laidRight()){ draw(true);
+              if (!$('.hk-gap', markG) && $('.hk-past', markG)) api.hint('リボンから はみだした ' + unit + 'が あるよ。そとに だして みよう', 'リボンから、はみ出した、' + unit + 'があるよ。外に、出してみよう。');
+              else if (!markG.childNodes.length) api.hint('リボンの おわりまで ならべよう', 'リボンの終わりまで、並べよう。'); else api.hint('すきまや かさなりが あかく なって いるよ。はしから ぴったり ならべよう', 'すきまや、重なりが、赤くなっているよ。端から、ぴったり並べよう。'); }
             else { number(); api.hint('ならべた ' + unit + 'を ひとつずつ かぞえよう', '並べた' + unit + 'を、一つずつ数えよう。'); }
           }
           if (n === 2){ api.helped(); showTicks(); api.hint('リボンに ' + unit + ' ひとつぶんずつ せんを ひいたよ', 'リボンに、' + unit + '一つ分ずつ、線を引いたよ。'); }

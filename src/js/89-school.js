@@ -139,7 +139,7 @@ const School = (() => {
     stageEl = el('div.sc-stage');
     controlsEl = el('div.lab-controls');
     padEl = el('div.tc-pad.lab-pad');
-    eyeBtn = el('button.btn.sc-eye', { type: 'button', onclick(){ Sound.sfx.tap(); showMe(); } }, '👀 ヒント');
+    eyeBtn = el('button.btn.sc-eye', { type: 'button', onclick(){ if (UI.echo()) return; Sound.sfx.tap(); showMe(); } }, '👀 ヒント');
     playEl = el('div.lab-play.sc-play', { hidden: true }, el('div.sc-top', null, bandEl, eyeBtn),
       el('div.lab-head', null, promptEl, speakBtn(replay), buddyEl), hintEl, stageEl, controlsEl, padEl);
     endEl = el('div.ss-end.sc-end', { hidden: true });
@@ -412,7 +412,7 @@ const School = (() => {
     stop();
     const s = cur();
     if (!s.q) s.q = fresh(s.make);
-    run.q = s.q; run.misses = returned ? 1 : 0; run.eyes = 0; run.returned = !!returned; run.helped = !!returned;
+    run.q = s.q; run.misses = returned ? 1 : 0; run.returned = !!returned; run.helped = !!returned;
     run.phase = 'play'; run.hint = ''; want = null;
     const main = run.steps.slice(0, run.at).filter(x => !x.extra).length;
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === main); p.classList.toggle('done', i < main); });
@@ -428,6 +428,7 @@ const School = (() => {
     const lead = returned ? 'さっきの問題に、戻ってきたよ。今度は、どうかな？' : was !== s.stage && !(alone && s.stage === 'drill') ? st.say : '';
     eyeBtn.hidden = false;
     api.prompt(run.q.text, run.q.say, lead);
+    if (returned) run.part.misses = 1;
     run.q.render(api);
     if (returned && run.q.tool) run.q.tool(api);
   }
@@ -443,7 +444,11 @@ const School = (() => {
     /** what is asked; `lead` is said first and not repeated by 🔊 */
     prompt(text, say, lead){
       promptEl.textContent = text;
-      if (run){ run.say = say || text; run.hint = ''; }
+      /* A new thing asked begins its hints at the first again. Counted over the whole question,
+         two misses at 「しきを つくろう」 made the first one at 「こたえは？」 a step down, and the
+         first 👀 there put the hand on the answer. What is kept of the question (run.misses,
+         run.helped) goes on over all its parts. */
+      if (run){ run.say = say || text; run.hint = ''; run.part = { misses: 0, eyes: 0 }; }
       showHint(null);
       Sound.say((lead || '') + (say || text), { delay: 120 });
     },
@@ -487,7 +492,7 @@ const School = (() => {
     /** 「できた！」 for a board the child makes: `test` says whether it is right */
     ready(test, then){
       const b = el('button.btn.btn-accent.sc-ready', { type: 'button', onclick(){
-        if (!api.playing) return;
+        if (!api.playing || UI.echo()) return;
         Sound.sfx.tap();
         const ok = test();
         // null: not judged (nothing made yet), and `test` has said why
@@ -498,7 +503,7 @@ const School = (() => {
     }
   };
   function answer(ok, btn, o, v){
-    if (!run || run.phase !== 'play') return;
+    if (!run || run.phase !== 'play' || UI.echo()) return;
     if (ok){
       btn.classList.add('correct');
       if (o.then) api.part(() => o.then(v)); else done();
@@ -512,11 +517,11 @@ const School = (() => {
   function miss(v){
     if (!run || run.phase !== 'play') return;
     api.note(null);
-    run.misses++; Sound.sfx.wrong();
+    run.misses++; run.part.misses++; Sound.sfx.wrong();
     if (cur().stage === 'warm' || cur().stage === 'again') run.warmMiss = true;
     /* twice in a run at most, then the hints alone: the child who finds it hardest must not get the longest lesson */
-    if (run.misses >= 3 && counted() && !run.returned && run.downs < 2){ stepDown(); return; }
-    rung(run.misses, v);
+    if (run.part.misses >= 3 && counted() && !run.returned && run.downs < 2){ stepDown(); return; }
+    rung(run.part.misses, v);
   }
   function rung(n, v){
     const q = run.q, h = q.hints || [];
@@ -530,8 +535,8 @@ const School = (() => {
   function showMe(){
     if (!run || run.phase !== 'play') return;
     api.note(null);
-    run.helped = true; run.eyes++;
-    rung(Math.min(3, Math.max(run.eyes, run.misses)));
+    run.helped = true; run.part.eyes++;
+    rung(Math.min(3, Math.max(run.part.eyes, run.part.misses)));
   }
   function pointAt(){
     const b = want && ('key' in want ? $$('.lab-key', padEl).find(x => x.dataset.v === String(want.key)) : $$('.lab-choice', padEl)[want.i]);
@@ -713,7 +718,7 @@ const School = (() => {
   return {
     door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, stickerInfo, newDay, mateState, lessonOpen,
     photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
-    get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, returned: run.returned,
+    get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, part: Object.assign({}, run.part), returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }
       : { phase: roomEl && !roomEl.hidden ? 'room' : 'none' }; },
     _test: {

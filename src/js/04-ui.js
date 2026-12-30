@@ -38,6 +38,14 @@ const UI = (() => {
     && !!lastTap.node && !lastTap.node.isConnected
     && !(lastTap.repeat && lastTap.repeat === repeatOf(e.target));
 
+  /* The same double tap once more, on a button that stays where it is and has just said
+     「ちがう」: the second half is the same answer, not another mistake. A game asks
+     UI.echo() before it counts one. True only while that very tap is being handled, so
+     neither a key, a switch nor a test's click() is ever an echo. A card wanted twice
+     (3＋3) asks for a shorter time, so that two taps meant as two are not lost. */
+  let echoOf = null, echoGap = 0;
+  const echo = ms => !!echoOf && window.event === echoOf && echoGap < (ms || SETTLE_MS);
+
   function init(){
     stage = $('#stage');
     fx    = $('#fx');
@@ -46,7 +54,11 @@ const UI = (() => {
     }, true);
     document.addEventListener('click', e => {
       if (redrawn(e)){ e.stopPropagation(); e.preventDefault(); return; }
-      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: pressed(e.target), repeat: repeatOf(e.target) };
+      const on = pressed(e.target);
+      echoGap = lastTap ? performance.now() - lastTap.t : Infinity;
+      echoOf = e.isTrusted && e.detail > 0 && lastTap && lastTap.node === on && performance.now() - lastTap.t < SETTLE_MS
+        && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < SAME_SPOT_PX ? e : null;
+      if (e.detail > 0) lastTap = { t: performance.now(), x: e.clientX, y: e.clientY, node: on, repeat: repeatOf(e.target) };
     }, true);
   }
   /** ← in the middle of a run of questions, as the lessons and すごろく have it: the
@@ -418,7 +430,7 @@ const UI = (() => {
     return { bindItem, bindTarget, clearSel, select, get selected(){ return selected; } };
   }
 
-  return { init, tooSoon, backAsk, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
+  return { init, tooSoon, echo, backAsk, register, show, currentName, confetti, bigMark, streakMark, stars, makeDragDrop, screens,
            fitPlayfield, watchFit };
 })();
 

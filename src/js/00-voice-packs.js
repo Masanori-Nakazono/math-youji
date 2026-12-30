@@ -97,8 +97,16 @@ const VoicePacks = (() => {
      Its lines do not wait for that: `partial` holds a voice of which something is still
      missing, and a line is read from it as soon as the file it lies in is here. So a small
      file added by an update, not yet fetched, costs only its own few lines. */
-  const partial = new Map();
-  let lastAsked = null;
+  const partial = new Map(), aborts = new Map(), dropped = new Set();
+  let lastAsked = null, resting = false;      // resting: reading aloud is off
+  /** Only this voice is wanted from here on (null: none, the device's own voice or reading
+      off). A download of another one stops, and is not begun again when the app comes back:
+      two hundred megabytes went on arriving for a voice nobody had chosen any more. What
+      is here already is kept, and choosing the voice again asks only for the rest. */
+  function only(id){
+    if (lastAsked !== id) lastAsked = null;
+    aborts.forEach((abort, other) => { if (other !== id){ dropped.add(other); abort(); } });
+  }
   const expect = file => { file.here = new Promise(resolve => { file.arrived = resolve; }); };
   // Keep at most two compressed packs in memory, and no more than MEMORY of
   // them: of a voice larger than that, trim() leaves only some files. All downloaded voices remain in
@@ -126,9 +134,12 @@ const VoicePacks = (() => {
     partial.set(id, files);
     const job = (async () => {
       const abort = new AbortController();
+      aborts.set(id, () => abort.abort());
       let stalled = null, lastPercent = -1;
       const watch = () => { clearTimeout(stalled); stalled = setTimeout(() => abort.abort(), 45000); };
-      // Five minutes for each file, not for all of them: files already here are kept.
+      /* A limit for each file, not for all of them: files already here are kept. Five minutes,
+         or as long as the file takes at 25 KB a second: sixty megabytes on a slow line were
+         given up at five minutes and begun again from nothing, each time the app was opened. */
       let deadline = null;
       const arrive = (file, data, kept) => { file.data = data; file.kept = kept; file.absent = false; trim(files); file.arrived(); };
       try{
@@ -144,7 +155,7 @@ const VoicePacks = (() => {
           fetched = true;
           watch();
           clearTimeout(deadline);
-          deadline = setTimeout(() => abort.abort(), 300000);
+          deadline = setTimeout(() => abort.abort(), Math.max(300000, file.part.bytes / 25));
           const data = await download(file.url, file.part, abort.signal, count => {
             watch();
             const percent = Math.floor((before + count) * 100 / voice.bytes);
@@ -183,18 +194,19 @@ const VoicePacks = (() => {
       }catch(e){
         const some = files.some(f => !f.absent);
         if (some) makeRoom(voice); else partial.delete(id);
+        if (dropped.has(id)){ states.delete(id); notify(); return null; }      // not wanted any more: no failure
         state(id, { state: 'error', some, text: some
           ? '音声の一部をまだ読み込めていません。その文だけ端末の声で読み上げます。通信できるときに、続きを読み込みます。'
           : '音声を読み込めませんでした。端末の声で読み上げます。通信を確認して「試しに聴く」で再試行できます。' });
         return null;
       } finally { clearTimeout(stalled); clearTimeout(deadline); }
-    })().finally(() => { pending.delete(id); files.forEach(f => f.arrived && f.arrived()); });
+    })().finally(() => { pending.delete(id); aborts.delete(id); dropped.delete(id); files.forEach(f => f.arrived && f.arrived()); });
     pending.set(id, job);
     return job;
   }
   /** the voice in use failed to load, whole or in part: once more, when that may have changed */
   function again(){
-    if (lastAsked && status(lastAsked).state === 'error') load(lastAsked, true);
+    if (!resting && lastAsked && status(lastAsked).state === 'error') load(lastAsked, true);
   }
   window.addEventListener('online', again);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
@@ -318,6 +330,6 @@ const VoicePacks = (() => {
       return audio;
     }catch(e){ return null; }
   }
-  return { get, load, decode, has, here, partsOf, key, sentences, status, notify, supported,
+  return { get, load, only, rest(on){ resting = !!on; if (on) only(null); }, decode, has, here, partsOf, key, sentences, status, notify, supported,
     get voices(){ return manifest.voices.map(({ clips, ...v }) => v); } };
 })();

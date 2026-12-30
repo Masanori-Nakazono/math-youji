@@ -163,7 +163,8 @@ const SchoolSums = (() => {
     const paint = () => slots.forEach((n, i) => { n.textContent = put[i] === null ? '' : String(put[i]); n.classList.toggle('filled', put[i] !== null); });
     const cardOf = (api, v) => $$('.sk-cardbtn', api.stage).find(n => n.dataset.card === String(v));
     function place(api, v){
-      if (api.locked || made) return;
+      // a double tap is one card; for 3＋3 the card is tapped twice, more slowly
+      if (api.locked || made || UI.echo(250)) return;
       api.note(null);
       const i = v === PLUS || v === MINUS ? 1 : put[0] === null ? 0 : put[2] === null ? 2 : -1;
       if (i < 0){ api.note('うえの カードを おすと、もどせるよ', '上のカードを押すと、戻せるよ。'); return; }

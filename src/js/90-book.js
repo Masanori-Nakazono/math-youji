@@ -4,7 +4,7 @@
 'use strict';
 
 const Book = (() => {
-  let node, grid, count, missing, headEl, detailEl, detailSpeech = '';
+  let node, grid, count, missing, headEl, detailEl, detailSpeech = '', detailAt = -Infinity;
   /* ---------- one Pokémon, up close ----------
      The slots were pictures to look at: a child who wanted リザードン had no way to
      learn which game it lives in, and one who had it could do nothing with it here.
@@ -85,7 +85,7 @@ const Book = (() => {
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
           el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' }))));
     detailEl.append(card);
-    detailEl.hidden = false;
+    detailEl.hidden = false; detailAt = performance.now();
     Sound.say(say, { delay: 120 });
   }
   /* a new game's Pokémon: in its ball, out, or not met yet — and the way to its だんかい.
@@ -128,7 +128,7 @@ const Book = (() => {
           el('span.bi', { text: '🔊', 'aria-hidden': 'true' }), el('span.bl', { text: 'きく' })),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); Sound.hush(); closeDetail(); } },
           el('span.bi', { text: '✕', 'aria-hidden': 'true' }), el('span.bl', { text: 'とじる' })))));
-    detailEl.hidden = false;
+    detailEl.hidden = false; detailAt = performance.now();
     Sound.say(say, { delay: 120 });
   }
   function build(){
@@ -145,7 +145,9 @@ const Book = (() => {
         headEl = el('h2'), speakBtn(() => speech())),
       grid,
       detailEl = el('div.book-detail', { hidden: true,
+        // the second half of the double tap that opened it: neither beside the card (which shuts it) nor on it
         onclick(e){ if (e.target === detailEl){ Sound.hush(); closeDetail(); } } }));
+    detailEl.addEventListener('click', e => { if (UI.tooSoon(e, detailAt)){ e.stopPropagation(); e.preventDefault(); } }, true);
     return UI.register('book', node);
   }
   /** Said on the way in: the count under the heading is a sentence a child cannot read yet. */

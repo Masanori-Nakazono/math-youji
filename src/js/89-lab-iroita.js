@@ -184,7 +184,7 @@ const LabIroita = (() => {
       return [Math.floor(p.x / C), Math.floor(p.y / C)];
     }
     function tapBoard(e){
-      if (finished) return;
+      if (finished || UI.echo()) return;
       const [x, y] = cellAt(e);
       put(x, y);
     }
@@ -199,7 +199,7 @@ const LabIroita = (() => {
       const mine = quartersOf(p), taken = covers(placed.map(z => z.p));
       const inView = x >= view.x0 && x <= view.x1 && y >= view.y0 && y <= view.y1;
       const fits = inView && mine.every(k => !taken.has(k) && (mode === 'move' || target.has(k)));
-      if (!fits){ reject(p); return false; }
+      if (!fits){ reject(p, inView && mine.some(k => taken.has(k))); return false; }
       placed.push({ p, color: t.color });
       tray.splice(sel, 1);
       Sound.sfx.place();
@@ -218,11 +218,13 @@ const LabIroita = (() => {
       draw();
     }
     /* where it would have gone, in red, for a moment; the hints come from the second */
-    function reject(p){
+    function reject(p, onTop){
       rejects++;
       redG.append(svg('polygon', { points: piecePoints(p), fill: 'var(--c-red)', opacity: .45, stroke: 'var(--c-red)', 'stroke-width': .6, class: 'ir-reject' }));
       api0.later(() => clear(redG), 800);
-      if (rejects < 2){ Sound.sfx.wrong(); api0.hint('はみだしちゃうね。まわして みよう', 'はみ出しちゃうね。回してみよう。'); return; }
+      if (rejects < 2){ Sound.sfx.wrong();
+        onTop ? api0.hint('ほかの いろいたと かさなっちゃうね', 'ほかの色板と、重なっちゃうね。')
+          : api0.hint('はみだしちゃうね。まわして みよう', 'はみ出しちゃうね。回してみよう。'); return; }
       const n = api0.miss();
       hint(n);
     }
@@ -243,7 +245,7 @@ const LabIroita = (() => {
     }
     function hint(n){
       if (n === 1){ api0.hint('とがった ところの むきを よく みてね', 'とがったところの向きを、よく見てね。'); return; }
-      if (mode === 'move') return;
+      if (mode === 'move'){ api0.helped(); showWant(); api0.hint('ひかって いる ところに おいて みよう', '光っているところに、置いてみよう。'); return; }
       const one = nextPiece();
       if (!one){ if (n === 2) api0.hint('おいた いろいたを ひとつ とって みよう', '置いた色板を、一つ取ってみよう。'); return; }
       if (n === 2){
@@ -269,11 +271,16 @@ const LabIroita = (() => {
         api0.hint('おてほんと くらべて みよう。ちがう ところは どこかな', 'お手本と、比べてみよう。違うところは、どこかな。');
         if (n >= 2){
           api0.helped();
-          // which one: the piece that is not where the おてほん has one
-          const want = solution.find(p => !quartersOf(p).every(k => have.has(k)));
-          if (want) ghostG.append(svg('polygon', { points: piecePoints(want), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
+          showWant();
         }
       }
+    }
+    /** where the おてほん has a piece and the board has none */
+    function showWant(){
+      const have = covers(placed.map(z => z.p));
+      const want = solution.find(p => !quartersOf(p).every(k => have.has(k)));
+      clear(ghostG);
+      if (want) ghostG.append(svg('polygon', { points: piecePoints(want), fill: 'var(--good)', opacity: .35, class: 'ir-ghost' }));
     }
     function finish(){
       finished = true;

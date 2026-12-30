@@ -266,7 +266,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
             const flaw = m => o.bad.push(at + ' ' + key + ': ' + m);
             const words = [Q.text, Q.say, Q.right, ...Q.hints.flatMap(h => typeof h === 'function' ? h() : h)].join('|');
             if (/undefined|NaN|null|\[object|function/.test(words)) flaw('words ' + words);
-            if (Q.hints.length !== (/^(hatch|zero)/.test(key) ? 1 : 2)) flaw('hints'); if (!q('.sc-stage').children.length) flaw('empty stage');
+            if (Q.hints.length !== (/^(hatch|zero|mybox)/.test(key) ? 1 : 2)) flaw('hints'); if (!q('.sc-stage').children.length) flaw('empty stage');
             const t = truth(key); if (t !== null && !/^table/.test(key) && H.want && 'key' in H.want && H.want.key !== t) flaw('answer ' + H.want.key + ' is not ' + t);
             if (/^table/.test(key)){ const [, n, k] = /^table:(\d+),(\d+)$/.exec(key), from = Number(k.slice(0, -1)), hole = Number(k.slice(-1)); if (H.want.key !== n - from - hole) flaw('table'); }
             { const c = chosen(key); if (c !== null && H.want && 'i' in H.want && H.want.i !== c) flaw('choice ' + H.want.i + ' is not ' + c); if (/^(numeral|reads)/.test(key)){ const n = Number(/\d+/.exec(key)[0]), b = all('#school .lab-choice')[H.want.i]; if ((b.getAttribute('aria-label') || b.textContent) !== (/^num/.test(key) ? String(n) : Q.right.split('、')[0])) flaw('not the numeral'); }

@@ -64,6 +64,14 @@
       qa('#play .queue .qi').slice(0, Number(ordinalCount[1])).forEach(x => x.click());
       return true;
     }
+    // 「おなじ かずに しよう」 by tapping: as many as are over, and then「できた！」
+    const pairDone = q('#play .pair-done:not(.correct)');
+    if (pairDone){
+      const slots = qa('#play .pairslot'), over = qa('#play .pairitem.leftover').length;
+      slots.filter(x => x.dataset.filled !== '1').slice(0, over - slots.filter(x => x.dataset.filled === '1').length).forEach(x => x.click());
+      pairDone.click();
+      return true;
+    }
     // drag-and-drop questions: pick a piece, then try each destination
     const piece = q('#play .tile:not(.gone)') || q('#play .shapetile:not(.used)');
     if (piece){
@@ -103,16 +111,21 @@
   (function buildStorm(){
     const bad = [];
     const t0 = performance.now();
+    let slowest = 0, which = '';
     eachLevel((g, li) => {
       for (let n = 0; n < 25; n++){
+        const t = performance.now();
         try{ K.Session.startLevel(g, li); }
         catch(e){ bad.push(g.id + '/L' + li + ': ' + e.message); break; }
+        const took = performance.now() - t;
+        if (took > slowest){ slowest = took; which = g.id + '/L' + li; }
       }
     });
     const ms = performance.now() - t0;
     check('all levels build 25x without throwing', !bad.length, bad.slice(0, 4).join(' | '));
     // a rejection-sampling loop that stopped terminating would show up here first
-    check('build storm finishes promptly (<20s)', ms < 20000, Math.round(ms) + 'ms');
+    // (one question at a time: the whole storm's time depends on what else the machine is doing)
+    check('no level takes long to build (<3s for one, <90s for all)', slowest < 3000 && ms < 90000, which + ' ' + Math.round(slowest) + 'ms, all ' + Math.round(ms) + 'ms');
   })();
 
   /* ---------- 2. answering never skips or auto-completes a question ---------- */

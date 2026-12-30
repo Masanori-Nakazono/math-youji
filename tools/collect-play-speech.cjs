@@ -293,7 +293,7 @@ const EVERY_NAME = [...new Set(Object.values(POKEMON.pokemon).map(p => p.name))]
 const PARTICLES = ['を', 'は', 'が', 'に', 'の', 'まで', 'と一緒に', 'には'];
 const NAME_AT = new RegExp('(^|、)(' + EVERY_NAME.join('|') + ')(' + PARTICLES.slice().sort((a, b) => b.length - a.length).join('|') + ')?(?=(、?)(.*)$)');
 const MANIFEST = { voices: [] };
-const VoicePacks = require('node:vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'src/js/00-voice-packs.js'), 'utf8').replace('/*__VOICE_PACK_MANIFEST__*/ { voices: [] }', 'MANIFEST') + '\nVoicePacks', { MANIFEST, Map, window: {}, Event: class {} });
+const VoicePacks = require('node:vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'src/js/00-voice-packs.js'), 'utf8').replace('/*__VOICE_PACK_MANIFEST__*/ { voices: [] }', 'MANIFEST') + '\nVoicePacks', { MANIFEST, Map, Set, window: { addEventListener(){}, dispatchEvent(){} }, document: { addEventListener(){}, hidden: false }, Event: class {} });
 /* can the app say this line from these recordings? */
 function sayable(keys){
   const clips = Object.fromEntries([...keys].map(k => [k, [0, 1]])), id = 'v' + (sayable.n = (sayable.n || 0) + 1);

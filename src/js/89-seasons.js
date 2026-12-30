@@ -579,15 +579,17 @@ const Seasons = (() => {
     $$('.ss-bean', pile).forEach(b => b.addEventListener('click', () => {
       if (!run || !run.q || run.q.solved) return;
       (b.parentNode === pile ? box : pile).append(b);
+      // 「いま 4こ だよ」was true of the ます before this one moved
+      showHint(null);
       Sound.sfx.count(Math.max(0, tally() - 1));
       if (b.parentNode === box) Sound.say(countUpKana(tally()), { delay: 0, rate: 1.08 });
     }));
     choicesEl.append(el('button.btn.btn-accent.ss-done', { type: 'button', text: 'できた！',
-      onclick(e){ if (!run || !run.q || run.q.solved) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + count(n) + ' だよ。', '今、' + countSay(n) + 'だよ。'); } }));
+      onclick(e){ if (!run || !run.q || run.q.solved || UI.echo()) return; const n = tally(); if (n === run.q.ans) right(e.currentTarget); else miss(e.currentTarget, 'いま ' + count(n) + ' だよ。', '今、' + countSay(n) + 'だよ。'); } }));
   }
 
   function pick(v, btn){
-    if (!run || !run.q || run.q.solved) return;
+    if (!run || !run.q || run.q.solved || UI.echo()) return;
     if (v === run.q.ans) return right(btn);
     miss(btn);
   }

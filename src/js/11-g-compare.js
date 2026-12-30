@@ -195,7 +195,7 @@ function conserveNumber(api){
     things.filter(x => !x.classList.contains('away')).forEach((x, i) => Coach.tag(x, i + 1));
   };
   let isAfter = false, counted = false;
-  const back = el('button.btn.btn-ghost.conserve-back', { type: 'button', onclick(){
+  const back = el('button.btn.conserve-back', { type: 'button', onclick(){
     if (api.locked) return;
     Sound.sfx.swoosh();
     turn(!isAfter);
@@ -223,7 +223,7 @@ function conserveNumber(api){
   api.coach({
     text: 'まえに もどして、ひろげる まえと あとを かぞえて みよう',
     say: '前に戻して、広げる前と後を、数えてみよう。',
-    tool(){ counted = true; tags(); },
+    tool(){ counted = true; tags(); if (isAfter && back.isConnected) Coach.pulse(back); },
     walk(){
       const bare = to => { counted = false; turn(to); $$('.ctag', row).forEach(t => t.remove()); };
       const count = m => range(0, m - 1).map(i => ({ at: things[i], act(){ Coach.tag(things[i], i + 1); }, say: countUpKana(i + 1), ms: 480 }));
@@ -307,13 +307,28 @@ function ordinalVsCount(api, n){
     countMode ? `前から${koKana(k)}、タップしてね。` : `前から${banmeKana(k)}だけタップしてね。`);
   const q = el('div.queue', { style: { '--n': String(n) } });
   const marked = new Set();
+  /* 「まえから 3こ」: a child who takes it for「3ばんめ」taps one animal and waits, and
+     nothing ever answered. How many are chosen is written under the row, and after a
+     quiet moment the question is asked again. Neither is a mistake. */
+  const readout = countMode ? el('div.hintline.ovc-now', { text: ' ' }) : null;
+  let taps = 0;
+  const chosen = () => {
+    const at = ++taps, left = k - marked.size;
+    readout.textContent = marked.size && left > 0 ? 'いま ' + marked.size + 'こ　／　あと ' + left + 'こ' : ' ';
+    if (!marked.size || left <= 0) return;
+    api.later(() => api.afterSpeech(() => {
+      if (api.locked || at !== taps) return;
+      Coach.pulse(readout);
+      Sound.say(`前から${koKana(k)}、タップしてね。`, { delay: 0 });
+    }), 3500);
+  };
   critters.forEach((c, i) => {
     const item = el('div.qi', { text: c });
     tappable(item, () => {
       if (api.locked) return;
       if (countMode){
-        if (marked.has(i)){ marked.delete(i); item.classList.remove('marked'); Sound.sfx.tap(); return; }
-        marked.add(i); item.classList.add('marked'); Sound.sfx.count(marked.size - 1);
+        if (marked.has(i)){ marked.delete(i); item.classList.remove('marked'); Sound.sfx.tap(); chosen(); return; }
+        marked.add(i); item.classList.add('marked'); Sound.sfx.count(marked.size - 1); chosen();
         if (marked.size === k){
           const ok = Array.from(marked).every(v => v < k);
           if (ok){ $$('.qi', q).forEach((x, j) => { if (j < k) x.classList.add('correct'); }); api.correct(); }
@@ -337,10 +352,13 @@ function ordinalVsCount(api, n){
   api.onShow(() => {
     const items = $$('.qi', q);
     if (!countMode){ if (items[k - 1]) items[k - 1].click(); return; }
-    items.forEach((x, i) => { if (i < k && !x.classList.contains('marked')) x.click(); });
+    // what the child had chosen is put down first: one wrong one among them, and only the 3rd was shown
+    marked.forEach(v => items[v].classList.remove('marked')); marked.clear();
+    items.slice(0, k).forEach(x => x.click());
   });
   api.field.append(el('div.row.queuerow', { style: { gap: 'calc(var(--u)*.6)', maxWidth: '100%' } },
     el('div.dirmark', null, 'まえ', arrowSVG('right')), q));
+  if (readout) api.field.append(readout);
   api.coach({
     text: countMode ? `「${k}こ」は まえから ${hikiText(k)} ぜんぶ` : `「${k}ばんめ」は その 1ぴき だけ`,
     say: countMode ? `${koKana(k)}は、前から${k}匹、全部だよ。` : `${banmeKana(k)}は、その一匹だけだよ。`,
@@ -440,9 +458,20 @@ function barRow(len, offset, color, cap){
 
 function lengthCompare(api, aligned){
   const n = ri(3, 4);
-  const lens = lengthsApart(n, 24, 92, 12);
   const cap = pick(MEAS_ICONS);
   const longest = chance(.55);
+  /* Ragged starts: in more than half of them the bar that reaches furthest right is not
+     the longest (nor the one that ends first the shortest). Drawn without looking it was
+     nineteen times in twenty, and「みぎの はし」alone got every star. */
+  const trap = !aligned && chance(.6);
+  const { lens, offs } = until(() => {
+    const lens = lengthsApart(n, 24, 92, 12);
+    const offs = lens.map(L => aligned ? 0 : ri(0, Math.max(0, Math.min(22, 97 - L))));
+    if (!trap) return { lens, offs };
+    const ends = lens.map((L, i) => L + offs[i]), far = longest ? Math.max : Math.min;
+    const at = lens.indexOf(far.apply(null, lens));
+    return Math.abs(far.apply(null, ends) - ends[at]) >= 4 ? { lens, offs } : undefined;
+  }, 3000) || { lens: [84, 68, 40], offs: [0, 22, 10] };
   const ans = longest ? Math.max.apply(null, lens) : Math.min.apply(null, lens);
   api.item('len:' + (aligned ? 'aligned' : 'ragged') + ':' + (longest ? 'L' : 'S') + ':' + n,
     (aligned ? 'はしが そろった ' : 'はしが ずれた ') + (longest ? 'いちばん ながい' : 'いちばん みじかい'));
@@ -452,7 +481,7 @@ function lengthCompare(api, aligned){
   const colors = shuffle(['var(--c-red)','var(--c-blue)','var(--c-green)','var(--c-purple)']);
   const ends = [];
   lens.forEach((L, i) => {
-    const off = aligned ? 0 : ri(0, Math.max(0, Math.min(22, 97 - L)));
+    const off = offs[i];
     ends.push(off + L);
     const row = barRow(L, off, colors[i % colors.length], cap);
     row.dataset.len = L;
@@ -544,6 +573,10 @@ function capacityCompare(api){
   const clearOf = (list, s) => list.every(o =>
     Math.abs(o.cells - s.cells) / Math.max(o.cells, s.cells) > 0.18);
 
+  /* Two ways to be taken in: the tallest glass is not the fullest (six in ten), or the
+     widest does not say either: as wide as another, or wider and yet less. Only the first
+     was ever asked, and「ふとい ほう」was then always right. */
+  const byHeight = chance(.6);
   let specs = [];
   for (let attempt = 0; attempt < 60 && !specs.length; attempt++){
     const trial = [];
@@ -556,7 +589,7 @@ function capacityCompare(api){
     // is not the fullest one, and only give up on that near the end
     const tallest = trial.reduce((a, b) => a.rows > b.rows ? a : b);
     const fullest = trial.reduce((a, b) => a.cells > b.cells ? a : b);
-    if (attempt < 45 && tallest === fullest) continue;
+    if (attempt < 45 && (byHeight ? tallest === fullest : !trial.some(o => o !== fullest && o.cols >= fullest.cols))) continue;
     specs = trial;
   }
   if (specs.length < n) specs = CAP_FALLBACK.slice(0, n).map(([c, r]) => capSpec(c, r));
@@ -565,7 +598,10 @@ function capacityCompare(api){
   const ans = more ? Math.max.apply(null, specs.map(s => s.cells))
                    : Math.min.apply(null, specs.map(s => s.cells));
   api.item('cap:' + (more ? 'more' : 'less') + ':' + n, 'かさが ' + (more ? 'おおい' : 'すくない') + ' コップ');
-  api.setPrompt(more ? 'ジュースが <b>おおい</b> のは どれ？' : 'ジュースが <b>すくない</b> のは どれ？',
+  // of three, 「いちばん」: two of them are more than the third
+  if (n > 2) api.setPrompt(more ? 'ジュースが いちばん <b>おおい</b> のは どれ？' : 'ジュースが いちばん <b>すくない</b> のは どれ？',
+                more ? '一番多いのは、どれ？' : '一番少ないのは、どれ？');
+  else api.setPrompt(more ? 'ジュースが <b>おおい</b> のは どれ？' : 'ジュースが <b>すくない</b> のは どれ？',
                 more ? 'ジュースが多いのは、どれ？' : 'ジュースが少ないのは、どれ？');
   const colors = shuffle(['var(--c-orange)','var(--c-red)','var(--c-purple)']);
   const wrap = el('div.vessels');
@@ -589,7 +625,7 @@ function capacityCompare(api){
     const v = $$('.vessel', wrap).find(x => Number(x.dataset.cells) === ans);
     if (v) v.click();
   });
-  api.field.append(wrap, el('div.hintline', { text: 'せが たかい ＝ おおい とは かぎらないよ' }));
+  api.field.append(wrap, el('div.hintline', { text: 'たかさ だけ、ふとさ だけでは わからないよ' }));
   // one unit, the same in every glass, dividing the water exactly
   const unitGrid = () => {
     $$('.vessel svg', wrap).forEach(sv => {

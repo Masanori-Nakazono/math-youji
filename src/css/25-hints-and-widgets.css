@@ -41,6 +41,8 @@
   border-color: var(--accent); background: color-mix(in srgb, var(--accent) 26%, var(--card));
   animation: showme .7s ease-in-out 2;
 }
+/* pressed for the child: green like any right answer (its letters had turned dark for the green, on the pale) */
+.choice.showme.correct{ background: var(--good); border-color: var(--good); }
 @keyframes showme{ 0%,100%{ transform: none } 50%{ transform: scale(1.12) } }
 @media (prefers-reduced-motion: reduce){ .choice.showme{ animation: none } }
 

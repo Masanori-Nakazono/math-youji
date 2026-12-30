@@ -613,7 +613,7 @@ const Session = (() => {
   /** Is there anything on the board the child could count right now? The recall
       levels keep the ten-frame back until the hint, and ぱっと みて hides its dots
       on purpose — telling a child to point at things that are not there is noise. */
-  const COUNTABLE = '.obj, .dot, .item, .qi, .pairitem, .cell.tappable';
+  const COUNTABLE = '.obj, .dot, .item, .qi, .pairitem, .actor, .cell.tappable';
   function hasCountables(){
     return $$(COUNTABLE, fieldEl).some(n => {
       /* Not opacity: the whole screen fades in, and a tap during that fade is
@@ -1497,6 +1497,9 @@ const Session = (() => {
     }
     afterNarration(() => {
       if (locked) return;
+      /* teach() put the choices out of use, and a question that shows its answer by pressing
+         its own pressed nothing:「こたえは これだよ」over an empty board */
+      if (showFn) $$('.choice', choicesEl).forEach(b => { b.disabled = false; });
       if (showFn){ try{ showFn(); }catch(e){ console.error('show failed', e); } }
       afterNarration(() => {
         if (!locked) onCorrect({ quiet: true, delay: 1400 });
@@ -1554,7 +1557,8 @@ const Session = (() => {
   }
 
   function askForHelp(){
-    if (locked || taught || demoRunning || node.classList.contains('walking')) return;
+    // the second half of a double tap: the next help would talk over the one just given
+    if (locked || taught || demoRunning || node.classList.contains('walking') || UI.echo()) return;
     if (!coach || (!coach.tool && !coach.walk)){ if (lastSpeech) Sound.say(lastSpeech, { delay: 40 }); return; }
     helped = true;
     if (!hintShown && coach.tool){ hint(); return; }

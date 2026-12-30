@@ -1464,6 +1464,7 @@ const Sugoroku = (() => {
       return laterSaid(nextTurn, p.auto ? 1000 : pace(1700, 700));
     }
     const self = p.auto || !g.slow;             // the chestnuts go into the frame by themselves
+    g.nutWaits = !self;                         // … or wait for the button, which is out only then
     g.nuts[p.pos] = 0; g.pending = k; g.phase = 'gather';
     redrawSquare(p.pos); drawBaskets(); showButtons();
     Sound.sfx.star(0);
@@ -1473,7 +1474,10 @@ const Sugoroku = (() => {
   }
   function nutTapped(){
     const g = game;
-    if (!g || g.done || g.players[g.turn].auto) return;
+    /* pressed while the step was about to run by itself, it ran twice: a chestnut more
+       than were picked up, and かずぴょん's turn passed over */
+    if (!g || g.done || g.players[g.turn].auto || !g.nutWaits) return;
+    g.nutWaits = false;
     if (g.phase === 'gather'){ Sound.sfx.tap(); fillFrame(); }
     else if (g.phase === 'wrap') wrapTen();
   }
@@ -1481,9 +1485,9 @@ const Sugoroku = (() => {
   function fillFrame(){
     const g = game, p = g.players[g.turn];
     if (p.loose === 10){
-      g.phase = 'wrap'; showButtons();
-      setStatus('10こ そろった！ かごに いれよう');
-      if (p.auto || !g.slow) return later(wrapTen, 350);
+      g.phase = 'wrap'; g.nutWaits = !p.auto && g.slow; showButtons();
+      setStatus('10こ そろった！' + (g.nutWaits ? ' かごに いれよう' : ''));
+      if (!g.nutWaits) return later(wrapTen, 350);
       return Sound.say('十個、そろった！かごに入れよう。', { delay: 260 });
     }
     if (!g.pending) return gathered();
@@ -2052,7 +2056,7 @@ const Sugoroku = (() => {
     ask.textContent = 'いちばん たくさん でた めは どれ？ さわってね';
     tallyTapped = face => {
       const q = g.tallyQ;
-      if (!q || q.step !== 'most') return;
+      if (!q || q.step !== 'most' || UI.echo()) return;
       const k = t[face - 1];
       if (k !== most){
         q.misses++;
@@ -2074,7 +2078,7 @@ const Sugoroku = (() => {
       const choices = shuffle(shuffle(Array.from(new Set([right, right + 1, Math.max(0, right - 1), right + 2])).filter(x => x !== right).slice(0, 2)).concat(right));
       clear(answers).append(...choices.map(n => el('button.btn.sg-judge.sg-tally-n', { type: 'button', dataset: { n: String(n) }, onclick(){ diffAnswered(n); } }, String(n))));
       function diffAnswered(n){
-        if (q.step !== 'diff') return;
+        if (q.step !== 'diff' || UI.echo()) return;
         if (n !== right){
           q.misses++;
           Sound.sfx.wrong();
@@ -2265,7 +2269,7 @@ const Sugoroku = (() => {
     twinEl.hidden = !(g && g.twin && !g.done && (g.phase === 'choose' || g.phase === 'advise'));
     goBtn.disabled = !(g && g.chosen !== -1);
     stepBtn.hidden = !(human && g.phase === 'guess');
-    const nuts = human && g.collect && (g.phase === 'gather' || g.phase === 'wrap');
+    const nuts = human && g.collect && g.nutWaits && (g.phase === 'gather' || g.phase === 'wrap');
     nutBtn.hidden = !nuts;
     if (nuts) nutBtn.textContent = g.phase === 'wrap' ? BAG + ' かごに いれる' : NUT + ' わくに いれる';
     rollBtn.hidden = rollBtn.hidden || !!(human && g.collect && ['gather', 'filling', 'wrap'].includes(g.phase));
@@ -2727,6 +2731,7 @@ const Sugoroku = (() => {
   }
   function guessTapped(n){
     const g = game, p = g.players[g.turn], target = landOf(g.die);
+    if (UI.echo()) return;
     if (n <= p.pos){ Sound.sfx.wrong(); Sound.say('今いるマスより、先だよ。', { delay: 40 }); return; }
     if (n === target){
       Sound.sfx.correct();
@@ -2740,14 +2745,14 @@ const Sugoroku = (() => {
     Sound.sfx.wrong();
     const sq = cellOf(n);
     if (sq){ sq.classList.remove('nudge'); void sq.offsetWidth; sq.classList.add('nudge'); }
-    if (g.stationUsed) return stationFirst();
+    if (g.stationUsed) return stationFirst(true);
     biggerFirst(true);
   }
   function humanStepwise(){
     const g = game;
     if (!g || g.phase !== 'guess' || g.players[g.turn].auto) return;
     Sound.sfx.tap();
-    if (g.stationUsed) return stationFirst();
+    if (g.stationUsed) return stationFirst(false);
     biggerFirst(false);
   }
   /* The bigger die is walked for the child, number by number; the rest they count
@@ -2901,6 +2906,7 @@ const Sugoroku = (() => {
       Sound.say(numKana(right) + '！そうだね。' + WATCH_WHY, { delay: 40 });
       return;
     }
+    if (UI.echo()) return;
     w.misses++;
     Sound.sfx.wrong();
     const sq = cellOf(n);
@@ -2924,7 +2930,7 @@ const Sugoroku = (() => {
   }
   function explain(y){
     const g = game, w = g && g.watch;
-    if (!w || g.phase !== 'why') return;
+    if (!w || g.phase !== 'why' || UI.echo()) return;
     if (y.kind !== w.kind){
       Sound.sfx.wrong();
       const btn = $('[data-why="' + y.kind + '"]', watchEl);
@@ -3071,6 +3077,7 @@ const Sugoroku = (() => {
   function predictTapped(n){
     const g = game, p = g.players[g.turn];
     const back = g.home && pathLeft().slice(-1)[0] === p.pos;       // off home and back to where it stands
+    if (UI.echo()) return;
     if ((n === p.pos && !back) || (!g.home && (n - p.pos) * g.dir < 0)){
       Sound.sfx.wrong(); nudge(n);
       Sound.say(n === p.pos ? '今いるのは、そのマスだよ。どこまで進むかな？' : 'ぼくは、先に進むよ。', { delay: 40 });
@@ -3253,6 +3260,7 @@ const Sugoroku = (() => {
   }
   function reachTapped(n){
     if (reachOf()[n] === undefined){
+      if (UI.echo()) return;
       Sound.sfx.wrong(); nudge(n);
       Sound.say('光っているマスから、選んでね。', { delay: 40 });
       return;
@@ -3319,6 +3327,7 @@ const Sugoroku = (() => {
   const lastClue = () => game.clues[game.clues.length - 1];
   function grassTapped(n){
     const g = game, c = lastClue(), side = ruledOut(c);
+    if (UI.echo()) return;
     if (side.includes(n)){ Sound.sfx.tap(); return cover(c); }
     if (g.grass[n]){
       Sound.say('そこは、もう草だよ。', { delay: 40 });
@@ -3368,6 +3377,7 @@ const Sugoroku = (() => {
   function pointTapped(n){
     const g = game, open = openSquares();
     if (n !== open[0]){
+      if (UI.echo()) return;
       Sound.sfx.wrong(); nudge(n);
       Sound.say('そこは、草のマスだよ。草のないマスは、どこかな？', { delay: 40 });
       return;
@@ -3396,7 +3406,7 @@ const Sugoroku = (() => {
       redrawSquare(n); showButtons();
       setStatus(hiderName() + 'は ' + n + 'に かくれて いたよ！');
       Sound.say(hiderName() + 'は、' + numKana(n) + 'に隠れていたよ！', { delay: 60 });
-      return later(end, 2600);
+      return laterSaid(end, 1200);
     }
     if (!g.hidden){
       nextHider(); g.fresh = true;
@@ -3497,7 +3507,7 @@ const Sugoroku = (() => {
   const SURES = [['no', 'ぜったい おちない', '絶対、落ちない。'], ['maybe', 'おちるかも', '落ちるかも。'], ['yes', 'ぜったい おちる', '絶対、落ちる。']];
   function sureTapped(v){
     const g = game;
-    if (!g || !g.river || g.phase !== 'sure') return;
+    if (!g || !g.river || g.phase !== 'sure' || UI.echo()) return;
     const wet = wetFaces(g.kind), right = !wet ? 'no' : wet === 6 ? 'yes' : 'maybe';
     if (v !== right){
       g.misses++;
@@ -3629,7 +3639,7 @@ const Sugoroku = (() => {
   const stationSay = () => '次の駅、' + numKana(game.stationQ.s) + 'まで、あと、いくつ？光っているマスを、数えてもいいよ。';
   function stationTapped(k){
     const g = game, q = g.stationQ;
-    if (!g || g.phase !== 'station' || !q) return;
+    if (!g || g.phase !== 'station' || !q || UI.echo()) return;
     if (k !== q.need){
       q.misses++;
       Sound.sfx.wrong();
@@ -3647,13 +3657,13 @@ const Sugoroku = (() => {
     setStatus('🚉 ' + q.s + 'まで ' + q.need + '。のこりを かぞえて、とまる マスを タップ');
     Sound.say(told + '薄くなった点で、駅に着くよ。残りの点を数えて、止まるマスを、タップしてね。', { delay: 40 });
   }
-  /** a miss after the station: walked to it, and the rest counted on from there */
-  function stationFirst(){
+  /** after the station, a miss (`missed`) or 「1つずつ すすむ」: walked to it, and the rest counted on from there */
+  function stationFirst(missed){
     const g = game, q = g.stationQ;
     g.phase = 'move'; g.walking = true; g.walkTo = q.need;
     showButtons(); showTip();
     setStatus('🚉 ' + q.s + 'まで すすむよ　そこから のこりを かぞえよう');
-    Sound.say('おしい！まず、駅の、' + numKana(q.s) + 'まで、進むよ。そこから、残りを、数えよう。', { delay: 40 });
+    Sound.say((missed ? 'おしい！' : '') + 'まず、駅の、' + numKana(q.s) + 'まで、進むよ。そこから、残りを、数えよう。', { delay: 40 });
     laterSaid(autoStep, 1300);
   }
   function paintStation(){
@@ -3743,7 +3753,7 @@ const Sugoroku = (() => {
   const fruitSay = () => wanted()[1] + 'は、どこかな？雲のマスを、タップしてね。';
   function fruitTapped(n){
     const g = game, t = g.pat;
-    if (!t || g.phase !== 'fruit' || !t.q || t.q.done) return;     // answered: the pause before choosing counts nothing
+    if (!t || g.phase !== 'fruit' || !t.q || t.q.done || UI.echo()) return;     // answered: the pause before choosing counts nothing
     if (t.seen[n] || n < 1 || n >= g.size){ nudge(n); Sound.sfx.wrong(); Sound.say('雲のかかったマスを、触ってね。', { delay: 40 }); return; }
     const f = wanted();
     t.seen[n] = true; redrawSquare(n);
@@ -3972,6 +3982,7 @@ const Sugoroku = (() => {
     boxMiss(b, v, whyNot(b, v));
   }
   function boxMiss(b, v, why){
+    if (UI.echo()) return;
     const g = game, cands = boxCands(b), q = g.boxQ;
     q.misses++;
     Sound.sfx.wrong();
@@ -4190,6 +4201,7 @@ const Sugoroku = (() => {
     }
     if (g.phase !== 'take' || !human(g.turn)) return;
     if (n === g.car + 1 || n === g.car + 2) return takeTapped(n - g.car);
+    if (UI.echo()) return;
     Sound.sfx.wrong(); nudge(n);
     Sound.say('進めるのは、一マスか、二マスだよ。', { delay: 40 });
   }

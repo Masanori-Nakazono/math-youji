@@ -141,7 +141,7 @@ const LabMichi = (() => {
         h.name + 'を、' + ask.say + 'に、動かそう。点線の丸を、タップしてね。');
     }
     function tap(i){
-      if (!api0.playing) return;
+      if (!api0.playing || UI.echo()) return;
       const sp = scene.spots[i];
       at = i;
       place(me, sp.x, sp.y);
@@ -397,7 +397,11 @@ const LabMichi = (() => {
     function render(api){
       api0 = api;
       g = gridSVG(f, h);
-      $$('.mc-cell', g.s).forEach(c => tappable(c, () => tap(Number(c.dataset.x), Number(c.dataset.y))));
+      $$('.mc-cell', g.s).forEach(c => {
+        const cx = Number(c.dataset.x), cy = Number(c.dataset.y);
+        tappable(c, () => tap(cx, cy));
+        c.setAttribute('aria-label', 'うえから ' + (cy + 1) + '、ひだりから ' + (cx + 1) + (cx === f.start[0] && cy === f.start[1] ? '　' + h.name + 'が いる マス' : ''));
+      });
       const strip = el('div.mc-strip.read');
       drawStrip(strip, plan.prog);
       api.stage.append(el('div.mc-gridwrap', null, g.s), strip);
