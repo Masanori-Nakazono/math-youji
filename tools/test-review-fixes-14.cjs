@@ -309,7 +309,8 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
     conserve: async () => {
       const page = await open(); const r = await page.evaluate(async () => { unlock(); const out = { same: 0, more: 0, less: 0, bad: [] };
         const seen = () => all('#play .conserve-row > span:not(.away)').length;
-        for (let i = 0; i < 400 && out.same + out.more + out.less < 40; i++){ K.Session.startLevel(K.Games.byId[i % 2 ? 'count' : 'compare'], 1); if (!/conserve/.test(T.item)) continue; const a = seen(); flush(); await sleep(5); flush(); const b = seen(); out[b === a ? 'same' : b > a ? 'more' : 'less']++;
+        /* 40 of them, and on until each kind has come: at a fifth each, one in 300 runs of 40 has too few of one */
+        for (let i = 0; i < 800 && (out.same + out.more + out.less < 40 || out.same < 9 || out.more < 2 || out.less < 2); i++){ K.Session.startLevel(K.Games.byId[i % 2 ? 'count' : 'compare'], 1); if (!/conserve/.test(T.item)) continue; const a = seen(); flush(); await sleep(5); flush(); const b = seen(); out[b === a ? 'same' : b > a ? 'more' : 'less']++;
           const bt = q('#play .conserve-back'); if (!bt){ out.bad.push('no button'); continue; } bt.click(); if (seen() !== a || q('#play .conserve-row').matches('.spread')) out.bad.push('not put back'); bt.click(); if (seen() !== b) out.bad.push('not spread again');
           eye(); if (all('#play .conserve-row > span:not(.away) > .ctag').length !== b) out.bad.push('marks');
           const want = a === b ? 'おなじ' : 'かわった', wrong = all('#play .choice').find(x => x.textContent !== want); wrong.click(); const m = T.mistakes; all('#play .choice').find(x => x.textContent === want).click(); if (m !== 1 || T.mistakes !== 1 || !T.locked) out.bad.push('judged ' + a + '→' + b + ' ' + m + T.locked); }
