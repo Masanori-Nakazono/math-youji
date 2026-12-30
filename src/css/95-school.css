@@ -298,7 +298,9 @@ button.sk-eqcard.on{ border-color: var(--good); background: color-mix(in srgb, v
 .sk-way .sk-ribbon{ top: calc(var(--mini)*.5); height: calc(var(--mini)*1.2); } .sk-way .sk-ribbon.bent{ height: var(--cell); }
 .sk-way.guide .sk-track{ border-left: 2px dashed var(--accent); }
 .sk-ruler .sk-track.under{ height: calc(var(--mini)*1.8); } .sk-ruler .sk-unit{ position: absolute; top: 0; height: calc(var(--mini)*1.4); background: var(--c-orange); border: 1px solid color-mix(in srgb, var(--c-orange) 55%, #000); } .sk-ruler .sk-unit.lap{ opacity: .75; }
-.sk-way.more .sk-track.under{ background: color-mix(in srgb, var(--c-red) 34%, var(--card)); }
+/* the gaps and the overlaps show red; the one done as it should be shows none */
+.sk-way.more .sk-track.under{ background: linear-gradient(color-mix(in srgb, var(--c-red) 45%, var(--card)) 0 0) no-repeat 0 0 / calc(var(--cell)*var(--len)) 100%; }
+.sk-lapped{ display: none; position: absolute; top: 0; height: calc(var(--mini)*1.4); background: var(--c-red); } .sk-way.more .sk-lapped{ display: block; }
 .sk-way .sk-graph{ border: 0; padding: 0; } .sk-way .sk-cols{ gap: calc(var(--mini)*.8); } .sk-way .sk-cell{ width: calc(var(--mini)*2); height: calc(var(--mini)*2); font-size: calc(var(--mini)*1.5); border: 0; background: none; }
 .sk-way .spread{ gap: calc(var(--mini)*1); } .sk-way.guide .sk-graph{ border-bottom: 2px dashed var(--accent); border-radius: 0; }
 .sk-way.more .sk-cell{ outline: 1px solid var(--accent); }
@@ -317,7 +319,9 @@ button.sk-eqcard.on{ border-color: var(--good); background: color-mix(in srgb, v
 .sk-cell{ position: relative; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--u)*3.6); height: calc(var(--u)*3); font-size: calc(var(--u)*2.3); line-height: 1; border: max(1px, calc(var(--u)*.1)) solid var(--card-edge); border-bottom-width: 0; }
 .sk-cell.over, .sk-col.lit .sk-cell.on{ background: color-mix(in srgb, var(--c-yellow) 55%, var(--card)); }
 .sk-cell > .ctag{ top: calc(var(--u)*-.7); right: calc(var(--u)*-.8); font-size: calc(var(--u)*1.3); }
-.sk-base{ font-size: calc(var(--u)*2.4); line-height: 1.3; } .sk-col.sk-tap{ background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
+/* the name of the column: a small tag, so it is not counted with what stands above it */
+.sk-base{ margin-top: calc(var(--u)*.4); padding: 0 calc(var(--u)*.7); border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, var(--card)); font-size: calc(var(--u)*1.5); line-height: 1.5; }
+.sk-col.sk-tap:not(.part) .sk-stack{ background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
 .sk-graph.dim{ opacity: .35; }
 .sk-two{ display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u)*1.4); }
 .sk-mixed{ display: grid; grid-template-columns: repeat(6, auto); justify-content: center; gap: calc(var(--u)*.5) calc(var(--u)*.9); }
@@ -366,7 +370,7 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
 
 /* ---- とけい, 3つの かず, みずの かさ ---- */
 .sk-clock{ display: block; width: calc(var(--u)*17); height: calc(var(--u)*17); } .sk-clock.big{ width: calc(var(--u)*20); height: calc(var(--u)*20); }
-.sk-clock text.lit{ fill: var(--accent-text); font-size: 17px; stroke: var(--c-yellow); stroke-width: 5; }
+.sk-clock text.lit{ fill: #6E3D00; font-size: 17px; stroke: var(--c-yellow); stroke-width: 5; }
 .lab-choice .sk-clock{ width: clamp(84px, calc(var(--u)*15), 26vw); height: clamp(84px, calc(var(--u)*15), 26vw); }
 .sk-turn{ touch-action: none; cursor: grab; } .sk-turns .sk-opt{ min-width: max(96px, calc(var(--u)*9)); font-size: max(17px, calc(var(--u)*1.6)); font-weight: 800; }
 .sk-day{ display: flex; justify-content: center; gap: calc(var(--u)*1.6); } .sk-day > div{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.3); }

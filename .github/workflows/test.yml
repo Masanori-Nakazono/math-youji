@@ -85,5 +85,12 @@ jobs:
           echo "::error title=test-school failed::$(grep -v '^PASS' out.log | head -c 900 | tr '\r\n' '  ')"
           exit 1
 
+      - name: Verify that every line of the third lap has a recording
+        run: |
+          node tools/collect-school-speech.cjs --check > out.log 2>&1 && { grep -m4 '"' out.log; exit 0; }
+          cat out.log
+          echo "::error title=lines without a recording::$(grep -A3 'FAIL' out.log | head -c 900 | tr '\r\n' '  ')"
+          exit 1
+
       - name: Verify offline Pokémon artwork and rarity rewards
         run: node tools/test-pokemon.cjs

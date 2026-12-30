@@ -57,7 +57,7 @@ const SchoolMeasure = (() => {
   /** pulled straight and moved to the line */
   const straight = (track, r, i) => { clear(track); track.append(ribbon(r.len, 0, r.color == null ? i : r.color)); r.done = true; };
   /** a dotted line down from the end of the shortest: what is past it sticks out */
-  const endLine = (root, at) => tracks(root).forEach(t => { if (!$('.sk-endline', t)) t.append(el('i.sk-endline', { style: { left: cells(at) } })); });
+  const endLine = (root, at) => tracks(root).forEach(t => { const l = $('.sk-endline', t); if (l) l.style.left = cells(at); else t.append(el('i.sk-endline', { style: { left: cells(at) } })); });
   /** the tapes not yet put in line, put in line */
   const straightenRest = (box, rows) => tracks(box).forEach((t, i) => { if (!rows[i].done) straight(t, rows[i], i); });
   const RANK = { long: ['いちばん ながい', '一番長い'], short: ['いちばん みじかい', '一番短い'], second: ['2ばんめに ながい', '二番目に長い'] };
@@ -70,13 +70,15 @@ const SchoolMeasure = (() => {
     const label = i => things ? things[i].n : COLORS[i].n, said = i => things ? name(things[i]) : COLORS[i].s;
     const q = things ? [word[0] + 'のは どれ？', word[1] + 'のは、どれかな？'] : [word[0] + ' ' + stuff + 'は ' + (two ? 'どっち？' : 'どれ？'), word[1] + stuff + 'は、' + (two ? 'どっちかな？' : 'どれかな？')];
     let rows, box, asked;
-    const min = Math.min(...o.rows.map(r => r.len)), todo = () => rows.findIndex(r => !r.done && (r.off || r.bent));
+    /* the line of the last hint: at the end of the second longest only the longest passes it,
+       at the end of the shortest only the shortest does not */
+    const min = Math.min(...o.rows.map(r => r.len)), edge = rank === 'short' ? min : o.rows[order[1]].len, todo = () => rows.findIndex(r => !r.done && (r.off || r.bent));
     const settle = () => straightenRest(box, rows);
     const move = [stuff + 'を おして、はしを そろえよう', stuff + 'を押すと、端がそろうよ。全部、そろえよう。'];
     return { key: 'long:' + rank + ':' + o.rows.map(r => r.len).join() + '/' + o.rows.map(r => (r.off || 0) + (r.bent ? 'z' : '')).join() + (hand ? 'h' : ''),
       text: hand ? move[0] : (o.lead ? o.lead[0] + ' ' : '') + q[0], say: hand ? move[1] : (o.lead ? o.lead[1] : '') + q[1],
       get hints(){ return hand && !asked ? [move, move] : [uneven ? ['はしを そろえて、まっすぐに したよ。くらべて みよう', '端をそろえて、まっすぐにしたよ。比べてみよう。'] : ['みぎの はしを みて みよう', '右の端を、見てみよう。'],
-        rank === 'second' ? ['いちばん ながいのを みつけて、その つぎだよ', '一番長いのを見つけて、その次だよ。'] : rank === 'short' ? ['みぎの はしが いちばん ちかいのは どれ？', '右の端まで、一番近いのは、どれかな？'] : ['せんから はみだして いるのは どれ？', '線から、はみ出しているのは、どれかな？']]; },
+        rank === 'second' ? ['いちばん ながいのを みつけて、その つぎだよ', '一番長いのを見つけて、その次だよ。'] : rank === 'short' ? ['せんから はみだして いないのは どれ？', '線から、はみ出していないのは、どれかな？'] : ['せんから はみだして いるのは どれ？', '線から、はみ出しているのは、どれかな？']]; },
       right: said(right) + 'が、' + word[1] + 'ね。' + (uneven ? '端をそろえて、まっすぐにすると、よく分かるね。' : ''),
       render(api){
         asked = false; rows = o.rows.map(r => Object.assign({}, r));
@@ -91,14 +93,16 @@ const SchoolMeasure = (() => {
       },
       tool(api){ if (hand && !asked){ Coach.pulse(tracks(box).filter((t, i) => !rows[i].done && (rows[i].off || rows[i].bent))); return; }
         settle(); if (!uneven) endLine(box, min); },
-      strong(){ if (hand && !asked) return; settle(); endLine(box, rank === 'second' ? o.rows[right].len : min); },
+      strong(){ if (hand && !asked) return; settle(); endLine(box, edge); },
       where(){ return tracks(box)[todo()]; }, solve(){ const i = todo(); if (i >= 0) tracks(box)[i].click(); },
-      reveal(){ settle(); endLine(box, min); } };
+      reveal(){ settle(); endLine(box, edge); } };
   }
 
   /* ---------------- which way of doing it is right ---------------- */
   const small = n => el('div.sk-way', null, n);
-  const ruler = (len, at, cls) => el('div.sk-ruler', { style: { '--cols': len + 2 } }, el('div.sk-track', null, ribbon(len, 0, 1)), el('div.sk-track.under', null, at.map(x => el('i.sk-unit' + (cls || ''), { style: { left: cells(x) } }))));
+  const ruler = (len, at, cls) => el('div.sk-ruler', { style: { '--cols': len + 2, '--len': len } }, el('div.sk-track', null, ribbon(len, 0, 1)), el('div.sk-track.under', null, at.map(x => el('i.sk-unit' + (cls || ''), { style: { left: cells(x) } })),
+    // where one block lies on the next: red with the last hint, as a gap is
+    at.slice(1).map((x, i) => at[i] + 1 - x > .01 ? el('i.sk-lapped', { style: { left: cells(x), width: cells(at[i] + 1 - x) } }) : null)));
   const pile = (gap, lift) => el('div.sk-graph.tiny', null, el('div.sk-cols', null, [3, 4].map((n, i) => el('div.sk-col', { style: lift && i ? { paddingBottom: 'calc(var(--u)*1.7)' } : null }, el('div.sk-stack' + (gap && i ? '.spread' : ''), null, range(1, n - (gap && i ? 1 : 0)).map(() => el('span.sk-cell.on', { text: i ? '🐢' : '🐰' })))))));
   const WAYS = {
     compare: { q: ['ながさを ただしく くらべて いるのは どれ？', '長さを、正しく比べているのは、どれかな？'],
@@ -280,7 +284,7 @@ const SchoolMeasure = (() => {
       right: ask === 'count' ? name(t) + 'は、' + hikiKana(ans) + 'だね。' : ask === 'more' ? name(t) + 'のほうが、' + hikiKana(ans) + '、多いね。' : ask === 'same' ? name(t) + 'と、' + name(who[right]) + 'は、同じ数だね。' : name(who[right]) + 'が、' + (ask === 'most' ? '一番多い' : '一番少ない') + 'ね。',
       render(api){ api.stage.append(graph(who, c)); if (pickOne) api.pick(animals(who), right); else api.ask(ans); },
       tool(api){ const x = cols(api.stage); if (ask === 'count') counting(api, x[k], filled(x[k])); else if (ask === 'more') counting(api, x[k], filled(x[k]).slice(c[j])); else Coach.pulse(x.map(y => filled(y).pop())); },
-      strong(api){ const x = cols(api.stage); if (ask === 'count') Coach.pulse(filled(x[k])); else if (ask === 'more'){ filled(x[k]).slice(c[j]).forEach(n => n.classList.add('over')); Coach.pulse(filled(x[k]).slice(c[j])); } else x.forEach((y, i) => topTag(y, c[i])); } };
+      strong(api){ const x = cols(api.stage); if (ask === 'count') Coach.glow(filled(x[k])); else if (ask === 'more'){ x[k].classList.add('part'); filled(x[k]).slice(c[j]).forEach(n => n.classList.add('over')); Coach.glow(filled(x[k]).slice(c[j])); } else x.forEach((y, i) => topTag(y, c[i])); } };
   }
   /** the graph made by the child: as many in each column as there are in the heap */
   function buildQ(c, tale){
@@ -337,7 +341,7 @@ const SchoolMeasure = (() => {
         api.stage.append(el('div.sk-mixed.few', null, list.map(e => el('span.sk-pet', { text: e }))), el('div.sk-two', null, graph(kinds, byKind, { title: names[0][0], top }), graph(tones, byTone, { title: names[1][0], top })));
         api.pick(names.map(x => ({ label: x[0], say: x[1] + '。' })), right, { then(){ chose = true; api.prompt(t.n + 'は いくつ？', name(t) + 'は、いくつかな？'); api.ask(ans); } }); },
       tool(api){ const g = $$('.sk-graph', api.stage); if (!chose) Coach.pulse($$('.sk-base', api.stage)); else { const x = cols(g[right])[k]; counting(api, x, filled(x)); } },
-      strong(api){ const x = cols($$('.sk-graph', api.stage)[right])[k]; if (chose) Coach.pulse(filled(x)); else Coach.pulse($('.sk-base', x)); } };
+      strong(api){ const x = cols($$('.sk-graph', api.stage)[right])[k]; if (chose) Coach.glow(filled(x)); else Coach.pulse($('.sk-base', x)); } };
   }
 
   return { parts: { counting }, longerQ, wayQ, sidesQ, passQ, unitsQ, gapQ, kindQ, stackQ, readQ, buildQ, twoQ, viewQ };

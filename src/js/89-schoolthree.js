@@ -107,7 +107,7 @@ const SchoolThree = (() => {
       get hints(){ return left ? [say(at, !at), say(at, !at)] : [['バスに のって いる ひとを かぞえて みよう', 'バスに乗っている人を、触って、数えてみよう。'], ['ひかって いる せきを かぞえよう', '光っている席を、数えよう。']]; },
       right: right(o),
       render(api){ wait = target = null; ride = bus(who.slice(0, o.a)); api.stage.append(el('div.sk-ride', null, ride)); set(api, 0); },
-      tool(api){ if (left) Coach.pulse([target]); else countOnce(api, riders()); }, strong(){ if (!left) Coach.pulse(riders()); },
+      tool(api){ if (left) Coach.pulse([target]); else countOnce(api, riders()); }, strong(){ if (!left) Coach.glow(riders()); },
       where(){ return target; }, solve(){ if (target) target.click(); },
       reveal(api){ api.stage.append(eqRow([o.a, o.p, o.b, o.q, o.c], total(o))); } };
   }

@@ -146,7 +146,7 @@ const Sound = (() => {
   /** iOS may populate voices asynchronously after the first user gesture. */
   function probeVoice(timeout){
     if (!voiceOn) return Promise.resolve(false);
-    if (naturalVoice() && VoicePacks.supported() && VoicePacks.status(naturalVoice().id).state !== 'error') return Promise.resolve(true);
+    if (naturalReady()) return Promise.resolve(true);
     if (!window.speechSynthesis) return Promise.resolve(false);
     loadVoices();
     if (jaVoice) return Promise.resolve(true);
@@ -182,6 +182,11 @@ const Sound = (() => {
   function naturalVoice(){
     if (prefVoice) return VoicePacks.get(prefVoice);
     return VoicePacks.supported() ? VoicePacks.get((VoicePacks.voices[0] || {}).id) : null;
+  }
+  /** the recorded voice can be heard, or part of it can */
+  function naturalReady(){
+    const v = naturalVoice(), s = v && VoicePacks.supported() && VoicePacks.status(v.id);
+    return !!s && (s.state !== 'error' || !!s.some);
   }
   function prepareVoice(retry){
     const v = naturalVoice();
@@ -309,6 +314,9 @@ const Sound = (() => {
     });
   }
 
+  /* the voice a line has already waited for in vain while it was coming: the next lines
+     whose recording is not here yet go to the device voice without the same wait */
+  let slow = null;
   async function speak(job, text){
     const v = naturalVoice(), context = v && ensure();
     const parts = v && !VoicePacks.has(v.id, text) ? VoicePacks.sentences(text) : [text];
@@ -316,15 +324,15 @@ const Sound = (() => {
     for (const part of parts){
       if (!live(job)) return;
       let heard = false;
-      if (v && context && VoicePacks.supported() && VoicePacks.has(v.id, part)){
+      if (v && context && VoicePacks.supported() && VoicePacks.has(v.id, part) && (job.opts.preview || slow !== v.id || VoicePacks.here(v.id, part))){
         // A slow first download must not hold a question's timing open forever.
         // Preview can wait for the full download; normal play uses the device
         // voice for this line while the download continues in the background.
         let timer;
         const waitMs = job.opts.preview ? 310000 : 1800;
         const audio = await Promise.race([
-          VoicePacks.decode(v.id, part, context),
-          new Promise(resolve => { timer = setTimeout(() => resolve(null), waitMs); })
+          job.opts.preview ? VoicePacks.load(v.id).then(() => VoicePacks.decode(v.id, part, context)) : VoicePacks.decode(v.id, part, context),
+          new Promise(resolve => { timer = setTimeout(() => { if (!VoicePacks.here(v.id, part)) slow = v.id; resolve(null); }, waitMs); })
         ]).finally(() => clearTimeout(timer));
         if (!live(job)) return;
         if (audio) heard = await recordedLine(job, audio, context);
@@ -395,7 +403,7 @@ const Sound = (() => {
     sfx: S, unlock, say, hush, probeVoice, preview, prepareVoice, afterSpeech,
     get sfxOn(){ return sfxOn; },  set sfxOn(v){ sfxOn = !!v; },
     get voiceOn(){ return voiceOn; }, set voiceOn(v){ voiceOn = !!v; if (!v) hush(); VoicePacks.notify(); },
-    get hasVoice(){ return !!jaVoice || !!(naturalVoice() && VoicePacks.supported() && VoicePacks.status(naturalVoice().id).state !== 'error'); },
+    get hasVoice(){ return !!jaVoice || naturalReady(); },
     /** The parent page lists these so a device with a better voice installed can use it. */
     get voices(){ if (!voicesReady) loadVoices(); return jaVoices.slice(); },
     get naturalVoices(){ return VoicePacks.voices; },

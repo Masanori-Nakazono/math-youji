@@ -162,10 +162,10 @@ const School = (() => {
   }
   function back(){
     if (run || !endEl.hidden){ stop(); Sound.hush(); run = null; room(); return; }
-    if (view !== 'class' && !roomEl.hidden){ view = 'class'; room(); return; }
+    if (view !== 'class' && !roomEl.hidden){ dropRetake(); view = 'class'; room(); return; }
     leave();
   }
-  function leave(){ stop(); run = null; view = 'class'; returnHome(); }
+  function leave(){ stop(); dropRetake(); run = null; view = 'class'; returnHome(); }
   function openSchool(){
     if (!unlocked()){ lockedSay(); return; }
     build(); stop(); run = null; view = 'class'; backGuard.reset(); syncStickers();
@@ -287,6 +287,8 @@ const School = (() => {
   /* ---------------- クラスしゃしん ---------------- */
   /** all forty in their seats: they line up ten at a time, are put where the child likes, and are taken */
   let pose = null;
+  /** a retake given up: the picture taken before is the one to see again */
+  const dropRetake = () => { if (rec().photo) pose = null; };
   const everyone = () => seated() === DESKS;
   const photoDate = d => { const x = Store.dateOfDay(d); return x.getFullYear() + 'ねん ' + (x.getMonth() + 1) + 'がつ ' + x.getDate() + 'にち'; };
   function photo(){
@@ -313,7 +315,7 @@ const School = (() => {
         if (at != null){ const b = $('[data-stand="' + at + '"]', board); if (b) b.focus({ preventScroll: true }); }
         clear(links);
         links.append(p.n < 4 ? button('👋 10にん よぶ', '.btn-accent.sc-call', call) : button('📸 しゃしんを とる', '.btn-accent.sc-shoot', shoot),
-          button('🏫 きょうしつへ', '', () => { view = 'class'; room(); }));
+          button('🏫 きょうしつへ', '', () => { dropRetake(); view = 'class'; room(); }));
       };
       const ready = quiet => tell('2ひき おすと いれかわるよ。ならんだら しゃしんを とろう', '二匹、押すと、入れ替わるよ。好きな並び方になったら、写真を撮ろう。', quiet);
       function call(){

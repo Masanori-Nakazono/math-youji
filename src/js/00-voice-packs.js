@@ -93,55 +93,78 @@ const VoicePacks = (() => {
   }
 
   /* A voice is several files, because GitHub takes none over 100 MiB. To the family it
-     is one download: one size, one percentage, ready only when every file is here. */
+     is one download: one size, one percentage, called ready only when every file is here.
+     Its lines do not wait for that: `partial` holds a voice of which something is still
+     missing, and a line is read from it as soon as the file it lies in is here. So a small
+     file added by an update, not yet fetched, costs only its own few lines. */
+  const partial = new Map();
+  let lastAsked = null;
+  const expect = file => { file.here = new Promise(resolve => { file.arrived = resolve; }); };
+  // Keep at most two compressed packs in memory, and no more than MEMORY of
+  // them: of a voice larger than that, trim() leaves only some files. All downloaded voices remain in
+  // CacheStorage and can be reloaded without the network.
+  function makeRoom(voice){
+    for (const other of [...partial.keys()]) if (other !== voice.id && !pending.has(other)){ partial.delete(other); states.delete(other); }
+    const others = () => [...buffers.keys()].filter(other => other !== voice.id);
+    const held = () => others().reduce((sum, other) => sum + get(other).bytes, voice.bytes);
+    while (others().length && (others().length >= 2 || held() > MEMORY)) buffers.delete(others()[0]);
+  }
   function load(id, retry){
     const voice = get(id);
     if (!voice || !supported()) return Promise.resolve(null);
+    lastAsked = id;
     if (buffers.has(id)) return Promise.resolve(buffers.get(id));
     if (pending.has(id)) return pending.get(id);
     // A failed download must not be retried for every count tapped by a child.
     if (!retry && status(id).state === 'error') return Promise.resolve(null);
     const size = '約' + Math.ceil(voice.bytes / 1048576) + ' MB';
     state(id, { state: 'loading', text: '自然な声を読み込み中です…（' + size + '）' });
+    // what an earlier try brought is not asked for again; the first files, the lessons, stay longest
+    const files = partial.get(id) || voice.files.map((part, i) => ({ url: new URL(part.file, document.baseURI).href, part, data: null, kept: false,
+      absent: true, used: -i, reading: null }));
+    files.forEach(file => { if (file.absent) expect(file); });
+    partial.set(id, files);
     const job = (async () => {
       const abort = new AbortController();
       let stalled = null, lastPercent = -1;
       const watch = () => { clearTimeout(stalled); stalled = setTimeout(() => abort.abort(), 45000); };
       // Five minutes for each file, not for all of them: files already here are kept.
       let deadline = null;
+      const arrive = (file, data, kept) => { file.data = data; file.kept = kept; file.absent = false; trim(files); file.arrived(); };
       try{
-        let cache = null, before = 0, fetched = false, saved = true;
+        let cache = null, fetched = false;
         try{ if (window.caches) cache = await caches.open(CACHE); }catch(e){}
-        const urls = voice.files.map(part => new URL(part.file, document.baseURI).href), files = [];
-        for (let i = 0; i < urls.length; i++){
-          const url = urls[i], part = voice.files[i];
-          let data = await fromCache(cache, url, part), kept = !!data;
-          if (!data){
-            fetched = true;
-            watch();
-            clearTimeout(deadline);
-            deadline = setTimeout(() => abort.abort(), 300000);
-            data = await download(url, part, abort.signal, count => {
-              watch();
-              const percent = Math.floor((before + count) * 100 / voice.bytes);
-              if (percent === lastPercent) return;
-              lastPercent = percent;
-              state(id, { state: 'loading', text: '自然な声を読み込み中です… ' + percent + '%（' + size + '）' });
-            });
-            clearTimeout(stalled);
-            clearTimeout(deadline);
-            // Kept at once: if a later file fails, trying again asks only for the rest.
-            try{
-              if (!cache) throw new Error('no cache');
-              await cache.put(url, new Response(data, { headers: { 'Content-Type': 'application/octet-stream' } }));
-              kept = true;
-            }catch(e){ saved = false; }
-          }
-          const file = { url, part, data, kept, used: -i, reading: null };   // the first files, the lessons, stay longest
-          files.push(file); data = null;
-          trim(files);
-          before += part.bytes;
+        // everything the device has first: one missing file must not hold up the others
+        for (const file of files.filter(f => f.absent)){
+          const data = await fromCache(cache, file.url, file.part);
+          if (data) arrive(file, data, true);
         }
+        let before = files.reduce((sum, f) => sum + (f.absent ? 0 : f.part.bytes), 0);
+        for (const file of files.filter(f => f.absent)){
+          fetched = true;
+          watch();
+          clearTimeout(deadline);
+          deadline = setTimeout(() => abort.abort(), 300000);
+          const data = await download(file.url, file.part, abort.signal, count => {
+            watch();
+            const percent = Math.floor((before + count) * 100 / voice.bytes);
+            if (percent === lastPercent) return;
+            lastPercent = percent;
+            state(id, { state: 'loading', text: '自然な声を読み込み中です… ' + percent + '%（' + size + '）' });
+          });
+          clearTimeout(stalled);
+          clearTimeout(deadline);
+          // Kept at once: if a later file fails, trying again asks only for the rest.
+          let kept = false;
+          try{
+            if (!cache) throw new Error('no cache');
+            await cache.put(file.url, new Response(data, { headers: { 'Content-Type': 'application/octet-stream' } }));
+            kept = true;
+          }catch(e){}
+          arrive(file, data, kept);
+          before += file.part.bytes;
+        }
+        const saved = files.every(f => f.kept), urls = files.map(f => f.url);
         // The version before this one goes only once every file of this one is kept.
         if (fetched && saved){
           try{
@@ -151,35 +174,57 @@ const VoicePacks = (() => {
               .map(r => cache.delete(r)));
           }catch(e){}
         }
-        // Keep at most two compressed packs in memory, and no more than MEMORY of
-        // them: of a voice larger than that, trim() leaves only some files. All downloaded voices remain in
-        // CacheStorage and can be reloaded without the network.
-        const held = () => [...buffers.keys()].reduce((sum, other) => sum + get(other).bytes, voice.bytes);
-        while (buffers.size && (buffers.size >= 2 || held() > MEMORY)) buffers.delete(buffers.keys().next().value);
-        buffers.set(id, files);
+        makeRoom(voice);
+        partial.delete(id); buffers.set(id, files);
         state(id, { state: 'ready', text: saved
           ? '準備できました。この声はオフラインでも使えます。'
           : '準備できました。端末に保存できなかったため、次回は通信が必要です。' });
         return files;
       }catch(e){
-        state(id, { state: 'error', text: '音声を読み込めませんでした。端末の声で読み上げます。通信を確認して「試しに聴く」で再試行できます。' });
+        const some = files.some(f => !f.absent);
+        if (some) makeRoom(voice); else partial.delete(id);
+        state(id, { state: 'error', some, text: some
+          ? '音声の一部をまだ読み込めていません。その文だけ端末の声で読み上げます。通信できるときに、続きを読み込みます。'
+          : '音声を読み込めませんでした。端末の声で読み上げます。通信を確認して「試しに聴く」で再試行できます。' });
         return null;
       } finally { clearTimeout(stalled); clearTimeout(deadline); }
-    })().finally(() => pending.delete(id));
+    })().finally(() => { pending.delete(id); files.forEach(f => f.arrived && f.arrived()); });
     pending.set(id, job);
     return job;
   }
+  /** the voice in use failed to load, whole or in part: once more, when that may have changed */
+  function again(){
+    if (lastAsked && status(lastAsked).state === 'error') load(lastAsked, true);
+  }
+  window.addEventListener('online', again);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+  /** the files to read a line from, all of them here or not; null when there is nothing at all */
+  function filesOf(id){
+    if (!buffers.has(id)) load(id);
+    return buffers.get(id) || partial.get(id) || null;
+  }
 
   /* Offsets run on through the files of a voice, and no recording lies across two. */
-  async function clip(files, [offset, length]){
+  function place(files, [offset, length]){
     if (!Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length <= 0) return null;
     for (const file of files){
       if (offset >= file.part.bytes){ offset -= file.part.bytes; continue; }
-      if (offset + length > file.part.bytes) return null;
-      const data = await bytesOf(files, file);
-      return data ? data.slice(offset, offset + length) : undefined;   // undefined: the device has dropped the file
+      return offset + length > file.part.bytes ? null : { file, offset, length };
     }
     return null;
+  }
+  async function clip(files, at){
+    const p = place(files, at);
+    if (!p) return null;
+    if (p.file.absent) await p.file.here;       // on its way, or settled at once if it is not coming
+    if (p.file.absent) return null;
+    const data = await bytesOf(files, p.file);
+    return data ? data.slice(p.offset, p.offset + p.length) : undefined;   // undefined: the device has dropped the file
+  }
+  /** is every recording this line needs on the device already? */
+  function here(id, text){
+    const files = buffers.get(id) || partial.get(id), parts = partsOf(id, text);
+    return !!files && !!parts && parts.every(part => { const p = place(files, get(id).clips[part.clip || part]); return !!p && !p.file.absent; });
   }
 
   /* There are too many Pokémon to record every sentence with a name in it. Such a line is
@@ -254,12 +299,14 @@ const VoicePacks = (() => {
         return audio;
       }catch(e){ return null; }
     }
-    const files = await load(id);
+    const files = filesOf(id);
     let data = files && await clip(files, v.clips[k]);
     if (data === undefined){   // fetch what is missing, once
-      if (buffers.get(id) === files) buffers.delete(id);
-      const again = await load(id);
-      data = again && await clip(again, v.clips[k]);
+      const lost = place(files, v.clips[k]).file;
+      lost.absent = true; lost.kept = false; expect(lost); lost.arrived();
+      if (buffers.get(id) === files){ buffers.delete(id); partial.set(id, files); }
+      const rest = filesOf(id);
+      data = rest && await clip(rest, v.clips[k]);
     }
     if (!data) return null;
     try{
@@ -271,6 +318,6 @@ const VoicePacks = (() => {
       return audio;
     }catch(e){ return null; }
   }
-  return { get, load, decode, has, partsOf, key, sentences, status, notify, supported,
+  return { get, load, decode, has, here, partsOf, key, sentences, status, notify, supported,
     get voices(){ return manifest.voices.map(({ clips, ...v }) => v); } };
 })();

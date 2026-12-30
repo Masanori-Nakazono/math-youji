@@ -166,7 +166,7 @@ const SchoolPour = (() => {
           if (!left){ bottle.classList.remove('sk-tap', 'sk-go'); api.later(() => { api.prompt(ask[0], ask[1]); api.ask(n); }, 700); } });
       },
       tool(api){ if (left) Coach.pulse([bottle]); else countOnce(api, $$('.sk-cup', box)); },
-      strong(){ if (left) return; const L = $$('.sk-cup', box); if (n > 5) Coach.tag(L[4], 5); Coach.pulse(n > 5 ? L.slice(5) : L); },
+      strong(){ if (left) return; const L = $$('.sk-cup', box); if (n > 5) Coach.tag(L[4], 5); Coach.glow(n > 5 ? L.slice(5) : L); },
       where(){ return bottle; }, solve(){ if (left) bottle.click(); } };
   }
   /** two rows of cups. ask: 'more' (which) or 'gap' (by how many); words: told, not shown */
@@ -182,7 +182,7 @@ const SchoolPour = (() => {
       render(api){ if (words) api.stage.append(el('div.sk-cards', null, L.map((n, i) => el('span.sk-word', null, swatch(WHO[i]), el('span', { text: WHO[i].n }), card(n))))); else draw(api);
         if (gap) api.ask(d); else choose(api, 2, hi); },
       tool(api){ if (!$('.sk-cuprows', api.stage)) draw(api); $('.sk-cuprows', api.stage).classList.add('ruled'); },
-      strong(api){ Coach.pulse($$('.sk-cup', $$('.sk-cuprows > div', api.stage)[hi]).slice(Math.min(a, b))); } };
+      strong(api){ Coach[gap ? 'glow' : 'pulse']($$('.sk-cup', $$('.sk-cuprows > div', api.stage)[hi]).slice(Math.min(a, b))); } };
   }
 
   return { levelQ, wideQ, pourQ, directQ, keepQ, wayQ, cupsQ, twoCupsQ };

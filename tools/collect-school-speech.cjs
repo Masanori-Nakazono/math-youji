@@ -2,6 +2,7 @@
 /* Add what しょうがっこうの さんすう (the third lap) says to the speech corpus.
  *
  * Usage: bash build.sh && node tools/collect-school-speech.cjs [--write] [--rounds=1500] [--seconds=35] [--output=path]
+ * --check fails when a line has no recording (CI): it would be read by the device voice.
  * Without --write nothing in src/ is changed; --output saves the new lines for reading over.
  *
  * Its questions are put together from numbers, things and stories, so whole lines run to
@@ -213,6 +214,10 @@ function everyNumber(heard){
       failed: [first, ...rest].flatMap(r => [...r.failed.map(x => x.join(' ×')), ...r.errors]).slice(0, 20), unheard: unheard.map(([text, file]) => file + ' ' + text) };
     console.log(JSON.stringify(report, null, 1));
     if (args.output) fs.writeFileSync(args.output, JSON.stringify({ added }, null, 1) + '\n');
+    if (args.check && (added.length || report.failed.length)){
+      console.log('FAIL not in the corpus: ' + added.map(x => x.text).join(' ') + ' ' + report.failed.join(' '));
+      process.exitCode = 1;
+    }
     if (args.write){
       corpus.phrases.push(...added);
       fs.writeFileSync(CORPUS, JSON.stringify(corpus, null, 2) + '\n');

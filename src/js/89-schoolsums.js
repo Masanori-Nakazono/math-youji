@@ -148,6 +148,7 @@ const SchoolSums = (() => {
   /* ---------------- making the equation ---------------- */
   const WHY = { join: ['「あわせて」の ときは ＋（たす）だよ', '合わせる時は、たす、だよ。'], more: ['「ふえる」ときは ＋（たす）だよ', '増える時は、たす、だよ。'],
     less: ['「へる」ときは −（ひく）だよ', '減る時は、ひく、だよ。'], rest: ['ぜんぶから かたほうを とるから −（ひく）だよ', '全部から、片方を取るから、ひく、だよ。'],
+    none: ['たべる おはなしは −（ひく）だよ', '食べるお話は、ひく、だよ。'],
     diff: ['おおきい かずから ちいさい かずを ひくよ', '大きい数から、小さい数を、ひくよ。'] };
   const GO = '式を作って、できたを押してね。';
   /** number cards and ＋ − into three places, then the answer. view: 'pic', 'cover' or 'words'.
@@ -168,7 +169,7 @@ const SchoolSums = (() => {
       put[i] = v; Sound.sfx.place(); paint();
     }
     return { key: 'equation:' + k + sign(op) + a + ',' + b + view, text: s.text + ' しきを つくろう', say: s.say + GO,
-      get hints(){ return made ? hintsOf(k, a, b) : [['おはなしの かずを、じゅんばんに いれて みよう', 'お話に出てきた数を、順番に入れてみよう。'], WHY[k]]; },
+      get hints(){ return made ? hintsOf(k, a, b) : k === 'less' && !b && t.none ? [['「ひとつも たべなかった」を すうじに すると？', '一つも食べなかったね。その数は、いくつかな？'], WHY.none] : [['おはなしの かずを、じゅんばんに いれて みよう', 'お話に出てきた数を、順番に入れてみよう。'], WHY[k]]; },
       right: right(op, a, b),
       render(api){
         put = [null, null, null]; made = false;
@@ -253,7 +254,7 @@ const SchoolSums = (() => {
         }
       },
       tool(api){ if (!moved) Coach.pulse(todo); else countOnce(api, left()); },
-      strong(api){ if (!moved) return; const L = left(), sum = way(k) === 'sum' && a && b; if (sum) Coach.tag(L[a - 1], a); Coach.pulse(sum ? L.slice(a) : L); },
+      strong(api){ if (!moved) return; const L = left(), sum = way(k) === 'sum' && a && b; if (sum) Coach.tag(L[a - 1], a); Coach.glow(sum ? L.slice(a) : L); },
       where(){ return todo[0]; }, solve(){ if (todo[0]) todo[0].click(); },
       reveal(api){ api.stage.append(eqRow([a, op, b], ans)); } };
   }

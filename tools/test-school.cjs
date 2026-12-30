@@ -394,6 +394,17 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       assert.deepEqual(words.filter(t => /null|undefined|NaN|\[object/.test(t)), []);
       assert.ok(words.some(t => /じゅんび$/.test(t)) && words.some(t => /4／4$/.test(t)), words.join(' | '));
     },
+    /* 「とりなおす」 given up, by any way out: the picture taken before is still there, with its day */
+    retakeGivenUp: async () => {
+      const r = await run({}, async () => {
+        enrolAll(); K.Store.school().photo = { d: K.Store.dayNumber() - 3, s: Array.from({ length: 40 }, (_, i) => i) }; K.Store.saveSchool();
+        const o = [], day = JSON.stringify(K.Store.school().photo), link = re => all('#school button').find(b => b.offsetParent && re.test(b.textContent));
+        const toPhoto = () => link(/クラスしゃしん/).click(), ways = { back: () => q('#school .topbar .btn-round').click(), room: () => link(/きょうしつへ/).click(), home: () => { G.leave ? G.leave() : (q('#school .topbar .btn-round').click(), q('#school .topbar .btn-round').click()); } };
+        for (const w of Object.keys(ways)){ G.open(); await sleep(30); toPhoto(); await sleep(30); const first = !!q('.sc-print'); (link(/とりなおす/) || document.body).click(); await sleep(30); const posing = !!q('.sc-posing');
+          ways[w](); await sleep(30); G.open(); await sleep(30); toPhoto(); await sleep(30); o.push([w, first, posing, !!q('.sc-print'), JSON.stringify(K.Store.school().photo) === day].join()); }
+        return o; });
+      assert.deepEqual(r, ['back', 'room', 'home'].map(w => w + ',true,true,true,true'));
+    },
     /* stepping down twice in a lesson does not bring the same easy questions twice */
     easyKinds: async () => {
       const r = await run({}, () => { enrolAll(); const o = { few: [], again: [] };
@@ -408,6 +419,49 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       assert.deepEqual(r.few, []); assert.deepEqual(r.again, []);
     },
     /* as a child sees it: no third step down, pictures big enough to choose by, widths as at home, cups of their own colour, and pairs lined up by a hint */
+    /* what a hint says is what the board shows (the designer's review of 2026-12-30) */
+    hintsMatchTheBoard: async () => {
+      const r = await run({ motion: true }, async () => {
+        enrolAll(); G.open(); H.start('lesson', 0); const M = K.SchoolMeasure, S = K.SchoolSums, o = {}, words = () => q('#school').textContent;
+        const show = make => H.show(0, make), hint = n => { for (let i = 0; i < n; i++) all('#school button').find(b => /👀/.test(b.textContent)).click(); };
+        /* the last hint of 「ながい・みじかい」: its line is true of one tape, the right one */
+        o.line = [];
+        for (const rank of ['long', 'short']) for (const lens of [[7, 5, 8], [5, 8], [6, 9, 4, 7]]) for (const off of [0, 1]){
+          show(() => M.longerQ({ rank, rows: lens.map((len, i) => ({ len, off: off && i ? i : 0 })) })); const want = H.want.i; hint(2);
+          const x = n => n.getBoundingClientRect(), tr = all('#school .sk-track');
+          const past = tr.map(t => x(t.querySelector('.sk-ribbon')).right > x(t.querySelector('.sk-endline')).left + 6), says = /はみだして いないのは/.test(words()) ? false : /はみだして いるのは/.test(words()) ? true : null;
+          o.line.push([rank, lens.join(), off, says === (rank === 'long'), past.filter(v => v === says).length, past[want] === says].join('|')); }
+        /* a graph: only what stands on the line is lit, never the name under it */
+        const lit = () => all('#school .sk-cell.coachlit').length, bg = n => getComputedStyle(n).backgroundColor;
+        show(() => M.readQ({ c: [2, 4, 1, 5], ask: 'count', k: 0 })); const base = bg(q('#school .sk-base')); hint(2);
+        const col = q('#school .sk-col'), size = n => parseFloat(getComputedStyle(n).fontSize);
+        o.graph = [lit(), bg(col.querySelector('.sk-base')) === base, bg(col) === 'rgba(0, 0, 0, 0)', size(q('#school .sk-base')) < size(q('#school .sk-cell')) * .75];
+        show(() => M.readQ({ c: [6, 4, 1, 5], ask: 'more', k: 0, j: 1 })); hint(1); const one = bg(q('#school .sk-stack')); hint(1); await sleep(400);
+        o.more = [lit(), one !== bg(q('#school .sk-stack'))];
+        /* 「ひかって いる」 is still so when the pulse is over */
+        o.glow = [];
+        for (const make of [() => K.SchoolTens.partQ(14), () => K.SchoolPour.twoCupsQ({ a: 7, b: 4, ask: 'gap' }), () => K.SchoolPour.cupsQ({ n: 4 })]){
+          show(make); hint(2); all('#school .coachpulse').forEach(n => n.getAnimations().forEach(a => a.finish())); await sleep(60);
+          const L = all('#school .coachlit'); o.glow.push(L.length + ':' + L.every(n => getComputedStyle(n).outlineStyle === 'solid' && parseFloat(getComputedStyle(n).outlineWidth) >= 3)); }
+        /* nothing taken away: the hint speaks of the nought */
+        o.nought = [[5, 0], [5, 5], [5, 2]].map(([a, b]) => { show(() => S.equationQ({ k: 'less', a, b, view: 'words' })); hint(1); const x = /「ひとつも たべなかった」を すうじに/.test(words()); hint(1); return x + ':' + /「へる」とき/.test(words()); });
+        /* red is for what is wrong */
+        show(() => M.wayQ('units')); hint(2); const right = H.want.i;
+        o.ways = all('#school .sk-way').map((w, i) => { const u = w.querySelector('.sk-track.under'), end = Math.max(...[...w.querySelectorAll('.sk-unit')].map(n => n.getBoundingClientRect().right));
+          const red = parseFloat(getComputedStyle(u).backgroundSize), laps = [...w.querySelectorAll('.sk-lapped')].filter(n => n.offsetWidth).length;
+          return [i === right, laps > 0, Math.abs(u.getBoundingClientRect().left + red - end) < 6].join(); }).sort();
+        show(() => K.SchoolTens.tensQ({ n: 34, view: 'sticks' })); hint(1); o.tens = /ぼうは 30。/.test(words());
+        return o; });
+      r.line.forEach(x => assert.match(x, /\|true\|1\|true$/)); assert.equal(r.line.length, 12);
+      assert.deepEqual(r.graph, [2, true, true, true]); assert.deepEqual(r.more, [2, true]);
+      assert.deepEqual(r.glow, ['4:true', '3:true', '4:true']); assert.deepEqual(r.nought, ['true:false', 'false:true', 'false:true']);
+      assert.deepEqual(r.ways, ['false,false,true', 'false,true,true', 'true,false,true']); assert.equal(r.tens, true);
+      const dark = await open({}); await dark.emulateMedia({ colorScheme: 'dark' });
+      const ratio = await dark.evaluate(() => { enrolAll(); G.open(); H.start('lesson', 0); H.show(0, () => K.SchoolTime.setQ(6, true)); for (let i = 0; i < 2; i++) all('#school button').find(b => /👀/.test(b.textContent)).click();
+        const c = getComputedStyle(q('#school text.lit')), lum = s => { const v = s.match(/[\d.]+/g).slice(0, 3).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+        const [a, b] = [lum(c.fill), lum(c.stroke)].sort((x, y) => y - x); return (a + .05) / (b + .05); });
+      await dark.context().close(); assert.ok(ratio > 4.5, 'the lit numeral in the dark: ' + ratio);
+    },
     childsEye: async () => {
       const r = await run({}, async () => {
         enrolAll(); const o = {}, U = K.SchoolUnits.lessons, show = (id, k, i) => H.show(id - 1, () => U[id - 1][k](i));

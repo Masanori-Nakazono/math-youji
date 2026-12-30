@@ -45,14 +45,14 @@ const SchoolTens = (() => {
   }
   const askBig = (api, n, o) => api.ask(n, Object.assign(n <= 20 ? { min: 10, max: 20 } : { keys: keysNear(n) }, o));
 
-  const HINT = n => [['ぼうは 10。その つぎから かぞえて みよう', '棒は、' + num(T(n) * 10) + '。ばらのブロックを押して、続きを数えてみよう。'],
+  const HINT = n => [['ぼうは ' + T(n) * 10 + '。その つぎから かぞえて みよう', '棒は、' + num(T(n) * 10) + '。ばらのブロックを押して、続きを数えてみよう。'],
     [partsText(n) + 'だね', partsSay(n) + 'だね。合わせて、いくつかな？']];
   /** how many. view: 'sticks', 'loose' (things not grouped yet), 'words' (10と 3で いくつ) */
   function tensQ(o){
     const { n, view } = o, thing = o.thing || pick(THINGS);
     return { key: 'tens:' + n + view, text: view === 'words' ? partsText(n) + 'で いくつ？' : view === 'loose' ? thing.n + 'は いくつ？' : 'ブロックは いくつ？',
       say: view === 'words' ? partsSay(n) + 'で、いくつかな？' : (view === 'loose' ? thing.s || thing.n : 'ブロック') + 'は、いくつかな？',
-      hints: view === 'loose' ? [['10こずつ まとめたよ。ぼうは 10', '十こずつ、棒にまとめたよ。ばらのブロックを押して、続きを数えてみよう。'], HINT(n)[1]] : HINT(n), right: partsSay(n) + 'で、' + num(n) + 'だね。',
+      hints: view === 'loose' ? [['10こずつ まとめたよ。ぼうは ' + T(n) * 10, '十こずつ、棒にまとめたよ。ばらのブロックを押して、続きを数えてみよう。'], HINT(n)[1]] : HINT(n), right: partsSay(n) + 'で、' + num(n) + 'だね。',
       render(api){ api.stage.append(view === 'words' ? partsCards(n)
         : view === 'loose' ? el('div.sk-heap', null, range(1, n).map(() => el('span.sk-thing', { text: thing.e }))) : tens(n)); askBig(api, n); },
       tool(api){ if (view !== 'sticks' && !$('.sk-tens', api.stage)){ const h = $('.sk-heap', api.stage); if (h) h.replaceWith(tens(n)); else api.stage.append(tens(n)); } countOn(api, api.stage, n); },
@@ -66,7 +66,7 @@ const SchoolTens = (() => {
       right: num(n) + 'は、' + num(T(n) * 10) + 'と、' + num(O(n)) + 'だね。',
       render(api){ api.stage.append(card(n, 'big')); api.ask(O(n)); },
       tool(api){ if ($('.sk-tens', api.stage)) return; api.stage.append(tens(n)); tagSticks(api.stage); counting(api, $('.sk-loose', api.stage), ones(api.stage)); },
-      strong(api){ Coach.pulse(ones(api.stage)); } };
+      strong(api){ Coach.glow(ones(api.stage)); } };
   }
   /** gathered by hand. by 1 or 5: a ten fills up and becomes a stick; by 2: two to a plate */
   function bundleQ(o){

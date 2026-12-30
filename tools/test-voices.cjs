@@ -118,7 +118,7 @@ function environment(options = {}){
     addEventListener(name,fn){if(!windowEvents.has(name)) windowEvents.set(name,new Set()); windowEvents.get(name).add(fn);},
     dispatchEvent(event){log.events++;for(const fn of windowEvents.get(event.type)||[]) fn();}
   };
-  const context = vm.createContext({window,location:{protocol:options.protocol||'https:'},document:{baseURI:'https://example.test/app/'},
+  const context = vm.createContext({window,location:{protocol:options.protocol||'https:'},document:{baseURI:'https://example.test/app/',hidden:false,addEventListener:window.addEventListener},
     URL,Response,AbortController,Event:class Event{constructor(type){this.type=type;}},
     SpeechSynthesisUtterance,speechSynthesis:window.speechSynthesis,caches:window.caches,
     crypto:window.crypto,
@@ -129,7 +129,7 @@ function environment(options = {}){
   vm.runInContext(readingSource + '\nglobalThis.readings = { yomi, mathYomi, numKana, countUpKana, koKana, poKana, haiKana, hikiKana, honKana, tsuKana };', context);
   vm.runInContext(audioSource + '\nglobalThis.Sound = Sound;', context);
   const Sound=context.Sound, VoicePacks=context.VoicePacks;
-  return {Sound,VoicePacks,readings:context.readings,advance,log,speech,cacheData,options,
+  return {Sound,VoicePacks,fire:type=>window.dispatchEvent({type}),readings:context.readings,advance,log,speech,cacheData,options,
     onVoiceChange:fn=>window.addEventListener('kazu-voices-changed',fn),
     activeSources:()=>log.sources.filter(s=>s.started && !s.stopped),
     realSpoken:()=>log.spoken.filter(u=>u.text.trim()),
@@ -549,6 +549,38 @@ test('a file the device has dropped is fetched again; with no network the device
   assert.equal(env.realSpoken().length,1);await env.endSpeech();
 });
 
+test('with one file missing, the lines of the others are still heard and only its own go to the device',async()=>{
+  let online=false;const cacheData=new Map([[PART+'1.bin',byteBuffer(4)]]);
+  const env=environment({manifest:split,cacheData,fetch:async url=>{if(!online)throw new Error('offline');return new Response(partBytes(url));}});
+  for(const line of ['こんにちは','いっしょにあそぼう'])await heard(env,line);
+  assert.deepEqual(env.log.decoded,[[1,2],[3,4]]);assert.equal(env.realSpoken().length,0);
+  assert.equal(env.Sound.hasVoice,true);assert.match(env.VoicePacks.status('nemo-a').text,/その文だけ端末の声/);
+  env.Sound.say('一つ',{delay:0});await env.advance(0);          // at once, not after 1.8 seconds
+  assert.equal(env.realSpoken().length,1);await env.endSpeech();
+  assert.equal(env.log.fetch.length,1,'a failed file was asked for again by a line');
+  online=true;env.fire('online');await flush();
+  assert.equal(env.VoicePacks.status('nemo-a').state,'ready');
+  await heard(env,'一つ');assert.deepEqual(env.log.decoded.at(-1),[5,6]);assert.equal(env.realSpoken().length,1);
+  assert.deepEqual(env.log.fetch.map(f=>f.url.slice(-5)),['2.bin','2.bin']);
+});
+
+test('coming back to the app tries a failed voice again, and leaves a good one alone',async()=>{
+  let online=false;const env=environment({manifest:split,fetch:async url=>{if(!online)throw new Error('offline');return new Response(partBytes(url));}});
+  assert.equal(await env.VoicePacks.load('nemo-a'),null);online=true;
+  env.fire('visibilitychange');await flush();await flush();await flush();assert.equal(env.VoicePacks.status('nemo-a').state,'ready');
+  const n=env.log.fetch.length;env.fire('visibilitychange');env.fire('online');await flush();assert.equal(env.log.fetch.length,n);
+});
+
+test('on a slow line only the first sentence waits; what is here is read at once',async()=>{
+  const held=deferred(), env=environment({manifest:split,cacheData:new Map([[PART+'1.bin',byteBuffer(4)]]),fetch:()=>held.promise});
+  env.Sound.say('一つ',{delay:0});await env.advance(1799);assert.equal(env.realSpoken().length,0);
+  await env.advance(1);assert.equal(env.realSpoken().length,1);await env.endSpeech();
+  env.Sound.say('一つ',{delay:0});await env.advance(0);assert.equal(env.realSpoken().length,2);await env.endSpeech();
+  await heard(env,'こんにちは');assert.deepEqual(env.log.decoded,[[1,2]]);
+  held.resolve(new Response(partBytes(PART+'2.bin')));await flush();
+  await heard(env,'一つ');assert.deepEqual(env.log.decoded.at(-1),[5,6]);assert.equal(env.realSpoken().length,2);
+});
+
 test('a recording said to lie across two files is refused, not half played',async()=>{
   const env=environment({manifest:{voices:[{...split.voices[0],clips:{'こんにちは':[3,2]}}]},fetch:async url=>new Response(partBytes(url))});
   env.Sound.say('こんにちは',{delay:0});await env.advance(0);
@@ -635,7 +667,8 @@ test('the device voice is handed readings it cannot get wrong',async()=>{
     ['7がつ10にち','しちがつとおか'],
     ['10このおかしを2にんでわけよう。','じゅっこのおかしをふたりでわけよう。'],
     ['じゅうには、ごより、大きいね。','じゅうにわ、ごより、大きいね。'],
-    ['5 は 4 と 1','5わ4と1']
+    ['5 は 4 と 1','5わ4と1'],
+    ['水筒の水は、コップ、なんばいぶんかな？','すいとうの水は、コップ、なんばいぶんかな？'],
   ]) assert.equal(yomi(line),said);
   // neighbours that only look like the words above
   for(const line of ['丸いところ','同じ数にするには、','おはなし','一番多いのは、どれ？','靴下に、一つずつ','最後に言った数字','かずぴょんの間違いを、さんこ','自分で、十分だよ','半分に分けよう','今日の問題数に','足りないね','足あとのマス','これはちがうよ','100こ'])

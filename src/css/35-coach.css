@@ -20,6 +20,9 @@
   0%,100%{ filter: none }
   50%{ filter: drop-shadow(0 0 calc(var(--u)*.6) var(--accent)) brightness(1.08) }
 }
+/* what a hint calls 「ひかって いる」 keeps a ring after the pulse */
+.coachlit{ outline: max(3px, calc(var(--u)*.32)) solid var(--c-blue); outline-offset: max(1px, calc(var(--u)*.08)); border-radius: calc(var(--u)*.4); }
+.sk-cup.coachlit{ outline-offset: calc(var(--u)*-.5); }
 line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 
 /* a count the child (or the hand) has reached */

@@ -65,6 +65,13 @@ const Coach = (() => {
     });
   }
 
+  /** The same, and a ring that stays: for a hint that says 「ひかって いる ○○」, so it is
+      still true once the pulse is over and the child has begun to count. */
+  function glow(nodes){
+    pulse(nodes);
+    [].concat(nodes).forEach(n => { if (n && n.classList) n.classList.add('coachlit'); });
+  }
+
   /** A number badge on a node — the count a child (or the hand) has reached. */
   function tag(node, n, cls){
     if (!node) return null;
@@ -179,5 +186,5 @@ const Coach = (() => {
     });
   }
 
-  return { point, hide, pulse, tag, once, countable, fillable, countAlong, readAlong, ticks };
+  return { point, hide, pulse, glow, tag, once, countable, fillable, countAlong, readAlong, ticks };
 })();
