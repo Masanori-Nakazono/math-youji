@@ -462,6 +462,28 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         const [a, b] = [lum(c.fill), lum(c.stroke)].sort((x, y) => y - x); return (a + .05) / (b + .05); });
       await dark.context().close(); assert.ok(ratio > 4.5, 'the lit numeral in the dark: ' + ratio);
     },
+    /* an empty plate under the 0: with the first hint where the story has a nought in it, and where 0 is the
+       answer only with the second. Never on another number, and the 0 stays the size it was */
+    emptyPlate: async () => {
+      const r = await run({}, async () => {
+        enrolAll(); G.open(); H.start('lesson', 0); const S = K.SchoolSums, o = { cards: [], keys: [] }, plates = () => all('#school .sk-none');
+        const hint = () => all('#school button').find(b => /👀/.test(b.textContent)).click(), on = () => plates().map(n => n.parentNode.dataset.card || n.parentNode.dataset.v).join();
+        for (const view of ['pic', 'cover', 'words']) for (const [k, a, b] of [['less', 5, 0], ['join', 4, 0], ['join', 0, 7], ['less', 5, 5], ['less', 5, 2]]){
+          H.show(0, () => S.equationQ({ k, a, b, view })); const was = plates().length; hint(); const one = on(); hint();
+          const z = q('#school .sk-cardbtn[data-card="0"]'); o.cards.push([k + a + b, was, one, on(), !z || z.textContent].join('|')); }
+        const key = () => q('#school .lab-key[data-v="0"]').offsetHeight;
+        for (const [k, a, b] of [['less', 5, 5], ['less', 5, 0], ['join', 5, 0], ['less', 5, 2]]) for (const view of ['pic', 'eq']){
+          H.show(0, () => S.calcQ({ k, a, b, view })); const h = key(); hint(); const one = on(); hint(); o.keys.push([k + a + b, one, on(), key() - h].join('|')); }
+        const eaten = async (make, sel, n) => { H.show(0, make); for (let i = 0; i < n; i++) all(sel)[sel.includes('plate') ? 0 : i].click(); await until(() => q('#school .lab-key')); const h = key(); hint(); const one = on(); hint(); return [one, on(), key() - h].join('|'); };
+        o.act = await eaten(() => S.actQ({ k: 'less', a: 3, b: 3 }), '#school .sk-thing', 3); o.zero = await eaten(() => K.SchoolKit.zeroQ(2), '#school .sk-plate', 2);
+        /* the equation made, and its answer 0: the plate is on the key by then */
+        H.show(0, () => S.equationQ({ k: 'less', a: 4, b: 4, view: 'pic' })); ['4', '−', '4'].forEach(c => q('#school .sk-cardbtn[data-card="' + c + '"]').click()); q('#school .sc-ready').click(); await until(() => q('#school .lab-key'));
+        hint(); o.made = on(); hint(); o.made += '|' + on();
+        return o; });
+      assert.equal(r.cards.length, 15); r.cards.forEach(x => assert.match(x, /^(less50|join40|join07)\|0\|0\|0\|0$|^less5[25]\|0\|\|\|(0|true)$/));
+      assert.equal(r.keys.length, 8); r.keys.forEach(x => assert.match(x, /^less55\|\|0\|0$|^(less50|join50|less52)\|\|\|0$/));
+      assert.equal(r.act, '|0|0'); assert.equal(r.zero, '|0|0'); assert.equal(r.made, '|0');
+    },
     childsEye: async () => {
       const r = await run({}, async () => {
         enrolAll(); const o = {}, U = K.SchoolUnits.lessons, show = (id, k, i) => H.show(id - 1, () => U[id - 1][k](i));

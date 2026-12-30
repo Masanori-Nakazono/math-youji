@@ -298,6 +298,11 @@ const SchoolKit = (() => {
         api.stage.append(el('div.sk-bars', null, [a, b].map(v => el('div', null, el('b', { text: String(v) }), el('span.sk-bar', null, range(1, v).map(() => el('span.sk-block.b'))), v ? null : el('small', { text: 'ひとつも ない' }))))); },
       strong(api){ const m = Math.min(a, b); $$('.sk-bar', api.stage).forEach(r => Coach.pulse([...r.children].slice(m))); } };
   }
+  /** a small empty plate on the card or key that says 0: what the numeral looks like when it is a thing.
+      No words of its own, so what a screen reader and the tests read stays 「0」. */
+  function emptyPlate(n){ if (n && !$('.sk-none', n)){ n.classList.add('nought'); n.append(el('i.sk-none', { 'aria-hidden': 'true' })); } }
+  /** the same on the 0 among the answers. Only from the second hint on: with the first it would be the answer */
+  const emptyKey = () => emptyPlate($('#school .lab-key[data-v="0"]'));
   /** eat them one by one, down to none */
   function zeroQ(n){
     let left, plate;
@@ -313,7 +318,7 @@ const SchoolKit = (() => {
           if (left) Sound.say('あと、' + num(left) + '枚。', { delay: 0 }); else api.later(() => { api.prompt('おさらの うえは いくつ？', '全部、食べちゃった。お皿の上は、いくつかな？'); api.ask(0, { max: 5 }); }, 500); });
         api.stage.append(plate);
       },
-      where(){ return plate; }, solve(){ if (left) plate.click(); } };
+      strong(){ if (!left) emptyKey(); }, where(){ return plate; }, solve(){ if (left) plate.click(); } };
   }
 
   /* ---------------- ひよこと たまご: one goes up, the other goes down ---------------- */
@@ -513,6 +518,6 @@ const SchoolKit = (() => {
       where(api){ return boxes(api)[0]; }, solve(api){ if (!mine) boxes(api)[1].click(); } };
   }
 
-  return { parts: { frame, countOnce, card, face, kids, THINGS }, THINGS, countQ, sameQ, makeQ, writeQ, giveQ, enoughQ, splitQ, freeQ, seqQ, bigQ, zeroQ, hatchQ, eggQ, tableQ, changeQ, seatsQ,
+  return { parts: { frame, countOnce, emptyPlate, emptyKey, card, face, kids, THINGS }, THINGS, countQ, sameQ, makeQ, writeQ, giveQ, enoughQ, splitQ, freeQ, seqQ, bigQ, zeroQ, hatchQ, eggQ, tableQ, changeQ, seatsQ,
     lineQ, saysQ, otherQ, bothQ, shelfQ, myBoxQ };
 })();

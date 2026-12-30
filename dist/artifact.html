@@ -5854,6 +5854,10 @@ button.sk-stand{ min-width: 44px; min-height: 48px; cursor: pointer; }
 .sk-cardslot:disabled{ opacity: 1; color: var(--ink); cursor: default; }
 .sk-cardbtn{ background: color-mix(in srgb, var(--c-yellow) 24%, var(--card)); box-shadow: 0 calc(var(--u)*.2) 0 var(--card-edge); }
 .sk-cardslot.op, .sk-cardbtn.op{ border-radius: 50%; } .sk-cardbtn.op{ background: color-mix(in srgb, var(--c-green) 24%, var(--card)); }
+/* the 0 with an empty plate under it: the numeral moves up, the card stays the size it was.
+   A white plate in the dark too, or it is only a hole */
+.nought{ position: relative; } .nought.sk-cardbtn, .nought.lab-key{ padding-bottom: max(13px, calc(var(--u)*1.4)); } .nought.lab-key{ align-self: stretch; padding-top: 0; line-height: 1; }
+.sk-none{ position: absolute; left: 50%; bottom: max(4px, calc(var(--u)*.45)); translate: -50% 0; box-sizing: border-box; width: max(26px, calc(var(--u)*2.8)); height: max(11px, calc(var(--u)*1.2)); border: max(1.5px, calc(var(--u)*.16)) solid #7A7590; border-radius: 50%; background: #FFFEFA; box-shadow: inset 0 0 0 max(2px, calc(var(--u)*.22)) #C6DAF0; pointer-events: none; }
 .sk-hand, .sk-hand > div{ display: flex; flex-wrap: wrap; justify-content: center; gap: max(6px, calc(var(--u)*.7)); }
 .sk-aid{ display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u)*.4); }
 .sk-aid.diff .sk-block{ width: calc(var(--u)*2.8); height: calc(var(--u)*2.8); }
@@ -23669,6 +23673,11 @@ const SchoolKit = (() => {
         api.stage.append(el('div.sk-bars', null, [a, b].map(v => el('div', null, el('b', { text: String(v) }), el('span.sk-bar', null, range(1, v).map(() => el('span.sk-block.b'))), v ? null : el('small', { text: 'ひとつも ない' }))))); },
       strong(api){ const m = Math.min(a, b); $$('.sk-bar', api.stage).forEach(r => Coach.pulse([...r.children].slice(m))); } };
   }
+  /** a small empty plate on the card or key that says 0: what the numeral looks like when it is a thing.
+      No words of its own, so what a screen reader and the tests read stays 「0」. */
+  function emptyPlate(n){ if (n && !$('.sk-none', n)){ n.classList.add('nought'); n.append(el('i.sk-none', { 'aria-hidden': 'true' })); } }
+  /** the same on the 0 among the answers. Only from the second hint on: with the first it would be the answer */
+  const emptyKey = () => emptyPlate($('#school .lab-key[data-v="0"]'));
   /** eat them one by one, down to none */
   function zeroQ(n){
     let left, plate;
@@ -23684,7 +23693,7 @@ const SchoolKit = (() => {
           if (left) Sound.say('あと、' + num(left) + '枚。', { delay: 0 }); else api.later(() => { api.prompt('おさらの うえは いくつ？', '全部、食べちゃった。お皿の上は、いくつかな？'); api.ask(0, { max: 5 }); }, 500); });
         api.stage.append(plate);
       },
-      where(){ return plate; }, solve(){ if (left) plate.click(); } };
+      strong(){ if (!left) emptyKey(); }, where(){ return plate; }, solve(){ if (left) plate.click(); } };
   }
 
   /* ---------------- ひよこと たまご: one goes up, the other goes down ---------------- */
@@ -23884,7 +23893,7 @@ const SchoolKit = (() => {
       where(api){ return boxes(api)[0]; }, solve(api){ if (!mine) boxes(api)[1].click(); } };
   }
 
-  return { parts: { frame, countOnce, card, face, kids, THINGS }, THINGS, countQ, sameQ, makeQ, writeQ, giveQ, enoughQ, splitQ, freeQ, seqQ, bigQ, zeroQ, hatchQ, eggQ, tableQ, changeQ, seatsQ,
+  return { parts: { frame, countOnce, emptyPlate, emptyKey, card, face, kids, THINGS }, THINGS, countQ, sameQ, makeQ, writeQ, giveQ, enoughQ, splitQ, freeQ, seqQ, bigQ, zeroQ, hatchQ, eggQ, tableQ, changeQ, seatsQ,
     lineQ, saysQ, otherQ, bothQ, shelfQ, myBoxQ };
 })();
 
@@ -24449,7 +24458,7 @@ const SchoolPour = (() => {
    drawn cannot come apart. When a child is stuck the same blocks come out for all of
    them — two colours for ＋, some to take off for −, two rows for ちがい. */
 const SchoolSums = (() => {
-  const { frame, countOnce } = SchoolKit.parts;
+  const { frame, countOnce, emptyPlate, emptyKey } = SchoolKit.parts;
   const num = numKana, name = t => t.s || t.n;
   const PLUS = '＋', MINUS = '−';
   const FOOD = [{ e: '🍎', n: 'りんご' }, { e: '🍙', n: 'おにぎり' }, { e: '🍩', n: 'ドーナツ' }, { e: '🍓', n: 'いちご' }, { e: '🍊', n: 'みかん' }]
@@ -24550,6 +24559,7 @@ const SchoolSums = (() => {
   /** the same blocks with more of it done: what is left to do is to count */
   function aidMore(api, k, a, b){
     aid(api, k, a, b);
+    if (!work(opOf(k), a, b)) emptyKey();
     const w = way(k), box = $('.sk-aid', api.stage);
     if (w === 'diff'){ Coach.pulse([...box.firstChild.children].slice(b)); return; }
     const all = $$('.sk-block', box);
@@ -24623,6 +24633,7 @@ const SchoolSums = (() => {
       tool(api){
         if (made){ aid(api, k, a, b); return; }
         const n = $('.sk-asked', api.stage);
+        if (!a || !b) emptyPlate(cardOf(api, 0));   // a nought in the story, to be found among the cards
         if (n) n.replaceWith(scene(k, a, b, t, k !== 'diff')); else Coach.pulse(groups(api.stage));
       },
       strong(api){ if (made){ aidMore(api, k, a, b); return; } if (put[0] !== goal()[0]){ put[0] = a; paint(); } },
@@ -24686,7 +24697,7 @@ const SchoolSums = (() => {
         }
       },
       tool(api){ if (!moved) Coach.pulse(todo); else countOnce(api, left()); },
-      strong(api){ if (!moved) return; const L = left(), sum = way(k) === 'sum' && a && b; if (sum) Coach.tag(L[a - 1], a); Coach.glow(sum ? L.slice(a) : L); },
+      strong(api){ if (!moved) return; if (!ans) emptyKey(); const L = left(), sum = way(k) === 'sum' && a && b; if (sum) Coach.tag(L[a - 1], a); Coach.glow(sum ? L.slice(a) : L); },
       where(){ return todo[0]; }, solve(){ if (todo[0]) todo[0].click(); },
       reveal(api){ api.stage.append(eqRow([a, op, b], ans)); } };
   }

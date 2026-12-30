@@ -17,7 +17,7 @@
    drawn cannot come apart. When a child is stuck the same blocks come out for all of
    them — two colours for ＋, some to take off for −, two rows for ちがい. */
 const SchoolSums = (() => {
-  const { frame, countOnce } = SchoolKit.parts;
+  const { frame, countOnce, emptyPlate, emptyKey } = SchoolKit.parts;
   const num = numKana, name = t => t.s || t.n;
   const PLUS = '＋', MINUS = '−';
   const FOOD = [{ e: '🍎', n: 'りんご' }, { e: '🍙', n: 'おにぎり' }, { e: '🍩', n: 'ドーナツ' }, { e: '🍓', n: 'いちご' }, { e: '🍊', n: 'みかん' }]
@@ -118,6 +118,7 @@ const SchoolSums = (() => {
   /** the same blocks with more of it done: what is left to do is to count */
   function aidMore(api, k, a, b){
     aid(api, k, a, b);
+    if (!work(opOf(k), a, b)) emptyKey();
     const w = way(k), box = $('.sk-aid', api.stage);
     if (w === 'diff'){ Coach.pulse([...box.firstChild.children].slice(b)); return; }
     const all = $$('.sk-block', box);
@@ -191,6 +192,7 @@ const SchoolSums = (() => {
       tool(api){
         if (made){ aid(api, k, a, b); return; }
         const n = $('.sk-asked', api.stage);
+        if (!a || !b) emptyPlate(cardOf(api, 0));   // a nought in the story, to be found among the cards
         if (n) n.replaceWith(scene(k, a, b, t, k !== 'diff')); else Coach.pulse(groups(api.stage));
       },
       strong(api){ if (made){ aidMore(api, k, a, b); return; } if (put[0] !== goal()[0]){ put[0] = a; paint(); } },
@@ -254,7 +256,7 @@ const SchoolSums = (() => {
         }
       },
       tool(api){ if (!moved) Coach.pulse(todo); else countOnce(api, left()); },
-      strong(api){ if (!moved) return; const L = left(), sum = way(k) === 'sum' && a && b; if (sum) Coach.tag(L[a - 1], a); Coach.glow(sum ? L.slice(a) : L); },
+      strong(api){ if (!moved) return; if (!ans) emptyKey(); const L = left(), sum = way(k) === 'sum' && a && b; if (sum) Coach.tag(L[a - 1], a); Coach.glow(sum ? L.slice(a) : L); },
       where(){ return todo[0]; }, solve(){ if (todo[0]) todo[0].click(); },
       reveal(api){ api.stage.append(eqRow([a, op, b], ans)); } };
   }
