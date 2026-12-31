@@ -459,7 +459,7 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
   position:absolute; right:-.3em; top:-.45em;
   width:1.35em; height:1.35em; display:grid; place-items:center;
   border-radius:50%; background:var(--good); color:var(--on-crayon);
-  font-family:var(--fs-num); font-size:.38em; font-weight:800;
+  font-family:var(--fs-num); font-size:max(13px,.38em); font-weight:800;
 }
 .car.empty{
   border-style:dashed; border-color:var(--card-edge);
@@ -504,4 +504,5 @@ polygon.glow{ stroke: var(--accent) !important; stroke-width: 2.6 !important; }
   font-weight:800;
   min-height:calc(var(--u)*2.2);
 }
+.clock-readout.quiet{ opacity:0 }
 

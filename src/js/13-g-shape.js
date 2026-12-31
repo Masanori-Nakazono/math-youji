@@ -116,7 +116,7 @@ function objectToShape(api){
       const wrap = el('div', { dataset: { kind: k }, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'calc(var(--u)*.2)' } });
       const s = shapeSVG(pick(KIND_MEMBERS[k]), SHAPE_COLORS[ri(0, 5)], 0);
       s.setAttribute('width', 'calc(var(--u)*6)'); s.setAttribute('height', 'calc(var(--u)*6)');
-      wrap.append(s, el('div', { text: KIND_JA[k], style: { fontSize: 'calc(var(--u)*1.3)' } }));
+      wrap.append(s, el('div', { text: KIND_JA[k], style: { fontSize: 'max(13px, calc(var(--u)*1.3))' } }));
       return wrap;
     }
   });
@@ -781,8 +781,12 @@ function setClock(api, hand){
     'aria-label': minuteMode ? 'ながい はりを うごかす とけい' : 'みじかい はりを うごかす とけい'
   });
   api.field.append(holder);
-  const readout = el('div.clock-readout', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+  /* what the hands say, in words: with it in sight from the start 「8じ に なるように」 was
+     done by pressing until it read 8じ, the clock itself unread. It is there with the hint,
+     and when the clock is right; the place is kept, and a screen reader has it throughout. */
+  const readout = el('div.clock-readout.quiet', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
   api.field.append(readout);
+  const tellTime = () => readout.classList.remove('quiet');
 
   const clock = clockSVG(minuteMode ? targetHour : cur, minuteMode ? cur : 0, { cls: 'pickable' });
   clock.style.width = 'calc(var(--u)*26)';
@@ -848,9 +852,9 @@ function setClock(api, hand){
   const check = el('button.btn.btn-accent', { text: 'これで いい？',
     onclick(){
       if (api.locked) return;
-      if (cur === target) api.correct(); else { api.wrong(check); }
+      if (cur === target){ tellTime(); api.correct(); } else { api.wrong(check); }
     } });
-  api.onShow(() => { cur = target; paint(); api.later(() => api.correct(), 500); });
+  api.onShow(() => { cur = target; paint(); tellTime(); api.later(() => api.correct(), 500); });
   const controls = minuteMode
     ? [
         el('button.btn.clock-adjust', {
@@ -877,6 +881,7 @@ function setClock(api, hand){
     text: minuteMode ? '「はん」の とき、ながい はりは 6を さすよ' : 'みじかい はりが ' + targetHour + ' を さすように まわそう',
     say: minuteMode ? 'はん、の時、長い針は6を指すよ。' : `短い針が、${numKana(targetHour)}を指すように、回そう。`,
     tool(){
+      tellTime();
       $$('text', clock).forEach(t => {
         if (t.textContent === String(minuteMode ? 6 : targetHour)) t.classList.add('goal');
       });

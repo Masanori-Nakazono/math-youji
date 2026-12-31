@@ -308,9 +308,21 @@ const DICE = {
   5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]
 };
 
-function diceNode(n, second){
+/* The same number in other places. There are only five numbers to see in 「1〜5」 for its
+   eight questions, so each comes again; as the same picture it was the picture that was
+   known the second time, and not how many. */
+const DICE_WAYS = {
+  1: [DICE[1], [[0, 1]], [[2, 1]], [[1, 0]], [[1, 2]]],
+  2: [DICE[2], [[2, 0], [0, 2]], [[0, 1], [2, 1]], [[1, 0], [1, 2]]],
+  3: [DICE[3], [[2, 0], [1, 1], [0, 2]], [[0, 1], [1, 1], [2, 1]], [[1, 0], [0, 2], [2, 2]]],
+  4: [DICE[4], [[1, 0], [0, 1], [2, 1], [1, 2]], [[0, 0], [1, 0], [0, 1], [1, 1]]],
+  5: [DICE[5], [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1]]]
+};
+const flashSeen = {};         // which way each number was last shown
+
+function diceNode(n, second, way){
   const g = el('div.dice');
-  const spots = DICE[n] || [];
+  const spots = way || DICE[n] || [];
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++){
     const on = spots.some(p => p[0] === c && p[1] === r);
     g.append(el('span.fdot' + (on ? (second ? '.on.b' : '.on') : '')));
@@ -319,12 +331,17 @@ function diceNode(n, second){
 }
 
 /* five on top, the rest underneath — the arrangement the whole app is built on */
-function fiveRowsNode(n){
+/* way 1: the rest from the other end; of 10, where there is no other end, the colours change places */
+function fiveRowsNode(n, way){
+  const turn = !!way && n === 10;
   const wrap = el('div.flashrows');
   [0, 1].forEach(row => {
     const r = el('div.frow');
     const filled = row === 0 ? Math.min(n, 5) : Math.max(0, n - 5);
-    for (let i = 0; i < 5; i++) r.append(el('span.fdot' + (i < filled ? (row ? '.on.b' : '.on') : '')));
+    for (let i = 0; i < 5; i++){
+      const on = row && way ? i >= 5 - filled : i < filled;
+      r.append(el('span.fdot' + (on ? (!!row !== turn ? '.on.b' : '.on') : '')));
+    }
     wrap.append(r);
   });
   return wrap;
@@ -346,11 +363,13 @@ function flashQuestion(api, o){
   }
   api.setPrompt('「みる」を おして、<b>ぱっと</b> みてね', 'みる、を押して、ぱっと見てね。');
 
+  /* the usual way first, then any but the last one seen */
+  const bag = o.tag + ':' + n, was = flashSeen[bag], ways = o.two ? 1 : o.rows ? 2 : DICE_WAYS[n].length;
+  const way = was === undefined || ways < 2 ? 0 : (was + ri(1, ways - 1)) % ways;
   const board = el('div.flashboard');
   const inner = el('div.flashinner');
   if (o.two) inner.append(diceNode(a), el('span.fplus', { text: 'と' }), diceNode(b, true));
-  else if (o.rows) inner.append(fiveRowsNode(n));
-  else inner.append(diceNode(n));
+  else inner.append(o.rows ? fiveRowsNode(n, way) : diceNode(n, false, DICE_WAYS[n][way]));
   board.append(inner, el('div.flashcover', { text: '👀' }));
   api.field.append(board);
 
@@ -359,6 +378,7 @@ function flashQuestion(api, o){
   go.addEventListener('click', () => {
     if (shown || api.locked) return;
     shown = true;
+    flashSeen[bag] = way;
     go.disabled = true;
     Sound.hush();              // 「みる、を 押して…」 has been done: the answers must not wait for its end
     Sound.sfx.tap();

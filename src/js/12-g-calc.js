@@ -733,7 +733,11 @@ function differenceQ(api, max, pad){
      from the same emoji at the same size is simply one more of them — 「10 − 8」 sat
      under eleven balloons and nine bunches of grapes. The row says what it is. */
   const board = el('div.measure.countrows', { style: { '--cn': String(Math.max(a, b)) } });
-  [[t1, a], [t2, b]].forEach(([t, n]) => {
+  /* the longer row above or below: it was always above, and the question could be
+     answered without looking which there were more of */
+  const under = chance(.5), rows = [[t1, a], [t2, b]];
+  if (under) rows.reverse();
+  rows.forEach(([t, n]) => {
     const row = el('div.mrow', { style: { cursor: 'default' } });
     const g = el('div.row.pairline');            // ten to a row at most: the size is in the stylesheet
     for (let i = 0; i < n; i++) g.append(el('span.item', { text: t.e }));
@@ -745,11 +749,11 @@ function differenceQ(api, max, pad){
   const reveal = revealed(() => fillBlank($('.box', eq), ans));
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 0, max, 2))), ans, reveal);
-  // the top row's items past the bottom row's length are what does not pair up
+  // the longer row's items past the shorter row's length are what does not pair up
   const rowsEl = $$('.mrow', board);
-  const topItems = () => $$('.item', rowsEl[0]), botItems = () => $$('.item', rowsEl[1]);
+  const moreItems = () => $$('.item', rowsEl[under ? 1 : 0]), lessItems = () => $$('.item', rowsEl[under ? 0 : 1]);
   const cnt = Coach.once(() => {
-    const left = topItems().slice(b);
+    const left = moreItems().slice(b);
     left.forEach(x => x.classList.add('coachleft'));
     return Coach.countable(api, left);
   });
@@ -758,8 +762,8 @@ function differenceQ(api, max, pad){
     say: '上と下をペアにして、ペアにならない分を、数えよう。',
     tool(){ cnt(); },
     walk(){
-      const t = topItems();
-      return botItems().map((x, i) => ({ at: x, act(){ Coach.pulse([t[i], x]); }, ms: 380 })).concat(cnt().steps());
+      const t = moreItems();
+      return lessItems().map((x, i) => ({ at: x, act(){ Coach.pulse([t[i], x]); }, ms: 380 })).concat(cnt().steps());
     }
   });
 }

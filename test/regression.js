@@ -1349,7 +1349,8 @@
       const eq = q('#play .eq').textContent.match(/(\d+)−(\d+)/);
       if (!eq) continue;
       const rows = qa('#play .measure .mrow');
-      const shown = rows.map(pics);
+      // the longer row is above or below by turns: the equation begins with the greater
+      const shown = rows.map(pics).sort((x, y) => y - x);
       if (shown[0] !== Number(eq[1]) || shown[1] !== Number(eq[2])){
         bad.push('sub/L2 shows ' + shown.join(',') + ' for ' + eq[1] + '−' + eq[2]);
       }

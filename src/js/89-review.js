@@ -163,15 +163,22 @@ const TextbookReview = (() => {
     if(Number.isInteger(chapter)?!chapterReady(chapter):!lessonOpen(id)) return;
     if(check&&!due(lessons[id].key)) return;
     const kind=Number.isInteger(chapter)?'chapter':check?'check':'lesson';
-    run={id,chapter,kind,step:0,total:kind==='chapter'?5:check?3:8,outcomes:[],key:kind==='chapter'?chapterKey(chapter):lessons[id].key};
+    run={id,chapter,kind,step:0,total:kind==='chapter'?5:check?3:8,met:{},outcomes:[],key:kind==='chapter'?chapterKey(chapter):lessons[id].key};
     nextQuestion();
   }
   function nextQuestion(){
     const id=run.kind==='chapter'?(run.step<4?run.chapter*4+run.step:run.chapter?run.chapter*4-1:3):run.id;
-    // not the numbers just answered: the same question again looked as if nothing had moved
-    const same=x=>[id,x.type,x.a,x.b,x.n,x.reverse].join();
-    for(let i=0;i<12;i++){q=generate(id,run.step);if(same(q)!==run.last)break;}
-    run.last=same(q);q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
+    /* not the numbers just answered: the same question again looked as if nothing had moved.
+       And of the others the one met least in this lesson: 「１から５の かず」 has five questions
+       for its eight, and drawn blind the same one came three times in two lessons out of three.
+       Where one has to come again, it comes with other things in it. */
+    const same=x=>[id,x.type,x.a,x.b,x.n,x.reverse].join(), met=k=>run.met[k]||0;
+    let least=Infinity;
+    for(let i=0;i<60&&least>0;i++){
+      const x=generate(id,run.step),k=same(x),cost=(k===run.last?1000:0)+met(k)*10+met(k+x.thing);
+      if(cost<least){least=cost;q=x;}
+    }
+    run.last=same(q);[run.last,run.last+q.thing].forEach(k=>{run.met[k]=met(k)+1;});q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
     exitArmed=false;renderQuestion();focusHeading(true);say(q.prompt);
   }
   // Own vector illustrations: keep quantity and spatial direction clear at any screen size.
@@ -215,7 +222,10 @@ const TextbookReview = (() => {
       const sub=['subEquation','take','difference','subStory'].includes(r.type);
       r.a=ri(2,9);r.b=sub?ri(1,r.a):ri(1,10-r.a);
       if(r.type==='zeroAdd'){r.a=step%3===2?0:ri(1,10);r.b=0;if(step%3===1)[r.a,r.b]=[r.b,r.a];}
-      r.answer=sub?r.a-r.b:r.a+r.b;r.expectedOp=sub?'−':'＋';
+      r.answer=sub?r.a-r.b:r.a+r.b;
+      // the longer row above or below: always above, it could be answered without comparing
+      if(r.type==='difference'&&chance(.5))[r.a,r.b]=[r.b,r.a];
+      r.expectedOp=sub?'−':'＋';
       r.prompt=({combine:'あわせると いくつ？ しきと こたえを つくろう。',increase:'ふえると いくつ？ しきと こたえを つくろう。',zeroAdd:'０の たしざん。しきと こたえを つくろう。',subEquation:'とると のこりは？ しきと こたえを つくろう。',take:'とると のこりは いくつ？',difference:'１つずつ くらべよう。ちがいは いくつ？',subStory:'しきに あう おはなしを えらぼう。'})[r.type];
       if(r.type==='subStory'){
         r.stories=shuffle([{text:r.a+'こ あって、'+r.b+'こ とりました。',correct:true},
@@ -226,7 +236,11 @@ const TextbookReview = (() => {
       }
     }else if(r.type==='sumCards'){
       r.a=ri(4,10);const a=ri(1,r.a-1), b=a===1?2:1;
-      r.cards=shuffle([{a,b:r.a-a},{a:b,b:r.a-b},{a:0,b:r.a-1},{a:1,b:r.a}]);
+      /* right or wrong only by the sum: the two wrong ones used to be always 0 ＋ (n−1) and
+         1 ＋ n, so a card with a 0, or with n itself, could be passed over without adding */
+      const zero=chance(.4), off=shuffle([-2,-1,1,2].filter(d=>r.a+d>=3&&r.a+d<=10)).slice(0,2);
+      r.cards=shuffle([zero?(chance(.5)?{a:0,b:r.a}:{a:r.a,b:0}):{a,b:r.a-a},{a:b,b:r.a-b},
+        ...off.map(d=>{const n=r.a+d,x=chance(.25)?pick([0,n]):ri(1,n-1);return {a:x,b:n-x};})]);
       r.answer=r.cards.map((c,i)=>c.a+c.b===r.a?i:-1).filter(i=>i>=0);
       r.prompt='こたえが '+r.a+'に なる カードを ２まい えらぼう。';
     }
@@ -246,7 +260,7 @@ const TextbookReview = (() => {
   function paired(a,b){
     const up=items(a), down=items(b), joined=Math.min(a,b);
     return el('div.review-compare.review-tray.review-pairs',{role:'img','aria-label':'うえ '+nOf(a,q.thing)+'、した '+nOf(b,q.thing)+'。'+joined+'くみ むすんだよ'},
-      range(0,Math.max(a,b)-1).map(i=>el('div.review-pair'+(i<joined?'':'.left'),null,up[i]||null,el('i.line'),down[i]||null)));
+      range(0,Math.max(a,b)-1).map(i=>el('div.review-pair'+(i<joined?'':'.left')+(i<a?'':'.under'),null,up[i]||null,el('i.line'),down[i]||null)));
   }
   function action(fn){if(q.done) return;exitArmed=false;q.message='';Sound.sfx.tap();fn();renderQuestion(true);}
   function renderQuestion(restore=false){

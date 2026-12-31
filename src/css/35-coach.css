@@ -31,7 +31,7 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
   min-width: 1.6em; height: 1.6em; padding: 0 .3em; box-sizing: border-box;
   display: grid; place-items: center; border-radius: 999px;
   background: var(--good); color: var(--on-crayon);
-  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--u)*1.3); line-height: 1;
+  font-family: var(--fs-num); font-weight: 800; font-size: max(13px, calc(var(--u)*1.3)); line-height: 1;
   box-shadow: 0 .08em .2em rgba(0,0,0,.2);
   animation: pop .3s cubic-bezier(.2,.9,.3,1.6);
 }
@@ -39,7 +39,7 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 /* On a picture the mark is sized from the picture, a corner of it: from the page's
    unit it was larger than an animal in a scene that had been shrunk to fit, and hid
    the very thing it counted. */
-.actor > .ctag, .conserve-row > span > .ctag, .countrows .item > .ctag, .plate .row.lined .item > .ctag{ font-size: .34em; }
+.actor > .ctag, .conserve-row > span > .ctag, .countrows .item > .ctag, .plate .row.lined .item > .ctag{ font-size: max(13px, .34em); }
 /* A row of small pictures (a graph, the pairs): over the picture, not on it, and no wider
    than its place, so what is being counted can still be seen under its number. */
 .chartboard .mrow .item{ position: relative; }
@@ -50,8 +50,8 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 }
 /* the same corner, and the same size, as the numbers of the pairs beside it */
 .pairitem > .ctag{
-  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
-  padding: 0 calc(var(--pw)*.05); font-size: calc(var(--pw)*.24);
+  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: max(18px, calc(var(--pw)*.36)); height: max(18px, calc(var(--pw)*.36));
+  padding: 0 calc(var(--pw)*.05); font-size: max(13px, calc(var(--pw)*.24));
 }
 .coachable{ cursor: pointer; }
 .coachcounted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }
@@ -85,7 +85,7 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 .swatch{ flex: 0 0 auto; width: calc(var(--u)*7); height: calc(var(--u)*7); }
 polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 @keyframes polyPulse{ 50%{ stroke: var(--accent); stroke-width: 2.6px; } }
-.dot .ctag{ font-size: calc(var(--u)*1.1); }
+.dot .ctag{ font-size: max(13px, calc(var(--u)*1.1)); }
 /* what went away in a subtraction, brought back faint so the rest can be counted */
 .coachgone{ opacity: .28 !important; filter: grayscale(.6); }
 /* equal marks along a bar's track */

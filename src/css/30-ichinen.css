@@ -70,11 +70,11 @@
 .pairitem.paired .tag,
 .pairitem .tag{
   position: absolute; top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05);
-  min-width: calc(var(--pw)*.36); height: calc(var(--pw)*.36);
+  min-width: max(18px, calc(var(--pw)*.36)); height: max(18px, calc(var(--pw)*.36));
   padding: 0 calc(var(--pw)*.05);
   display: grid; place-items: center; border-radius: 999px;
   background: var(--good); color: var(--on-crayon);
-  font-family: var(--fs-num); font-weight: 800; font-size: calc(var(--pw)*.24);
+  font-family: var(--fs-num); font-weight: 800; font-size: max(13px, calc(var(--pw)*.24));
   animation: pop .34s cubic-bezier(.2,.9,.3,1.6);
 }
 .pairitem .tag.left{ background: var(--accent) }
