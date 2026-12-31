@@ -1,9 +1,10 @@
 /* ===========================================================
-   89 — しょうがっこうの さんすう: what each lesson is for, and what to do at home
+   91 — おうちのかたへ: what each lesson of the third lap is for, and what to do at home
    =========================================================== */
 'use strict';
 
-/* For the grown-up's page only: never read aloud, never shown to the child. One pair a
+/* For the grown-up's page only: never read aloud, never shown to the child — so it is kept out of
+   89-school*.js, whose every sentence must have a recording (collect-school-speech.cjs). One pair a
    lesson, in the order of SchoolUnits.lessons — [what it is after and where a child gets
    stuck, one thing to do at home with what is already there]. No tip tells the answer:
    each ends in something for the child to move, or a question to wait on. */
