@@ -206,7 +206,8 @@ const server = http.createServer((req, res) => {
       try {
         document.querySelector('#transfer [data-mission="0"]').click();
         for (let step = 0; step < 5; step++){
-          for (let i = 0; i < 4; i++) document.querySelector('#transfer [aria-label="１つ うごかす"]').click();
+          const [a, b] = document.querySelector('.transfer-prompt').textContent.match(/\d+/g).map(Number);
+          for (let i = a; i < b; i++) document.querySelector('#transfer [aria-label="１つ うごかす"]').click();
           document.querySelector('#transfer .transfer-check').click(); document.querySelector('#transfer .transfer-next').click();
         }
       } finally { Math.random = oldRandom; }

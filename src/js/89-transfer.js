@@ -123,20 +123,26 @@ const TransferAdventure = (() => {
   function start(id){
     if (!unlocked() || !missions[id]) return;
     build(); UI.show('transfer');
-    run = { id, step: 0, results: [] };
+    run = { id, step: 0, results: [], deck: deckFor(missions[id]) };
     nextQuestion();
+  }
+  /** the five of one adventure: 6 to 10 once each, in any order. Drawn one by one, nine
+      runs of わけよう in ten had the same number again, to be split the same way. How many
+      to move is not the same number more than twice either */
+  function deckFor(m){
+    let deck;
+    for (let n = 0; n < 60; n++){
+      deck = shuffle([6, 7, 8, 9, 10]).map(total => {
+        const a = ri(2, total - 2);
+        return m.kind === 'sub' ? { total, a: total, b: a } : { total, a, b: total - a };
+      });
+      if (m.kind === 'split' || !deck.some(x => deck.filter(y => y.b === x.b).length > 2)) break;
+    }
+    return deck;
   }
   function nextQuestion(){
     const m = missions[run.id];
-    // not the numbers just answered, as in the book's lessons: it looked as if nothing had moved
-    let total, a, b, key;
-    for (let i = 0; i < 12; i++){
-      total = ri(6, 10); a = ri(2, total - 2); b = total - a;
-      if (m.kind === 'sub'){ b = a; a = total; }
-      key = m.kind === 'split' ? String(total) : a + ',' + b;
-      if (key !== run.last) break;
-    }
-    run.last = key;
+    const { total, a, b } = run.deck[run.step];
     question = { total, a, b, value: 0, phase: 0, left: 0, previous: null,
       supported: false, mistakes: 0, tries: 0, done: false, hint: '', subject: m.thing };
     if (m.kind === 'split') question.left = total;
@@ -158,6 +164,9 @@ const TransferAdventure = (() => {
       + (q.phase === 0 ? 'はじめに いる かずを ならべてね。'
         : m.kind === 'add' ? 'つぎに あそびにくる かずを うごかそう。' : 'つぎに とんでいく かずを うごかそう。');
   }
+  /* after 👀 the picture shows what the words say: the places still to be filled, the ones
+     still to go, or how it was split before. The moving is the child's. */
+  const places = n => Array.from({ length: Math.max(0, n) }, () => el('span.transfer-object.place', { 'aria-hidden': 'true' }));
   function objects(n, symbol){
     return Array.from({ length: n }, () => el('span.transfer-object', { text: symbol, 'aria-hidden': 'true' }));
   }
@@ -182,10 +191,16 @@ const TransferAdventure = (() => {
       const brought = run.id === 1 ? 'のせた' : 'もってきた';     // onto a bus they get on
       scene.append(el('p', { text: 'ぜんぶで ' + amount(q.total) + 'に しよう' }),
         el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、' + brought + ' ' + amount(q.value) },
-          objects(q.a, m.thing), objects(q.value, m.thing).map(n => { n.classList.add('brought'); return n; })),
+          objects(q.a, m.thing), objects(q.value, m.thing).map((n, i) => {
+            n.classList.add('brought');
+            if (q.hint && q.a + i >= q.total) n.classList.add('over');
+            return n;
+          }), q.hint ? places(q.total - q.a - q.value) : null),
         el('p', { text: brought + '：' + amount(q.value) }), controls(q.total));
     } else if (m.kind === 'split'){
       if (q.previous !== null) scene.append(el('p.transfer-memory', { text: 'さっきは ' + q.previous + ' と ' + (q.total - q.previous) + '。いれかえるだけではない わけかたに しよう。' }));
+      if (q.previous !== null && q.hint) scene.append(el('div.transfer-was', { 'aria-hidden': 'true' },
+        [q.previous, q.total - q.previous].map(n => el('span.transfer-was-plate', null, objects(n, m.thing)))));
       const plates = el('div.transfer-plates');
       [q.left, q.total - q.left].forEach((n, side) => {
         const items = el('div.transfer-items', null, Array.from({ length: n }, () => el('button.transfer-piece', {
@@ -208,8 +223,12 @@ const TransferAdventure = (() => {
       /* the ones who came stand apart from the ones already there, or「ならびを みて」 has nothing to see */
       const came = q.phase && m.kind === 'add' ? q.value : 0, here = objects(count, q.subject);
       here.slice(count - came).forEach(n => n.classList.add('brought'));
-      scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, here));
-      if (q.phase && m.kind === 'sub') scene.append(el('div.transfer-departed', null, 'とんでいった → ', objects(q.value, q.subject)));
+      const want = q.phase ? q.b : q.a, more = want - q.value;
+      if (q.hint && m.kind === 'sub' && q.phase){ if (more > 0) here.slice(-more).forEach(n => n.classList.add('going')); }
+      else if (q.hint && more < 0) here.slice(more).forEach(n => n.classList.add('over'));
+      scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, here,
+        q.hint && !(m.kind === 'sub' && q.phase) ? places(more) : null));
+      if (q.phase && m.kind === 'sub') scene.append(el('div.transfer-departed', null, 'とんでいった → ', objects(q.value, q.subject).map((n, i) => { if (q.hint && i >= q.b) n.classList.add('over'); return n; })));
       scene.append(el('p', { text: (q.phase ? (m.kind === 'add' ? 'あそびにきた：' : 'とんでいった：') : 'はじめに：') + q.value }),
         controls(!q.phase ? 10 : m.kind === 'sub' ? q.a : 10 - q.a));
     }
@@ -246,6 +265,7 @@ const TransferAdventure = (() => {
       : (m.kind === 'add' ? '＋は あそびにくる かず。「あそびにきた」' : '−は とんでいく かず。「とんでいった」')
         + 'が ' + q.b + ' に なるように、＋１や −１を おしてみよう。';
     q.hint = text;
+    renderQuestion();
     feedback((typeof lead === 'string' ? lead : '') + text);
     showExample();
   }

@@ -2691,6 +2691,25 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .transfer-items{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; min-height:74px; }
 .transfer-object{ display:inline-flex; align-items:center; justify-content:center; width:54px; height:62px; font-size:40px; border-radius:12px; }
 .transfer-object.brought{ background:var(--good-soft); border-bottom:3px solid var(--good); }
+/* fives, the way the rest of the app shows how many */
+.transfer-scene > .transfer-items{ display:grid; grid-template-columns:repeat(5,auto); }
+/* the hint, in the picture: a place to fill, one still to go, one too many */
+.transfer-object.place{ box-sizing:border-box; border:3px dashed var(--c-orange); background:color-mix(in srgb, var(--c-orange) 10%, transparent); }
+.transfer-object.going{ box-sizing:border-box; border:3px dashed var(--c-orange); }
+.transfer-object.over{ box-sizing:border-box; border:3px solid var(--c-red); background:color-mix(in srgb, var(--c-red) 14%, transparent); }
+.transfer-was{ display:flex; justify-content:center; gap:22px; margin-bottom:10px; }
+.transfer-was-plate{ display:inline-flex; flex-wrap:wrap; justify-content:center; gap:2px; padding:4px 10px; border:2px solid var(--card-edge); border-radius:14px; max-width:46%; }
+.transfer-was .transfer-object{ width:26px; height:28px; font-size:20px; }
+/* an iPad on its side: 「たしかめる」 stays on the screen with the hint out */
+@media(max-height:830px) and (min-width:701px){
+  .transfer-scene{ padding:10px 18px; }
+  .transfer-scene p{ margin:5px 0; }
+  .transfer-scene > .transfer-items{ gap:5px 8px; }
+  .transfer-scene > .transfer-items .transfer-object{ height:52px; font-size:36px; }
+  .transfer-was{ margin-bottom:6px; }
+  .transfer-was-plate{ padding:1px 10px; }
+  .transfer-plate .transfer-piece{ width:58px; height:56px; font-size:34px; }
+}
 .transfer-controls,.transfer-actions,.transfer-subjects{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center; }
 .transfer-controls{ margin-top:14px; }
 .transfer-controls .btn{ min-width:100px; min-height:64px; font-size:26px; }
@@ -21980,7 +21999,17 @@ const Move = (() => {
     // the other kinds this child has met, in turn, so a sitting is not five of one
     const rest = ks.filter(k => k !== 'count');
     for (let i = 1; i < N; i++) out.push(rest.length ? rest[(i - 1) % rest.length] : 'count');
-    return out.map((k, i) => (k === 'count' ? MAKE.count(i > 0) : MAKE[k]()));
+    // and not a number already asked for in the same way
+    const seen = new Set();
+    return out.map((k, i) => {
+      let q;
+      for (let n = 0; n < 60; n++){
+        q = k === 'count' ? MAKE.count(i > 0) : MAKE[k]();
+        if (!seen.has(k + q.ans)) break;
+      }
+      seen.add(k + q.ans);
+      return q;
+    });
   }
 
   /* ---------------- screen ---------------- */
@@ -26272,12 +26301,17 @@ const Seasons = (() => {
     },
     /** what comes next */
     pattern(o){
-      const unit = o.unit, len = 5;
+      /* where the row stops is drawn: cut at five every time, the answer was the same
+         one on every day of the event. Two pictures: 4–6; three: 5–7 — always enough to
+         see the group come round again */
+      const unit = o.unit, len = r(unit.length + 2, unit.length + 4);
       const seq = Array.from({ length: len }, (_, i) => unit[i % unit.length]);
       const ans = unit[len % unit.length];
       const board = el('div.ss-train', null, ...seq.map(e => pic('span.ss-item', e)), el('span.ss-q.box', { text: '?' }));
       const others = o.pool.filter(e => e !== ans);
-      return { board, text: o.text, say: o.say, ans, choices: shuffle([ans].concat(others.slice(0, 2))), pictures: true,
+      // words that say the row out loud (「しゃもじ、て、しゃもじ、て」) are for a row that stops there
+      const w = o.at && o.at !== len ? { text: 'ならびかたを みて。つぎは どれ？', say: '並び方を、よく見て。次は、どれ？' } : o;
+      return { board, text: w.text, say: w.say, ans, choices: shuffle([ans].concat(others.slice(0, 2))), pictures: true,
                pattern: () => { const x = $$('.ss-item', board), n = unit.length; return [x.slice(0, n), x.slice(n, 2 * n)]; },
                hint: ['おなじ ならびが くりかえして いるよ', '同じ並びが、繰り返しているよ。よく見てね。'] };
     },
@@ -26286,7 +26320,9 @@ const Seasons = (() => {
       const items = shuffle(o.items.slice()).slice(0, 5), n = r(2, 4), ans = items[n - 1];
       const board = el('div.ss-line' + (o.down ? '.down' : ''), null,
         ...items.map(e => pic('span.ss-item.ss-step', e)));
-      const others = shuffle(items.filter(e => e !== ans)).slice(0, 2);
+      // the one counted from the other end is always there to be chosen
+      const far = items[items.length - n];
+      const others = shuffle(items.filter(e => e !== ans)).sort((x, y) => (y === far) - (x === far)).slice(0, 2);
       return { board, text: o.text(n), say: o.say(n), ans, choices: shuffle([ans].concat(others)), pictures: true,
                countables: () => $$('.ss-item', board), hint: [o.down ? 'うえから じゅんばんに かぞえよう' : 'ひだりから じゅんばんに かぞえよう',
                  o.down ? '上から、順番に数えよう。' : '左から、順番に数えよう。'] };
@@ -26392,7 +26428,7 @@ const Seasons = (() => {
         say: n => 'パレードだよ。左から、' + banmeKana(n) + 'は、どれ？' }),
       k('add', { e1: '💃', e2: '🕺', a: [4, 7], b: [3, 6], text: (a, b) => a + 'にんで おどって いるよ。' + b + 'にん きたよ。ぜんぶで？',
         say: (a, b) => a + 'にんで、踊っているよ。' + b + 'にん、来たよ。全部で、何人？' }),
-      k('pattern', { unit: ['art:shamoji', '👏'], pool: ['art:shamoji', '👏', '🥁'], text: 'しゃもじ、て、しゃもじ、て…。つぎは どれ？', say: 'しゃもじ、手、しゃもじ、手。次は、どれ？' })
+      k('pattern', { at: 4, unit: ['art:shamoji', '👏'], pool: ['art:shamoji', '👏', '🥁'], text: 'しゃもじ、て、しゃもじ、て…。つぎは どれ？', say: 'しゃもじ、手、しゃもじ、手。次は、どれ？' })
     ],
     kodomo: [
       k('ordinal', { down: true, items: ['🎏', '🐟', '🐠', '🐡', '🐳', '🎐'], text: n => 'うえから ' + n + 'ばんめは どれ？', say: n => '上から、' + banmeKana(n) + 'は、どれ？' }),
@@ -26671,10 +26707,20 @@ const Seasons = (() => {
     ask();
   }
 
+  /** a question whose answer is not the one it had last time round: an event is played on
+      three days and more. Some numbers are the event's own (7 山笠, 15 おだんご) and stay */
+  const lastAns = {};
+  function draw(id, i){
+    const key = id + i;
+    let q = QUESTIONS[id][i]();
+    for (let n = 0; n < 60 && q.ans === lastAns[key] && !q.take; n++) q = QUESTIONS[id][i]();
+    lastAns[key] = q.ans;
+    return q;
+  }
   function ask(){
     const s = run.s;
     run.wrong = 0;
-    run.q = QUESTIONS[s.id][run.i]();
+    run.q = draw(s.id, run.i);
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     promptEl.textContent = run.q.text;
     showHint(null);
@@ -32227,20 +32273,26 @@ const TransferAdventure = (() => {
   function start(id){
     if (!unlocked() || !missions[id]) return;
     build(); UI.show('transfer');
-    run = { id, step: 0, results: [] };
+    run = { id, step: 0, results: [], deck: deckFor(missions[id]) };
     nextQuestion();
+  }
+  /** the five of one adventure: 6 to 10 once each, in any order. Drawn one by one, nine
+      runs of わけよう in ten had the same number again, to be split the same way. How many
+      to move is not the same number more than twice either */
+  function deckFor(m){
+    let deck;
+    for (let n = 0; n < 60; n++){
+      deck = shuffle([6, 7, 8, 9, 10]).map(total => {
+        const a = ri(2, total - 2);
+        return m.kind === 'sub' ? { total, a: total, b: a } : { total, a, b: total - a };
+      });
+      if (m.kind === 'split' || !deck.some(x => deck.filter(y => y.b === x.b).length > 2)) break;
+    }
+    return deck;
   }
   function nextQuestion(){
     const m = missions[run.id];
-    // not the numbers just answered, as in the book's lessons: it looked as if nothing had moved
-    let total, a, b, key;
-    for (let i = 0; i < 12; i++){
-      total = ri(6, 10); a = ri(2, total - 2); b = total - a;
-      if (m.kind === 'sub'){ b = a; a = total; }
-      key = m.kind === 'split' ? String(total) : a + ',' + b;
-      if (key !== run.last) break;
-    }
-    run.last = key;
+    const { total, a, b } = run.deck[run.step];
     question = { total, a, b, value: 0, phase: 0, left: 0, previous: null,
       supported: false, mistakes: 0, tries: 0, done: false, hint: '', subject: m.thing };
     if (m.kind === 'split') question.left = total;
@@ -32262,6 +32314,9 @@ const TransferAdventure = (() => {
       + (q.phase === 0 ? 'はじめに いる かずを ならべてね。'
         : m.kind === 'add' ? 'つぎに あそびにくる かずを うごかそう。' : 'つぎに とんでいく かずを うごかそう。');
   }
+  /* after 👀 the picture shows what the words say: the places still to be filled, the ones
+     still to go, or how it was split before. The moving is the child's. */
+  const places = n => Array.from({ length: Math.max(0, n) }, () => el('span.transfer-object.place', { 'aria-hidden': 'true' }));
   function objects(n, symbol){
     return Array.from({ length: n }, () => el('span.transfer-object', { text: symbol, 'aria-hidden': 'true' }));
   }
@@ -32286,10 +32341,16 @@ const TransferAdventure = (() => {
       const brought = run.id === 1 ? 'のせた' : 'もってきた';     // onto a bus they get on
       scene.append(el('p', { text: 'ぜんぶで ' + amount(q.total) + 'に しよう' }),
         el('div.transfer-items', { 'aria-label': 'はじめから ' + amount(q.a) + '、' + brought + ' ' + amount(q.value) },
-          objects(q.a, m.thing), objects(q.value, m.thing).map(n => { n.classList.add('brought'); return n; })),
+          objects(q.a, m.thing), objects(q.value, m.thing).map((n, i) => {
+            n.classList.add('brought');
+            if (q.hint && q.a + i >= q.total) n.classList.add('over');
+            return n;
+          }), q.hint ? places(q.total - q.a - q.value) : null),
         el('p', { text: brought + '：' + amount(q.value) }), controls(q.total));
     } else if (m.kind === 'split'){
       if (q.previous !== null) scene.append(el('p.transfer-memory', { text: 'さっきは ' + q.previous + ' と ' + (q.total - q.previous) + '。いれかえるだけではない わけかたに しよう。' }));
+      if (q.previous !== null && q.hint) scene.append(el('div.transfer-was', { 'aria-hidden': 'true' },
+        [q.previous, q.total - q.previous].map(n => el('span.transfer-was-plate', null, objects(n, m.thing)))));
       const plates = el('div.transfer-plates');
       [q.left, q.total - q.left].forEach((n, side) => {
         const items = el('div.transfer-items', null, Array.from({ length: n }, () => el('button.transfer-piece', {
@@ -32312,8 +32373,12 @@ const TransferAdventure = (() => {
       /* the ones who came stand apart from the ones already there, or「ならびを みて」 has nothing to see */
       const came = q.phase && m.kind === 'add' ? q.value : 0, here = objects(count, q.subject);
       here.slice(count - came).forEach(n => n.classList.add('brought'));
-      scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, here));
-      if (q.phase && m.kind === 'sub') scene.append(el('div.transfer-departed', null, 'とんでいった → ', objects(q.value, q.subject)));
+      const want = q.phase ? q.b : q.a, more = want - q.value;
+      if (q.hint && m.kind === 'sub' && q.phase){ if (more > 0) here.slice(-more).forEach(n => n.classList.add('going')); }
+      else if (q.hint && more < 0) here.slice(more).forEach(n => n.classList.add('over'));
+      scene.append(el('div.transfer-items', { 'aria-label': 'いま ' + count }, here,
+        q.hint && !(m.kind === 'sub' && q.phase) ? places(more) : null));
+      if (q.phase && m.kind === 'sub') scene.append(el('div.transfer-departed', null, 'とんでいった → ', objects(q.value, q.subject).map((n, i) => { if (q.hint && i >= q.b) n.classList.add('over'); return n; })));
       scene.append(el('p', { text: (q.phase ? (m.kind === 'add' ? 'あそびにきた：' : 'とんでいった：') : 'はじめに：') + q.value }),
         controls(!q.phase ? 10 : m.kind === 'sub' ? q.a : 10 - q.a));
     }
@@ -32350,6 +32415,7 @@ const TransferAdventure = (() => {
       : (m.kind === 'add' ? '＋は あそびにくる かず。「あそびにきた」' : '−は とんでいく かず。「とんでいった」')
         + 'が ' + q.b + ' に なるように、＋１や −１を おしてみよう。';
     q.hint = text;
+    renderQuestion();
     feedback((typeof lead === 'string' ? lead : '') + text);
     showExample();
   }

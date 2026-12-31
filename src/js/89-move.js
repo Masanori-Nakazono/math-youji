@@ -81,7 +81,17 @@ const Move = (() => {
     // the other kinds this child has met, in turn, so a sitting is not five of one
     const rest = ks.filter(k => k !== 'count');
     for (let i = 1; i < N; i++) out.push(rest.length ? rest[(i - 1) % rest.length] : 'count');
-    return out.map((k, i) => (k === 'count' ? MAKE.count(i > 0) : MAKE[k]()));
+    // and not a number already asked for in the same way
+    const seen = new Set();
+    return out.map((k, i) => {
+      let q;
+      for (let n = 0; n < 60; n++){
+        q = k === 'count' ? MAKE.count(i > 0) : MAKE[k]();
+        if (!seen.has(k + q.ans)) break;
+      }
+      seen.add(k + q.ans);
+      return q;
+    });
   }
 
   /* ---------------- screen ---------------- */

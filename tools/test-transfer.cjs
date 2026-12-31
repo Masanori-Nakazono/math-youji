@@ -89,7 +89,9 @@ const server = http.createServer((req, res) => {
       check('home entry opens six selectable adventures', document.querySelectorAll('.transfer-card').length === 6);
       check('existing sticker artwork stays identical', original.every((k, i) => K.stickerFor(k) === stickerArt[i]));
       const mastery = JSON.stringify([store.data.stars, store.data.facts, store.data.pending]);
-      const random = Math.random; Math.random = () => .5; // total=8, add=4+4, sub=8-4
+      // the numbers are the question's own: five adventures' questions are 6 to 10, once each
+      const nums = () => $('.transfer-prompt').textContent.match(/\d+/g).map(Number), need = () => nums()[1] - nums()[0];
+      const random = Math.random; Math.random = () => .5;
       try {
         click('[data-mission="0"]');
         click('#transfer .topbar button');
@@ -110,7 +112,7 @@ const server = http.createServer((req, res) => {
         T.open(); click('[data-mission="0"]');
         for (let step = 0; step < 5; step++){
           if (step < 2){ tapText('👀 ヒント'); tapText('いっしょに つくる'); }
-          else move(4);
+          else move(need());
           verify(); click('.transfer-next');
         }
         check('three of five clean answers is below the medal threshold', !store.hasSticker('transfer:0')
@@ -121,27 +123,29 @@ const server = http.createServer((req, res) => {
             if (id < 2){
               if (id === 1 && step === 0){
                 verify(); check('empty answer is rejected', !$('.transfer-next'));
-                move(5); verify(); check('too many objects are rejected', !$('.transfer-next'));
+                move(need() + 1); verify(); check('too many objects are rejected', !$('.transfer-next'));
                 click('#transfer [aria-label="１つ もどす"]');
-              } else move(4);
+              } else move(need());
               verify();
             } else if (id < 4){
-              // 8 -> 1+7, then 2+6. Swapping to 7+1 must not pass.
-              for (let i = 0; i < 7; i++) click('.transfer-plate:first-child .transfer-piece');
+              // 8 -> 1+7, then 2+6. Swapping to 7+1 must not pass. (And so for 6, 7, 9 and 10.)
+              const total = nums()[0];
+              for (let i = 0; i < total - 1; i++) click('.transfer-plate:first-child .transfer-piece');
               verify();
               check('one partition is not enough to complete a problem', !$('.transfer-next'));
               if (id === 2 && step === 0){
-                for (let i = 0; i < 6; i++) click('.transfer-plate:last-child .transfer-piece');
+                for (let i = 0; i < total - 2; i++) click('.transfer-plate:last-child .transfer-piece');
                 verify(); check('swapping the same two counts is not a new partition', !$('.transfer-next'));
-                for (let i = 0; i < 5; i++) click('.transfer-plate:first-child .transfer-piece');
+                for (let i = 0; i < total - 3; i++) click('.transfer-plate:first-child .transfer-piece');
               } else click('.transfer-plate:last-child .transfer-piece');
               verify();
             } else {
+              const [first, change] = nums();
               if (id === 5 && step === 0){ tapText('👀 ヒント'); tapText('いっしょに つくる'); }
-              else move(id === 4 ? 4 : 8);
+              else move(first);
               verify();
               check('story needs both starting count and change', !$('.transfer-next'));
-              move(4); verify();
+              move(change); verify();
             }
             check('hands-on answer accepted: mission ' + id + ', question ' + step, !!$('.transfer-next'));
             if (step < 4) check('sticker not awarded before all five problems', !store.hasSticker('transfer:' + id));

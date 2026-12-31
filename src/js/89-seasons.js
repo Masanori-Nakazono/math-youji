@@ -157,12 +157,17 @@ const Seasons = (() => {
     },
     /** what comes next */
     pattern(o){
-      const unit = o.unit, len = 5;
+      /* where the row stops is drawn: cut at five every time, the answer was the same
+         one on every day of the event. Two pictures: 4–6; three: 5–7 — always enough to
+         see the group come round again */
+      const unit = o.unit, len = r(unit.length + 2, unit.length + 4);
       const seq = Array.from({ length: len }, (_, i) => unit[i % unit.length]);
       const ans = unit[len % unit.length];
       const board = el('div.ss-train', null, ...seq.map(e => pic('span.ss-item', e)), el('span.ss-q.box', { text: '?' }));
       const others = o.pool.filter(e => e !== ans);
-      return { board, text: o.text, say: o.say, ans, choices: shuffle([ans].concat(others.slice(0, 2))), pictures: true,
+      // words that say the row out loud (「しゃもじ、て、しゃもじ、て」) are for a row that stops there
+      const w = o.at && o.at !== len ? { text: 'ならびかたを みて。つぎは どれ？', say: '並び方を、よく見て。次は、どれ？' } : o;
+      return { board, text: w.text, say: w.say, ans, choices: shuffle([ans].concat(others.slice(0, 2))), pictures: true,
                pattern: () => { const x = $$('.ss-item', board), n = unit.length; return [x.slice(0, n), x.slice(n, 2 * n)]; },
                hint: ['おなじ ならびが くりかえして いるよ', '同じ並びが、繰り返しているよ。よく見てね。'] };
     },
@@ -171,7 +176,9 @@ const Seasons = (() => {
       const items = shuffle(o.items.slice()).slice(0, 5), n = r(2, 4), ans = items[n - 1];
       const board = el('div.ss-line' + (o.down ? '.down' : ''), null,
         ...items.map(e => pic('span.ss-item.ss-step', e)));
-      const others = shuffle(items.filter(e => e !== ans)).slice(0, 2);
+      // the one counted from the other end is always there to be chosen
+      const far = items[items.length - n];
+      const others = shuffle(items.filter(e => e !== ans)).sort((x, y) => (y === far) - (x === far)).slice(0, 2);
       return { board, text: o.text(n), say: o.say(n), ans, choices: shuffle([ans].concat(others)), pictures: true,
                countables: () => $$('.ss-item', board), hint: [o.down ? 'うえから じゅんばんに かぞえよう' : 'ひだりから じゅんばんに かぞえよう',
                  o.down ? '上から、順番に数えよう。' : '左から、順番に数えよう。'] };
@@ -277,7 +284,7 @@ const Seasons = (() => {
         say: n => 'パレードだよ。左から、' + banmeKana(n) + 'は、どれ？' }),
       k('add', { e1: '💃', e2: '🕺', a: [4, 7], b: [3, 6], text: (a, b) => a + 'にんで おどって いるよ。' + b + 'にん きたよ。ぜんぶで？',
         say: (a, b) => a + 'にんで、踊っているよ。' + b + 'にん、来たよ。全部で、何人？' }),
-      k('pattern', { unit: ['art:shamoji', '👏'], pool: ['art:shamoji', '👏', '🥁'], text: 'しゃもじ、て、しゃもじ、て…。つぎは どれ？', say: 'しゃもじ、手、しゃもじ、手。次は、どれ？' })
+      k('pattern', { at: 4, unit: ['art:shamoji', '👏'], pool: ['art:shamoji', '👏', '🥁'], text: 'しゃもじ、て、しゃもじ、て…。つぎは どれ？', say: 'しゃもじ、手、しゃもじ、手。次は、どれ？' })
     ],
     kodomo: [
       k('ordinal', { down: true, items: ['🎏', '🐟', '🐠', '🐡', '🐳', '🎐'], text: n => 'うえから ' + n + 'ばんめは どれ？', say: n => '上から、' + banmeKana(n) + 'は、どれ？' }),
@@ -556,10 +563,20 @@ const Seasons = (() => {
     ask();
   }
 
+  /** a question whose answer is not the one it had last time round: an event is played on
+      three days and more. Some numbers are the event's own (7 山笠, 15 おだんご) and stay */
+  const lastAns = {};
+  function draw(id, i){
+    const key = id + i;
+    let q = QUESTIONS[id][i]();
+    for (let n = 0; n < 60 && q.ans === lastAns[key] && !q.take; n++) q = QUESTIONS[id][i]();
+    lastAns[key] = q.ans;
+    return q;
+  }
   function ask(){
     const s = run.s;
     run.wrong = 0;
-    run.q = QUESTIONS[s.id][run.i]();
+    run.q = draw(s.id, run.i);
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === run.i); p.classList.toggle('done', i < run.i); });
     promptEl.textContent = run.q.text;
     showHint(null);
