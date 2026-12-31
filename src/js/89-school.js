@@ -689,6 +689,67 @@ const School = (() => {
           el('span.lab-art', null, PokemonStickers.artwork(key, { silhouette: !out, rarity: false })), el('small', { text: 'レッスン' + (l.id + 1) }));
       })));
   }
+  /* ---------------- the grown-up's page ---------------- */
+  /** how the last go went, in the page's own words: only what there was any of */
+  const lastText = last => '自力で初回正解 ' + last[0] + '問' + (last[1] ? '・答え直し ' + last[1] + '問' : '') + (last[2] ? '・ヒント使用 ' + last[2] + '問' : '');
+  /** what the record says about a lesson, in a sentence or two */
+  function evidence(id){
+    const r = lessonRec(id), down = rec().helps[id] || 0;
+    if (!r) return '';
+    const asked = r.last[0] + r.last[1] + r.last[2];
+    return (r.n ? r.n + '回取り組みました。' : '「もう しってるよ！」に挑戦しました。') + (asked ? '直近は' + asked + '問中、' + lastText(r.last) + 'です。' : '')
+      + (down ? '一段やさしい問題（' + lessons()[id].below + '）に下りたのは' + down + '回です。' : '');
+  }
+  /** lessons gone through that did not come easily, the hardest first; a classmate in its seat is past that */
+  function stuck(){
+    const weight = l => {
+      const r = lessonRec(l.id), down = rec().helps[l.id] || 0;
+      if (!r || !r.n || r.out) return 0;
+      const missed = r.pend ? r.pend[2] : 0;
+      return !r.pend ? 10 + r.n + down : missed || down >= 2 ? missed + down : 0;
+    };
+    return lessons().filter(weight).sort((a, b) => weight(b) - weight(a) || a.id - b.id);
+  }
+  /** what「今週やること」says once the gate is open: { mark, head, body, home }, the first thing first */
+  function parentWeek(){
+    if (!unlocked()) return [];
+    const out = [], l = nextLesson(), S = rec();
+    const days = Object.values(S.lessons).concat(Object.values(S.units)).map(r => r.d).filter(Boolean);
+    const away = days.length ? Store.dayNumber() - Math.max(...days) : 0;
+    const pause = () => away >= 7 && !out.length ? '前回から' + away + '日あいています。' : '';
+    PLACES.forEach((p, u) => { if (unitReady(u) && !unitDone(u)) out.push({ mark: '◎', head: '単元のまとめ　「' + p.t + '」',
+      body: pause() + 'この単元のレッスンは、ひと通り終わりました。まとめは5問です。学校では' + p.month + 'ごろの内容です。' }); });
+    if (l) out.push({ mark: out.length ? '○' : '◎', head: '次のレッスン　' + (l.id + 1) + '「' + l.title + '」',
+      body: pause() + SchoolHome.aim(l.id) + evidence(l.id) + '学校では' + PLACES[l.unit].month + 'ごろの内容です。1日1レッスンで十分です。', home: SchoolHome.home(l.id) });
+    stuck().filter(x => !l || x.id !== l.id).slice(0, 2).forEach(x => out.push({ mark: '△', head: '一緒に見てあげたいところ　' + (x.id + 1) + '「' + x.title + '」',
+      body: evidence(x.id) + SchoolHome.aim(x.id), home: SchoolHome.home(x.id) }));
+    const balls = lessons().filter(x => mateState(x.id) === 'ball'), ready = balls.filter(x => due(x.id));
+    if (balls.length) out.push({ mark: '○', head: '別の日の確かめ　' + balls.length + 'レッスン',
+      body: '日をおいて3問中2問を自力で初回正解すると、クラスの仲間が席につきます。' + (ready.length ? 'きょうできるのは' + ready.length + 'レッスンです。' : 'あす以降にできます。') });
+    if (!out.length) out.push({ mark: '◎', head: '40レッスンを、すべて終えています',
+      body: 'クラスの仲間が40人そろいました。あとは「きょうの れんしゅう」を1日1回。学校で同じ単元に入ったときに、レッスンをもう一度やってみるのもよい復習です。' });
+    return out;
+  }
+  /** for「入学まで」: where the third lap stands beside the school's own year */
+  function parentPace(){
+    if (!unlocked()) return '';
+    const l = nextLesson(), done = lessons().filter(x => passed(x.id)).length;
+    return '3周目「しょうがっこうの さんすう」は、40レッスンのうち' + done + 'レッスンを通過しています。'
+      + (l ? '次のレッスンは、学校では' + PLACES[l.unit].month + 'ごろの内容です。' : '')
+      + (Store.daysToSchool() > 0 ? '1年生の内容の先取りなので、入学までに終える必要はありません。' : '学校の授業に合わせて、同じ単元のところを開いてみてください。');
+  }
+  function parentLesson(l){
+    const r = lessonRec(l.id), st = mateState(l.id), down = rec().helps[l.id] || 0;
+    const [mark, word] = st === 'out' ? ['✓', '確定'] : st === 'ball' ? ['●', '別の日の確かめ待ち'] : r ? ['▲', '取り組み中'] : ['・', 'まだ'];
+    return el('details.sp-lesson.' + (r ? st === 'none' ? 'going' : st : 'yet'), { dataset: { lesson: String(l.id) } },
+      el('summary', null, el('span.mk', { text: mark, 'aria-hidden': 'true' }),
+        el('span.t', null, el('b', { text: (l.id + 1) + ' ' + l.title }),
+          el('small', { text: word + (r && r.knew ? '（「もう しってるよ！」で合格）' : '') + (r ? '　直近は ' + lastText(r.last) : '') })),
+        el('span.sp-dots', { 'aria-hidden': 'true' }, r ? r.last.flatMap((n, k) => Array.from({ length: n }, () => el('i.k' + k))) : null)),
+      el('div.sp-more', null, el('p', { text: SchoolHome.aim(l.id) }),
+        el('p.sp-home', null, el('b', { text: 'おうちで' }), SchoolHome.home(l.id)),
+        down ? el('p', { text: '一段やさしい問題（' + l.below + '）に下りた回数：' + down + '回' }) : null));
+  }
   function parentSummary(){
     const p = Rounds.progress(2), S = rec();
     const box = el('section.section.school-parent', null, el('h3', { text: '3周目「しょうがっこうの さんすう」' }));
@@ -696,19 +757,24 @@ const School = (() => {
       box.append(el('p', { text: '2周目の確定シール156枚がそろうと開きます（いま ' + p.got + '／' + p.total + '枚）。小学1年生の4〜9月の内容を、教科書の順番で先に学ぶコースです。' }));
       return box;
     }
-    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。' + (lessons().length < DESKS ? '続きは準備中です。' : '') + (S.photo ? 'クラス写真を撮りました（' + photoDate(S.photo.d).replace(/ねん |がつ /g, '/').replace('にち', '') + '）。' : '') }));
+    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。' + (lessons().length < DESKS ? '続きは準備中です。' : '') + (S.photo ? 'クラス写真を撮りました（' + photoDate(S.photo.d).replace(/ねん |がつ /g, '/').replace('にち', '') + '）。' : '') }),
+      el('p', { text: '単元を開くとレッスンの一覧が、レッスンを開くと ねらいと「おうちで」が出ます。小さな四角は、直近に取り組んだ問題です。' }),
+      el('p.sp-key', null, ['自力で初回正解', '答え直して正解', 'ヒントを使用'].map((t, k) => el('span', null, el('i.k' + k, { 'aria-hidden': 'true' }), t))));
+    /* one unit stands open, the one being worked on: forty lines at once told nobody where that was */
+    const next = nextLesson(), wait = PLACES.findIndex((pl, u) => unitReady(u) && !unitDone(u)), now = wait >= 0 ? wait : next ? next.unit : -1;
     PLACES.forEach((pl, u) => {
       const ls = unitLessons(u);
       if (!ls.length) return;
-      box.append(el('h4', { text: (u + 1) + '. ' + pl.t + '（学校では' + pl.month + 'ごろ）' + (unitDone(u) ? '　まとめ：自力の最高 ' + S.units[u].b + '／5問' : '') }));
-      ls.forEach(l => {
-        const r = lessonRec(l.id), st = mateState(l.id);
-        box.append(el('p', { text: (l.id + 1) + ' ' + l.title + '：' + (!r ? 'まだ' : (st === 'out' ? '確定' : st === 'ball' ? '別の日の確かめ待ち' : '取り組み中')
-          + (r.knew ? '（「もう しってるよ」で合格）' : '') + '／直近は 自力で初回正解 ' + r.last[0] + '問・答え直し ' + r.last[1] + '問・ヒント使用 ' + r.last[2] + '問') }));
-      });
+      const got = ls.filter(l => passed(l.id)).length;
+      const unit = el('details.sp-unit' + (u === now ? '.now' : ''), { dataset: { unit: String(u) } },
+        el('summary', null, el('span.t', null, el('b', { text: (u + 1) + '. ' + pl.t }),
+            el('small', { text: '学校では' + pl.month + 'ごろ' + (unitDone(u) ? '　まとめ：自力の最高 ' + S.units[u].b + '／5問' : '') })),
+          el('span.sp-got', { text: (u === now ? 'いまここ　' : '') + got + '／' + ls.length }),
+          el('span.bar', { 'aria-hidden': 'true' }, el('i', { style: { width: got / ls.length * 100 + '%' } }))),
+        ls.map(parentLesson));
+      unit.open = u === now;
+      box.append(unit);
     });
-    const downs = Object.entries(S.helps).filter(([id, n]) => n > 0 && lessons()[id]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    if (downs.length) box.append(el('p.school-downs', { text: 'よく「1だん おりた」ところ：' + downs.map(([id, n]) => '「' + lessons()[id].title + '」' + n + '回（おうちでは、' + lessons()[id].below + 'から）').join('、') }));
     box.append(el('details.lab-parent-more', null, el('summary', { text: 'くわしく（進め方・シールの決まり）' }),
       el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると（1レッスン2回まで）、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
       el('p', { text: '記録に数えるのは後ろの5問だけです。5問中3問をヒントなしで初回正解するとボールに入り、別の日の3問中2問で席につきます（5問全部なら、その日に席につきます）。「もう しってるよ！」は5問中4問で合格です。3回取り組めば、届かなくても次のレッスンが開きます。' }),
@@ -719,7 +785,7 @@ const School = (() => {
   function newDay(){ if (UI.currentName() === 'school' && !roomEl.hidden && drawnDay !== Store.dayNumber()) room(); }
 
   return {
-    door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, stickerInfo, newDay, mateState, lessonOpen,
+    door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, parentWeek, parentPace, stickerInfo, newDay, mateState, lessonOpen,
     photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
     get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, part: Object.assign({}, run.part), returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }

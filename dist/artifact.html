@@ -6096,6 +6096,38 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
   .school-door.fresh, .sc-period.now, .sc-meet, .sc-meet .pokeball, .sc-desk.new img, .sc-lamp.on, .sc-play .ss-point, .sk-stand.no, .sk-box.no{ animation: none; }
   .sc-doors i, .sc-arrive{ transition: none; }
 }
+
+/* ---------- the grown-up's page: ten units, one of them open ---------- */
+#parent .todo .athome{ margin-top: calc(var(--u)*.4); padding: calc(var(--u)*.5) calc(var(--u)*.8); background: var(--paper-2); border-radius: calc(var(--u)*.6); }
+#parent .todo .athome b, .sp-home b{ display: inline; margin-right: .8em; color: var(--good-ink); font-weight: 800; }
+.school-parent summary{ cursor: pointer; list-style: none; display: grid; align-items: center; gap: 0 calc(var(--u)*.7); min-height: 48px; }
+.school-parent summary::-webkit-details-marker{ display: none; }
+.school-parent .lab-parent-more > summary{ display: flex; }
+.school-parent summary b, .school-parent summary small{ display: block; }
+.school-parent summary small{ color: var(--ink-soft); font-weight: 500; }
+.sp-unit{ border: 1px solid var(--card-edge); border-radius: calc(var(--u)*.7); margin: calc(var(--u)*.5) 0; }
+.sp-unit > summary{ grid-template-columns: auto 1fr auto; padding: calc(var(--u)*.5) calc(var(--u)*.9); }
+.sp-unit.now{ border: 2px solid var(--accent); }
+.sp-unit > summary::before, .sp-lesson > summary::after, .school-parent .lab-parent-more > summary::before{ content: "▸"; color: var(--ink-soft); font-size: 1.5em; line-height: 1; }
+.sp-unit[open] > summary::before, .sp-lesson[open] > summary::after, .school-parent .lab-parent-more[open] > summary::before{ transform: rotate(90deg); }
+.sp-got{ font-family: var(--fs-num); font-weight: 800; white-space: nowrap; }
+.sp-unit > summary .bar{ grid-column: 2 / -1; height: 6px; margin-top: 4px; }
+.sp-unit > summary .bar i{ background: var(--good); }
+.sp-lesson{ border-top: 1px solid var(--card-edge); margin: 0 calc(var(--u)*.9); }
+.sp-lesson > summary{ grid-template-columns: calc(var(--u)*1.7) 1fr auto auto; padding: calc(var(--u)*.35) 0; }
+.sp-lesson .mk{ text-align: center; font-weight: 800; color: var(--ink-soft); }
+.sp-lesson.out .mk{ color: var(--good-ink); }
+.sp-lesson.ball .mk{ color: var(--accent-text); }
+.sp-lesson.going .mk{ color: var(--oops-ink); }
+.sp-lesson.yet .t b{ color: var(--ink-soft); font-weight: 500; }
+.sp-dots{ display: flex; gap: 3px; }
+/* told apart by shape as well as colour: filled, half, and an outline */
+.sp-dots i, .sp-key i{ display: inline-block; box-sizing: border-box; width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--good-ink); background: var(--good); }
+.sp-dots .k1, .sp-key .k1{ border-color: var(--accent-text); background: linear-gradient(135deg, var(--accent) 50%, transparent 50%); }
+.sp-dots .k2, .sp-key .k2{ border-color: var(--ink-soft); background: transparent; }
+.sp-key{ display: flex; flex-wrap: wrap; gap: .3em 1.4em; }
+.sp-key i{ margin-right: .4em; vertical-align: -2px; }
+.sp-more{ padding: 0 0 calc(var(--u)*.6) calc(var(--u)*2.4); }
 </style>
 <div id="stage"></div>
 <div id="fx" aria-hidden="true"></div>
@@ -23597,6 +23629,67 @@ const School = (() => {
           el('span.lab-art', null, PokemonStickers.artwork(key, { silhouette: !out, rarity: false })), el('small', { text: 'レッスン' + (l.id + 1) }));
       })));
   }
+  /* ---------------- the grown-up's page ---------------- */
+  /** how the last go went, in the page's own words: only what there was any of */
+  const lastText = last => '自力で初回正解 ' + last[0] + '問' + (last[1] ? '・答え直し ' + last[1] + '問' : '') + (last[2] ? '・ヒント使用 ' + last[2] + '問' : '');
+  /** what the record says about a lesson, in a sentence or two */
+  function evidence(id){
+    const r = lessonRec(id), down = rec().helps[id] || 0;
+    if (!r) return '';
+    const asked = r.last[0] + r.last[1] + r.last[2];
+    return (r.n ? r.n + '回取り組みました。' : '「もう しってるよ！」に挑戦しました。') + (asked ? '直近は' + asked + '問中、' + lastText(r.last) + 'です。' : '')
+      + (down ? '一段やさしい問題（' + lessons()[id].below + '）に下りたのは' + down + '回です。' : '');
+  }
+  /** lessons gone through that did not come easily, the hardest first; a classmate in its seat is past that */
+  function stuck(){
+    const weight = l => {
+      const r = lessonRec(l.id), down = rec().helps[l.id] || 0;
+      if (!r || !r.n || r.out) return 0;
+      const missed = r.pend ? r.pend[2] : 0;
+      return !r.pend ? 10 + r.n + down : missed || down >= 2 ? missed + down : 0;
+    };
+    return lessons().filter(weight).sort((a, b) => weight(b) - weight(a) || a.id - b.id);
+  }
+  /** what「今週やること」says once the gate is open: { mark, head, body, home }, the first thing first */
+  function parentWeek(){
+    if (!unlocked()) return [];
+    const out = [], l = nextLesson(), S = rec();
+    const days = Object.values(S.lessons).concat(Object.values(S.units)).map(r => r.d).filter(Boolean);
+    const away = days.length ? Store.dayNumber() - Math.max(...days) : 0;
+    const pause = () => away >= 7 && !out.length ? '前回から' + away + '日あいています。' : '';
+    PLACES.forEach((p, u) => { if (unitReady(u) && !unitDone(u)) out.push({ mark: '◎', head: '単元のまとめ　「' + p.t + '」',
+      body: pause() + 'この単元のレッスンは、ひと通り終わりました。まとめは5問です。学校では' + p.month + 'ごろの内容です。' }); });
+    if (l) out.push({ mark: out.length ? '○' : '◎', head: '次のレッスン　' + (l.id + 1) + '「' + l.title + '」',
+      body: pause() + SchoolHome.aim(l.id) + evidence(l.id) + '学校では' + PLACES[l.unit].month + 'ごろの内容です。1日1レッスンで十分です。', home: SchoolHome.home(l.id) });
+    stuck().filter(x => !l || x.id !== l.id).slice(0, 2).forEach(x => out.push({ mark: '△', head: '一緒に見てあげたいところ　' + (x.id + 1) + '「' + x.title + '」',
+      body: evidence(x.id) + SchoolHome.aim(x.id), home: SchoolHome.home(x.id) }));
+    const balls = lessons().filter(x => mateState(x.id) === 'ball'), ready = balls.filter(x => due(x.id));
+    if (balls.length) out.push({ mark: '○', head: '別の日の確かめ　' + balls.length + 'レッスン',
+      body: '日をおいて3問中2問を自力で初回正解すると、クラスの仲間が席につきます。' + (ready.length ? 'きょうできるのは' + ready.length + 'レッスンです。' : 'あす以降にできます。') });
+    if (!out.length) out.push({ mark: '◎', head: '40レッスンを、すべて終えています',
+      body: 'クラスの仲間が40人そろいました。あとは「きょうの れんしゅう」を1日1回。学校で同じ単元に入ったときに、レッスンをもう一度やってみるのもよい復習です。' });
+    return out;
+  }
+  /** for「入学まで」: where the third lap stands beside the school's own year */
+  function parentPace(){
+    if (!unlocked()) return '';
+    const l = nextLesson(), done = lessons().filter(x => passed(x.id)).length;
+    return '3周目「しょうがっこうの さんすう」は、40レッスンのうち' + done + 'レッスンを通過しています。'
+      + (l ? '次のレッスンは、学校では' + PLACES[l.unit].month + 'ごろの内容です。' : '')
+      + (Store.daysToSchool() > 0 ? '1年生の内容の先取りなので、入学までに終える必要はありません。' : '学校の授業に合わせて、同じ単元のところを開いてみてください。');
+  }
+  function parentLesson(l){
+    const r = lessonRec(l.id), st = mateState(l.id), down = rec().helps[l.id] || 0;
+    const [mark, word] = st === 'out' ? ['✓', '確定'] : st === 'ball' ? ['●', '別の日の確かめ待ち'] : r ? ['▲', '取り組み中'] : ['・', 'まだ'];
+    return el('details.sp-lesson.' + (r ? st === 'none' ? 'going' : st : 'yet'), { dataset: { lesson: String(l.id) } },
+      el('summary', null, el('span.mk', { text: mark, 'aria-hidden': 'true' }),
+        el('span.t', null, el('b', { text: (l.id + 1) + ' ' + l.title }),
+          el('small', { text: word + (r && r.knew ? '（「もう しってるよ！」で合格）' : '') + (r ? '　直近は ' + lastText(r.last) : '') })),
+        el('span.sp-dots', { 'aria-hidden': 'true' }, r ? r.last.flatMap((n, k) => Array.from({ length: n }, () => el('i.k' + k))) : null)),
+      el('div.sp-more', null, el('p', { text: SchoolHome.aim(l.id) }),
+        el('p.sp-home', null, el('b', { text: 'おうちで' }), SchoolHome.home(l.id)),
+        down ? el('p', { text: '一段やさしい問題（' + l.below + '）に下りた回数：' + down + '回' }) : null));
+  }
   function parentSummary(){
     const p = Rounds.progress(2), S = rec();
     const box = el('section.section.school-parent', null, el('h3', { text: '3周目「しょうがっこうの さんすう」' }));
@@ -23604,19 +23697,24 @@ const School = (() => {
       box.append(el('p', { text: '2周目の確定シール156枚がそろうと開きます（いま ' + p.got + '／' + p.total + '枚）。小学1年生の4〜9月の内容を、教科書の順番で先に学ぶコースです。' }));
       return box;
     }
-    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。' + (lessons().length < DESKS ? '続きは準備中です。' : '') + (S.photo ? 'クラス写真を撮りました（' + photoDate(S.photo.d).replace(/ねん |がつ /g, '/').replace('にち', '') + '）。' : '') }));
+    box.append(el('p', { text: 'クラスの仲間 ' + seated() + '／40人。いま遊べるのは単元1〜' + PLACES.filter((x, u) => unitLessons(u).length).length + 'の' + lessons().length + 'レッスンです。' + (lessons().length < DESKS ? '続きは準備中です。' : '') + (S.photo ? 'クラス写真を撮りました（' + photoDate(S.photo.d).replace(/ねん |がつ /g, '/').replace('にち', '') + '）。' : '') }),
+      el('p', { text: '単元を開くとレッスンの一覧が、レッスンを開くと ねらいと「おうちで」が出ます。小さな四角は、直近に取り組んだ問題です。' }),
+      el('p.sp-key', null, ['自力で初回正解', '答え直して正解', 'ヒントを使用'].map((t, k) => el('span', null, el('i.k' + k, { 'aria-hidden': 'true' }), t))));
+    /* one unit stands open, the one being worked on: forty lines at once told nobody where that was */
+    const next = nextLesson(), wait = PLACES.findIndex((pl, u) => unitReady(u) && !unitDone(u)), now = wait >= 0 ? wait : next ? next.unit : -1;
     PLACES.forEach((pl, u) => {
       const ls = unitLessons(u);
       if (!ls.length) return;
-      box.append(el('h4', { text: (u + 1) + '. ' + pl.t + '（学校では' + pl.month + 'ごろ）' + (unitDone(u) ? '　まとめ：自力の最高 ' + S.units[u].b + '／5問' : '') }));
-      ls.forEach(l => {
-        const r = lessonRec(l.id), st = mateState(l.id);
-        box.append(el('p', { text: (l.id + 1) + ' ' + l.title + '：' + (!r ? 'まだ' : (st === 'out' ? '確定' : st === 'ball' ? '別の日の確かめ待ち' : '取り組み中')
-          + (r.knew ? '（「もう しってるよ」で合格）' : '') + '／直近は 自力で初回正解 ' + r.last[0] + '問・答え直し ' + r.last[1] + '問・ヒント使用 ' + r.last[2] + '問') }));
-      });
+      const got = ls.filter(l => passed(l.id)).length;
+      const unit = el('details.sp-unit' + (u === now ? '.now' : ''), { dataset: { unit: String(u) } },
+        el('summary', null, el('span.t', null, el('b', { text: (u + 1) + '. ' + pl.t }),
+            el('small', { text: '学校では' + pl.month + 'ごろ' + (unitDone(u) ? '　まとめ：自力の最高 ' + S.units[u].b + '／5問' : '') })),
+          el('span.sp-got', { text: (u === now ? 'いまここ　' : '') + got + '／' + ls.length }),
+          el('span.bar', { 'aria-hidden': 'true' }, el('i', { style: { width: got / ls.length * 100 + '%' } }))),
+        ls.map(parentLesson));
+      unit.open = u === now;
+      box.append(unit);
     });
-    const downs = Object.entries(S.helps).filter(([id, n]) => n > 0 && lessons()[id]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    if (downs.length) box.append(el('p.school-downs', { text: 'よく「1だん おりた」ところ：' + downs.map(([id, n]) => '「' + lessons()[id].title + '」' + n + '回（おうちでは、' + lessons()[id].below + 'から）').join('、') }));
     box.append(el('details.lab-parent-more', null, el('summary', { text: 'くわしく（進め方・シールの決まり）' }),
       el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると（1レッスン2回まで）、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
       el('p', { text: '記録に数えるのは後ろの5問だけです。5問中3問をヒントなしで初回正解するとボールに入り、別の日の3問中2問で席につきます（5問全部なら、その日に席につきます）。「もう しってるよ！」は5問中4問で合格です。3回取り組めば、届かなくても次のレッスンが開きます。' }),
@@ -23627,7 +23725,7 @@ const School = (() => {
   function newDay(){ if (UI.currentName() === 'school' && !roomEl.hidden && drawnDay !== Store.dayNumber()) room(); }
 
   return {
-    door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, stickerInfo, newDay, mateState, lessonOpen,
+    door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, parentWeek, parentPace, stickerInfo, newDay, mateState, lessonOpen,
     photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
     get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, part: Object.assign({}, run.part), returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }
@@ -23654,6 +23752,72 @@ const School = (() => {
       }
     }
   };
+})();
+
+/* ---- 89-schoolhome.js ---- */
+/* ===========================================================
+   89 — しょうがっこうの さんすう: what each lesson is for, and what to do at home
+   =========================================================== */
+'use strict';
+
+/* For the grown-up's page only: never read aloud, never shown to the child. One pair a
+   lesson, in the order of SchoolUnits.lessons — [what it is after and where a child gets
+   stuck, one thing to do at home with what is already there]. No tip tells the answer:
+   each ends in something for the child to move, or a question to wait on. */
+const SchoolHome = (() => {
+  const TIPS = [
+    /* 1 なかまづくりと かず */
+    ['数えなくても、1つずつ組にすれば「足りる・余る」が分かることを確かめます。', 'お皿を並べ、スプーンを1枚に1本ずつ。「足りるかな？ 余るかな？」と、置く前に聞いてみてください。'],
+    ['並べ方が変わっても数は変わらないこと、最後に言った数が全部の数であることを確かめて、数字で書きます。', 'ボタンやおはじきを5つまで数えます。広げたり集めたりしてから「いま いくつ？」と、もう一度聞いてみてください。'],
+    ['「5と いくつ」で見ると、1つずつ数えなくても6〜10が分かります。', '片手を開いて5、もう片方の手で2本。「5と2で7」と、指で数を作って見せ合います。'],
+    ['1つの数に、分け方がいくつもあることを見つけます。1通りで終わらないのが大切なところです。', 'おはじき7こを両手に分けて握り、片方だけ開いて「かくれているのは いくつ？」。役を交代しながら続けます。'],
+    ['「あと いくつで 10」は、このあと くり上がりのたし算で毎回使います。', '両手の指10本のうち何本か折って「立っているのは？ 折れているのは？」。10になる組を、指で見つけます。'],
+    ['何もないことも「0」という数で、1の前に並びます。2つとびは、速く正しく数えるための道具です。', '靴を2足、3足と並べて「2、4、6」。おやつがなくなったら「いま いくつ？」と聞いて、0こと言ってみます。'],
+    ['全部の数が同じなら、片方が1増えると もう片方は1減ります。順に並べると見えてくるきまりです。', 'おはじき8こを2枚のお皿に分け、1つ移すたびに「こっちは？ そっちは？」と、両方の数を言ってみます。'],
+    /* 2 なんばんめ */
+    ['「前から3人」は3人みんな、「前から3人目」は1人だけ。言葉がよく似ていて、混ざりやすいところです。', 'ぬいぐるみを1列に並べて「前から3つ ちょうだい」「前から3つ目を ちょうだい」。続けて頼むと、違いがはっきりします。'],
+    ['同じ場所でも、どちらから数えるかで言い方が変わります。たてと横の2つで場所を言うことも学びます。', '本棚やくつ箱で「上から2段目、左から3つ目は なあに？」。次は、子どもに問題を出してもらいます。'],
+    /* 3 たしざん */
+    ['両方から寄せて1つにする場面を、＋の式に表します。', '右手に3こ、左手に2このおはじき。両手を同時に寄せて「3と2を 合わせて5」と、動きと言葉をそろえます。'],
+    ['はじめにいるところへ、あとから来る場面です。動き方は違っても、同じ＋で書けます。', 'ぬいぐるみ4つのところへ、あとから2つ。動かしながらお話にして、式は動かしたあとに書きます。'],
+    ['1から数え直さず、5や10のまとまりを使うか、続きから数え足せるかが見どころです。', '箱におはじきを5こ入れてふたをし、外に3こ。「中は5だね。全部で いくつ？」と聞いて、どう数えるかを見てみます。'],
+    ['答えが同じ式を順に並べると、前の数が1増えるたびに後ろの数が1減っています。', '紙に「1＋6」「2＋5」「3＋4」などを書き、答えが同じ紙を集めて順に並べます。速さは競いません。'],
+    ['「1つも増えない」ことも、＋0と式に書けます。', 'かごに丸めた紙を3こずつ、2回投げます。1回目と2回目に入った数を式に。1つも入らなければ「0」と書きます。'],
+    ['式から場面を考えます。答えを出すのとは別の力で、式の意味が分かっているかが表れます。', '「3＋2になる お話を作って」と頼み、おはじきを動かして、お話と式が合うかを一緒に確かめます。'],
+    /* 4 ひきざん */
+    ['はじめの数から減る場面を、−の式に表します。先に書くのは、はじめにあった数です。', 'おはじき6こから2こ取ります。「はじめは いくつ？ いくつ取った？」の順に聞いて、式にします。'],
+    ['減ってはいなくても、全体と片方が分かっていれば、もう片方は引き算で求められます。', '「本が7冊。絵本は3冊。ほかの本は何冊？」のように、なくなっていない場面で聞いてみます。'],
+    ['10までの引き算です。「10は 3と いくつ」が言えると、10−3がすぐに出ます。', 'おはじき10このうち何こかを、ハンカチでかくします。見えている数から「かくれているのは いくつ？」。'],
+    ['引かれる数と引く数が1ずつ増えると、答えは変わりません。並べて見つけるきまりです。', '紙に「4−1」「5−2」「6−3」と書いて並べ、「次は どんな式が来ると思う？」と聞いてみます。'],
+    ['全部なくなる「4−4」と、1つも減らない「4−0」。取り違えやすい2つです。', 'おはじき4こで「全部 取ったら？」「1つも 取らなかったら？」と、続けて比べてみます。'],
+    ['比べる場面では、何も減りません。1つずつ組にして、はみ出した数が「ちがい」です。', '赤と青の積み木を2列に並べ、1つずつ向かい合わせに。「組にならないのは いくつ？」と聞いてみます。'],
+    ['「減る」「もう片方」「ちがい」は、どれも引き算です。文や絵から、どの場面かを見分けます。', 'おやつや買い物の場面で「いまのは たし算？ 引き算？」。答えより「どうして そう思った？」を聞いてみてください。'],
+    /* 5 ながさ */
+    ['長さは、端をそろえ、まっすぐに伸ばして比べます。', '鉛筆2本を、わざと端をずらして見せて「どうしたら比べられる？」。手が動くまで待ってみてください。'],
+    ['動かせないものの長さは、テープに写せば比べられます。', '「この箱は、あの棚に入るかな？」。ひもや紙テープに幅を写して、棚まで比べに行きます。'],
+    ['同じ大きさのものの「いくつ分」で表すと、離れたものの違いも数で言えます。', '机の横の長さは、同じ鉛筆の何本分？ すき間や重なりがあるとどうなるかも、試してみてください。'],
+    /* 6 せいり */
+    ['下からそろえて並べると、数えなくても高さで多い・少ないが分かります。', '洗濯物を、靴下・シャツ・タオルに分けて、同じ間隔で一列ずつ並べます。「見ただけで分かることは？」。'],
+    ['同じものでも、分け方を変えると別のことが分かります。知りたいことに合うグラフを選びます。', '積み木を「色」で分けて比べ、次は「形」で分け直します。それぞれで分かったことを言い合います。'],
+    /* 7 10より おおきい かず */
+    ['13は「10と3」。「103」と書くのは、読み方のとおりに書こうとする途中の姿です。', '小さなブロック13こを、10こは箱に、3こは外に。「10と いくつ？」と聞いてから、数字で書いてみます。'],
+    ['2ずつ・5ずつ・10ずつにまとめると、数えまちがいが減って、確かめやすくなります。', 'ブロック20こほどを、2つずつ、次に5つずつまとめて数え、「どっちが数えやすかった？」と聞いてみます。'],
+    ['数を線の上の場所で見ます。右へ行くほど大きく、1目盛りが1です。', '紙に0から20までの線をかき、コマを置いて「12から3つ進むと？」「2つ戻ると？」。'],
+    ['10とばらに分けて見れば、10＋5も15−5も、数えずに分かります。', '10こ入りの箱と、ばら5こ。「ばらを取ると いくつ？」「戻すと いくつ？」と、くり返します。'],
+    ['10のまとまりは動かさず、ばらだけを足したり引いたりします。', '10こ入りの箱と、ばら2こ。そこへ3こ足して「10の箱は変わった？ 変わったのは どこ？」。'],
+    ['10のまとまりがいくつと、ばらがいくつ。40くらいまでの数の書き方と並び方です。', 'ストロー20〜30本を、10本ずつ輪ゴムで束ねます。できた数を、カレンダーの数字から探してみます（31まで）。'],
+    /* 8 とけい */
+    ['「何時半」では、短い針は数字と数字のあいだにあり、長い針は6を指します。', '針のある時計で「長い針が6に来たら出かけよう」。そのとき、短い針がどことどこのあいだかも見てみます。'],
+    /* 9 3つの かず */
+    ['続けて増える場面を、1本の式に書きます。前から順に計算します。', 'ぬいぐるみでバスごっこ。「3人乗って、2人乗って、また1人」。1本の式に書けるか試してみます。'],
+    ['続けて減る場面も、1本の式に書けます。いま残っている数から、また引きます。', 'おはじき9こから2こ、また3こ。取るたびに「いま いくつ？」と聞いてから、1本の式にします。'],
+    ['＋と−が混ざっても、前から順に。先に10ができると楽になることにも気づきます（くり上がりの入口）。', '「8人乗って、2人乗って、3人乗って」。はじめの2つで10になることに気づくか、待ってみてください。'],
+    /* 10 かさ */
+    ['細い入れ物に移すと水は高くなりますが、量は同じです。見た目に引っぱられやすいところです。', '台所やお風呂で、コップの水を形の違う入れ物へ移します。「増えた？ 減った？」のあと、元のコップに戻して確かめます。'],
+    ['形の違う入れ物は、同じ入れ物に移して高さで比べるか、片方からもう片方へ直接移して比べます。', '形の違う空き容器2つに水を入れ、「どうやったら比べられる？」。同じコップを2つ、そばに置いておきます。'],
+    ['同じコップの「何杯分」で表すと、どれだけ多いかまで数で言えます。', '水筒とペットボトルに、同じコップで何杯入るか。先に予想してから、数えながら入れてみます。']
+  ];
+  return { aim: id => TIPS[id][0], home: id => TIPS[id][1], count: TIPS.length };
 })();
 
 /* ---- 89-schoolkit.js ---- */
@@ -34067,6 +34231,19 @@ const Parent = (() => {
     const sec = el('section');
     sec.append(el('div.eyebrow', { text: 'next' }), el('h3', { text: '今週やること' }));
 
+    const line = (mark, head, body2, home) => el('div.todo', null,
+      el('div.mk', { text: mark }),
+      el('div', null, el('b', { text: head }), el('div', { text: body2 }),
+        home ? el('div.athome', null, el('b', { text: 'おうちで' }), home) : null));
+
+    /* once the third lap is open it is the thing being learned: the lesson that comes
+       next stands first, and what keeps the laps below fresh goes under its own heading */
+    const atSchool = School.parentWeek();
+    if (atSchool.length){
+      atSchool.forEach(x => sec.append(line(x.mark, x.head, x.body, x.home)));
+      sec.append(el('h4', { text: '1・2周目の復習' }));
+    }
+
     /* One question answered wrong is not a diagnosis. Nothing is named here until
        there is a level's worth of evidence behind it. */
     const ENOUGH = 8;
@@ -34085,6 +34262,11 @@ const Parent = (() => {
       ? el('div.todo.lap1', null, el('div.mk', { text: '○' }), el('div', null,
           el('b', { text: '1周目で いちばん低かったのは　' + lap1.g.name + '　《' + lap1.lv.t + '》' }),
           el('div', { text: '1周目の直近' + lap1.n + '問の初回正答率は ' + pct(lap1.acc) + 'でした。2周目でそこまで来たら、1回いっしょに見てあげてください。' }))) : null;
+    if (!levels.length && atSchool.length){
+      sec.append(el('p', { text: '「きょうの れんしゅう」を1日1回で、できるようになったことを保てます。つまずいている項目が見つかると、ここに出ます。' }));
+      if (lap1Line) sec.append(lap1Line);
+      return sec;
+    }
     if (!levels.length && Store.round() === 2){
       sec.append(el('p', { text: '2周目の記録は、判断できるだけの回数がまだありません（1レベル＝8問を、どれか1つ最後まで）。1日1レベルで十分です。' }));
       if (lap1Line) sec.append(lap1Line);
@@ -34099,10 +34281,6 @@ const Parent = (() => {
     const stale = levels.slice()
       .filter(x => x.acc >= .75 && x.cold >= 7)
       .sort((a, b) => b.cold - a.cold)[0];
-
-    const line = (mark, head, body2) => el('div.todo', null,
-      el('div.mk', { text: mark }),
-      el('div', null, el('b', { text: head }), el('div', { text: body2 })));
 
     const all = Games.list.every(g => g.levels.every((lv, i) => Store.stars(g.id, i) > 0));
     if (all && focus.acc >= .75){
@@ -34410,7 +34588,7 @@ const Parent = (() => {
        divided by the days since this app was first opened. It is a blunt average
        and it says so — but it is the difference between a roadmap and a plan. */
     if (!left){
-      s.append(el('p', { text: Store.round() === 2
+      s.append(el('p', { text: School.unlocked() ? '入学前の48レベルは、すべてクリア済みです。' + School.parentPace() : Store.round() === 2
         ? '1周目の入学前48レベルはすべてクリア済みです。現在は2周目で復習しています。入学準備の達成状況は1周目の記録で表示します。'
         : '入学前の48レベルはすべてクリア済みです。あとは「きょうの れんしゅう」と「とっくん」で保つのと、「1ねんせいの きょうしつ」を進めるので十分です。' }));
     } else if (elapsed < 7 || pre.got === 0){
@@ -34938,14 +35116,17 @@ const Parent = (() => {
         el('p', { text: 'はじめて開くレベルは、テストから始めません。最初の1問は指のアニメがやり方を見せ（「みてて」）、次の1問は道具を出したまま一緒に解き（「いっしょに」）、そのあとに本番の問題が続きます。この2問は★にも記録にも数えません。問題の横の 👀 を押すと、まちがえる前でも道具が出ます（押した問題は自力の正解には数えません）。' }));
     /* This week, then how it is going, then the calendar: the records of each lap
        and of each extra came in later at the top and pushed these down. */
+    // the lap being worked on goes up beside「今週やること」; before that it is only a note further down
+    const school = School.parentSummary(), atSchool = School.unlocked();
     sheetInner.append(
       nextUpSection(),
+      ...(atSchool ? [school] : []),
       progressSection(),
       scheduleSection(),
       statsSection(),
       stageSection(),
       Rounds.parentSummary(),
-      School.parentSummary(),
+      ...(atSchool ? [] : [school]),
       ...[TransferAdventure.parentSummary()].filter(Boolean),
       ...[TextbookReview.parentSummary()].filter(Boolean),
       Labs.parentSummary(),

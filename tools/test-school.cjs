@@ -90,6 +90,49 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
   const run = async (o, f, arg, name) => { const page = await open(o); const r = await page.evaluate(f, arg); if (name) await snap(page, name); await page.context().close(); return r; };
 
   const tests = {
+    /* the grown-up's page: the lesson that comes next stands first, with something to do at home */
+    parentWeek: async () => {
+      const r = await run({ date: '2027-01-08T10:00:00' }, () => { const o = {}, S = K.Store, d = S.dayNumber();
+        const page = () => { K.Parent.render(); K.UI.show('parent'); return all('#parent .sheet-inner > section')[0]; };
+        const rows = () => [...page().querySelectorAll('.todo')].map(n => [n.querySelector('.mk').textContent, n.querySelector('b').textContent, n.textContent, !!n.querySelector('.athome')]);
+        const mate = (last, more) => Object.assign({ n: 1, b: last[0], d: d - 1, last, out: 0, knew: 0 }, more), sat = () => mate([5, 0, 0], { out: d - 1 });
+        const school = () => S.school();
+        S.reset(); S.recordDiagnostic([], null); o.shut = [G.parentWeek().length, page().textContent.includes('レッスン'), all('#parent .sheet-inner > section').findIndex(n => n.matches('.school-parent'))];
+        secondBut(); enrol(); o.first = rows(); o.place = all('#parent .sheet-inner > section').findIndex(n => n.matches('.school-parent')); o.stale = /2周目の記録は|2周目で復習/.test(q('#parent').textContent);
+        o.pace = /40レッスンのうち0レッスン.*終える必要はありません/.test(q('#parent').textContent);
+        for (let i = 0; i < 11; i++) school().lessons[i] = sat();
+        [0, 1].forEach(u => school().units[u] = { n: 1, b: 5, d: d - 1 });
+        school().lessons[9] = mate([3, 0, 2], { pend: [d - 1, 0, 1] }); school().lessons[10] = mate([4, 1, 0], { pend: [d, d, 0], d });
+        school().lessons[11] = mate([1, 2, 2], { n: 3 }); school().helps[11] = 4; school().lessons[12] = mate([2, 3, 0], { n: 2, d }); S.saveSchool(); o.mid = rows();
+        // three goes that never passed, the rest done: it is the next lesson itself, and said once
+        for (let i = 12; i < 40; i++) school().lessons[i] = sat(); school().lessons[9] = sat(); school().lessons[10] = sat(); for (let u = 0; u < 10; u++) school().units[u] = { n: 1, b: 5, d: d - 1 };
+        Object.values(school().lessons).concat(Object.values(school().units)).forEach(x => { x.d = d - 9; }); S.saveSchool(); o.last = rows();
+        school().lessons[11] = sat(); S.saveSchool(); o.done = rows(); o.open = all('#parent .sp-unit[open]').length;
+        window.later = 120 * 864e5; o.spring = q('#parent') && (page(), q('#parent').textContent.includes('学校の授業に合わせて')); return o; });
+      assert.equal(r.shut[0], 0); assert.equal(r.shut[1], false); assert.ok(r.shut[2] > 1); assert.equal(r.place, 1); assert.equal(r.stale, false); assert.equal(r.pace, true);
+      assert.equal(r.first.length, 1); assert.deepEqual([r.first[0][0], r.first[0][3]], ['◎', true]); assert.match(r.first[0][1], /次のレッスン　1「たりるかな」/);
+      assert.deepEqual(r.mid.map(x => x[0]), ['◎', '△', '△', '○'], JSON.stringify(r.mid)); assert.match(r.mid[0][1], /13「/); assert.match(r.mid[0][2], /2回取り組みました。直近は5問中、自力で初回正解 2問・答え直し 3問です/);
+      assert.match(r.mid[1][1], /12「/); assert.match(r.mid[1][2], /下りたのは4回/); assert.match(r.mid[2][1], /10「/); assert.match(r.mid[3][2], /きょうできるのは1レッスン/);
+      assert.equal(r.last.length, 1); assert.match(r.last[0][1], /12「/); assert.match(r.last[0][2], /前回から9日あいています/);
+      assert.equal(r.done.length, 1); assert.match(r.done[0][1], /40レッスンを、すべて終えています/); assert.equal(r.open, 0); assert.equal(r.spring, true);
+    },
+    /* ten units, the present one open; a row says what the lesson is for; nothing here is spoken, cut or too small */
+    parentUnits: async () => {
+      for (const [w, h] of [[1180, 820], [820, 1180], [507, 768]]){
+        const r = await run({ w, h }, async () => { const o = {}; secondBut(); enrol(); const S = K.Store.school(), d = K.Store.dayNumber();
+          for (let i = 0; i < 13; i++) S.lessons[i] = { n: 1, b: 5, d, last: i % 2 ? [3, 1, 1] : [5, 0, 0], out: d, knew: i % 3 ? 0 : 1 }; [0, 1].forEach(u => S.units[u] = { n: 1, b: 5, d }); K.Store.saveSchool();
+          heard.length = 0; K.Parent.render(); K.UI.show('parent'); await sleep(60); o.units = all('.sp-unit').length; o.open = all('.sp-unit[open]').map(n => n.dataset.unit); o.height = q('.school-parent').offsetHeight / innerHeight;
+          all('.sp-unit, .sp-lesson').forEach(n => { n.open = true; }); await sleep(60);
+          const S2 = K.SchoolUnits.lessons, body = all('.sp-more'); o.rows = body.length; o.said = heard.length;
+          o.empty = body.filter(n => n.querySelectorAll('p').length < 2 || [...n.querySelectorAll('p')].some(p => p.textContent.length < 18)).length;
+          o.same = new Set(body.map(n => n.textContent)).size; o.dots = all('.sp-lesson').slice(0, 13).filter(n => n.querySelectorAll('.sp-dots i').length !== 5).length;
+          o.small = all('.school-parent summary').filter(n => n.getBoundingClientRect().height < 44).length;
+          o.over = all('.school-parent *').filter(n => { const b = n.getBoundingClientRect(), p = q('.school-parent').getBoundingClientRect(); return b.width && (b.right > p.right + 1 || b.left < p.left - 1); }).length;
+          const row = q('.sp-lesson[data-lesson="8"]'); o.title = row.querySelector('summary b').textContent === '9 ' + S2[8].title; return o; });
+        assert.deepEqual([r.units, r.open, r.rows, r.said, r.empty, r.same, r.dots, r.small, r.over, r.title], [10, ['2'], 40, 0, 0, 40, 0, 0, 0, true], w + 'x' + h + ' ' + JSON.stringify(r));
+        assert.ok(r.height < 2.6, 'the third lap takes ' + r.height + ' screens');
+      }
+    },
     /* the second lap's 156, and nothing less, opens the gate; once open it stays so */
     gate: async () => {
       const r = await run({}, async () => {

@@ -444,3 +444,35 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
   .school-door.fresh, .sc-period.now, .sc-meet, .sc-meet .pokeball, .sc-desk.new img, .sc-lamp.on, .sc-play .ss-point, .sk-stand.no, .sk-box.no{ animation: none; }
   .sc-doors i, .sc-arrive{ transition: none; }
 }
+
+/* ---------- the grown-up's page: ten units, one of them open ---------- */
+#parent .todo .athome{ margin-top: calc(var(--u)*.4); padding: calc(var(--u)*.5) calc(var(--u)*.8); background: var(--paper-2); border-radius: calc(var(--u)*.6); }
+#parent .todo .athome b, .sp-home b{ display: inline; margin-right: .8em; color: var(--good-ink); font-weight: 800; }
+.school-parent summary{ cursor: pointer; list-style: none; display: grid; align-items: center; gap: 0 calc(var(--u)*.7); min-height: 48px; }
+.school-parent summary::-webkit-details-marker{ display: none; }
+.school-parent .lab-parent-more > summary{ display: flex; }
+.school-parent summary b, .school-parent summary small{ display: block; }
+.school-parent summary small{ color: var(--ink-soft); font-weight: 500; }
+.sp-unit{ border: 1px solid var(--card-edge); border-radius: calc(var(--u)*.7); margin: calc(var(--u)*.5) 0; }
+.sp-unit > summary{ grid-template-columns: auto 1fr auto; padding: calc(var(--u)*.5) calc(var(--u)*.9); }
+.sp-unit.now{ border: 2px solid var(--accent); }
+.sp-unit > summary::before, .sp-lesson > summary::after, .school-parent .lab-parent-more > summary::before{ content: "▸"; color: var(--ink-soft); font-size: 1.5em; line-height: 1; }
+.sp-unit[open] > summary::before, .sp-lesson[open] > summary::after, .school-parent .lab-parent-more[open] > summary::before{ transform: rotate(90deg); }
+.sp-got{ font-family: var(--fs-num); font-weight: 800; white-space: nowrap; }
+.sp-unit > summary .bar{ grid-column: 2 / -1; height: 6px; margin-top: 4px; }
+.sp-unit > summary .bar i{ background: var(--good); }
+.sp-lesson{ border-top: 1px solid var(--card-edge); margin: 0 calc(var(--u)*.9); }
+.sp-lesson > summary{ grid-template-columns: calc(var(--u)*1.7) 1fr auto auto; padding: calc(var(--u)*.35) 0; }
+.sp-lesson .mk{ text-align: center; font-weight: 800; color: var(--ink-soft); }
+.sp-lesson.out .mk{ color: var(--good-ink); }
+.sp-lesson.ball .mk{ color: var(--accent-text); }
+.sp-lesson.going .mk{ color: var(--oops-ink); }
+.sp-lesson.yet .t b{ color: var(--ink-soft); font-weight: 500; }
+.sp-dots{ display: flex; gap: 3px; }
+/* told apart by shape as well as colour: filled, half, and an outline */
+.sp-dots i, .sp-key i{ display: inline-block; box-sizing: border-box; width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--good-ink); background: var(--good); }
+.sp-dots .k1, .sp-key .k1{ border-color: var(--accent-text); background: linear-gradient(135deg, var(--accent) 50%, transparent 50%); }
+.sp-dots .k2, .sp-key .k2{ border-color: var(--ink-soft); background: transparent; }
+.sp-key{ display: flex; flex-wrap: wrap; gap: .3em 1.4em; }
+.sp-key i{ margin-right: .4em; vertical-align: -2px; }
+.sp-more{ padding: 0 0 calc(var(--u)*.6) calc(var(--u)*2.4); }

@@ -185,6 +185,19 @@ const Parent = (() => {
     const sec = el('section');
     sec.append(el('div.eyebrow', { text: 'next' }), el('h3', { text: '今週やること' }));
 
+    const line = (mark, head, body2, home) => el('div.todo', null,
+      el('div.mk', { text: mark }),
+      el('div', null, el('b', { text: head }), el('div', { text: body2 }),
+        home ? el('div.athome', null, el('b', { text: 'おうちで' }), home) : null));
+
+    /* once the third lap is open it is the thing being learned: the lesson that comes
+       next stands first, and what keeps the laps below fresh goes under its own heading */
+    const atSchool = School.parentWeek();
+    if (atSchool.length){
+      atSchool.forEach(x => sec.append(line(x.mark, x.head, x.body, x.home)));
+      sec.append(el('h4', { text: '1・2周目の復習' }));
+    }
+
     /* One question answered wrong is not a diagnosis. Nothing is named here until
        there is a level's worth of evidence behind it. */
     const ENOUGH = 8;
@@ -203,6 +216,11 @@ const Parent = (() => {
       ? el('div.todo.lap1', null, el('div.mk', { text: '○' }), el('div', null,
           el('b', { text: '1周目で いちばん低かったのは　' + lap1.g.name + '　《' + lap1.lv.t + '》' }),
           el('div', { text: '1周目の直近' + lap1.n + '問の初回正答率は ' + pct(lap1.acc) + 'でした。2周目でそこまで来たら、1回いっしょに見てあげてください。' }))) : null;
+    if (!levels.length && atSchool.length){
+      sec.append(el('p', { text: '「きょうの れんしゅう」を1日1回で、できるようになったことを保てます。つまずいている項目が見つかると、ここに出ます。' }));
+      if (lap1Line) sec.append(lap1Line);
+      return sec;
+    }
     if (!levels.length && Store.round() === 2){
       sec.append(el('p', { text: '2周目の記録は、判断できるだけの回数がまだありません（1レベル＝8問を、どれか1つ最後まで）。1日1レベルで十分です。' }));
       if (lap1Line) sec.append(lap1Line);
@@ -217,10 +235,6 @@ const Parent = (() => {
     const stale = levels.slice()
       .filter(x => x.acc >= .75 && x.cold >= 7)
       .sort((a, b) => b.cold - a.cold)[0];
-
-    const line = (mark, head, body2) => el('div.todo', null,
-      el('div.mk', { text: mark }),
-      el('div', null, el('b', { text: head }), el('div', { text: body2 })));
 
     const all = Games.list.every(g => g.levels.every((lv, i) => Store.stars(g.id, i) > 0));
     if (all && focus.acc >= .75){
@@ -528,7 +542,7 @@ const Parent = (() => {
        divided by the days since this app was first opened. It is a blunt average
        and it says so — but it is the difference between a roadmap and a plan. */
     if (!left){
-      s.append(el('p', { text: Store.round() === 2
+      s.append(el('p', { text: School.unlocked() ? '入学前の48レベルは、すべてクリア済みです。' + School.parentPace() : Store.round() === 2
         ? '1周目の入学前48レベルはすべてクリア済みです。現在は2周目で復習しています。入学準備の達成状況は1周目の記録で表示します。'
         : '入学前の48レベルはすべてクリア済みです。あとは「きょうの れんしゅう」と「とっくん」で保つのと、「1ねんせいの きょうしつ」を進めるので十分です。' }));
     } else if (elapsed < 7 || pre.got === 0){
@@ -1056,14 +1070,17 @@ const Parent = (() => {
         el('p', { text: 'はじめて開くレベルは、テストから始めません。最初の1問は指のアニメがやり方を見せ（「みてて」）、次の1問は道具を出したまま一緒に解き（「いっしょに」）、そのあとに本番の問題が続きます。この2問は★にも記録にも数えません。問題の横の 👀 を押すと、まちがえる前でも道具が出ます（押した問題は自力の正解には数えません）。' }));
     /* This week, then how it is going, then the calendar: the records of each lap
        and of each extra came in later at the top and pushed these down. */
+    // the lap being worked on goes up beside「今週やること」; before that it is only a note further down
+    const school = School.parentSummary(), atSchool = School.unlocked();
     sheetInner.append(
       nextUpSection(),
+      ...(atSchool ? [school] : []),
       progressSection(),
       scheduleSection(),
       statsSection(),
       stageSection(),
       Rounds.parentSummary(),
-      School.parentSummary(),
+      ...(atSchool ? [] : [school]),
       ...[TransferAdventure.parentSummary()].filter(Boolean),
       ...[TextbookReview.parentSummary()].filter(Boolean),
       Labs.parentSummary(),
