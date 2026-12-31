@@ -334,9 +334,13 @@ const LabHakaru = (() => {
   const chip = c => svg('svg', { viewBox: '0 0 20 20', class: 'hk-pickicon' }, svg('rect', { x: 2, y: 2, width: 16, height: 16, rx: 2, fill: c }));
 
   /* -- 広さ: when putting one on the other does not decide it, count the squares -- */
-  const GRID_PAIRS = [[[2, 6], [3, 3]], [[2, 5], [3, 3]], [[1, 7], [2, 3]], [[4, 2], [3, 3]], [[2, 4], [3, 3]], [[1, 6], [2, 2]], [[5, 2], [3, 3]], [[2, 6], [4, 2]]];
+  /* In half of them the longer sheet is the wider one, in half it is not: with six of eight,
+     「ながい ほう」 was right three times in four and nothing had to be counted. In none does one
+     sheet fit inside the other, so putting them together never settles it. */
+  const GRID_PAIRS = [[[2, 6], [3, 3]], [[2, 5], [3, 3]], [[1, 7], [2, 3]], [[1, 6], [2, 2]],
+    [[2, 4], [3, 3]], [[1, 7], [2, 4]], [[1, 6], [2, 4]], [[1, 7], [3, 3]]];
   function gridQ(){
-    const [a, b] = shuffle(pick(GRID_PAIRS));
+    const [a, b] = shuffle(pick(GRID_PAIRS)).map(s => chance(.5) ? s : [s[1], s[0]]);
     const A = { w: a[0], h: a[1], color: COLORS[2] }, B = { w: b[0], h: b[1], color: COLORS[3] };
     const right = A.w * A.h > B.w * B.h ? 0 : 1;
     const C = 7, XS = [4, 57];
@@ -379,15 +383,17 @@ const LabHakaru = (() => {
     return { kind: 'grid', render, right, solve(){ Labs._test.choose(right); } };
   }
 
-  /* -- かさ: pour both into the same cup. The tall bottle is not the one with more. -- */
+  /* -- かさ: pour both into the same cup. The tall bottle is mostly not the one with more. -- */
   function pourQ(){
     let a = ri(3, 7), b;
     do { b = ri(3, 7); } while (Math.abs(a - b) < 1 || Math.abs(a - b) > 3);
-    // the bottle with less water is the taller one, so the eye says the wrong thing
-    const lessIs = a < b ? 0 : 1;
+    /* mostly the bottle with less water is the taller one, so the eye says the wrong thing —
+       but not always: when it always was,「せの ひくい ほう」 was right every time, unpoured.
+       Each is drawn as wide as its water needs at that height. */
+    const tallIs = (a < b) === chance(.65) ? 0 : 1;
     const bottles = [0, 1].map(i => {
-      const cups = i === 0 ? a : b, tall = i === lessIs;
-      return { cups, w: tall ? 13 : 24, h: tall ? 40 : 26, color: i === 0 ? COLORS[1] : COLORS[2], poured: 0, name: i === 0 ? 'あお' : 'みどり', say: i === 0 ? '青' : '緑' };
+      const cups = i === 0 ? a : b, h = i === tallIs ? 40 : 26;
+      return { cups, w: 2 + 105 * cups / (h - 2), h, color: i === 0 ? COLORS[1] : COLORS[2], poured: 0, name: i === 0 ? 'あお' : 'みどり', say: i === 0 ? '青' : '緑' };
     });
     const right = a > b ? 0 : 1;
     let s, cupRows = [], waters = [], quiet = false;
@@ -596,7 +602,9 @@ const LabHakaru = (() => {
   /* ================= the three だんかい ================= */
   const steps = [
     { t: 'うつして くらべよう', d: 'テープに ながさを うつす', ico: '✂️', say: 'うつして比べよう',
-      make: () => [tapeQ(), tapeQ(), tapeQ(), tapeQ(), tapeQ()] },
+      // never the same answer five times over
+      make: () => { const qs = [tapeQ(), tapeQ(), tapeQ(), tapeQ()], last = tapeQ();
+        return qs.concat(qs.some(q => q.right !== qs[0].right) ? last : until(() => { const q = tapeQ(); return q.right !== qs[0].right ? q : undefined; }, 200) || last); } },
     { t: 'いくつぶん？', d: 'つみきを すきまなく ならべる', ico: '🧱', say: 'いくつ分',
       make(){
         const lens = shuffle([3, 4, 5, 6, 7, 8]).slice(0, 5);

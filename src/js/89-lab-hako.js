@@ -391,9 +391,9 @@ const LabHako = (() => {
     return { kind: 'stamp', render, shape, choices, solve(){ Labs._test.choose(choices.indexOf(shape)); } };
   }
   /** the print is on the paper: which thing made it? */
-  function whichQ(){
-    const ans = pick(['dice', 'tissue', 'juice', 'prism', 'paper', 'snack']);
+  function whichQ(not){                   // `not`: a shape already asked about
     const shapeOf = id => printOf(id, false)[0];
+    const ans = pick(['dice', 'tissue', 'juice', 'prism', 'paper', 'snack'].filter(id => shapeOf(id) !== not));
     const pool = Object.keys(THINGS).filter(k => k !== ans && shapeOf(k) !== shapeOf(ans) && THINGS[k].kind !== 'ball');
     const choices = shuffle([ans].concat(sample(pool, 2)));
     let api0, sc;
@@ -417,7 +417,7 @@ const LabHako = (() => {
         }
       });
     }
-    return { kind: 'which', render, ans, choices, solve(){ Labs._test.choose(choices.indexOf(ans)); } };
+    return { kind: 'which', render, ans, shape: shapeOf(ans), choices, solve(){ Labs._test.choose(choices.indexOf(ans)); } };
   }
 
   /* =============== だんかい3: what is in the bag? =============== */
@@ -612,8 +612,11 @@ const LabHako = (() => {
         return [first[0], rollQ(can, true), stackQ(), chance(.5) ? rollQ(can, false) : first[1], sortQ()];
       } },
     { t: 'かたちを うつそう', d: 'めんを おすと どんな かたち？', ico: '🖐️', say: '形を写そう',
-      make: () => [stampQ(pick(['dice', 'tissue', 'block'])), stampQ(pick(['juice', 'paper'])), whichQ(),
-        chance(.5) ? stampQ('prism') : stampQ(pick(['ball', 'orange'])), chance(.5) ? stampQ(pick(['juice', 'wrap']), true) : whichQ()] },
+      make(){                            // しかく and まる in either order, and the two「どれを おした？」of different shapes
+        const which = whichQ();
+        return shuffle([stampQ(pick(['dice', 'tissue', 'block'])), stampQ(pick(['juice', 'paper']))]).concat(which,
+          chance(.5) ? stampQ('prism') : stampQ(pick(['ball', 'orange'])), chance(.5) ? stampQ(pick(['juice', 'wrap']), true) : whichQ(which.shape));
+      } },
     { t: 'ふくろの なかは？', d: 'さわった ヒントで あてる・おなじに つむ', ico: '👜', say: '袋の中は',
       make(){
         const k = shuffle(['box', 'can', 'ball', 'prism']);

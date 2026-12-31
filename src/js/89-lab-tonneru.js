@@ -231,8 +231,8 @@ const LabTonneru = (() => {
   }
 
   /** a staircase that grows: how many in the next step? */
-  function stairsQ(){
-    const a = ri(1, 2), d = pick([1, 1, 2]), n = 3;
+  function stairsQ(by){
+    const d = by || pick([1, 1, 2]), a = ri(1, d === 1 ? 3 : 2), n = 3;
     const next = a + n * d;
     let api0, wrap;
     const col = (h, newFrom, ghost) => {
@@ -301,11 +301,18 @@ const LabTonneru = (() => {
   const RULES1 = [1, 2, -1, 1, 2, 0];
   const steps = [
     { t: 'なにが おきた？', d: 'いれて ためして きまりを みつける', ico: '🌀', say: '何が起きた',
-      make(){ const rs = shuffle([1, 2, -1, pick([2, 1]), pick([0, 3, -2])]); return rs.map(findQ); } },
+      // five tunnels, five rules: one of them used to come twice every time
+      make: () => shuffle([1, 2, -1].concat(sample([0, 3, -2], 2))).map(findQ) },
     { t: 'なにを いれた？', d: 'でてきた かずから もどって かんがえる', ico: '⏪', say: '何を入れた',
-      make(){ return [backQ(1), backQ(2), backQ(-1), backQ(pick([3, 2])), backQ(pick([-2, -1]))]; } },
+      make(){                            // a different number went in each time, and ふえる and へる in no order
+        const rules = [1].concat(shuffle([2, -1, pick([3, 2]), pick([-2, -1])]));
+        return until(() => { const qs = rules.map(backQ); return new Set(qs.map(q => q.input)).size === qs.length ? qs : undefined; }, 500) || rules.map(backQ);
+      } },
     { t: 'きまりを あてよう', d: 'きまりの カード・ふえる かいだん・もどる トンネル', ico: '🪜', say: '決まりを当てよう',
-      make(){ return [ruleQ(pick(RULES1)), stairsQ(), chainQ(), ruleQ(pick([2, -1, 1])), stairsQ()]; } }
+      make(){                            // two rules, and one staircase growing by 1 and one by 2
+        const r = pick(RULES1), by = shuffle([1, 2]);
+        return [ruleQ(r), stairsQ(by[0]), chainQ(), ruleQ(pick([2, -1, 1].filter(x => x !== r))), stairsQ(by[1])];
+      } }
   ];
 
   return {

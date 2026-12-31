@@ -279,8 +279,9 @@ const LabWakeru = (() => {
 
   /* =============== だんかい3: more friends, a smaller share? =============== */
   const INVERSE = [[6, 2, 3], [6, 3, 2], [12, 3, 4], [12, 4, 3], [8, 2, 4], [8, 4, 2], [12, 2, 3], [12, 3, 2], [4, 2, 4], [4, 4, 2]];
-  function inverseQ(){
-    const [total, k1, k2] = pick(INVERSE);
+  /** `more`: with more friends (へる) or with fewer (ふえる); `not`: a number of berries already asked */
+  function inverseQ(more, not){
+    const [total, k1, k2] = pick(INVERSE.filter(([t, p, q]) => (more == null || (q > p) === more) && t !== not));
     const who = friends(Math.max(k1, k2));
     const right = k2 > k1 ? 1 : 0;                    // 0 ふえる, 1 へる
     let row2, faces, api0;
@@ -329,7 +330,10 @@ const LabWakeru = (() => {
           dealQ(3, 3, d === 3 ? 1 : pick([1, 2]))];
       } },
     { t: 'なんこずつ・なんびき', d: 'ふくろに わける・ふえると へる？', ico: '👜', say: '何こずつ',
-      make: () => [bagQ(2, ri(3, 5)), inverseQ(), bagQ(3, ri(2, 4)), inverseQ(), bagQ(pick([4, 5]), ri(2, 3))] }
+      make(){                            // the two about friends: other berries, and mostly the other way
+        const first = inverseQ(chance(.5)), more = first.k2 > first.k1;
+        return [bagQ(2, ri(3, 5)), first, bagQ(3, ri(2, 4)), inverseQ(chance(.75) ? !more : more, first.total), bagQ(pick([4, 5]), ri(2, 3))];
+      } }
   ];
 
   return {

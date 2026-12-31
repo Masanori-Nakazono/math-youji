@@ -18781,9 +18781,13 @@ const LabHakaru = (() => {
   const chip = c => svg('svg', { viewBox: '0 0 20 20', class: 'hk-pickicon' }, svg('rect', { x: 2, y: 2, width: 16, height: 16, rx: 2, fill: c }));
 
   /* -- 広さ: when putting one on the other does not decide it, count the squares -- */
-  const GRID_PAIRS = [[[2, 6], [3, 3]], [[2, 5], [3, 3]], [[1, 7], [2, 3]], [[4, 2], [3, 3]], [[2, 4], [3, 3]], [[1, 6], [2, 2]], [[5, 2], [3, 3]], [[2, 6], [4, 2]]];
+  /* In half of them the longer sheet is the wider one, in half it is not: with six of eight,
+     「ながい ほう」 was right three times in four and nothing had to be counted. In none does one
+     sheet fit inside the other, so putting them together never settles it. */
+  const GRID_PAIRS = [[[2, 6], [3, 3]], [[2, 5], [3, 3]], [[1, 7], [2, 3]], [[1, 6], [2, 2]],
+    [[2, 4], [3, 3]], [[1, 7], [2, 4]], [[1, 6], [2, 4]], [[1, 7], [3, 3]]];
   function gridQ(){
-    const [a, b] = shuffle(pick(GRID_PAIRS));
+    const [a, b] = shuffle(pick(GRID_PAIRS)).map(s => chance(.5) ? s : [s[1], s[0]]);
     const A = { w: a[0], h: a[1], color: COLORS[2] }, B = { w: b[0], h: b[1], color: COLORS[3] };
     const right = A.w * A.h > B.w * B.h ? 0 : 1;
     const C = 7, XS = [4, 57];
@@ -18826,15 +18830,17 @@ const LabHakaru = (() => {
     return { kind: 'grid', render, right, solve(){ Labs._test.choose(right); } };
   }
 
-  /* -- かさ: pour both into the same cup. The tall bottle is not the one with more. -- */
+  /* -- かさ: pour both into the same cup. The tall bottle is mostly not the one with more. -- */
   function pourQ(){
     let a = ri(3, 7), b;
     do { b = ri(3, 7); } while (Math.abs(a - b) < 1 || Math.abs(a - b) > 3);
-    // the bottle with less water is the taller one, so the eye says the wrong thing
-    const lessIs = a < b ? 0 : 1;
+    /* mostly the bottle with less water is the taller one, so the eye says the wrong thing —
+       but not always: when it always was,「せの ひくい ほう」 was right every time, unpoured.
+       Each is drawn as wide as its water needs at that height. */
+    const tallIs = (a < b) === chance(.65) ? 0 : 1;
     const bottles = [0, 1].map(i => {
-      const cups = i === 0 ? a : b, tall = i === lessIs;
-      return { cups, w: tall ? 13 : 24, h: tall ? 40 : 26, color: i === 0 ? COLORS[1] : COLORS[2], poured: 0, name: i === 0 ? 'あお' : 'みどり', say: i === 0 ? '青' : '緑' };
+      const cups = i === 0 ? a : b, h = i === tallIs ? 40 : 26;
+      return { cups, w: 2 + 105 * cups / (h - 2), h, color: i === 0 ? COLORS[1] : COLORS[2], poured: 0, name: i === 0 ? 'あお' : 'みどり', say: i === 0 ? '青' : '緑' };
     });
     const right = a > b ? 0 : 1;
     let s, cupRows = [], waters = [], quiet = false;
@@ -19043,7 +19049,9 @@ const LabHakaru = (() => {
   /* ================= the three だんかい ================= */
   const steps = [
     { t: 'うつして くらべよう', d: 'テープに ながさを うつす', ico: '✂️', say: 'うつして比べよう',
-      make: () => [tapeQ(), tapeQ(), tapeQ(), tapeQ(), tapeQ()] },
+      // never the same answer five times over
+      make: () => { const qs = [tapeQ(), tapeQ(), tapeQ(), tapeQ()], last = tapeQ();
+        return qs.concat(qs.some(q => q.right !== qs[0].right) ? last : until(() => { const q = tapeQ(); return q.right !== qs[0].right ? q : undefined; }, 200) || last); } },
     { t: 'いくつぶん？', d: 'つみきを すきまなく ならべる', ico: '🧱', say: 'いくつ分',
       make(){
         const lens = shuffle([3, 4, 5, 6, 7, 8]).slice(0, 5);
@@ -19457,9 +19465,9 @@ const LabHako = (() => {
     return { kind: 'stamp', render, shape, choices, solve(){ Labs._test.choose(choices.indexOf(shape)); } };
   }
   /** the print is on the paper: which thing made it? */
-  function whichQ(){
-    const ans = pick(['dice', 'tissue', 'juice', 'prism', 'paper', 'snack']);
+  function whichQ(not){                   // `not`: a shape already asked about
     const shapeOf = id => printOf(id, false)[0];
+    const ans = pick(['dice', 'tissue', 'juice', 'prism', 'paper', 'snack'].filter(id => shapeOf(id) !== not));
     const pool = Object.keys(THINGS).filter(k => k !== ans && shapeOf(k) !== shapeOf(ans) && THINGS[k].kind !== 'ball');
     const choices = shuffle([ans].concat(sample(pool, 2)));
     let api0, sc;
@@ -19483,7 +19491,7 @@ const LabHako = (() => {
         }
       });
     }
-    return { kind: 'which', render, ans, choices, solve(){ Labs._test.choose(choices.indexOf(ans)); } };
+    return { kind: 'which', render, ans, shape: shapeOf(ans), choices, solve(){ Labs._test.choose(choices.indexOf(ans)); } };
   }
 
   /* =============== だんかい3: what is in the bag? =============== */
@@ -19678,8 +19686,11 @@ const LabHako = (() => {
         return [first[0], rollQ(can, true), stackQ(), chance(.5) ? rollQ(can, false) : first[1], sortQ()];
       } },
     { t: 'かたちを うつそう', d: 'めんを おすと どんな かたち？', ico: '🖐️', say: '形を写そう',
-      make: () => [stampQ(pick(['dice', 'tissue', 'block'])), stampQ(pick(['juice', 'paper'])), whichQ(),
-        chance(.5) ? stampQ('prism') : stampQ(pick(['ball', 'orange'])), chance(.5) ? stampQ(pick(['juice', 'wrap']), true) : whichQ()] },
+      make(){                            // しかく and まる in either order, and the two「どれを おした？」of different shapes
+        const which = whichQ();
+        return shuffle([stampQ(pick(['dice', 'tissue', 'block'])), stampQ(pick(['juice', 'paper']))]).concat(which,
+          chance(.5) ? stampQ('prism') : stampQ(pick(['ball', 'orange'])), chance(.5) ? stampQ(pick(['juice', 'wrap']), true) : whichQ(which.shape));
+      } },
     { t: 'ふくろの なかは？', d: 'さわった ヒントで あてる・おなじに つむ', ico: '👜', say: '袋の中は',
       make(){
         const k = shuffle(['box', 'can', 'ball', 'prism']);
@@ -20059,7 +20070,7 @@ const LabIroita = (() => {
 
   const steps = [
     { t: 'まわして はめよう', d: 'せんの ある かたちに はめる', ico: '🔄', say: '回してはめよう',
-      make: () => ['shikaku', 'yama', 'heikou', 'naga', 'oosan'].map(id => puzzle(id, 'lines')) },
+      make: () => shuffle(['shikaku', 'yama', 'heikou']).concat(shuffle(['naga', 'oosan'])).map(id => puzzle(id, 'lines')) },
     { t: 'かげ だけ', d: 'せんの ない かたちを つくる', ico: '🌓', say: '影だけ',
       make: () => [pick(['shikaku', 'yama', 'heikou']), 'oosan', pick(['hishi', 'naga']), pick(['ouchi', 'yotto']), pick(['sakana', 'kaidan'])].map(id => puzzle(id, 'shadow')) },
     { t: '1まい うごかすと？', d: 'かたちを かえて、なんまいか かぞえる', ico: '✨', say: '一枚動かすと',
@@ -20151,10 +20162,10 @@ const LabMichi = (() => {
         { x: 562, y: GROUND, tags: ['desk-right'], d: 'つくえの みぎ', say: '机の右', refs: ['desk'] }
       ],
       asks: [
-        { tag: 'box-up', t: 'はこの うえ', say: '箱の上' },
-        { tag: 'desk-down', t: 'つくえの した', say: '机の下' },
-        { tag: 'desk-up', t: 'つくえの うえ', say: '机の上' },
-        { tag: 'box-next', t: 'はこの となり', say: '箱の隣' }
+        { tag: 'box-up', t: 'はこの うえ', say: '箱の上', refs: ['box'] },
+        { tag: 'desk-down', t: 'つくえの した', say: '机の下', refs: ['desk'] },
+        { tag: 'desk-up', t: 'つくえの うえ', say: '机の上', refs: ['desk'] },
+        { tag: 'box-next', t: 'はこの となり', say: '箱の隣', refs: ['box'] }
       ]
     };
   }
@@ -20164,20 +20175,23 @@ const LabMichi = (() => {
     const name = i => a[i].n, sayN = i => a[i].say;
     const spots = gaps.map((x, j) => {
       const tags = [], refs = [];
-      if (j > 0){ tags.push('right-' + (j - 1)); refs.push('a' + (j - 1)); }
-      if (j < 3){ tags.push('left-' + j); refs.push('a' + j); }
+      /* past the next one along is still to its みぎ: only the place right beside it was taken,
+         and a child who put it at the far right of「くまの みぎ」 was told it was wrong */
+      for (let i = 0; i < 3; i++) tags.push((i < j ? 'right-' : 'left-') + i);
+      if (j > 0) refs.push('a' + (j - 1));
+      if (j < 3) refs.push('a' + j);
       if (j > 0 && j < 3) tags.push('between-' + (j - 1));
       const d = j === 0 ? name(0) + 'の ひだり' : j === 3 ? name(2) + 'の みぎ' : name(j - 1) + 'と ' + name(j) + 'の あいだ';
       const say = j === 0 ? sayN(0) + 'の左' : j === 3 ? sayN(2) + 'の右' : sayN(j - 1) + 'と、' + sayN(j) + 'の間';
       return { x, y: GROUND, tags, d, say, refs };
     });
     const asks = [
-      { tag: 'between-0', t: name(0) + 'と ' + name(1) + 'の あいだ', say: sayN(0) + 'と、' + sayN(1) + 'の間' },
-      { tag: 'between-1', t: name(1) + 'と ' + name(2) + 'の あいだ', say: sayN(1) + 'と、' + sayN(2) + 'の間' },
-      { tag: 'right-1', t: name(1) + 'の みぎ', say: sayN(1) + 'の右', lr: true },
-      { tag: 'left-1', t: name(1) + 'の ひだり', say: sayN(1) + 'の左', lr: true },
-      { tag: 'right-2', t: name(2) + 'の みぎ', say: sayN(2) + 'の右', lr: true },
-      { tag: 'left-0', t: name(0) + 'の ひだり', say: sayN(0) + 'の左', lr: true }
+      { tag: 'between-0', t: name(0) + 'と ' + name(1) + 'の あいだ', say: sayN(0) + 'と、' + sayN(1) + 'の間', refs: ['a0', 'a1'] },
+      { tag: 'between-1', t: name(1) + 'と ' + name(2) + 'の あいだ', say: sayN(1) + 'と、' + sayN(2) + 'の間', refs: ['a1', 'a2'] },
+      { tag: 'right-1', t: name(1) + 'の みぎ', say: sayN(1) + 'の右', lr: true, refs: ['a1'] },
+      { tag: 'left-1', t: name(1) + 'の ひだり', say: sayN(1) + 'の左', lr: true, refs: ['a1'] },
+      { tag: 'right-2', t: name(2) + 'の みぎ', say: sayN(2) + 'の右', lr: true, refs: ['a2'] },
+      { tag: 'left-0', t: name(0) + 'の ひだり', say: sayN(0) + 'の左', lr: true, refs: ['a0'] }
     ];
     return {
       lr: true,
@@ -20228,13 +20242,8 @@ const LabMichi = (() => {
       if (okSpot(sp)){ api0.done(ask.say + '！ぴったりだね。'); return; }
       const n = api0.miss();
       api0.hint('いまは ' + sp.d + '。' + ask.t + 'に うごかそう', 'いまは、' + sp.say + 'に、いるね。' + ask.say + 'に、動かそう。', 300);
-      if (n >= 2){ api0.helped(); refsOf().forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
+      if (n >= 2){ api0.helped(); ask.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
       if (n >= 3) scene.spots.forEach((p, j) => { if (okSpot(p)) pulse($('.mc-spot[data-i="' + j + '"]', s)); });
-    }
-    /** the things the words are about */
-    function refsOf(){
-      const sp = scene.spots.filter(okSpot);
-      return Array.from(new Set([].concat(...sp.map(p => p.refs))));
     }
     return { kind: 'put', render, ask, get at(){ return at; }, tap,
       rightIndex: () => scene.spots.findIndex(okSpot),
@@ -20245,7 +20254,8 @@ const LabMichi = (() => {
   function whereQ(sceneKind){
     const scene = sceneKind === 'row' ? rowScene() : roomScene();
     const i = ri(0, scene.spots.length - 1), sp = scene.spots[i];
-    const others = sample(scene.spots.filter((p, j) => j !== i), 2);
+    /* what is at the desk is to the box's みぎ too: not a wrong answer to offer there */
+    const others = sample(scene.spots.filter((p, j) => j !== i && !(p.tags.includes('box-right') && sp.x > p.x)), 2);
     const choices = shuffle([sp].concat(others));
     const h = hero();
     let s;
@@ -20513,10 +20523,16 @@ const LabMichi = (() => {
     { n: 5, start: [0, 2], goal: [4, 2], a: 'rrrr', b: 'uurrrrdd' },
     { n: 5, start: [0, 4], goal: [3, 1], a: 'uuurrr', b: 'rrrruuul' },
     { n: 5, start: [0, 4], goal: [2, 0], a: 'uuuurr', b: 'rrrruuuull' },
-    { n: 5, start: [0, 0], goal: [3, 2], a: 'rrrdd', b: 'ddddrrruu' }
+    { n: 5, start: [0, 0], goal: [3, 2], a: 'rrrdd', b: 'ddddrrruu' },
+    // the shorter one with more corners, or going round too: a straight look is not enough
+    { n: 5, start: [0, 4], goal: [3, 1], a: 'ururur', b: 'rrrruuul' },
+    { n: 5, start: [0, 3], goal: [4, 3], a: 'urrrrd', b: 'uuurrrrddd' },
+    { n: 5, start: [0, 1], goal: [3, 3], a: 'drrrd', b: 'urrrrdddl' },
+    { n: 5, start: [0, 4], goal: [4, 2], a: 'rrruru', b: 'uuuurrrrdd' },
+    { n: 5, start: [1, 4], goal: [1, 0], a: 'uuuu', b: 'luuuur' }
   ];
-  function shortQ(){
-    const w = pick(WAYS), flip = chance(.5);
+  function shortQ(not){                   // `not`: the ways already asked about
+    const w = pick(WAYS.filter(x => x !== not)), flip = chance(.5);
     const fx = x => flip ? w.n - 1 - x : x, fd = d => flip ? ({ l: 'r', r: 'l' }[d] || d) : d;
     const f = { n: w.n, start: [fx(w.start[0]), w.start[1]], goal: [fx(w.goal[0]), w.goal[1]], rocks: new Set() };
     const routes = shuffle([w.a, w.b].map(r => r.split('').map(fd)));
@@ -20549,7 +20565,7 @@ const LabMichi = (() => {
           svg('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff' }, String(i + 1)));
       }));
     }
-    return { kind: 'short', render, right, routes, solve(){ Labs._test.choose(right); } };
+    return { kind: 'short', render, right, routes, way: w, solve(){ Labs._test.choose(right); } };
   }
 
   const steps = [
@@ -20561,7 +20577,7 @@ const LabMichi = (() => {
     { t: 'やじるしで すすもう', d: 'カードを ならべて きのみまで', ico: '➡️', say: '矢印で進もう',
       make: () => [arrowsQ(4, 3, 3, 0), arrowsQ(4, 3, 5, 0), arrowsQ(5, 4, 6, 1), arrowsQ(5, 4, 7, 2), arrowsQ(5, 5, 8, 3)] },
     { t: 'みちを よもう', d: 'どこに つく？ どっちが ちかい？', ico: '🗺️', say: '道を読もう',
-      make: () => [predictQ(), shortQ(), predictQ(), shortQ(), predictQ()] }
+      make(){ const first = shortQ(); return [predictQ(), first, predictQ(), shortQ(first.way), predictQ()]; } }
   ];
 
   return {
@@ -20808,8 +20824,8 @@ const LabTonneru = (() => {
   }
 
   /** a staircase that grows: how many in the next step? */
-  function stairsQ(){
-    const a = ri(1, 2), d = pick([1, 1, 2]), n = 3;
+  function stairsQ(by){
+    const d = by || pick([1, 1, 2]), a = ri(1, d === 1 ? 3 : 2), n = 3;
     const next = a + n * d;
     let api0, wrap;
     const col = (h, newFrom, ghost) => {
@@ -20878,11 +20894,18 @@ const LabTonneru = (() => {
   const RULES1 = [1, 2, -1, 1, 2, 0];
   const steps = [
     { t: 'なにが おきた？', d: 'いれて ためして きまりを みつける', ico: '🌀', say: '何が起きた',
-      make(){ const rs = shuffle([1, 2, -1, pick([2, 1]), pick([0, 3, -2])]); return rs.map(findQ); } },
+      // five tunnels, five rules: one of them used to come twice every time
+      make: () => shuffle([1, 2, -1].concat(sample([0, 3, -2], 2))).map(findQ) },
     { t: 'なにを いれた？', d: 'でてきた かずから もどって かんがえる', ico: '⏪', say: '何を入れた',
-      make(){ return [backQ(1), backQ(2), backQ(-1), backQ(pick([3, 2])), backQ(pick([-2, -1]))]; } },
+      make(){                            // a different number went in each time, and ふえる and へる in no order
+        const rules = [1].concat(shuffle([2, -1, pick([3, 2]), pick([-2, -1])]));
+        return until(() => { const qs = rules.map(backQ); return new Set(qs.map(q => q.input)).size === qs.length ? qs : undefined; }, 500) || rules.map(backQ);
+      } },
     { t: 'きまりを あてよう', d: 'きまりの カード・ふえる かいだん・もどる トンネル', ico: '🪜', say: '決まりを当てよう',
-      make(){ return [ruleQ(pick(RULES1)), stairsQ(), chainQ(), ruleQ(pick([2, -1, 1])), stairsQ()]; } }
+      make(){                            // two rules, and one staircase growing by 1 and one by 2
+        const r = pick(RULES1), by = shuffle([1, 2]);
+        return [ruleQ(r), stairsQ(by[0]), chainQ(), ruleQ(pick([2, -1, 1].filter(x => x !== r))), stairsQ(by[1])];
+      } }
   ];
 
   return {
@@ -21177,8 +21200,9 @@ const LabWakeru = (() => {
 
   /* =============== だんかい3: more friends, a smaller share? =============== */
   const INVERSE = [[6, 2, 3], [6, 3, 2], [12, 3, 4], [12, 4, 3], [8, 2, 4], [8, 4, 2], [12, 2, 3], [12, 3, 2], [4, 2, 4], [4, 4, 2]];
-  function inverseQ(){
-    const [total, k1, k2] = pick(INVERSE);
+  /** `more`: with more friends (へる) or with fewer (ふえる); `not`: a number of berries already asked */
+  function inverseQ(more, not){
+    const [total, k1, k2] = pick(INVERSE.filter(([t, p, q]) => (more == null || (q > p) === more) && t !== not));
     const who = friends(Math.max(k1, k2));
     const right = k2 > k1 ? 1 : 0;                    // 0 ふえる, 1 へる
     let row2, faces, api0;
@@ -21227,7 +21251,10 @@ const LabWakeru = (() => {
           dealQ(3, 3, d === 3 ? 1 : pick([1, 2]))];
       } },
     { t: 'なんこずつ・なんびき', d: 'ふくろに わける・ふえると へる？', ico: '👜', say: '何こずつ',
-      make: () => [bagQ(2, ri(3, 5)), inverseQ(), bagQ(3, ri(2, 4)), inverseQ(), bagQ(pick([4, 5]), ri(2, 3))] }
+      make(){                            // the two about friends: other berries, and mostly the other way
+        const first = inverseQ(chance(.5)), more = first.k2 > first.k1;
+        return [bagQ(2, ri(3, 5)), first, bagQ(3, ri(2, 4)), inverseQ(chance(.75) ? !more : more, first.total), bagQ(pick([4, 5]), ri(2, 3))];
+      } }
   ];
 
   return {

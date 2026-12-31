@@ -83,6 +83,13 @@ jobs:
       - name: Verify round navigation, visible identity and saved selection
         run: node tools/test-round-navigation.cjs
 
+      - name: Verify the questions of the six games
+        run: |
+          node tools/test-labs.cjs > out.log 2>&1 && { cat out.log; exit 0; }
+          cat out.log
+          echo "::error title=test-labs failed::$(grep -v '^PASS' out.log | head -c 900 | tr '\r\n' '  ')"
+          exit 1
+
       - name: Verify the third lap, しょうがっこうの さんすう
         run: |
           node tools/test-school.cjs > out.log 2>&1 && { cat out.log; exit 0; }

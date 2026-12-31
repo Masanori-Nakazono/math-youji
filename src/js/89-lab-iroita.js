@@ -359,7 +359,7 @@ const LabIroita = (() => {
 
   const steps = [
     { t: 'まわして はめよう', d: 'せんの ある かたちに はめる', ico: '🔄', say: '回してはめよう',
-      make: () => ['shikaku', 'yama', 'heikou', 'naga', 'oosan'].map(id => puzzle(id, 'lines')) },
+      make: () => shuffle(['shikaku', 'yama', 'heikou']).concat(shuffle(['naga', 'oosan'])).map(id => puzzle(id, 'lines')) },
     { t: 'かげ だけ', d: 'せんの ない かたちを つくる', ico: '🌓', say: '影だけ',
       make: () => [pick(['shikaku', 'yama', 'heikou']), 'oosan', pick(['hishi', 'naga']), pick(['ouchi', 'yotto']), pick(['sakana', 'kaidan'])].map(id => puzzle(id, 'shadow')) },
     { t: '1まい うごかすと？', d: 'かたちを かえて、なんまいか かぞえる', ico: '✨', say: '一枚動かすと',

@@ -72,10 +72,10 @@ const LabMichi = (() => {
         { x: 562, y: GROUND, tags: ['desk-right'], d: 'つくえの みぎ', say: '机の右', refs: ['desk'] }
       ],
       asks: [
-        { tag: 'box-up', t: 'はこの うえ', say: '箱の上' },
-        { tag: 'desk-down', t: 'つくえの した', say: '机の下' },
-        { tag: 'desk-up', t: 'つくえの うえ', say: '机の上' },
-        { tag: 'box-next', t: 'はこの となり', say: '箱の隣' }
+        { tag: 'box-up', t: 'はこの うえ', say: '箱の上', refs: ['box'] },
+        { tag: 'desk-down', t: 'つくえの した', say: '机の下', refs: ['desk'] },
+        { tag: 'desk-up', t: 'つくえの うえ', say: '机の上', refs: ['desk'] },
+        { tag: 'box-next', t: 'はこの となり', say: '箱の隣', refs: ['box'] }
       ]
     };
   }
@@ -85,20 +85,23 @@ const LabMichi = (() => {
     const name = i => a[i].n, sayN = i => a[i].say;
     const spots = gaps.map((x, j) => {
       const tags = [], refs = [];
-      if (j > 0){ tags.push('right-' + (j - 1)); refs.push('a' + (j - 1)); }
-      if (j < 3){ tags.push('left-' + j); refs.push('a' + j); }
+      /* past the next one along is still to its みぎ: only the place right beside it was taken,
+         and a child who put it at the far right of「くまの みぎ」 was told it was wrong */
+      for (let i = 0; i < 3; i++) tags.push((i < j ? 'right-' : 'left-') + i);
+      if (j > 0) refs.push('a' + (j - 1));
+      if (j < 3) refs.push('a' + j);
       if (j > 0 && j < 3) tags.push('between-' + (j - 1));
       const d = j === 0 ? name(0) + 'の ひだり' : j === 3 ? name(2) + 'の みぎ' : name(j - 1) + 'と ' + name(j) + 'の あいだ';
       const say = j === 0 ? sayN(0) + 'の左' : j === 3 ? sayN(2) + 'の右' : sayN(j - 1) + 'と、' + sayN(j) + 'の間';
       return { x, y: GROUND, tags, d, say, refs };
     });
     const asks = [
-      { tag: 'between-0', t: name(0) + 'と ' + name(1) + 'の あいだ', say: sayN(0) + 'と、' + sayN(1) + 'の間' },
-      { tag: 'between-1', t: name(1) + 'と ' + name(2) + 'の あいだ', say: sayN(1) + 'と、' + sayN(2) + 'の間' },
-      { tag: 'right-1', t: name(1) + 'の みぎ', say: sayN(1) + 'の右', lr: true },
-      { tag: 'left-1', t: name(1) + 'の ひだり', say: sayN(1) + 'の左', lr: true },
-      { tag: 'right-2', t: name(2) + 'の みぎ', say: sayN(2) + 'の右', lr: true },
-      { tag: 'left-0', t: name(0) + 'の ひだり', say: sayN(0) + 'の左', lr: true }
+      { tag: 'between-0', t: name(0) + 'と ' + name(1) + 'の あいだ', say: sayN(0) + 'と、' + sayN(1) + 'の間', refs: ['a0', 'a1'] },
+      { tag: 'between-1', t: name(1) + 'と ' + name(2) + 'の あいだ', say: sayN(1) + 'と、' + sayN(2) + 'の間', refs: ['a1', 'a2'] },
+      { tag: 'right-1', t: name(1) + 'の みぎ', say: sayN(1) + 'の右', lr: true, refs: ['a1'] },
+      { tag: 'left-1', t: name(1) + 'の ひだり', say: sayN(1) + 'の左', lr: true, refs: ['a1'] },
+      { tag: 'right-2', t: name(2) + 'の みぎ', say: sayN(2) + 'の右', lr: true, refs: ['a2'] },
+      { tag: 'left-0', t: name(0) + 'の ひだり', say: sayN(0) + 'の左', lr: true, refs: ['a0'] }
     ];
     return {
       lr: true,
@@ -149,13 +152,8 @@ const LabMichi = (() => {
       if (okSpot(sp)){ api0.done(ask.say + '！ぴったりだね。'); return; }
       const n = api0.miss();
       api0.hint('いまは ' + sp.d + '。' + ask.t + 'に うごかそう', 'いまは、' + sp.say + 'に、いるね。' + ask.say + 'に、動かそう。', 300);
-      if (n >= 2){ api0.helped(); refsOf().forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
+      if (n >= 2){ api0.helped(); ask.refs.forEach(r => pulse($('[data-ref="' + r + '"]', s))); }
       if (n >= 3) scene.spots.forEach((p, j) => { if (okSpot(p)) pulse($('.mc-spot[data-i="' + j + '"]', s)); });
-    }
-    /** the things the words are about */
-    function refsOf(){
-      const sp = scene.spots.filter(okSpot);
-      return Array.from(new Set([].concat(...sp.map(p => p.refs))));
     }
     return { kind: 'put', render, ask, get at(){ return at; }, tap,
       rightIndex: () => scene.spots.findIndex(okSpot),
@@ -166,7 +164,8 @@ const LabMichi = (() => {
   function whereQ(sceneKind){
     const scene = sceneKind === 'row' ? rowScene() : roomScene();
     const i = ri(0, scene.spots.length - 1), sp = scene.spots[i];
-    const others = sample(scene.spots.filter((p, j) => j !== i), 2);
+    /* what is at the desk is to the box's みぎ too: not a wrong answer to offer there */
+    const others = sample(scene.spots.filter((p, j) => j !== i && !(p.tags.includes('box-right') && sp.x > p.x)), 2);
     const choices = shuffle([sp].concat(others));
     const h = hero();
     let s;
@@ -434,10 +433,16 @@ const LabMichi = (() => {
     { n: 5, start: [0, 2], goal: [4, 2], a: 'rrrr', b: 'uurrrrdd' },
     { n: 5, start: [0, 4], goal: [3, 1], a: 'uuurrr', b: 'rrrruuul' },
     { n: 5, start: [0, 4], goal: [2, 0], a: 'uuuurr', b: 'rrrruuuull' },
-    { n: 5, start: [0, 0], goal: [3, 2], a: 'rrrdd', b: 'ddddrrruu' }
+    { n: 5, start: [0, 0], goal: [3, 2], a: 'rrrdd', b: 'ddddrrruu' },
+    // the shorter one with more corners, or going round too: a straight look is not enough
+    { n: 5, start: [0, 4], goal: [3, 1], a: 'ururur', b: 'rrrruuul' },
+    { n: 5, start: [0, 3], goal: [4, 3], a: 'urrrrd', b: 'uuurrrrddd' },
+    { n: 5, start: [0, 1], goal: [3, 3], a: 'drrrd', b: 'urrrrdddl' },
+    { n: 5, start: [0, 4], goal: [4, 2], a: 'rrruru', b: 'uuuurrrrdd' },
+    { n: 5, start: [1, 4], goal: [1, 0], a: 'uuuu', b: 'luuuur' }
   ];
-  function shortQ(){
-    const w = pick(WAYS), flip = chance(.5);
+  function shortQ(not){                   // `not`: the ways already asked about
+    const w = pick(WAYS.filter(x => x !== not)), flip = chance(.5);
     const fx = x => flip ? w.n - 1 - x : x, fd = d => flip ? ({ l: 'r', r: 'l' }[d] || d) : d;
     const f = { n: w.n, start: [fx(w.start[0]), w.start[1]], goal: [fx(w.goal[0]), w.goal[1]], rocks: new Set() };
     const routes = shuffle([w.a, w.b].map(r => r.split('').map(fd)));
@@ -470,7 +475,7 @@ const LabMichi = (() => {
           svg('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff' }, String(i + 1)));
       }));
     }
-    return { kind: 'short', render, right, routes, solve(){ Labs._test.choose(right); } };
+    return { kind: 'short', render, right, routes, way: w, solve(){ Labs._test.choose(right); } };
   }
 
   const steps = [
@@ -482,7 +487,7 @@ const LabMichi = (() => {
     { t: 'やじるしで すすもう', d: 'カードを ならべて きのみまで', ico: '➡️', say: '矢印で進もう',
       make: () => [arrowsQ(4, 3, 3, 0), arrowsQ(4, 3, 5, 0), arrowsQ(5, 4, 6, 1), arrowsQ(5, 4, 7, 2), arrowsQ(5, 5, 8, 3)] },
     { t: 'みちを よもう', d: 'どこに つく？ どっちが ちかい？', ico: '🗺️', say: '道を読もう',
-      make: () => [predictQ(), shortQ(), predictQ(), shortQ(), predictQ()] }
+      make(){ const first = shortQ(); return [predictQ(), first, predictQ(), shortQ(first.way), predictQ()]; } }
   ];
 
   return {
