@@ -97,6 +97,13 @@ jobs:
           echo "::error title=test-replay failed::$(grep -v '^ok' out.log | head -c 900 | tr '\r\n' '  ')"
           exit 1
 
+      - name: Verify the book's review, the child's own answer as a picture
+        run: |
+          node tools/test-own-answer.cjs > out.log 2>&1 && { cat out.log; exit 0; }
+          cat out.log
+          echo "::error title=test-own-answer failed::$(grep -v '^ok' out.log | head -c 900 | tr '\r\n' '  ')"
+          exit 1
+
       - name: Verify the third lap, しょうがっこうの さんすう
         run: |
           node tools/test-school.cjs > out.log 2>&1 && { cat out.log; exit 0; }

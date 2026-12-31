@@ -238,7 +238,8 @@
   .review-order.horizontal .review-object-choice{flex:0 1 68px;min-width:0;padding:2px;box-sizing:border-box;}
   .review-order.horizontal .review-object-choice .review-art{width:100%;max-width:48px;flex:0 1 auto;}
   .review-order.horizontal .review-start{left:-4px;}
-  .review-compare .review-objects{display:flex;flex-wrap:wrap;max-width:280px;justify-content:start;gap:4px;}
+  /* in fives, so that two rows can be compared line by line */
+  .review-compare .review-objects{display:grid;grid-template-columns:repeat(5,48px);justify-content:center;gap:4px;}
   .review-two-scenes{gap:8px;}
   .review-two-scenes .review-tray{padding:8px 4px;}
   .review-two-scenes .review-objects{display:flex;}
@@ -324,6 +325,65 @@
   .review-pair-target,.review-pair-object{min-width:0;width:100%;gap:4px;}
   .review-sequence{gap:8px;}
   .review-sequence span{min-width:64px;padding:8px;font-size:32px;}
+}
+
+/* the child's own answer, drawn next to the question after a mistake: always the same blue */
+.review-mine{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 14px;border:2px solid var(--c-blue);border-radius:18px;background:var(--card);}
+.review-scene>.review-mine{margin-top:12px;}
+.review-mine-label{font-size:17px;font-weight:900;white-space:nowrap;}
+.review-block.mine,.review-stair-blocks i.mine{background:#83BFE8;border:2px solid #2F6E9E;box-shadow:none;}
+.review-block.over{border-style:dashed;opacity:.65;}
+.review-mine-sum{font-size:22px;white-space:nowrap;}
+.review-stair.gap:has(.mine) span{color:var(--ink);}
+.review-plate strong.mine{display:inline-block;padding:0 12px;border:2px solid var(--c-blue);border-radius:12px;background:var(--card);}
+.review-place{box-sizing:border-box;width:68px;height:68px;border:3px dashed var(--accent);border-radius:14px;}
+.review-picked{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:48px;}
+.review-picked .review-art,.review-picked .review-place{width:48px;height:48px;flex-basis:48px;}
+.review-picked .review-art.over{outline:3px dashed var(--ink-soft);outline-offset:-1px;border-radius:12px;opacity:.5;}
+.review-beside{display:flex;gap:12px;align-items:stretch;justify-content:center;}
+.review-beside>.review-tray{flex:1 1 0;}
+.review-beside>.review-mine{flex:0 1 auto;min-width:230px;box-sizing:border-box;}
+/* the same number of px for each: a row of these is compared with the row above */
+.review-bar{display:flex;justify-content:flex-start;gap:3px;min-height:22px;}
+.review-bar i{box-sizing:border-box;flex:0 1 22px;height:22px;border-radius:5px;background:#E9C26C;border:2px solid #8B723C;}
+.review-bar i.came{background:#83BFB0;border-color:#3E7C6D;}
+.review-bar i.gone{background:transparent;border-style:dashed;}
+.review-bar i.mine{background:#83BFE8;border-color:#2F6E9E;}
+.review-bar i.five{margin-left:7px;}
+.review-expression .review-bar,.review-story .review-bar,.review-equation-title .review-bar{margin-top:8px;justify-content:center;}
+.review-story .review-bar{justify-content:flex-start;}
+.review-mine-sums{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:4px 14px;width:fit-content;max-width:100%;box-sizing:border-box;margin:8px auto 0;padding:6px 14px;}
+.review-mine-sums .review-bar i{flex:none;width:var(--cell,22px);}
+.review-mine-row{border-color:var(--c-blue)!important;background:var(--card);}
+.review-token{box-sizing:border-box;filter:none;border-radius:12px;background:#E9C26C;border:3px solid #8B723C;}
+.review-token.mine{background:#83BFE8;border-color:#2F6E9E;}
+.review-token.gone{background:transparent;border-style:dashed;opacity:1!important;}
+.review-start.mine{background:var(--card);color:var(--ink);border:3px solid var(--c-blue);line-height:26px;}
+.review-start.got{background:var(--good);}
+.review-engine{display:block;font-size:30px;line-height:1.1;}
+.review-engine.right{transform:scaleX(-1);}
+.review-body.tighter .review-scene:has(.review-mine-sums)>p{display:none;}
+.review-fact{font-size:28px!important;font-weight:900;}
+@media(max-width:900px){
+  .review-beside{flex-direction:column;}
+  .review-bar i{flex-basis:18px;height:18px;}
+  .review-bar{gap:2px;min-height:18px;}
+  .review-mine-sums{--cell:14px;gap:4px 10px;padding:6px 10px;}
+  .review-mine-sums .review-mine-label{font-size:15px;}
+  .review-engine{display:inline-block;margin-right:4px;font-size:24px;}
+  .review-place{width:64px;height:64px;}
+}
+@media(min-width:901px){
+  /* 10 left and 10 taken: twice as long as any row there is */
+  .review-body.tight .review-tray.review-mine-row .review-objects{flex-wrap:wrap!important;}
+}
+@media(max-width:640px){.review-mine-sums{--cell:10px;}}
+@media(max-width:360px){.review-scene .review-mine-sums{--cell:5px;padding:6px;}.review-mine-sums .review-bar i.five{margin-left:4px;}.review-mine-sums .review-mine-label{font-size:13px;}}
+@media(max-width:480px){
+  .review-mine-sums{--cell:6px;gap:4px 8px;}
+  .review-story .review-bar{flex-wrap:wrap;}
+  .review-mine-sums .review-bar{gap:1px;}
+  .review-mine-sums .review-bar i{border-width:1px;border-radius:3px;}
 }
 
 /* Native controls keep the same drawing as the touch games. */

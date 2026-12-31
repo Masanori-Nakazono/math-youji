@@ -178,7 +178,7 @@ const TextbookReview = (() => {
       const x=generate(id,run.step),k=same(x),cost=(k===run.last?1000:0)+met(k)*10+met(k+x.thing);
       if(cost<least){least=cost;q=x;}
     }
-    run.last=same(q);[run.last,run.last+q.thing].forEach(k=>{run.met[k]=met(k)+1;});q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
+    run.last=same(q);[run.last,run.last+q.thing].forEach(k=>{run.met[k]=met(k)+1;});q.lessonId=id;q.missed=false;q.supported=false;q.done=false;q.misses=0;q.selected=[];q.marked=null;q.pairs=[];q.active=0;q.values=[null,null,null];q.op=null;q.left=0;
     exitArmed=false;renderQuestion();focusHeading(true);say(q.prompt);
   }
   // Own vector illustrations: keep quantity and spatial direction clear at any screen size.
@@ -207,9 +207,14 @@ const TextbookReview = (() => {
       if(step%2===0){r.type='zeroCount';r.a=step%4===0?0:ri(1,10);r.answer=r.a;r.prompt='おさらの なかは いくつ？';}
       else{r.type='sequence';r.a=ri(1,9);r.reverse=step%4===3;r.answer=r.a;r.prompt=(r.reverse?'おおきい かずから':'ちいさい かずから')+' じゅんに ならべよう。□は いくつ？';}
     }else if(['horizontal','vertical','train','cardinal'].includes(r.type)){
-      r.a=ri(5,8);r.n=ri(1,r.a);
+      r.a=ri(5,8);
+      /* mostly somewhere inside the row: the end itself needs no counting, and「8ひき えらぼう」
+         out of eight no stopping. And not the middle one, which is right from either side. */
+      do r.n=r.type!=='cardinal'&&chance(.12)?pick([1,r.a]):ri(2,r.a-1); while(!(r.type==='cardinal'&&step%2===0)&&2*r.n===r.a+1);
       /* 「なんこ？ なんばんめ？」 asks 「なんばんめ」 at the odd steps only: from either side in turn there too */
-      r.reverse=r.type==='cardinal'?step%4===1:step%2===1;r.answer=r.reverse?r.a-r.n:r.n-1;
+      r.reverse=r.type==='cardinal'?step%4===1:step%2===1;
+      /* the front of the train is not always on the left */
+      r.flip=r.type==='train'&&chance(.5);r.fromRight=r.reverse!==r.flip;r.answer=r.fromRight?r.a-r.n:r.n-1;
       r.cardinality=r.type==='cardinal'&&step%2===0;
       const dir=r.type==='vertical'?(r.reverse?'した':'うえ'):r.type==='train'?(r.reverse?'うしろ':'まえ'):(r.reverse?'みぎ':'ひだり');
       r.prompt=r.cardinality?hikiText(r.n)+' えらぼう。':dir+'から '+r.n+'ばんめを えらぼう。';
@@ -220,7 +225,10 @@ const TextbookReview = (() => {
         :r.type==='makeTen'?r.b+'と いくつで 10？':nOf(r.a,r.thing)+'を、ひだりに '+nOf(r.b,r.thing)+'、みぎに のこりを わけよう。';
     }else if(['combine','increase','zeroAdd','subEquation','take','difference','subStory'].includes(r.type)){
       const sub=['subEquation','take','difference','subStory'].includes(r.type);
-      r.a=ri(2,9);r.b=sub?ri(1,r.a):ri(1,10-r.a);
+      /* by what is left, or by what it comes to: drawn as two numbers, close to half of the
+         taking away came to 0 or 1, none of it was from 10, and a third of the adding came to 10 */
+      if(sub){const left=chance(.1)?0:ri(1,8);r.b=ri(left?1:2,10-left);r.a=left+r.b;}
+      else{const total=ri(3,10);r.a=ri(1,total-1);r.b=total-r.a;}
       if(r.type==='zeroAdd'){r.a=step%3===2?0:ri(1,10);r.b=0;if(step%3===1)[r.a,r.b]=[r.b,r.a];}
       r.answer=sub?r.a-r.b:r.a+r.b;
       // the longer row above or below: always above, it could be answered without comparing
@@ -228,10 +236,13 @@ const TextbookReview = (() => {
       r.expectedOp=sub?'−':'＋';
       r.prompt=({combine:'あわせると いくつ？ しきと こたえを つくろう。',increase:'ふえると いくつ？ しきと こたえを つくろう。',zeroAdd:'０の たしざん。しきと こたえを つくろう。',subEquation:'とると のこりは？ しきと こたえを つくろう。',take:'とると のこりは いくつ？',difference:'１つずつ くらべよう。ちがいは いくつ？',subStory:'しきに あう おはなしを えらぼう。'})[r.type];
       if(r.type==='subStory'){
-        r.stories=shuffle([{text:r.a+'こ あって、'+r.b+'こ とりました。',correct:true},
-          {text:r.a+'こ あって、'+r.b+'こ ふえました。',correct:false},
-          {text:r.a+'こと、'+r.b+'こを あわせました。',correct:false},
-          {text:(r.a+1)+'こ あって、'+r.b+'こ とりました。',correct:false}]);
+        /* the other「とりました」has one number too many or too few, in either place: it was
+           always one more to begin with, so the smaller of the two was always right */
+        const [x,y]=pick([[r.a+1,r.b],[r.a-1,r.b],[r.a,r.b+1],[r.a,r.b-1]].filter(([m,n])=>m<=10&&n>0&&n<=m));
+        r.stories=shuffle([{text:r.a+'こ あって、'+r.b+'こ とりました。',a:r.a,b:r.b,op:'−',correct:true},
+          {text:r.a+'こ あって、'+r.b+'こ ふえました。',a:r.a,b:r.b,op:'＋',correct:false},
+          {text:r.a+'こと、'+r.b+'こを あわせました。',a:r.a,b:r.b,op:'＋',correct:false},
+          {text:x+'こ あって、'+y+'こ とりました。',a:x,b:y,op:'−',correct:false}]);
         r.answer=r.stories.findIndex(s=>s.correct);
       }
     }else if(r.type==='sumCards'){
@@ -262,7 +273,27 @@ const TextbookReview = (() => {
     return el('div.review-compare.review-tray.review-pairs',{role:'img','aria-label':'うえ '+nOf(a,q.thing)+'、した '+nOf(b,q.thing)+'。'+joined+'くみ むすんだよ'},
       range(0,Math.max(a,b)-1).map(i=>el('div.review-pair'+(i<joined?'':'.left')+(i<a?'':'.under'),null,up[i]||null,el('i.line'),down[i]||null)));
   }
-  function action(fn){if(q.done) return;exitArmed=false;q.message='';Sound.sfx.tap();fn();renderQuestion(true);}
+  /* ---- the child's own answer, as a picture ----
+     After a mistake the answer that was given is drawn next to the question — two more umbrellas
+     than there are, a row of ten that comes to nine — and it follows what is chosen next, so
+     that what is wrong is seen and put right by looking, before any hint. */
+  const mine=()=>q.missed&&!q.done;
+  /** a short row in fives: [how many, how they look], … */
+  function bar(...parts){
+    const cells=parts.flatMap(([n,look])=>range(0,n-1).map(()=>look||''));
+    return el('span.review-bar',{'aria-hidden':'true'},cells.map((look,i)=>el('i'+(look?'.'+look:'')+(i&&i%5===0?'.five':''))));
+  }
+  /** what a sum or a story with − or ＋ looks like: what is taken is faint, what comes is blue */
+  const sumBar=(a,op,b)=>op==='−'?bar([Math.max(0,a-b)],[Math.min(a,b),'gone']):bar([a],[b,'came']);
+  const mineLabel=text=>el('span.review-mine-label',{text:'✏️ '+(text||'きみの こたえ')});
+  function mineBox(label,...content){return el('div.review-mine',null,mineLabel(label),...content);}
+  /** a box to be filled with `want`: the answer given so far, on the dotted places once the hint is there */
+  function filling(want){
+    const n=mine()&&q.value!==undefined?q.value:0, places=q.showHint?want:0;
+    return el('div.review-blocks',{role:'img','aria-label':[places?'てんせんの ブロック':'',n?'きみの こたえ '+n:''].filter(Boolean).join('、')||'０'},
+      range(0,Math.max(n,places)-1).map(i=>el('span.review-block'+(i<n?'.mine':'.ghost')+(places&&i>=places?'.over':''),{'aria-hidden':'true'})));
+  }
+  function action(fn){if(q.done) return;exitArmed=false;q.message='';q.marked=null;Sound.sfx.tap();fn();renderQuestion(true);}
   function renderQuestion(restore=false){
     exitBtn.setAttribute('aria-label','もくじに もどる');
     const focus=restore&&document.activeElement&&document.activeElement.getAttribute('data-focus');
@@ -274,6 +305,13 @@ const TextbookReview = (() => {
       el('span.review-progress',{text:(run.step+1)+'／'+run.total+'もん'})),el('h3.review-prompt',{text:q.prompt}),scene);
     if(q.type==='group'){
       scene.append(el('div.review-select-grid',null,q.things.map((kind,i)=>el('button.review-object-choice',{type:'button','aria-label':({animal:'くま',flower:'おはな',umbrella:'かさ'})[kind]+' '+(i+1),'aria-pressed':String(q.selected.includes(i)),dataset:{focus:'object'+i},onclick:()=>action(()=>toggle(i))},illustration(kind,i)))));
+      if(mine()&&(q.selected.length||q.showHint)){
+        // the ones chosen, brought together: the one that is not of the kind stands out
+        const its=i=>q.things[i]===q.thing, picked=q.selected.slice().sort((a,b)=>its(b)-its(a)), right=picked.filter(its).length;
+        const row=el('div.review-picked',null,picked.map(i=>{const a=illustration(q.things[i],i);if(q.showHint&&!its(i))a.classList.add('over');return a;}));
+        if(q.showHint)range(right,q.answer.length-1).forEach(()=>row.append(el('span.review-place',{'aria-hidden':'true'})));
+        scene.append(mineBox('えらんだ もの',row));
+      }
     }else if(q.type==='match'){
       scene.append(el('div.review-pair-columns',null,
         el('div',null,range(0,q.a-1).map(i=>el('button.review-pair-target',{type:'button',disabled:q.pairs.some(p=>p[0]===i),dataset:{focus:'target'+i},'aria-label':(i+1)+'ばんめの くま','aria-pressed':String(q.target===i),onclick:()=>action(()=>{q.target=i;pairUp();})},illustration('animal',i),el('small',{text:q.pairs.some(p=>p[0]===i)?'✓ '+(q.pairs.find(p=>p[0]===i)[1]+1):i+1})))),
@@ -283,24 +321,36 @@ const TextbookReview = (() => {
     }else if(['horizontal','vertical','train','cardinal'].includes(q.type)){
       const row=el('div.review-order.'+(q.type==='vertical'?'vertical':'horizontal')+(q.type==='train'?'.train':''));
       const dir=q.type==='vertical'?['うえ','した']:q.type==='train'?['まえ','うしろ']:['ひだり','みぎ'];
-      row.append(el('span.review-direction',{text:dir[0]}),el('div.review-order-items',null,range(0,q.a-1).map(i=>el('button.review-object-choice',{type:'button','aria-label':'ならびの '+(i+1)+'こめ','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'order'+i},onclick:()=>action(()=>{if(q.cardinality)toggle(i);else q.selected=[i];})},illustration('animal',i),
+      if(q.flip)dir.reverse();
+      const from=i=>q.fromRight?q.a-i:i+1;                  // which one it is, counted from the side asked for
+      const nth=i=>{
+        if(q.cardinality)return (mine()||q.done)&&q.selected.includes(i)?[q.done?'got':'mine',q.selected.indexOf(i)+1]:null;
+        if(q.done)return from(i)<=q.n?['got',from(i)]:null;
+        if(q.marked===i)return ['mine',from(i)];            // the one that was chosen, and what it really is
         // the hint marks where to start; counting from there is the child's
-        q.showHint&&!q.cardinality&&i===(q.reverse?q.a-1:0)?el('b.review-start',{text:'1','aria-hidden':'true'}):null))),el('span.review-direction',{text:dir[1]}));
+        return q.showHint&&from(i)===1?['',1]:null;
+      };
+      const side=t=>el('span.review-direction',null,t==='まえ'?el('span.review-engine'+(q.flip?'.right':''),{text:'🚂','aria-hidden':'true'}):null,t);
+      row.append(side(dir[0]),el('div.review-order-items',null,range(0,q.a-1).map(i=>el('button.review-object-choice',{type:'button','aria-label':'ならびの '+(i+1)+'こめ','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'order'+i},onclick:()=>action(()=>{if(q.cardinality)toggle(i);else q.selected=[i];})},illustration('animal',i),
+        nth(i)?el('b.review-start'+(nth(i)[0]?'.'+nth(i)[0]:''),{text:nth(i)[1],'aria-hidden':'true'}):null))),side(dir[1]));
       scene.append(row);
     }else if(q.type==='splitSmall'||q.type==='splitLarge'){
       const plates=[q.left,q.a-q.left].map((n,side)=>el('div.review-plate',null,
-        el('strong',{text:(side?'みぎ':'ひだり')+'　'+nOf(n,q.thing)}),
+        el('strong'+(!side&&mine()&&n!==q.b?'.mine':''),{text:(side?'みぎ':'ひだり')+'　'+nOf(n,q.thing)}),
         el('div.review-objects',null,range(0,n-1).map((_,i)=>el('button.review-piece',{
           type:'button','aria-label':side?'ひだりへ １つ':'みぎへ １つ',dataset:{focus:'piece'+side+i,repeat:'piece'+side},
           onclick:()=>action(()=>q.left+=side?1:-1)
-        },illustration(q.thing,i))))));
+        },illustration(q.thing,i))),
+          // the hint: the places on the left, to be filled
+          !side&&q.showHint&&!q.done?range(n,q.b-1).map(()=>el('span.review-place',{'aria-hidden':'true'})):null)));
       scene.append(el('p.review-total',{text:'ぜんぶで '+nOf(q.a,q.thing)}),el('div.review-plates',null,plates),
-        el('p',{text:'ものを タップして もうひとつの おさらに うつそう。'}));
+        q.done?fact(q.a+'は '+q.b+'と '+q.answer):el('p',{text:'ものを タップして もうひとつの おさらに うつそう。'}));
     }else if(q.type==='hidden'||q.type==='makeTen'||q.type==='five'){
       const known=q.type==='five'?5:q.b;
       scene.append(el('p.review-total',{text:'ぜんぶで '+q.a}),el('div.review-part-whole',null,blocks(known),el('span',{text:'と'}),
         el('div.review-hidden',{'aria-label':q.done?'かくれていた '+q.answer:'かずを かくした はこ'},
-          q.done?blocks(q.answer):q.showHint&&q.type!=='five'?el('div.review-blocks',{role:'img','aria-label':'てんせんの ブロック'},range(0,q.answer-1).map(()=>el('span.review-block.ghost',{'aria-hidden':'true'}))):el('span',{text:'？','aria-hidden':'true'}))));
+          q.done?blocks(q.answer):q.showHint&&q.type!=='five'||mine()&&q.value?filling(q.answer):el('span',{text:'？','aria-hidden':'true'})),
+        mine()&&q.value!==undefined?el('b.review-mine-sum',{text:'✏️ '+known+'と '+q.value+'で '+(known+q.value)}):null));
       if(q.type==='five') scene.prepend(tray(q.a,'５つで ひとまとまり'));
     }else if(q.type==='sequence'){
       const seq=range(q.a-1,q.a+1);if(q.reverse)seq.reverse();
@@ -308,31 +358,44 @@ const TextbookReview = (() => {
          left out. One row of blocks for all three was always one fewer than the answer:
          a child who counted it was told it was wrong. The hint draws the missing step. */
       scene.append(el('div.review-sequence',null,seq.map(n=>{
-        const gap=n===q.a&&!q.done, shown=!gap||q.showHint;
+        const gap=n===q.a&&!q.done, own=gap&&mine()&&q.value!==undefined?q.value:0, shown=!gap||q.showHint||own>0;
+        const steps=!gap?n:Math.max(own,q.showHint?n:0);
         return el('div.review-stair'+(gap?'.gap':''),null,
-          el('div.review-stair-blocks',{role:'img','aria-label':shown?n+'この ブロック':'ブロックは まだ ないよ'},
-            shown?range(0,n-1).map(i=>el('i'+(i>4?'.over':'')+(gap?'.ghost':''))):null),
-          el('span',{text:gap?'□':n}));
+          el('div.review-stair-blocks',{role:'img','aria-label':!shown?'ブロックは まだ ないよ':own?'きみの こたえ '+own:n+'この ブロック'},
+            range(0,steps-1).map(i=>el('i'+(gap?(i<own?'.mine':'.ghost'):i>4?'.over':'')))),
+          el('span',{text:gap?own||'□':n}));
       })));
     }else if(q.type==='sumCards'){
-      scene.append(el('div.review-card-options',null,q.cards.map((v,i)=>el('button.review-expression',{type:'button','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'card'+i},text:v.a+' ＋ '+v.b,onclick:()=>action(()=>toggle(i))}))));
+      scene.append(el('div.review-card-options',null,q.cards.map((v,i)=>el('button.review-expression',{type:'button','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'card'+i},onclick:()=>action(()=>toggle(i))},
+        v.a+' ＋ '+v.b+(q.done?' ＝ '+(v.a+v.b):''),
+        // the two numbers of a card in blocks: on the chosen ones after a mistake, on all with the hint
+        q.showHint||q.done||mine()&&q.selected.includes(i)?sumBar(v.a,'＋',v.b):null))));
     }else if(q.type==='subStory'){
-      scene.append(el('div.review-equation-title',{text:q.a+' − '+q.b+' = □'}),el('div.review-stories',null,q.stories.map((s,i)=>el('div',null,
-        el('button.review-story',{type:'button','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'story'+i},text:s.text,onclick:()=>action(()=>q.selected=[i])}),
+      scene.append(el('div.review-equation-title',null,q.a+' − '+q.b+' = '+(q.done?q.a-q.b:'□'),q.showHint||q.done?sumBar(q.a,'−',q.b):null),el('div.review-stories',null,q.stories.map((s,i)=>el('div',null,
+        el('button.review-story',{type:'button','aria-pressed':String(q.selected.includes(i)),dataset:{focus:'story'+i},onclick:()=>action(()=>q.selected=[i])},s.text,
+          (mine()||q.done)&&q.selected.includes(i)?sumBar(s.a,s.op,s.b):null),
         el('button.btn.btn-ghost.btn-round',{type:'button','aria-label':(i+1)+'ばんの おはなしを きく',text:'🔊',onclick:()=>Sound.say(s.text)})))));
     }else if(equationTypes.includes(q.type)||q.type==='take'||q.type==='difference'){
-      if(q.type==='difference')scene.append(q.showHint||q.done?paired(q.a,q.b):el('div.review-compare',null,tray(q.a,'うえ'),tray(q.b,'した')));
+      if(q.type==='difference')scene.append(q.showHint||q.done?paired(q.a,q.b):el('div.review-compare',null,tray(q.a,'うえ'),tray(q.b,'した'),
+        /* the shorter row with the answer put on its end: is it as long as the other? */
+        mine()&&q.value!==undefined?mineRow((q.a<q.b?'うえ ':'した ')+Math.min(q.a,q.b)+'と '+q.value,[Math.min(q.a,q.b)],[q.value,'mine']):null));
       else if(q.type==='take'||q.type==='subEquation')
         /* what is taken is drawn faint: in full colour under the first row it looked like
            four more bears arriving. The hint fades the same number in the row itself. */
-        scene.append(tray(q.a,'はじめに '+nOf(q.a,q.thing),q.showHint||q.done?q.b:0),tray(q.b,'とる '+nOf(q.b,q.thing),q.b),el('p',{text:'はじめの '+nOf(q.a,q.thing)+'から、'+nOf(q.b,q.thing)+'を とります。'}));
+        scene.append(...[tray(q.a,'はじめに '+nOf(q.a,q.thing),q.showHint||q.done?q.b:0),tray(q.b,'とる '+nOf(q.b,q.thing),q.b),el('p',{text:'はじめの '+nOf(q.a,q.thing)+'から、'+nOf(q.b,q.thing)+'を とります。'}),
+          /* what is left and what was taken, put back together: is it what there was? */
+          q.type==='take'&&mine()&&q.value!==undefined?mineRow('のこり '+q.value+'と とる '+q.b,[q.value,'mine'],[q.b,'gone']):null].filter(Boolean));
       else scene.append(el('div.review-two-scenes',null,tray(q.a,(q.type==='combine'?'':'はじめに ')+nOf(q.a,q.thing)),el('span.review-action-arrow',{text:q.type==='combine'?'＋':'←','aria-hidden':'true'}),tray(q.b,(q.type==='combine'?'':'ふえる ')+nOf(q.b,q.thing))),
         el('p',{text:nOf(q.a,q.thing)+(q.type==='combine'?'と '+nOf(q.b,q.thing)+'を あわせます。':(q.thing==='animal'?' いて、':' あって、')+nOf(q.b,q.thing)+' ふえます。')}));
       if(equationTypes.includes(q.type))scene.append(equation());
-    }else scene.append(tray(q.a,q.type==='zeroCount'?'おさらの なか':'よく みて かぞえよう'));
+    }else{
+      const given=tray(q.a,q.type==='zeroCount'?'おさらの なか':'よく みて かぞえよう');
+      scene.append(mine()&&q.value!==undefined?el('div.review-beside',null,given,mineBox('きみの こたえ '+q.value,
+        el('div.review-blocks',null,range(0,q.value-1).map(()=>el('span.review-block.mine',{'aria-hidden':'true'}))))):given);
+    }
     const numeric=['count','five','zeroCount','sequence','hidden','makeTen','take','difference'].includes(q.type)||equationTypes.includes(q.type);
     if(numeric){
-      if(!equationTypes.includes(q.type)) body.append(el('div.review-answer',{text:'こたえ　'+(q.value===undefined?'□':q.value)}));
+      if(!equationTypes.includes(q.type)) body.append(el('div.review-answer',{text:q.done&&found()||'こたえ　'+(q.value===undefined?'□':q.value)}));
       body.append(el('div.review-keypad',{'aria-label':'０から10の こたえ'},range(0,10).map(n=>el('button.review-number',{type:'button',disabled:q.done,text:n,dataset:{number:n,focus:'number'+n},'aria-label':String(n),'aria-pressed':String(equationTypes.includes(q.type)?q.values[q.active]===n:q.value===n),onclick:()=>action(()=>{if(equationTypes.includes(q.type)){q.values[q.active]=n;if(q.active<2)q.active++;}else q.value=n;})}))));
     }
     const feedback=el('p.review-feedback'+(q.again&&q.message?'.again':''),{role:'status','aria-live':'polite',text:q.done?q.result:q.message||''});
@@ -356,7 +419,9 @@ const TextbookReview = (() => {
     const over=()=>body.scrollHeight>body.clientHeight+1;
     for(const c of ['tight','tighter']) if(over()) body.classList.add(c);
     body.scrollTop=at;
-    const last=$('.review-keypad',body), foot=$('.review-foot',body);
+    // a card or a story just checked: its picture is not left under the buttons
+    const drawn=q.message||q.showHint?$$('[aria-pressed="true"]',body).filter(b=>$('.review-bar',b)).pop():null;
+    const last=$('.review-keypad',body)||drawn, foot=$('.review-foot',body);
     if(!last||!foot||!over()) return;
     const hidden=last.getBoundingClientRect().bottom-foot.getBoundingClientRect().top;
     if(hidden>0) body.scrollTop+=hidden+6;
@@ -379,9 +444,24 @@ const TextbookReview = (() => {
     col.style.setProperty('--rv-item',size+'px');
   }
   function equation(){
-    return el('div.review-equation',null,el('p',{text:'□を えらんで、すうじを いれよう。＋か − も えらぼう。'}),el('div.review-equation-row',null,
+    return el('div.review-equation',null,mine()&&q.op&&q.values.every(v=>v!==null)
+      ?el('div.review-mine.review-mine-sums',null,mineLabel('しき '+q.values[0]+q.op+q.values[1]),sumBar(q.values[0],q.op,q.values[1]),mineLabel('こたえ '+q.values[2]),bar([q.values[2],'mine']))
+      :el('p',{text:'□を えらんで、すうじを いれよう。＋か − も えらぼう。'}),el('div.review-equation-row',null,
       el('div.review-operands',null,field(0),el('div.review-operators',null,['＋','−'].map(op=>el('button.review-operator',{type:'button',text:op,'aria-label':op==='＋'?'たす':'ひく','aria-pressed':String(q.op===op),dataset:{focus:'op'+op},onclick:()=>action(()=>q.op=op)}))),field(1)),
       el('div.review-equation-result',null,el('span',{text:'＝'}),field(2))));
+  }
+  /** a row of the child's answer under the rows of the question, piece under piece */
+  function mineRow(label,...parts){
+    return el('div.review-tray.review-mine-row',null,el('span.review-tray-label',{text:'✏️ '+label}),
+      el('div.review-objects',null,parts.flatMap(([n,look])=>range(0,n-1).map(()=>el('span.review-art.review-token'+(look?'.'+look:''),{'aria-hidden':'true'})))));
+  }
+  /** what was found out, in one line, once it is */
+  const fact=text=>el('p.review-fact',{text});
+  function found(){
+    if(['hidden','makeTen','five'].includes(q.type)){const known=q.type==='five'?5:q.b;return q.a+'は '+known+'と '+q.answer;}
+    if(q.type==='take')return q.a+' − '+q.b+' ＝ '+q.answer;
+    if(q.type==='difference')return Math.max(q.a,q.b)+' − '+Math.min(q.a,q.b)+' ＝ '+q.answer;
+    return '';
   }
   function field(i){return el('button.review-field',{type:'button',text:q.values[i]===null?'□':q.values[i],'aria-label':['さいしょの かず','つぎの かず','こたえ'][i], 'aria-pressed':String(q.active===i),dataset:{focus:'field'+i},onclick:()=>action(()=>q.active=i)});}
   /* either side first: an umbrella pressed before a bear used to do nothing at all */
@@ -408,6 +488,7 @@ const TextbookReview = (() => {
     if(incomplete){q.again=false;q.message='まだ えらんでいない ところが あるよ。';renderQuestion();$('.review-check',body).focus({preventScroll:true});tell(q.message);return;}
     if(!correct()){
       q.missed=true;q.misses++;Sound.sfx.tap();
+      if(q.selected.length===1&&!q.cardinality)q.marked=q.selected[0];
       /* help at the second mistake, as in the lessons: it waited for 👀 to be pressed,
          however many times the answer was wrong */
       if(q.misses>=2&&!q.showHint){hint('まだ ちがうね。');return;}
