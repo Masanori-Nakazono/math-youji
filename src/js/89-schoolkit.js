@@ -71,6 +71,16 @@ const SchoolKit = (() => {
       for (let i = 0; i < n; i += 2) box.append(el('div.sk-pairbox', null, [0, 1].map(() => el('span.sk-thing', { text: thing.e }))));
       return box;
     }
+    /* up to five as on a die, or any few in a ring: the same number looks another way */
+    if (layout === 'dice' || layout === 'ring'){
+      const spots = layout === 'dice' ? [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9]][n] : null;
+      for (let i = 0; i < n; i++){
+        const turn = (i / n - .25) * 2 * Math.PI;
+        box.append(el('span.sk-thing', { text: thing.e, style: spots ? { gridColumn: String((spots[i] - 1) % 3 + 1), gridRow: String(Math.ceil(spots[i] / 3)) }
+          : { left: (50 + 38 * Math.cos(turn)).toFixed(1) + '%', top: (50 + 38 * Math.sin(turn)).toFixed(1) + '%' } }));
+      }
+      return box;
+    }
     /* scattered: places drawn from a grid, each nudged a little — never on top of another */
     const at = layout === 'scatter' ? shuffle(range(0, 14)).slice(0, n) : null;
     for (let i = 0; i < n; i++) box.append(el('span.sk-thing', { text: thing.e, style: at ? {
@@ -90,7 +100,7 @@ const SchoolKit = (() => {
       tool(api){ countOnce(api, $$('.sk-thing', api.stage)); },
       strong(api){ const b = $('.sk-things', api.stage);
         if (layout === 'pairs'){ $$('.sk-pairbox', b).slice(0, -1).forEach((p, i) => Coach.tag(p, i * 2 + 2)); Coach.pulse([b.lastChild]); }
-        else if (b){ b.className = 'sk-things fives'; $$('.sk-thing', b).forEach(t => { t.style.gridColumn = t.style.gridRow = t.style.transform = ''; }); } } };
+        else if (b){ b.className = 'sk-things fives'; $$('.sk-thing', b).forEach(t => { t.style.gridColumn = t.style.gridRow = t.style.transform = t.style.left = t.style.top = ''; }); api.refit(); } } };
   }
   /** the numeral, and which blocks are as many */
   function sameQ(n){

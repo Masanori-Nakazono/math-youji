@@ -50,8 +50,8 @@ line.coachpulse, .clock .coachpulse{ animation: none; stroke-width: 8; }
 }
 /* the same corner, and the same size, as the numbers of the pairs beside it */
 .pairitem > .ctag{
-  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: max(18px, calc(var(--pw)*.36)); height: max(18px, calc(var(--pw)*.36));
-  padding: 0 calc(var(--pw)*.05); font-size: max(13px, calc(var(--pw)*.24));
+  top: calc(var(--pw)*-.07); right: calc(var(--pw)*-.05); min-width: max(min(18px, calc(var(--pw)*.47)), calc(var(--pw)*.36)); height: max(min(18px, calc(var(--pw)*.55)), calc(var(--pw)*.36));
+  padding: 0; font-size: max(13px, calc(var(--pw)*.24));   /* 「10」 fits the disc: with room at its sides it hid half of a small thing */
 }
 .coachable{ cursor: pointer; }
 .coachcounted{ filter: drop-shadow(0 0 calc(var(--u)*.35) var(--good)); }

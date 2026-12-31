@@ -152,7 +152,7 @@ const School = (() => {
     });
     node = el('div#school', null, el('div.topbar', null, backBtn, titleEl, pipsEl, speakBtn(replay)),
       gateEl, roomEl, playEl, endEl);
-    UI.watchFit(stageEl);
+    fitAgain = UI.watchFit(stageEl);
     return UI.register('school', node);
   }
   const replay = () => run && run.phase !== 'end' && run.say ? run.say + (run.phase === 'play' && run.hint ? run.hint : '') : roomSpeech;
@@ -433,6 +433,7 @@ const School = (() => {
     if (returned && run.q.tool) run.q.tool(api);
   }
 
+  let fitAgain = () => {};
   const api = {
     get stage(){ return stageEl; },
     get field(){ return stageEl; },
@@ -440,6 +441,8 @@ const School = (() => {
     get locked(){ return !run || run.phase !== 'play'; },
     get playing(){ return !!run && run.phase === 'play'; },
     later,
+    /** only classes or places changed on the board, which its fitting does not see by itself */
+    refit(){ fitAgain(); },
     afterSpeech(fn){ if (instant) fn(); else Sound.afterSpeech(() => whenShown(fn)); },
     /** what is asked; `lead` is said first and not repeated by 🔊 */
     prompt(text, say, lead){

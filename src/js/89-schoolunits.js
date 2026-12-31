@@ -26,10 +26,15 @@ const SchoolUnits = (() => {
   const run = (lo, len, down) => { const c = range(lo, lo + len - 1); if (down) c.reverse(); return K.seqQ(c, ri(1, len - 2)); };
   /** the hole in a short run, no further than 5 */
   const upTo5 = () => { const n = ri(4, 5); return run(ri(1, 6 - n), n); };
+  /** the same, or counted down from 5 */
+  const near5 = i => i && chance(.4) ? run(1, 5, true) : upTo5();
+  /** the next number, after three read in turn: at the end, or with one more beyond it */
+  const nextTo = i => chance(.4) ? K.seqQ(range(3 + i, 6 + i), 3) : run4(i ? ri(3, 5) : ri(1, 2));
+  const run4 = lo => K.seqQ(range(lo, lo + 4), 3);
   /** eaten down to none; the number in front of 1; none beside some */
   const none = i => chance(i ? .2 : .6) ? K.zeroQ(ri(1, 3)) : i && chance(.4) ? K.seqQ(range(0, ri(3, 4)), 0) : K.bigQ(...shuffle([0, ri(1, 4)]), chance(.5));
   /** blocks laid along a ribbon by hand; or two ribbons, which is longer */
-  const laid = i => { const [a, b] = lens(4, 9, 2); return i && chance(.5) ? L.longerQ({ rank: pick(['long', 'short']), rows: [{ len: a }, { len: b }] }) : L.unitsQ({ len: ri(3 + i, 6 + i), hand: true }); };
+  const laid = i => { const [a, b] = lens(4, 9, 2); return chance(i ? .5 : .35) ? L.longerQ({ rank: pick(['long', 'short']), rows: [{ len: a }, { len: b }] }) : L.unitsQ({ len: ri(3 + i, 6 + i), hand: true }); };
   const line = (n, k, d, all) => K.lineQ({ n, k, d, all });
   /* ---- たしざん and ひきざん (89-schoolsums.js). A pair is [a, b] of a ＋ b or a − b;
      some(lo, hi) is already one to take from: out of lo〜hi, some but not all ---- */
@@ -37,7 +42,9 @@ const SchoolUnits = (() => {
   const calc = (k, [a, b], view, o) => S.calcQ(Object.assign({ k, a, b, view }, o));
   const equation = (k, [a, b], view, o) => S.equationQ(Object.assign({ k, a, b, view }, o));
   const act = (k, [a, b], o) => S.actQ(Object.assign({ k, a, b }, o));
-  const which = (k, [a, b], view) => S.whichEqQ({ k, a, b, view });
+  /** ちがい: which there are more of has to be looked at, so the smaller comes first as often */
+  const rev = () => ({ rev: chance(.5) });
+  const which = (k, [a, b], view) => S.whichEqQ({ k, a, b, view, rev: k === 'diff' && chance(.5) });
   /** two that make lo〜hi together, neither of them 0 */
   const parts = (lo, hi) => { const [n, a] = some(lo, hi); return [a, n - a]; };
   /** the same but not a double: with 3 and 3 there is no seeing which number went where */
@@ -77,8 +84,8 @@ const SchoolUnits = (() => {
   const list = [
     /* ---------- 1 きょうしつ「なかまづくりと かず」 ---------- */
     { unit: 0, title: 'たりるかな', say: '足りるかな', known: true, below: '1つずつ くばる',
-      warm: i => { const a = 3 + i; return K.giveQ({ a, b: a + pick(i ? [-1, 1] : [0, 1]), mode: 'try' }); },
-      easy: i => { const a = ri(2 + i, 3 + i * 2); return K.giveQ({ a, b: a + pick([-1, 0, 1]), mode: 'try' }); },
+      warm: i => { const a = i ? 4 : ri(3, 4); return K.giveQ({ a, b: a + pick(i ? [-2, -1, 1, 2] : [0, 1]), mode: 'try' }); },
+      easy: i => { const a = ri(2 + i, 3 + i * 2); return K.giveQ({ a, b: a + pick(a > 2 ? [-2, -1, 0, 1, 2] : [-1, 0, 1, 2]), mode: 'try' }); },
       try: () => { const a = 5; return K.giveQ({ a, b: a + pick([-1, 1]), mode: 'try' }); },
       find: () => { const a = ri(3, 5); return K.giveQ({ a, b: a + pick([-2, -1, 1, 2]), mode: 'diff' }); },
       drill: i => { const a = ri(4, 6);
@@ -86,22 +93,22 @@ const SchoolUnits = (() => {
           : i === 2 ? { a, b: a + pick([-2, -1, 1, 2]), mode: 'diff', scatter: true } : { a: a + 1, b: near(a + 1), mode: 'num' }); },
       use: () => K.enoughQ(ri(5, 8), thing()) },
     { unit: 0, title: '1〜5を かぞえて かく', say: '一から五を、数えて書く', known: true, below: '3つまでを ゆびで さして かぞえる',
-      warm: i => K.countQ({ n: ri(2 + i, 4 + i), max: 6 }),
-      easy: i => K.countQ({ n: ri(1 + i, 3 + i * 2), layout: pick(['fives', 'scatter']), max: 5 }),
+      warm: i => K.countQ({ n: ri(2 + i, 4 + i), layout: pick(['fives', 'dice']), max: 6 }),
+      easy: i => K.countQ({ n: ri(1 + i, 3 + i * 2), layout: pick(['fives', 'scatter', 'dice', 'ring']), max: 5 }),
       try: () => K.makeQ(ri(3, 5)),
       find: () => K.sameQ(ri(2, 5)),
       drill: i => i === 0 ? K.countQ({ n: ri(2, 5), max: 6 }) : i === 1 ? K.countQ({ n: ri(3, 5), layout: 'scatter', max: 6 }) : i === 2 ? K.sameQ(ri(1, 5)) : K.makeQ(ri(2, 5)),
       use: () => K.writeQ({ n: ri(1, 5), max: 6, text: 'ロッカーの ふだに かずを かこう', say: 'ロッカーの札に、数を書こう。まず、いくつかな？' }) },
     { unit: 0, title: '6〜10を かぞえて かく', say: '六から十を、数えて書く', known: true, below: '5と あといくつ',
       warm: () => { const n = ri(6, 9); return K.splitQ({ n, a: 5, view: 'blocks' }); },
-      easy: i => K.countQ({ n: ri(4 + i, 6 + i), layout: pick(['fives', 'scatter']) }),
+      easy: i => K.countQ({ n: ri(4 + i, 6 + i), layout: pick(['fives', 'scatter', 'ring']) }),
       try: () => K.makeQ(ri(6, 9)),
       find: () => K.sameQ(ri(6, 9)),
       drill: i => i === 0 ? K.countQ({ n: ri(6, 10) }) : i === 1 ? K.countQ({ n: ri(6, 9), layout: 'scatter' }) : i === 2 ? K.sameQ(ri(6, 10)) : K.makeQ(ri(6, 9)),
       use: () => K.writeQ({ n: ri(6, 10), text: 'たなの ふだに かずを かこう', say: '棚の札に、数を書こう。まず、いくつかな？' }) },
     { unit: 0, title: '6・7・8は いくつと いくつ', say: 'ろく、なな、はちは、いくつといくつ', known: true, below: '5は いくつと いくつ',
-      warm: () => split(5, 5, 'blocks'),
-      easy: i => split(3 + i, 4 + i, 'blocks'),
+      warm: i => i ? split(5, 5, 'blocks') : split(3, 4, 'blocks'),
+      easy: i => chance(i ? .5 : .35) ? K.countQ({ n: ri(3, 5), layout: pick(['dice', 'ring']), max: 5 }) : split(3 + i, 4 + i, 'blocks'),
       try: () => K.freeQ(ri(6, 7)),
       find: () => split(6, 8, 'blocks'),
       drill: i => split(6, 8, ['blocks', 'frame', 'cover', 'bond'][i]),
@@ -118,7 +125,7 @@ const SchoolUnits = (() => {
         say: 'クレヨンは、全部で' + honKana(10) + '。箱に、' + honKana(a) + 'あるよ。あと、いくつ探せばいいかな？' }); } },
     { unit: 0, title: 'おおきさ・0・2つとび', say: '大きさと、れいと、二つ飛び', below: '1から 5までの ならび',
       warm: i => i ? run(ri(4, 6), 5) : run(ri(1, 3), 5),
-      easy: upTo5,
+      easy: near5,
       try: () => K.zeroQ(3),
       find: () => K.seqQ(range(0, 4), 0, { text: '1の まえの かずは？', say: '一の前の数は、なにかな？' }),
       drill: i => { const a = ri(0, 9), b = pick(range(0, 10).filter(x => x !== a && Math.abs(x - a) <= 4));
@@ -134,8 +141,8 @@ const SchoolUnits = (() => {
       use: () => K.seatsQ(10, ri(4, 8)) },
     /* ---------- 2 げたばこ「なんばんめ」 ---------- */
     { unit: 1, title: 'まえから 3にん・3にんめ', say: '前から三人と、三人目', known: true, below: '2ばんめまでの じゅんばん',
-      warm: i => i ? line(5, 1, pick(['まえ', 'うしろ'])) : run(ri(1, 5), 5),
-      easy: i => i && chance(.3) ? line(ri(3, 5), 1, 'うしろ') : line(ri(3 + i, 4 + i), ri(1, 2), 'まえ'),
+      warm: i => i ? line(ri(4, 6), 1, pick(['まえ', 'うしろ'])) : run(ri(1, 5), 5),
+      easy: i => i && chance(.3) ? line(ri(3, 5), 1, 'うしろ') : line(ri(3, 5 + i), ri(1, 2), 'まえ'),
       try: () => line(6, 3, 'まえ', true),
       find: () => K.saysQ(6, ri(2, 4), chance(.5)),
       drill: i => { const n = ri(6, 7), k = ri(3, n - 2);
@@ -159,8 +166,8 @@ const SchoolUnits = (() => {
       drill: i => i === 0 ? equation('join', uneven(5, 7), 'pic') : i === 1 ? calc('join', parts(5, 7), 'pic') : i === 2 ? calc('join', parts(5, 8), 'cover') : calc('join', parts(5, 8), 'eq'),
       use: () => equation('join', uneven(5, 8), 'words') },
     { unit: 2, title: 'ふえる → しきに する', say: '増えると、いくつ。式にする', known: true, below: 'つぎの かず',
-      warm: i => K.seqQ(range(3 + i, 6 + i), 3),
-      easy: upTo5,
+      warm: i => nextTo(i),
+      easy: near5,
       try: () => act('more', [ri(3, 5), 2]),
       find: () => equation('more', [ri(4, 6), ri(1, 3)], 'pic'),
       drill: i => { const p = [ri(4, 6), ri(1, 3)]; return i === 0 ? equation('more', p, 'pic') : calc('more', p, ['', 'pic', 'cover', 'eq'][i]); },
@@ -181,7 +188,7 @@ const SchoolUnits = (() => {
         return i === 0 ? S.columnQ(P, v, ri(1, v - 4), 3) : i === 1 ? S.growQ(P, ri(2, 5), ri(1, 2)) : i === 2 ? S.sameAnsQ(P, ...parts(6, 9)) : S.columnQ(P, v, ri(1, v - 4), ri(1, 2)); },
       use: () => S.gatherQ(P, ri(8, 10)) },
     { unit: 2, title: '0の たしざん', say: 'れいの、たし算', known: true, below: '0は ひとつも ない',
-      warm: i => i ? K.seqQ(range(0, 3), 0) : K.zeroQ(3),
+      warm: i => chance(.35) ? K.bigQ(...shuffle([0, ri(5, 7)]), chance(.5)) : i ? K.seqQ(range(0, ri(3, 4)), 0) : K.zeroQ(ri(2, 3)),
       easy: none,
       try: () => act('join', [ri(3, 5), 0]),
       find: () => equation('join', [ri(2, 6), 0], 'pic'),
@@ -221,7 +228,7 @@ const SchoolUnits = (() => {
       easy: i => calc('less', some(4 + i, 5 + i), 'blocks'),
       try: () => S.gatherQ(M, ri(2, 3)),
       find: () => S.ruleQ(M, ri(2, 5), 1),
-      drill: i => i === 0 ? S.columnQ(M, ri(2, 5), 1, 3) : i === 1 ? S.growQ(M, ri(7, 9), ri(1, 3)) : i === 2 ? S.sameAnsQ(M, ...some(5, 9)) : S.columnQ(M, ri(2, 5), ri(1, 2), ri(1, 2)),
+      drill: i => i === 0 ? S.columnQ(M, ri(2, 5), ri(1, 2), ri(2, 3)) : i === 1 ? S.growQ(M, ri(7, 9), ri(1, 3)) : i === 2 ? S.sameAnsQ(M, ...some(5, 9)) : S.columnQ(M, ri(2, 5), ri(1, 2), ri(1, 2)),
       use: () => S.gatherQ(M, ri(4, 6)) },
     { unit: 3, title: '0の ひきざん', say: 'れいの、ひき算', below: '0は ひとつも ない',
       warm: i => { const n = ri(3, 7); return i ? calc('join', [0, n], 'eq') : calc('join', [n, 0], 'pic'); },
@@ -235,15 +242,15 @@ const SchoolUnits = (() => {
       easy: i => { const a = ri(2 + i, 4 + i); return K.giveQ({ a, b: a + ri(1, 2), mode: 'try' }); },
       try: () => act('diff', apart(5, 6)),
       find: () => equation('diff', apart(5, 7), 'pic'),
-      drill: i => i === 0 ? equation('diff', apart(6, 8), 'pic') : i === 1 ? calc('diff', apart(6, 8), 'pic') : i === 2 ? calc('diff', apart(6, 9), 'cover') : calc('diff', apart(6, 9), 'words'),
+      drill: i => i === 0 ? equation('diff', apart(6, 8), 'pic', rev()) : i === 1 ? calc('diff', apart(6, 8), 'pic', rev()) : i === 2 ? calc('diff', apart(6, 9), 'cover', rev()) : calc('diff', apart(6, 9), 'words', rev()),
       use: () => equation('diff', apart(7, 10), 'words', { rev: true }) },
     { unit: 3, title: 'どの おはなし？', say: 'どのお話かな', below: 'えを みて ひきざん',
-      warm: i => i ? calc('diff', apart(5, 7), 'pic') : calc('less', some(5, 7), 'pic'),
+      warm: i => i ? calc('diff', apart(5, 7), 'pic', rev()) : calc('less', some(5, 7), 'pic'),
       easy: i => calc('less', some(4 + i, 5 + i), i ? 'pic' : 'blocks'),
       try: () => act(pick(['rest', 'diff']), apart(6, 7)),
       find: () => S.whichKindQ(pick(THREE), ...apart(5, 7), 'pic'),
       drill: i => { const k = pick(THREE), a = ri(6, 9), p = [a, ri(2, a - 2)];
-        return i === 0 ? S.whichKindQ(k, ...p, 'name') : i === 1 ? which(k, few(), 'words') : i === 2 ? equation(k, p, 'words') : chance(.3) ? calc('join', parts(6, 9), 'words') : calc(k, p, 'words'); },
+        return i === 0 ? S.whichKindQ(k, ...p, 'name') : i === 1 ? which(k, few(), 'words') : i === 2 ? equation(k, p, 'words', k === 'diff' ? rev() : null) : chance(.3) ? calc('join', parts(6, 9), 'words') : calc(k, p, 'words', k === 'diff' ? rev() : null); },
       use: () => S.makerQ(['less', 'diff']) },
     /* ---------- 5 ずこうしつ「どちらが ながい」 ---------- */
     { unit: 4, title: 'はしを そろえる', say: '端をそろえて、比べる', known: true, below: 'ながい・みじかい',
@@ -251,9 +258,9 @@ const SchoolUnits = (() => {
       easy: i => { const [a, b] = lens(3, 10, 4); return L.longerQ({ rank: i ? 'short' : 'long', rows: [{ len: a }, { len: b }] }); },
       try: () => { const [a, b] = lens(5, 8, 1); return L.longerQ({ rank: 'long', hand: true, rows: [{ len: a, off: 1 + (a < b) * 2 }, { len: b, off: 2 + (b < a) * 2 }] }); },
       find: () => L.wayQ('compare'),
-      drill: i => { const [a, b] = lens(5, 8, 1), c = pick(range(4, 9).filter(x => x !== a && x !== b));
+      drill: i => { const [a, b] = lens(5, 8, 1), c = pick(range(4, 9).filter(x => x !== a && x !== b)), flat = chance(.3);   // the bent one is not always the longer
         return i === 0 ? L.longerQ({ rank: 'long', rows: [{ len: a, off: a < b ? 3 : 0 }, { len: b, off: b < a ? 3 : 0 }] })
-          : i === 1 ? L.longerQ({ rank: 'long', rows: [{ len: Math.max(a, b), bent: true }, { len: Math.min(a, b) }] })
+          : i === 1 ? L.longerQ({ rank: 'long', rows: shuffle([{ len: Math.max(a, b), bent: !flat }, { len: Math.min(a, b), bent: flat }]) })
           : i === 2 ? L.longerQ({ rank: 'short', rows: [a, b, c].map(len => ({ len, off: ri(0, 3) })) }) : L.longerQ({ rank: 'long', rows: [{ len: a, off: ri(0, 3) }, { len: b, off: ri(0, 3) }, { len: c, bent: c > 5 }] }); },
       use: () => { const [a, b] = lens(6, 9, 1); return L.longerQ({ rank: 'long', stuff: 'なわとび', lead: ['ながい なわとびを つかいたいな。', '長い縄跳びを、使いたいな。'], rows: [{ len: a, bent: true }, { len: b, bent: true }, { len: 5, off: 3 }] }); } },
     { unit: 4, title: 'テープに うつして くらべる', say: 'テープに写して、比べる', known: true, below: 'はしを そろえる',
@@ -262,12 +269,13 @@ const SchoolUnits = (() => {
       try: () => { const [h, w] = lens(5, 8, 1); return L.sidesQ({ h, w, hand: true }); },
       find: () => { const [h, w] = lens(5, 8, 1); return L.sidesQ({ h, w }); },
       drill: i => { const rows = shuffle(range(3, 9)).slice(0, 3 + (i > 1)), wider = rows.slice().sort((a, b) => a - b),
-          own = shuffle(ROOM).slice(0, rows.length).sort((a, b) => ROOM.indexOf(a) - ROOM.indexOf(b)), things = rows.map(len => own[wider.indexOf(len)]);
+          out = chance(.5) ? ROOM[i === 2 ? 0 : 4] : null,   // or the picture is always the narrowest, the bed the widest
+          own = shuffle(ROOM.filter(x => x !== out)).slice(0, rows.length).sort((a, b) => ROOM.indexOf(a) - ROOM.indexOf(b)), things = rows.map(len => own[wider.indexOf(len)]);
         if (i === 0){ const [h, w] = lens(4, 8, 1); return L.sidesQ(chance(.25) ? { h, w: h } : { h, w }); }
         return L.longerQ({ rank: ['', 'long', 'short', 'second'][i], things, rows: rows.map(len => ({ len, off: i === 1 ? 0 : ri(0, 2) })), lead: ['はばを テープに うつしたよ。', '幅を、テープに写したよ。'] }); },
       use: () => { const [a, b] = lens(6, 9, 1); return L.passQ(a, b, ri(1, 2)); } },
     { unit: 4, title: 'ますの いくつぶん', say: 'マスの、いくつぶん', below: 'すきまなく ならべて かぞえる',
-      warm: i => i ? L.unitsQ({ len: ri(4, 6), off: 0 }) : calc('diff', apart(5, 6), 'pic'),
+      warm: i => i ? L.unitsQ({ len: ri(4, 6), off: 0 }) : calc('diff', apart(5, 6), 'pic', rev()),
       easy: laid,
       try: () => L.unitsQ({ len: ri(5, 7), hand: true }),
       find: () => L.wayQ('units'),
@@ -299,7 +307,7 @@ const SchoolUnits = (() => {
       use: () => { const n = ri(11, 19); return D.placeQ({ n, show: true, text: 'ゼッケンに ブロックの かずを かこう', say: 'ゼッケンに、ブロックの数を書こう。数字のカードで、作ってね。' }); } },
     { unit: 6, title: '2ずつ・5ずつ・10ずつ', say: '二つずつ、五つずつ、十ずつ', below: '10までの 2つとび',
       warm: i => i ? K.seqQ([2, 4, 6, 8, 10], ri(1, 4)) : D.tensQ({ n: ri(12, 18), view: 'sticks' }),
-      easy: i => i && chance(.6) ? K.seqQ([0, 2, 4, 6, 8], ri(1, 4)) : K.countQ({ n: 2 * ri(2, 5), layout: 'pairs' }),
+      easy: i => chance(i ? .6 : .4) ? K.seqQ(i ? [0, 2, 4, 6, 8] : [2, 4, 6, 8, 10], ri(1, 4)) : K.countQ({ n: 2 * ri(2, 5), layout: 'pairs' }),
       try: () => D.bundleQ({ n: 2 * ri(6, 8), by: 2 }),
       find: () => D.groupQ({ n: 5 * ri(3, 4), by: 5 }),
       drill: i => i === 0 ? D.groupQ({ n: 2 * ri(6, 10), by: 2 }) : i === 1 ? D.groupQ({ n: 10 * ri(2, 4), by: 10 }) : i === 2 ? (chance(.5) ? D.rowQ([10, 12, 14, 16, 18], ri(1, 4)) : D.rowQ([5, 10, 15, 20, 25], ri(1, 4))) : D.rowQ(pick([[20, 18, 16, 14, 12], [25, 20, 15, 10, 5], [10, 20, 30, 40]]), ri(1, 3)),
@@ -378,7 +386,7 @@ const SchoolUnits = (() => {
       drill: i => i === 1 ? W.directQ({ over: chance(.5), from: ri(0, 1) }) : i === 3 ? W.directQ({ over: chance(.5), from: ri(0, 1), words: true }) : W.pourQ({ levels: levels(i ? 3 : 2, 2) }),
       use: () => W.pourQ({ levels: levels(3, 2), hand: true }) },
     { unit: 9, title: 'コップ なんばいぶん', say: 'コップ、なんばいぶん', known: true, below: 'ますの いくつぶん',
-      warm: i => i ? calc('diff', apart(5, 6), 'pic') : L.unitsQ({ len: ri(4, 6), off: 0 }),
+      warm: i => i ? calc('diff', apart(5, 6), 'pic', rev()) : L.unitsQ({ len: ri(4, 6), off: 0 }),
       easy: laid,
       try: () => W.cupsQ({ n: ri(4, 7), hand: true }),
       find: () => W.wayQ('cups'),

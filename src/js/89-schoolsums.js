@@ -35,7 +35,9 @@ const SchoolSums = (() => {
   const eqText = (op, a, b) => a + op + b, eqSay = (op, a, b) => num(a) + (op === PLUS ? '、たす、' : '、ひく、') + num(b);
   const right = (op, a, b) => eqSay(op, a, b) + 'は、' + num(work(op, a, b)) + 'だね。';
 
-  /** the words: { text, say }. rev (diff): the smaller one is named first */
+  /** the words: { text, say }. rev (diff): the smaller one is named first, and is the upper row
+      of the picture. With the greater always first, the equation is made by taking the numbers
+      as they come, without looking which there are more of */
   function story(k, a, b, t, rev){
     const c = n => thingCountText(t, n), s = n => thingCountKana(t, n), h = how(t);
     if (k === 'join') return { text: t.n + 'が あかい おさらに ' + c(a) + '、あおい おさらに ' + c(b) + '。あわせて ' + h + '？',
@@ -62,13 +64,13 @@ const SchoolSums = (() => {
   const arrow = d => el('span.sk-arrow', { text: d, 'aria-hidden': 'true' });
   const cloth = () => el('div.sk-cloth.red', { role: 'img', 'aria-label': 'かくれて いる' }, el('span.q', { text: '?' }));
   /** hide: what would let the answer be counted straight off is under a lid or a cloth */
-  function scene(k, a, b, t, hide){
+  function scene(k, a, b, t, hide, rev){
     const box = el('div.sk-scene.' + k);
     if (k === 'join') box.append(hide ? lid(t, a, '.red') : dish(a, t.e, '.red'), dish(b, t.e, '.blue'));
     else if (k === 'more') box.append(hide ? lid(t, a) : dish(a, t.e), arrow('⬅️'), dish(b, t.e, '.loose'));
     else if (k === 'less') box.append(...(hide ? [lid(t, a), arrow('➡️'), dish(b, t.e, '.loose')] : [dish(a, t.e, '', b)]));
     else if (k === 'rest') box.append(dish(b, t.x.e, '.shelf'), hide ? cloth() : dish(a - b, t.y.e, '.shelf'));
-    else box.append(el('div.sk-pairrows' + (hide ? '.apart' : ''), null, [[t.x, a], [t.y, b]].map(([x, n]) => el('div', null, range(1, n).map(() => bit(x.e))))));
+    else box.append(el('div.sk-pairrows' + (hide ? '.apart' : ''), null, (rev ? [[t.y, b], [t.x, a]] : [[t.x, a], [t.y, b]]).map(([x, n]) => el('div', null, range(1, n).map(() => bit(x.e))))));
     return box;
   }
   /** a story with no picture: only what it is about */
@@ -92,12 +94,12 @@ const SchoolSums = (() => {
   };
   const way = k => k === 'join' || k === 'more' ? 'sum' : k === 'diff' ? 'diff' : 'take';
   const hintsOf = (k, a, b) => HINTS[way(k)](a, b);
-  function aid(api, k, a, b){
+  function aid(api, k, a, b, rev){
     if ($('.sk-aid', api.stage)) return;
     const w = way(k), box = el('div.sk-aid.' + w);
     // the row spread out in the picture is lined up too: each one under its partner
     if (w === 'diff') $$('.sk-pairrows.apart', api.stage).forEach(n => n.classList.remove('apart'));
-    if (w === 'diff') box.append(...[[a, 'b'], [b, 'a']].map(([n, c]) => el('div.sk-bar', null, range(1, n).map(() => el('span.sk-block.' + c)))));
+    if (w === 'diff') box.append(...(rev ? [[b, 'a'], [a, 'b']] : [[a, 'b'], [b, 'a']]).map(([n, c]) => el('div.sk-bar', null, range(1, n).map(() => el('span.sk-block.' + c)))));
     else {
       const f = frame(w === 'sum' ? a + b : a, i => w === 'take' || i < a ? 'a' : 'b');
       box.append(f);
@@ -116,11 +118,11 @@ const SchoolSums = (() => {
   }
   const takeOff = x => { x.classList.remove('a'); x.classList.add('hole'); };
   /** the same blocks with more of it done: what is left to do is to count */
-  function aidMore(api, k, a, b){
-    aid(api, k, a, b);
+  function aidMore(api, k, a, b, rev){
+    aid(api, k, a, b, rev);
     if (!work(opOf(k), a, b)) emptyKey();
     const w = way(k), box = $('.sk-aid', api.stage);
-    if (w === 'diff'){ Coach.pulse([...box.firstChild.children].slice(b)); return; }
+    if (w === 'diff'){ Coach.pulse([...box.children[rev ? 1 : 0].children].slice(b)); return; }
     const all = $$('.sk-block', box);
     if (w === 'sum'){ if (a && b) Coach.tag(all[a - 1], a); Coach.pulse(b ? all.slice(a) : all); return; }
     let gone = all.filter(x => x.classList.contains('hole')).length;
@@ -136,13 +138,13 @@ const SchoolSums = (() => {
     const s = bare ? { text: eqText(op, a, b) + 'は いくつ？', say: eqSay(op, a, b) + 'は、いくつかな？' } : story(k, a, b, t, o.rev);
     return { key: 'calc:' + k + sign(op) + a + ',' + b + view, text: s.text, say: s.say, hints: hintsOf(k, a, b), right: right(op, a, b),
       render(api){
-        if (view === 'pic' || view === 'cover') api.stage.append(scene(k, a, b, t, view === 'cover'));
+        if (view === 'pic' || view === 'cover') api.stage.append(scene(k, a, b, t, view === 'cover', o.rev));
         if (view === 'words') api.stage.append(asked(t), el('span.sk-num.big.q.lone', { text: '?' })); else api.stage.append(eqRow([a, op, b]));
-        if (view === 'blocks') aid(api, k, a, b);
+        if (view === 'blocks') aid(api, k, a, b, o.rev);
         api.ask(ans);
       },
-      tool(api){ if (view === 'blocks') Coach.pulse($$('.sk-aid .sk-block:not(.hole)', api.stage)); else aid(api, k, a, b); },
-      strong(api){ aidMore(api, k, a, b); },
+      tool(api){ if (view === 'blocks') Coach.pulse($$('.sk-aid .sk-block:not(.hole)', api.stage)); else aid(api, k, a, b, o.rev); },
+      strong(api){ aidMore(api, k, a, b, o.rev); },
       reveal(api){ showAns(api, ans); const c = $('.sk-cloth .q', api.stage), m = $('.lone', api.stage); if (c) c.textContent = String(ans); if (m) m.replaceWith(eqRow([a, op, b], ans)); } };
   }
 
@@ -171,11 +173,13 @@ const SchoolSums = (() => {
       put[i] = v; Sound.sfx.place(); paint();
     }
     return { key: 'equation:' + k + sign(op) + a + ',' + b + view, text: s.text + ' しきを つくろう', say: s.say + GO,
-      get hints(){ return made ? hintsOf(k, a, b) : k === 'less' && !b && t.none ? [['「ひとつも たべなかった」を すうじに すると？', '一つも食べなかったね。その数は、いくつかな？'], WHY.none] : [['おはなしの かずを、じゅんばんに いれて みよう', 'お話に出てきた数を、順番に入れてみよう。'], WHY[k]]; },
+      get hints(){ return made ? hintsOf(k, a, b) : k === 'less' && !b && t.none ? [['「ひとつも たべなかった」を すうじに すると？', '一つも食べなかったね。その数は、いくつかな？'], WHY.none]
+        // the smaller named first: put in as they come they would be the wrong way round
+        : k === 'diff' && o.rev ? [HINTS.diff()[0], WHY.diff] : [['おはなしの かずを、じゅんばんに いれて みよう', 'お話に出てきた数を、順番に入れてみよう。'], WHY[k]]; },
       right: right(op, a, b),
       render(api){
         put = [null, null, null]; made = false;
-        api.stage.append(view === 'words' ? asked(t) : scene(k, a, b, t, view === 'cover'));
+        api.stage.append(view === 'words' ? asked(t) : scene(k, a, b, t, view === 'cover', o.rev));
         slots = [0, 1, 2].map(i => el('button.sk-cardslot' + (i === 1 ? '.op' : ''), { type: 'button', 'aria-label': ['まえの かず', 'たすか ひくか', 'うしろの かず'][i],
           onclick(){ if (api.locked || made || put[i] === null) return; put[i] = null; Sound.sfx.tap(); paint(); } }));
         api.stage.append(el('div.sk-eq', null, slots, el('span.sk-op', { text: '＝' }), el('span.sk-num.q.ans', { text: '□' })),
@@ -191,12 +195,12 @@ const SchoolSums = (() => {
         });
       },
       tool(api){
-        if (made){ aid(api, k, a, b); return; }
+        if (made){ aid(api, k, a, b, o.rev); return; }
         const n = $('.sk-asked', api.stage);
         if (!a || !b) emptyPlate(cardOf(api, 0));   // a nought in the story, to be found among the cards
-        if (n) n.replaceWith(scene(k, a, b, t, k !== 'diff')); else Coach.pulse(groups(api.stage));
+        if (n) n.replaceWith(scene(k, a, b, t, k !== 'diff', o.rev)); else Coach.pulse(groups(api.stage));
       },
-      strong(api){ if (made){ aidMore(api, k, a, b); return; } if (put[0] !== goal()[0]){ put[0] = a; paint(); } },
+      strong(api){ if (made){ aidMore(api, k, a, b, o.rev); return; } if (put[0] !== goal()[0]){ put[0] = a; paint(); } },
       where(api){ const w = wrongAt(), i = put.indexOf(null); return w >= 0 ? slots[w] : i < 0 ? $('.sc-ready', api.controls) : cardOf(api, goal()[i]); },
       reveal(api){ showAns(api, ans); },
       solve(api){ const w = wrongAt(); if (w >= 0) slots[w].click(); else if (put.includes(null)) cardOf(api, goal()[put.indexOf(null)]).click(); else $('.sc-ready', api.controls).click(); },
@@ -276,8 +280,8 @@ const SchoolSums = (() => {
     const all = shuffle([[op, a, b, 1], other, [op, a, near]]), at = all.findIndex(x => x[3]);
     return { key: 'which:' + k + sign(op) + a + ',' + b + view, text: s.text + ' しきは どれ？', say: s.say + '合う式は、どれかな？',
       hints: [WHY[k], SAMENUM], right: right(op, a, b),
-      render(api){ api.stage.append(view === 'pic' ? scene(k, a, b, t) : asked(t)); api.pick(all.map(([p, x, y]) => ({ node: eqCard(p, x, y), aria: eqText(p, x, y) })), at); },
-      tool(api){ const n = $('.sk-asked', api.stage); if (n) n.replaceWith(scene(k, a, b, t)); else Coach.pulse(groups(api.stage)); },
+      render(api){ api.stage.append(view === 'pic' ? scene(k, a, b, t, false, o.rev) : asked(t)); api.pick(all.map(([p, x, y]) => ({ node: eqCard(p, x, y), aria: eqText(p, x, y) })), at); },
+      tool(api){ const n = $('.sk-asked', api.stage); if (n) n.replaceWith(scene(k, a, b, t, false, o.rev)); else Coach.pulse(groups(api.stage)); },
       strong(){ $$('#school .lab-choice .sk-eqcard').forEach((n, i) => { if (!$('.sk-dots', n)) n.append(dots(all[i][0], all[i][1], all[i][2])); }); } };
   }
   /** an equation, and three pictures */

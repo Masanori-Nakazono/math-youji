@@ -114,6 +114,16 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
       await page.setViewportSize({ width: 1133, height: 744 }); await page.waitForTimeout(200); if (await gap() < .5) back++;
     }
     assert.deepEqual([close, back], [0, 0], 'things on top of each other after a turn');
+    // the new width first and the height a moment later: they are placed for the board as it ends up
+    let least = 9;
+    for (let i = 0; i < 16; i++){
+      await page.setViewportSize({ width: 1133, height: 744 });
+      await page.evaluate(() => find('count', 2, () => all('#play .objfield .obj').length > 9)); await page.waitForTimeout(80);
+      await page.setViewportSize({ width: 744, height: 1133 }); await page.waitForTimeout(40);
+      await page.setViewportSize({ width: 744, height: 560 }); await page.waitForTimeout(300); least = Math.min(least, await gap());
+    }
+    assert.ok(least > .58, 'pressed together after a turn in two steps: ' + least.toFixed(2));
+    await page.setViewportSize({ width: 1133, height: 744 });
     // their size is settled at once: drawn smaller, they are not measured again and made larger
     const loops = await page.evaluate(async () => { let n = 0; addEventListener('error', e => { if (/ResizeObserver/.test(e.message)) n++; });
       const frame = () => new Promise(r => requestAnimationFrame(r));

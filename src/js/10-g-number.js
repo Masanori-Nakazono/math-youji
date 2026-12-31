@@ -80,7 +80,7 @@ function thingFace(thing){
    and the new shape would push them onto each other: then they are placed again. If the room is too
    small for them all to stand clear of each other, they are drawn a little smaller. */
 function keepApart(field, objs, pts){
-  let placed = '', placedW = 0, sized = null;
+  let placed = '', placedW = 0, sized = null, turned = -Infinity;
   const settle = () => {
     const W = field.clientWidth, H = field.clientHeight;
     if (!field.isConnected || W < 60 || H < 60 || !objs.length) return;
@@ -105,7 +105,10 @@ function keepApart(field, objs, pts){
        edges ended on one line, and stayed there when the board was wide again. */
     const inside = () => pts.map(p => [clamp(p[0], mx, 1 - mx), clamp(p[1], my, 1 - my)]);
     let at = inside();
-    if (!again && closest(at) < size * .8 && Math.abs(W - placedW) > placedW * .1){
+    /* Turned, the board has its new width first and its height a moment later: placed for the
+       first of the two, they would be pressed together by the second and left so. */
+    if (Math.abs(W - placedW) > placedW * .1) turned = performance.now();
+    if (!again && closest(at) < size * .8 && performance.now() - turned < 700){
       placed = W + 'x' + H; placedW = W;
       pts = scatterIn(objs.length, W, H, size).pts;
       at = inside();

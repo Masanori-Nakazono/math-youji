@@ -418,6 +418,35 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         return o; });
       assert.deepEqual(r.few, []); assert.deepEqual(r.again, []);
     },
+    /* a miss in じゅんび asks one of its two again: it is another question, not the one just seen */
+    warmKinds: async () => {
+      const r = await run({}, () => { enrolAll(); const o = [];
+        K.SchoolUnits.lessons.forEach(L => { let same = 0;
+          for (let t = 0; t < 60; t++){ const had = []; [['warm', 0], ['warm', 1], ['easy', 0], ['easy', 1], ['warm', t % 2]].forEach(([s, i]) => { let k; for (let n = 0; n < 14; n++){ k = L[s](i).key; if (!had.includes(k)) break; } if (had.includes(k)) same++; had.push(k); }); }
+          if (same > 8) o.push([L.id + 1, same].join()); });
+        return o; });
+      assert.deepEqual(r, []);
+    },
+    /* no question of a lesson can be had without looking: not the upper row, not the first number, not the same number each time */
+    notByHabit: async () => {
+      const r = await run({ w: 820, h: 1180 }, async () => { enrolAll(); G.open(); H.start('lesson', 0); const o = {}, N = 60, half = n => n > N * .2 && n < N * .8;
+        const times = f => Array.from({ length: N }, f).filter(Boolean).length, show = (id, i) => H.show(id - 1, () => K.SchoolUnits.lessons[id - 1].drill(i));
+        const first = () => { const n = q('.sc-prompt').textContent.match(/\d+/g).map(Number); return n[0] > n[1]; };
+        o.diff = [0, 1, 2, 3].map(i => half(times(() => { show(21, i); return first(); })));
+        // the words and the picture go together: the row named first is the upper one
+        o.together = times(() => { show(21, 1); const n = q('.sc-prompt').textContent.match(/\d+/g).map(Number), rows = all('#school .sc-stage .sk-pairrows > div').map(d => d.children.length); return rows[0] === n[0] && rows[1] === n[1]; });
+        // the blocks of the hint lie as the picture does, and the ones that light up are those left over
+        o.lit = times(() => { show(21, 1); H.wrong(); H.wrong(); const n = q('.sc-prompt').textContent.match(/\d+/g).map(Number), bars = all('#school .sk-aid .sk-bar').map(d => d.children.length), lit = all('#school .sk-aid .coachpulse').length; return bars[0] === n[0] && bars[1] === n[1] && lit === Math.abs(n[0] - n[1]); });
+        // five in a ring, laid out in one row by the second hint: the row is inside the board
+        const row = [];
+        for (const layout of ['ring', 'scatter', 'dice']){ H.show(1, () => K.SchoolKit.countQ({ n: 5, layout, max: 5 })); await sleep(80); H.wrong(); H.wrong(); await sleep(120); const b = q('#school .sc-stage').getBoundingClientRect(); row.push(all('#school .sk-thing').every(t => { const x = t.getBoundingClientRect(); return x.left >= b.left - 3 && x.right <= b.right + 3; }) && all('#school .sk-thing').every(t => Math.abs(t.getBoundingClientRect().top - q('#school .sk-thing').getBoundingClientRect().top) < 2)); }
+        o.row = row;
+        o.bent = half(times(() => { show(23, 1); return H.want.i === 0; }));
+        o.column = new Set(Array.from({ length: N }, () => { show(19, 0); return H.want.key; })).size;
+        const most = i => { const c = {}; for (let k = 0; k < 120; k++){ show(24, i); const t = all('#school .lab-choice')[H.want.i].getAttribute('aria-label'); c[t] = (c[t] || 0) + 1; } return Math.max(...Object.values(c)) / 120; };
+        o.room = [1, 2].map(i => most(i) < .72); return o; });
+      assert.deepEqual(r.diff, [true, true, true, true]); assert.equal(r.together, 60); assert.equal(r.lit, 60); assert.deepEqual(r.row, [true, true, true]); assert.equal(r.bent, true); assert.ok(r.column >= 3, 'always ' + r.column); assert.deepEqual(r.room, [true, true]);
+    },
     /* as a child sees it: no third step down, pictures big enough to choose by, widths as at home, cups of their own colour, and pairs lined up by a hint */
     /* what a hint says is what the board shows (the designer's review of 2026-12-30) */
     hintsMatchTheBoard: async () => {
@@ -499,7 +528,7 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
           const by = who.map((n, j) => [len[j], home.indexOf(n)]).sort((x, y) => x[0] - y[0]).map(x => x[1]); wide.push(by.every((v, j) => v >= 0 && (!j || v > by[j - 1]))); if (!o.answers.includes(who[H.want.i])) o.answers.push(who[H.want.i]); }
         o.wide = wide.every(Boolean);
         o.cups = [1, 2].map(i => { show(40, 'drill', i); return all('#school .sk-cuprows > div').map(d => [...new Set([...d.querySelectorAll('.glass')].map(n => getComputedStyle(n).stroke))].join()); });
-        const rows = () => { const [x, y] = all('#school .sc-stage .sk-pairrows > div').map(d => [...d.children].map(n => n.getBoundingClientRect().x)); return Math.max(...y.map((v, i) => Math.abs(v - x[i]))); };
+        const rows = () => { const [x, y] = all('#school .sc-stage .sk-pairrows > div').map(d => [...d.children].map(n => n.getBoundingClientRect().x)); return Math.max(...(x.length < y.length ? x : y).map((v, i) => Math.abs(x[i] - y[i]))); };
         show(21, 'drill', 2); await sleep(120); o.before = rows(); H.wrong(); await sleep(120); o.after = rows();
         return o; });
       assert.deepEqual(r.end, ['end', 4, 13, 5]); assert.ok(r.hand >= 3, 'pointed at ' + r.hand); assert.equal(r.afresh, 'help');
