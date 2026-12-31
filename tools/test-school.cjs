@@ -529,7 +529,9 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         o.wide = wide.every(Boolean);
         o.cups = [1, 2].map(i => { show(40, 'drill', i); return all('#school .sk-cuprows > div').map(d => [...new Set([...d.querySelectorAll('.glass')].map(n => getComputedStyle(n).stroke))].join()); });
         const rows = () => { const [x, y] = all('#school .sc-stage .sk-pairrows > div').map(d => [...d.children].map(n => n.getBoundingClientRect().x)); return Math.max(...(x.length < y.length ? x : y).map((v, i) => Math.abs(x[i] - y[i]))); };
-        show(21, 'drill', 2); await sleep(120); o.before = rows(); H.wrong(); await sleep(120); o.after = rows();
+        // whichever is the upper row, the shorter one is spread out until a hint lines it up
+        o.before = 999; o.after = 0;
+        for (const rev of [false, true]) for (const [a, b] of [[6, 2], [9, 8]]){ H.show(20, () => K.SchoolSums.calcQ({ k: 'diff', a, b, view: 'cover', rev })); await sleep(120); o.before = Math.min(o.before, rows()); H.wrong(); await sleep(120); o.after = Math.max(o.after, rows()); }
         return o; });
       assert.deepEqual(r.end, ['end', 4, 13, 5]); assert.ok(r.hand >= 3, 'pointed at ' + r.hand); assert.equal(r.afresh, 'help');
       r.small.forEach((w, i) => assert.ok(w >= 34, 'picture ' + i + ' is ' + w)); assert.equal(r.wide, true); assert.ok(r.answers.length >= 4, r.answers.join());
