@@ -89,18 +89,22 @@ const School = (() => {
   const NEWS = { text: '🏫 シールが ぜんぶ そろったよ！ しょうがっこうの もんが ひらいたよ！', say: 'シールが、全部そろったよ！小学校の門が、開いたよ！' };
   /** every classmate the record says is seated is on the shelf (a joined backup brings the record) */
   function syncStickers(){ lessons().forEach(l => { if (mateState(l.id) === 'out') Store.addSchoolSticker(stickerKey(l.id)); }); }
+  /** whose flowers want water today: none once today's watering is done */
+  const thirsty = () => unlocked() && rec().water !== Store.dayNumber() ? SchoolWater.pick(rec().lessons, id => lessons()[id] ? lessons()[id].unit : -1, Store.dayNumber()).filter(id => lessons()[id]) : [];
+  const flowerNode = id => el('span.sc-flower', { text: SchoolWater.flower(lessonRec(id)).e, 'aria-hidden': 'true' });
+  const mateImg = id => el('img', { src: PokemonStickers.reward(stickerKey(id)).image, alt: '', draggable: 'false' });
   const mateName = id => PokemonStickers.reward(stickerKey(id)).name;
   const mateArt = (id, silhouette) => PokemonStickers.artwork(stickerKey(id), { silhouette, name: false, rarity: false });
 
   /* ---------------- the door on the home screen ---------------- */
   function door(){
-    const open = unlocked(), p = Rounds.progress(2), fresh = open && !rec().welcomed, second = !!Store.roundData(2);
+    const open = unlocked(), p = Rounds.progress(2), fresh = open && !rec().welcomed, dry = open && !fresh && thirsty().length > 0, second = !!Store.roundData(2);
     return el('button.school-door' + (open ? '.open' : '') + (fresh ? '.fresh' : ''), { type: 'button',
       'aria-label': 'しょうがっこうの さんすう　' + (open ? 'クラスは いま ' + ninText(seated()) : '２しゅうめの シール156まいで ひらくよ'),
       onclick(){ Sound.sfx.tap(); if (unlocked()) openSchool(); else lockedSay(); } },
       el('span.round-choice-icon', { 'aria-hidden': 'true', text: open ? '🏫' : '🔒' }),
       el('span.round-choice-copy', null, el('strong', { text: 'しょうがっこう' }),
-        el('small', { text: fresh ? 'もんが ひらいたよ！' : open ? 'さんすうの クラス' : '２しゅうめの つぎ' })),
+        el('small', { text: fresh ? 'もんが ひらいたよ！' : dry ? '💧 おはなに みずやり' : open ? 'さんすうの クラス' : '２しゅうめの つぎ' })),
       el('span.round-choice-progress', { text: fresh ? 'NEW' : open ? seated() + '／' + DESKS + 'にん'
         : second ? 'あと ' + p.missing.length + 'まい' : 'まだ' }));
   }
@@ -211,7 +215,7 @@ const School = (() => {
     stop(); run = null; panel('room'); drawnDay = Store.dayNumber();
     titleEl.textContent = '🏫　しょうがっこうの さんすう';
     clear(roomEl); roomEl.className = 'sc-room';
-    const n = seated(), before = rec().seated, plan = timetable();
+    const n = seated(), before = rec().seated, plan = timetable(), dry = thirsty(), allDone = !plan.length && (!everyone() || !!rec().photo);
     const table = el('div.sc-table', { role: 'group', 'aria-label': 'じかんわり' });
     plan.forEach((x, i) => table.append(el('button.sc-period' + (i ? '' : '.now'), { type: 'button', dataset: { kind: x.kind, id: String(x.id) },
       onclick(){ Sound.sfx.tap(); x.go(); } },
@@ -224,11 +228,14 @@ const School = (() => {
     const desks = el('div.sc-desks', { role: 'group', 'aria-label': 'クラスの せき　40の つくえに ' + ninText(n) });
     for (let r = 0; r < DESKS / 10; r++){
       const line = el('div.sc-line');
-      for (let c = 0; c < 10; c++) line.append(desk(r * 10 + c, before));
+      for (let c = 0; c < 10; c++) line.append(desk(r * 10 + c, before, dry));
       desks.append(line);
     }
     /* each place with its light on has put one thing in the classroom */
     roomEl.append(table,
+      ...(dry.length ? [el('button.sc-water' + (allDone ? '.now' : ''), { type: 'button', 'aria-label': 'おはなの みずやり　' + dry.length + 'もん', onclick(){ Sound.sfx.tap(); start('water'); } },
+        el('span.ico', { text: '💧', 'aria-hidden': 'true' }), el('span.copy', null, el('b', { text: 'おはなの みずやり' }), el('small', { text: dry.length + 'もん' })),
+        el('span.who', { 'aria-hidden': 'true' }, dry.map(id => el('span', null, mateImg(id), flowerNode(id)))), el('span.go', { text: '▶', 'aria-hidden': 'true' }))] : []),
       el('div.sc-count', null, el('span', { text: 'クラスは いま ' }), el('b', { text: ninText(n) }),
         PLACES.filter((p, u) => p.deco && unitDone(u)).map(p => el('span.sc-deco', { text: p.deco, title: p.name }))),
       desks,
@@ -236,20 +243,20 @@ const School = (() => {
         el('button.btn.sc-mapbtn', { type: 'button', onclick(){ Sound.sfx.tap(); view = 'map'; map(); } }, '🗺️ がっこうの ちず'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, '🚀 1・2しゅうめへ')));
     if (n !== before){ rec().seated = n; Store.saveSchool(); }
-    const next = plan.length ? '光っているボタンが、次の勉強だよ。' : everyone() && !rec().photo ? '四十人、全員、揃ったよ！クラス写真を撮ろう。' : '';
+    const next = plan.length || (allDone && dry.length) ? '光っているボタンが、次の勉強だよ。' : everyone() && !rec().photo ? '四十人、全員、揃ったよ！クラス写真を撮ろう。' : '';
     roomSpeech = first ? 'ここが、きみの教室だよ。机が、四十、並んでいるね。レッスンをすると、一人ずつ、クラスの仲間が増えるよ。' + next
       : (n ? 'クラスは、いま、' + ninKana(n) + '。' : '机は、まだ空っぽだよ。') + (n > before ? '仲間が、増えたね！' : '') + next;
     if (UI.currentName() !== 'school') UI.show('school');
     Sound.say(roomSpeech, { delay: 160 });
   }
-  function desk(i, before){
+  function desk(i, before, dry){
     const l = lessons()[i], st = l ? mateState(i) : 'none';
     if (st === 'none') return el('span.sc-desk' + (l ? '' : '.later'), { dataset: { seat: String(i) }, 'aria-hidden': 'true' }, el('span', { text: '🪑' }));
     const nth = lessons().slice(0, i + 1).filter(x => mateState(x.id) === 'out').length;
     return el('button.sc-desk.' + st + (st === 'out' && nth > before ? '.new' : ''), { type: 'button', dataset: { seat: String(i) },
-      'aria-label': mateName(i) + (st === 'ball' ? '　ボールの なか' : ''),
+      'aria-label': mateName(i) + (st === 'ball' ? '　ボールの なか' : '　' + SchoolWater.flower(lessonRec(i)).n + (dry.includes(i) ? '　おみずが ほしい' : '')),
       onclick(){ Sound.sfx.tap(); openLesson(i); } },
-      st === 'ball' ? el('span.pokeball', { 'aria-hidden': 'true' }) : el('img', { src: PokemonStickers.reward(stickerKey(i)).image, alt: '', draggable: 'false' }));
+      ...(st === 'ball' ? [el('span.pokeball', { 'aria-hidden': 'true' })] : [mateImg(i), flowerNode(i), ...(dry.includes(i) ? [el('span.sc-drop', { text: '💧', 'aria-hidden': 'true' })] : [])]));
   }
   /** the school's places and every lesson so far, to choose one again */
   function map(){
@@ -383,21 +390,25 @@ const School = (() => {
   function start(kind, id){
     stop(); build(); backGuard.reset();
     const l = lessons()[id];
-    if (kind === 'unit' ? !unitReady(id) : !lessonOpen(id)) return;
+    const dry = kind === 'water' ? thirsty() : [];
+    if (kind === 'water' ? !dry.length : kind === 'unit' ? !unitReady(id) : !lessonOpen(id)) return;
     if (kind === 'check' && !due(id)) return;
     let steps;
     const five = () => [0, 1, 2, 3].map(i => step('drill', id, () => l.drill(i), i + 1)).concat(step('use', id, () => l.use()));
     if (kind === 'lesson') steps = [step('warm', id, () => l.warm(0), 1), step('warm', id, () => l.warm(1), 2), step('try', id, () => l.try()), step('find', id, () => l.find())].concat(five());
     else if (kind === 'knew') steps = five();
+    /* the further its flower, the less there is to lean on */
+    else if (kind === 'water') steps = dry.map((x, k) => { const far = SchoolWater.step(lessonRec(x)) >= 2, s = lessons()[x];
+      return step('drill', x, () => far && chance(.34) ? s.use() : s.drill(ri(far ? 2 : 1, 3)), k + 1); });
     else if (kind === 'check') steps = [1, 2, 3].map((i, k) => step('drill', id, () => l.drill(i), k + 1));
     else {
       /* まとめ: three from this place and two from the one before (in the first, all five from here) */
       const own = shuffle(unitLessons(id)), old = id ? shuffle(unitLessons(id - 1)).slice(0, 2) : [];
       steps = own.concat(own).slice(0, 5 - old.length).concat(old).map((x, k) => step('drill', x.id, () => x.drill(ri(1, 3)), k + 1));
     }
-    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false, downs: 0,
+    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false, downs: 0, watered: [],
       q: null, phase: 'play', say: '', hint: '', bond: Store.buddy() || '' };
-    titleEl.textContent = kind === 'unit' ? PLACES[id].ico + '　' + PLACES[id].name : PLACES[l.unit].ico + '　' + l.title;
+    titleEl.textContent = kind === 'water' ? '💧　おはなの みずやり' : kind === 'unit' ? PLACES[id].ico + '　' + PLACES[id].name : PLACES[l.unit].ico + '　' + l.title;
     panel('play');
     steps.forEach(() => pipsEl.append(el('div.pip')));
     clear(buddyEl);
@@ -417,11 +428,11 @@ const School = (() => {
     const main = run.steps.slice(0, run.at).filter(x => !x.extra).length;
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === main); p.classList.toggle('done', i < main); });
     clear(stageEl); clear(controlsEl); clear(padEl); showHint(null);
-    const st = STAGE[s.stage], alone = run.kind === 'check' || run.kind === 'unit';
+    const st = STAGE[s.stage], water = run.kind === 'water', alone = water || run.kind === 'check' || run.kind === 'unit';
     bandEl.className = 'sc-band ' + s.stage;
     clear(bandEl);
-    bandEl.append(el('span', { text: st.ico, 'aria-hidden': 'true' }),
-      el('b', { text: s.stage !== 'drill' ? st.t : run.kind === 'check' ? 'べつの ひの たしかめ' : run.kind === 'unit' ? 'まとめ' : st.t }),
+    bandEl.append(water ? el('span.sc-who', { 'aria-hidden': 'true' }, mateImg(s.id), flowerNode(s.id)) : el('span', { text: st.ico, 'aria-hidden': 'true' }),
+      el('b', { text: s.stage !== 'drill' ? st.t : water ? mateName(s.id) + 'の おはな' : run.kind === 'check' ? 'べつの ひの たしかめ' : run.kind === 'unit' ? 'まとめ' : st.t }),
       // '' and not null: the browser's own append() writes a null out as the word
       s.stage === 'drill' ? el('small', { text: s.n + '／' + run.steps.filter(x => x.stage === 'drill').length }) : '');
     const was = run.at ? run.steps[run.at - 1].stage : '';
@@ -568,6 +579,12 @@ const School = (() => {
     api.note(null); Coach.hide(); showHint(null);
     const s = cur();
     if (counted()) run.outcomes.push(run.helped ? 'supported' : run.misses ? 'revised' : 'independent');
+    /* kept at once, so that leaving halfway keeps what has been watered */
+    if (run.kind === 'water' && counted()){
+      const grew = SchoolWater.give(lessonRec(s.id), run.outcomes[run.outcomes.length - 1], Store.dayNumber()), f = $('.sc-flower', bandEl);
+      Store.saveSchool(); run.watered.push({ id: s.id, grew });
+      if (f){ f.textContent = SchoolWater.flower(lessonRec(s.id)).e; f.classList.add(grew ? 'grew' : 'wet'); }
+    }
     Sound.sfx.correct(); UI.bigMark('◯');
     $$('.lab-key, .lab-choice', padEl).concat($$('button', controlsEl)).forEach(b => { b.disabled = true; });
     if (run.bond){ const after = Buddy.addBond(run.bond, 1); if (after.grew) Buddy.floatHeart($('img', buddyEl)); }
@@ -627,7 +644,15 @@ const School = (() => {
     const berry = Store.earnBerry(), enough = Store.todayCount() >= ENOUGH;
     run.phase = 'end'; run.q = null; want = null;
     let head, text, say, art, party;
-    if (kind === 'unit'){
+    if (kind === 'water'){
+      const grew = run.watered.filter(x => x.grew).length;
+      rec().water = Store.dayNumber(); Store.saveSchool();
+      head = 'みずやり できたね！';
+      text = grew ? 'おはなが そだったよ' : 'おはなが げんきに なったよ。また みずを あげに こよう';
+      say = '最後まで、できたね！' + (clean ? '自分で、' + numKana(clean) + 'もん、できたよ。' : '');
+      art = el('div.sc-garden', null, run.watered.map(x => el('span' + (x.grew ? '.grew' : ''), { role: 'img', 'aria-label': mateName(x.id) + '　' + SchoolWater.flower(lessonRec(x.id)).n }, mateImg(x.id), flowerNode(x.id))));
+      party = grew ? 50 : 20;
+    } else if (kind === 'unit'){
       const S = rec(), u = S.units[id] || (S.units[id] = { n: 0, b: 0, d: 0 }), first = !u.n, p = PLACES[id];
       u.n++; u.b = Math.max(u.b, clean); u.d = Store.dayNumber(); Store.saveSchool();
       head = p.name + 'の まとめ できたね！';
@@ -728,6 +753,7 @@ const School = (() => {
       body: '日をおいて3問中2問を自力で初回正解すると、クラスの仲間が席につきます。' + (ready.length ? 'きょうできるのは' + ready.length + 'レッスンです。' : 'あす以降にできます。') });
     if (!out.length) out.push({ mark: '◎', head: '40レッスンを、すべて終えています',
       body: 'クラスの仲間が40人そろいました。あとは「きょうの れんしゅう」を1日1回。学校で同じ単元に入ったときに、レッスンをもう一度やってみるのもよい復習です。' });
+    if (thirsty().length) out.push(SchoolHome.water(thirsty().length));
     return out;
   }
   /** for「入学まで」: where the third lap stands beside the school's own year */
@@ -748,6 +774,7 @@ const School = (() => {
         el('span.sp-dots', { 'aria-hidden': 'true' }, r ? r.last.flatMap((n, k) => Array.from({ length: n }, () => el('i.k' + k))) : null)),
       el('div.sp-more', null, el('p', { text: SchoolHome.aim(l.id) }),
         el('p.sp-home', null, el('b', { text: 'おうちで' }), SchoolHome.home(l.id)),
+        r && r.out ? el('p.sp-water', { text: SchoolHome.watered(r) }) : null,
         down ? el('p', { text: '一段やさしい問題（' + l.below + '）に下りた回数：' + down + '回' }) : null));
   }
   function parentSummary(){
@@ -778,6 +805,7 @@ const School = (() => {
     box.append(el('details.lab-parent-more', null, el('summary', { text: 'くわしく（進め方・シールの決まり）' }),
       el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると（1レッスン2回まで）、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
       el('p', { text: '記録に数えるのは後ろの5問だけです。5問中3問をヒントなしで初回正解するとボールに入り、別の日の3問中2問で席につきます（5問全部なら、その日に席につきます）。「もう しってるよ！」は5問中4問で合格です。3回取り組めば、届かなくても次のレッスンが開きます。' }),
+      el('p', { text: SchoolHome.waterNote }),
       el('p', { text: '単元の順番とねらいは東京書籍の年間指導計画（前期）に合わせ、問題と絵はすべて自作です。1・2周目の星・シールの枚数・まちがいの記録には影響しません。' })));
     return box;
   }
@@ -786,7 +814,7 @@ const School = (() => {
 
   return {
     door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, parentWeek, parentPace, stickerInfo, newDay, mateState, lessonOpen,
-    photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
+    photo, unitReady, unitDone, seated, due, thirsty, timetable, stickerKey, PLACES,
     get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, part: Object.assign({}, run.part), returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }
       : { phase: roomEl && !roomEl.hidden ? 'room' : 'none' }; },

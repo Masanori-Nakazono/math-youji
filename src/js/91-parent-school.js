@@ -61,5 +61,14 @@ const SchoolHome = (() => {
     ['形の違う入れ物は、同じ入れ物に移して高さで比べるか、片方からもう片方へ直接移して比べます。', '形の違う空き容器2つに水を入れ、「どうやったら比べられる？」。同じコップを2つ、そばに置いておきます。'],
     ['同じコップの「何杯分」で表すと、どれだけ多いかまで数で言えます。', '水筒とペットボトルに、同じコップで何杯入るか。先に予想してから、数えながら入れてみます。']
   ];
-  return { aim: id => TIPS[id][0], home: id => TIPS[id][1], count: TIPS.length };
+  /* おはなの みずやり (89-schoolwater.js) */
+  const water = n => ({ mark: '○', head: '復習　「おはなの みずやり」' + n + '問',
+    body: '席についた仲間のレッスンから、忘れかけたころの問題を1日3問まで出します。「しょうがっこう」の教室にある💧のボタンから始められます。' });
+  const watered = r => {
+    const today = Store.dayNumber(), ago = r.w ? today - r.w[0] : 0, days = SchoolWater.left(r, today);
+    return '復習（おはなの みずやり）：' + SchoolWater.flower(r).e + '　' + (r.w ? (ago > 0 ? '最後は' + ago + '日前です。' : '今日やりました。') : 'まだ出ていません。')
+      + (days > 0 ? '次は' + days + '日後から出ます。' : 'そろそろ出るころです。');
+  };
+  const waterNote = '席についた仲間の机には花があります。日をおいて「おはなの みずやり」で1問ずつ復習し、ヒントなしで初回正解すると花が育ちます。次に出るまでの間は、2日・5日・12日・25日・40日と延びていきます。まちがえても花はしぼまず、早めにもう一度出ます。1日に3問までです。';
+  return { water, watered, waterNote, aim: id => TIPS[id][0], home: id => TIPS[id][1], count: TIPS.length };
 })();

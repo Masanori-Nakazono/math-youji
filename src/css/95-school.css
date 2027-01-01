@@ -433,6 +433,7 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
   #school{ --u: clamp(8.4px, 2vw, 10.5px); }
   #school .topbar{ flex-wrap: wrap; row-gap: 4px; } #school .topbar h2{ flex: 1 1 0; font-size: 18px; } #school .topbar .pips{ order: 3; flex-basis: 100%; justify-content: center; } #school .topbar .pips:empty{ display: none; }
   .sc-table{ grid-template-columns: minmax(0, 1fr); }
+  .sc-count{ flex-wrap: wrap; row-gap: 2px; } .sc-count > :is(span, b){ white-space: nowrap; }
   .sc-line{ grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .sc-line > :nth-child(n){ margin-inline: 0; min-height: 44px; }
   .sc-line + .sc-line{ border-top: 2px dashed color-mix(in srgb, var(--c-brown) 45%, var(--card)); padding-top: 6px; } .sc-desks{ flex: 0 0 auto; grid-template-rows: none; min-height: 0; }
   .sk-queue{ grid-template-columns: auto auto; justify-content: space-between; } .sk-stands{ grid-column: 1 / -1; grid-row: 2; gap: 3px; } .sk-end:last-child{ grid-column: 2; justify-self: end; } .sk-end:first-child{ justify-self: start; }
@@ -444,6 +445,39 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
   .school-door.fresh, .sc-period.now, .sc-meet, .sc-meet .pokeball, .sc-desk.new img, .sc-lamp.on, .sc-play .ss-point, .sk-stand.no, .sk-box.no{ animation: none; }
   .sc-doors i, .sc-arrive{ transition: none; }
 }
+
+/* ---- おはなの みずやり: a flower on each seated classmate's desk ---- */
+.sc-flower{ line-height: 1; }
+.sc-desk .sc-flower{ position: absolute; right: 2%; bottom: 2%; font-size: max(13px, calc(var(--u)*1.9)); filter: drop-shadow(0 0 2px var(--card)) drop-shadow(0 0 2px var(--card)); }
+.sc-drop{ position: absolute; left: 3%; top: 3%; font-size: max(13px, calc(var(--u)*1.8)); line-height: 1; animation: scDrop 2.2s ease-in-out infinite; }
+@keyframes scDrop{ 50%{ transform: translateY(18%); } }
+.sc-water{ flex: 0 0 auto; align-self: center; display: flex; align-items: center; gap: calc(var(--u)*.9); width: min(100%, calc(var(--u)*58)); min-height: max(56px, calc(var(--u)*5)); padding: calc(var(--u)*.3) calc(var(--u)*1.2); box-sizing: border-box;
+  border: calc(var(--u)*.22) solid var(--c-blue); border-radius: var(--wob-b); background: color-mix(in srgb, var(--c-blue) 12%, var(--card)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-sm); }
+.sc-water.now{ animation: coachPulse 1.8s ease-in-out 3; }
+.sc-water .ico{ font-size: calc(var(--u)*2.6); line-height: 1; }
+.sc-water .copy{ flex: 1 1 auto; min-width: 0; }
+.sc-water .go{ font-size: calc(var(--u)*1.6); color: var(--accent-text); }
+.sc-water b{ display: block; font-size: max(16px, calc(var(--u)*1.5)); line-height: 1.3; word-break: keep-all; }
+.sc-water small{ font-size: max(12px, calc(var(--u)*1.05)); color: var(--ink-soft); font-weight: 700; }
+.sc-water .who{ display: flex; flex: 0 0 auto; gap: calc(var(--u)*.6); }
+.sc-water .who > span{ position: relative; }
+.sc-water .who img{ display: block; width: max(36px, calc(var(--u)*4)); height: max(36px, calc(var(--u)*4)); object-fit: contain; }
+.sc-water .who .sc-flower{ position: absolute; right: -4px; bottom: -2px; font-size: max(14px, calc(var(--u)*1.6)); }
+.sc-who{ display: inline-flex; align-items: center; }
+.sc-who img{ width: max(32px, calc(var(--u)*2.8)); height: max(32px, calc(var(--u)*2.8)); object-fit: contain; }
+.sc-who .sc-flower{ font-size: max(22px, calc(var(--u)*2)); transform-origin: 50% 100%; }
+.sc-flower.wet{ animation: pop .6s ease-out; }
+.sc-flower.grew{ animation: scGrow .9s cubic-bezier(.2,.9,.3,1.6); }
+@keyframes scGrow{ from{ transform: scale(.2); } 60%{ transform: scale(1.7); } to{ transform: none; } }
+.sc-garden{ display: flex; justify-content: center; gap: calc(var(--u)*2); }
+.sc-garden > span{ display: grid; justify-items: center; }
+.sc-garden img{ width: min(26vw, calc(var(--u)*13)); height: min(26vw, calc(var(--u)*13)); object-fit: contain; }
+.sc-garden .sc-flower{ font-size: max(40px, calc(var(--u)*5)); transform-origin: 50% 100%; }
+.sc-garden .grew .sc-flower{ animation: scGrow 1s cubic-bezier(.2,.9,.3,1.6) .4s both; }
+@media (prefers-reduced-motion: reduce){ .sc-drop, .sc-water.now, .sc-flower.wet, .sc-flower.grew, .sc-garden .grew .sc-flower{ animation: none; } }
+
+.sc-who{ flex: 0 0 auto; } .sc-band > small, .sc-eye{ white-space: nowrap; } .sc-eye{ flex: 0 0 auto; } .sc-band{ min-width: 0; }
+@media (max-width: 340px){ .sc-band{ padding-inline: .5em; } .sc-who img{ width: 26px; height: 26px; } .sc-who .sc-flower{ font-size: 18px; } #school .lab-pad:has(> .tc-key:nth-child(11)){ grid-template-columns: repeat(6, 44px); gap: 6px; } #school .lab-pad > .lab-key{ min-width: 44px; } }
 
 /* ---------- the grown-up's page: ten units, one of them open ---------- */
 #parent .todo .athome{ margin-top: calc(var(--u)*.4); padding: calc(var(--u)*.5) calc(var(--u)*.8); background: var(--paper-2); border-radius: calc(var(--u)*.6); }

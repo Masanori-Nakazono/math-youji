@@ -94,7 +94,7 @@ const Store = (() => {
     /* しょうがっこうの さんすう, the third lap: its own record, so nothing it does can
        move the stars, stickers or gates of the first two (see cleanSchool for the shape).
        `reached` is set once, when the second lap's 156 are all there, and never unset. */
-    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {}, photo: null },
+    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {}, photo: null, water: 0 },
     /* せいくらべ: the marks on the child's growth post. `marks` are things the
        child can now do that they could not before ({id, d: day number, k: kind,
        t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
@@ -425,7 +425,8 @@ const Store = (() => {
       d: day last done, last: [alone, on another go, with help],
       pend: [day it went into the ball, day last checked, checks missed] or absent,
       out: the day it took its seat (0 = not yet), knew: 1 when passed by「もう しってるよ」}.
-      units: id -> { n, b, d } for the まとめ. helps: lesson id -> times it stepped down.
+      w: [day last watered, step, most steps] once its flower has been (89-schoolwater.js).
+      units: id -> { n, b, d } for the まとめ. water: the day the watering was last finished. helps: lesson id -> times it stepped down.
       photo: クラスしゃしん, { d: the day it was taken, s: who stands where, all forty } or null. */
   const cleanSchool = v => {
     const out = blank().school;
@@ -436,11 +437,13 @@ const Store = (() => {
     out.reached = v.reached === true;
     out.welcomed = v.welcomed === true;
     out.seated = int(v.seated, SCHOOL_LESSONS);
+    out.water = int(v.water, 1e6);
     out.lessons = each(v.lessons, SCHOOL_LESSONS, l => {
       if (!isRecord(l)) return null;
       const r = { n: int(l.n, SEASON_MAX), b: int(l.b, 5), d: int(l.d, 1e6), last: [0, 1, 2].map(i => int(Array.isArray(l.last) ? l.last[i] : 0, 5)),
         out: int(l.out, 1e6), knew: l.knew === 1 ? 1 : 0 };
       if (!r.out && Array.isArray(l.pend) && l.pend.length >= 3 && l.pend.slice(0, 3).every(isCount)) r.pend = l.pend.slice(0, 3).map(Math.floor);
+      if (r.out && Array.isArray(l.w) && l.w.length >= 3 && l.w.slice(0, 3).every(isCount)) r.w = [int(l.w[0], 1e6), int(l.w[1], 4), int(l.w[2], 4)];
       return r;
     });
     out.units = each(v.units, SCHOOL_UNITS, u => isRecord(u) ? { n: int(u.n, SEASON_MAX), b: int(u.b, 5), d: int(u.d, 1e6) } : null);
@@ -456,7 +459,7 @@ const Store = (() => {
     const x = cleanSchool(a), y = cleanSchool(b), out = cleanSchool(null);
     const both = (p, q, fn) => { const r = {}; new Set(Object.keys(p).concat(Object.keys(q))).forEach(k => { r[k] = fn(p[k], q[k]); }); return r; };
     out.reached = x.reached || y.reached; out.welcomed = x.welcomed || y.welcomed;
-    out.seated = Math.max(x.seated, y.seated);
+    out.seated = Math.max(x.seated, y.seated); out.water = Math.max(x.water, y.water);
     out.lessons = both(x.lessons, y.lessons, (p, q) => {
       if (!p || !q) return Object.assign({}, p || q);
       const late = q.d > p.d ? q : p, r = Object.assign({}, late, { n: Math.max(p.n, q.n), b: Math.max(p.b, q.b), knew: p.knew || q.knew ? 1 : 0,
@@ -464,6 +467,8 @@ const Store = (() => {
       delete r.pend;
       if (!r.out && (p.pend || q.pend)) r.pend = !p.pend || !q.pend ? (p.pend || q.pend).slice()
         : [Math.min(p.pend[0], q.pend[0]), Math.max(p.pend[1], q.pend[1]), Math.max(p.pend[2], q.pend[2])];
+      /* the later watering says how long to wait; a flower grown on either stays grown */
+      if (p.w || q.w){ const pw = p.w || [0, 0, 0], qw = q.w || [0, 0, 0], l = qw[0] > pw[0] ? qw : pw; r.w = [l[0], l[1], Math.max(pw[2], qw[2])]; }
       return r;
     });
     out.units = both(x.units, y.units, (p, q) => !p || !q ? Object.assign({}, p || q)

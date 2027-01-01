@@ -6211,6 +6211,7 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
   #school{ --u: clamp(8.4px, 2vw, 10.5px); }
   #school .topbar{ flex-wrap: wrap; row-gap: 4px; } #school .topbar h2{ flex: 1 1 0; font-size: 18px; } #school .topbar .pips{ order: 3; flex-basis: 100%; justify-content: center; } #school .topbar .pips:empty{ display: none; }
   .sc-table{ grid-template-columns: minmax(0, 1fr); }
+  .sc-count{ flex-wrap: wrap; row-gap: 2px; } .sc-count > :is(span, b){ white-space: nowrap; }
   .sc-line{ grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .sc-line > :nth-child(n){ margin-inline: 0; min-height: 44px; }
   .sc-line + .sc-line{ border-top: 2px dashed color-mix(in srgb, var(--c-brown) 45%, var(--card)); padding-top: 6px; } .sc-desks{ flex: 0 0 auto; grid-template-rows: none; min-height: 0; }
   .sk-queue{ grid-template-columns: auto auto; justify-content: space-between; } .sk-stands{ grid-column: 1 / -1; grid-row: 2; gap: 3px; } .sk-end:last-child{ grid-column: 2; justify-self: end; } .sk-end:first-child{ justify-self: start; }
@@ -6222,6 +6223,39 @@ button.sk-pet{ min-width: 46px; min-height: 46px; border-color: var(--card-edge)
   .school-door.fresh, .sc-period.now, .sc-meet, .sc-meet .pokeball, .sc-desk.new img, .sc-lamp.on, .sc-play .ss-point, .sk-stand.no, .sk-box.no{ animation: none; }
   .sc-doors i, .sc-arrive{ transition: none; }
 }
+
+/* ---- おはなの みずやり: a flower on each seated classmate's desk ---- */
+.sc-flower{ line-height: 1; }
+.sc-desk .sc-flower{ position: absolute; right: 2%; bottom: 2%; font-size: max(13px, calc(var(--u)*1.9)); filter: drop-shadow(0 0 2px var(--card)) drop-shadow(0 0 2px var(--card)); }
+.sc-drop{ position: absolute; left: 3%; top: 3%; font-size: max(13px, calc(var(--u)*1.8)); line-height: 1; animation: scDrop 2.2s ease-in-out infinite; }
+@keyframes scDrop{ 50%{ transform: translateY(18%); } }
+.sc-water{ flex: 0 0 auto; align-self: center; display: flex; align-items: center; gap: calc(var(--u)*.9); width: min(100%, calc(var(--u)*58)); min-height: max(56px, calc(var(--u)*5)); padding: calc(var(--u)*.3) calc(var(--u)*1.2); box-sizing: border-box;
+  border: calc(var(--u)*.22) solid var(--c-blue); border-radius: var(--wob-b); background: color-mix(in srgb, var(--c-blue) 12%, var(--card)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-sm); }
+.sc-water.now{ animation: coachPulse 1.8s ease-in-out 3; }
+.sc-water .ico{ font-size: calc(var(--u)*2.6); line-height: 1; }
+.sc-water .copy{ flex: 1 1 auto; min-width: 0; }
+.sc-water .go{ font-size: calc(var(--u)*1.6); color: var(--accent-text); }
+.sc-water b{ display: block; font-size: max(16px, calc(var(--u)*1.5)); line-height: 1.3; word-break: keep-all; }
+.sc-water small{ font-size: max(12px, calc(var(--u)*1.05)); color: var(--ink-soft); font-weight: 700; }
+.sc-water .who{ display: flex; flex: 0 0 auto; gap: calc(var(--u)*.6); }
+.sc-water .who > span{ position: relative; }
+.sc-water .who img{ display: block; width: max(36px, calc(var(--u)*4)); height: max(36px, calc(var(--u)*4)); object-fit: contain; }
+.sc-water .who .sc-flower{ position: absolute; right: -4px; bottom: -2px; font-size: max(14px, calc(var(--u)*1.6)); }
+.sc-who{ display: inline-flex; align-items: center; }
+.sc-who img{ width: max(32px, calc(var(--u)*2.8)); height: max(32px, calc(var(--u)*2.8)); object-fit: contain; }
+.sc-who .sc-flower{ font-size: max(22px, calc(var(--u)*2)); transform-origin: 50% 100%; }
+.sc-flower.wet{ animation: pop .6s ease-out; }
+.sc-flower.grew{ animation: scGrow .9s cubic-bezier(.2,.9,.3,1.6); }
+@keyframes scGrow{ from{ transform: scale(.2); } 60%{ transform: scale(1.7); } to{ transform: none; } }
+.sc-garden{ display: flex; justify-content: center; gap: calc(var(--u)*2); }
+.sc-garden > span{ display: grid; justify-items: center; }
+.sc-garden img{ width: min(26vw, calc(var(--u)*13)); height: min(26vw, calc(var(--u)*13)); object-fit: contain; }
+.sc-garden .sc-flower{ font-size: max(40px, calc(var(--u)*5)); transform-origin: 50% 100%; }
+.sc-garden .grew .sc-flower{ animation: scGrow 1s cubic-bezier(.2,.9,.3,1.6) .4s both; }
+@media (prefers-reduced-motion: reduce){ .sc-drop, .sc-water.now, .sc-flower.wet, .sc-flower.grew, .sc-garden .grew .sc-flower{ animation: none; } }
+
+.sc-who{ flex: 0 0 auto; } .sc-band > small, .sc-eye{ white-space: nowrap; } .sc-eye{ flex: 0 0 auto; } .sc-band{ min-width: 0; }
+@media (max-width: 340px){ .sc-band{ padding-inline: .5em; } .sc-who img{ width: 26px; height: 26px; } .sc-who .sc-flower{ font-size: 18px; } #school .lab-pad:has(> .tc-key:nth-child(11)){ grid-template-columns: repeat(6, 44px); gap: 6px; } #school .lab-pad > .lab-key{ min-width: 44px; } }
 
 /* ---------- the grown-up's page: ten units, one of them open ---------- */
 #parent .todo .athome{ margin-top: calc(var(--u)*.4); padding: calc(var(--u)*.5) calc(var(--u)*.8); background: var(--paper-2); border-radius: calc(var(--u)*.6); }
@@ -7573,7 +7607,7 @@ const Store = (() => {
     /* しょうがっこうの さんすう, the third lap: its own record, so nothing it does can
        move the stars, stickers or gates of the first two (see cleanSchool for the shape).
        `reached` is set once, when the second lap's 156 are all there, and never unset. */
-    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {}, photo: null },
+    school: { reached: false, welcomed: false, seated: 0, lessons: {}, units: {}, helps: {}, photo: null, water: 0 },
     /* せいくらべ: the marks on the child's growth post. `marks` are things the
        child can now do that they could not before ({id, d: day number, k: kind,
        t: what}); `months` is one snapshot a month ('YYYY-MM' -> [facts sure,
@@ -7904,7 +7938,8 @@ const Store = (() => {
       d: day last done, last: [alone, on another go, with help],
       pend: [day it went into the ball, day last checked, checks missed] or absent,
       out: the day it took its seat (0 = not yet), knew: 1 when passed by「もう しってるよ」}.
-      units: id -> { n, b, d } for the まとめ. helps: lesson id -> times it stepped down.
+      w: [day last watered, step, most steps] once its flower has been (89-schoolwater.js).
+      units: id -> { n, b, d } for the まとめ. water: the day the watering was last finished. helps: lesson id -> times it stepped down.
       photo: クラスしゃしん, { d: the day it was taken, s: who stands where, all forty } or null. */
   const cleanSchool = v => {
     const out = blank().school;
@@ -7915,11 +7950,13 @@ const Store = (() => {
     out.reached = v.reached === true;
     out.welcomed = v.welcomed === true;
     out.seated = int(v.seated, SCHOOL_LESSONS);
+    out.water = int(v.water, 1e6);
     out.lessons = each(v.lessons, SCHOOL_LESSONS, l => {
       if (!isRecord(l)) return null;
       const r = { n: int(l.n, SEASON_MAX), b: int(l.b, 5), d: int(l.d, 1e6), last: [0, 1, 2].map(i => int(Array.isArray(l.last) ? l.last[i] : 0, 5)),
         out: int(l.out, 1e6), knew: l.knew === 1 ? 1 : 0 };
       if (!r.out && Array.isArray(l.pend) && l.pend.length >= 3 && l.pend.slice(0, 3).every(isCount)) r.pend = l.pend.slice(0, 3).map(Math.floor);
+      if (r.out && Array.isArray(l.w) && l.w.length >= 3 && l.w.slice(0, 3).every(isCount)) r.w = [int(l.w[0], 1e6), int(l.w[1], 4), int(l.w[2], 4)];
       return r;
     });
     out.units = each(v.units, SCHOOL_UNITS, u => isRecord(u) ? { n: int(u.n, SEASON_MAX), b: int(u.b, 5), d: int(u.d, 1e6) } : null);
@@ -7935,7 +7972,7 @@ const Store = (() => {
     const x = cleanSchool(a), y = cleanSchool(b), out = cleanSchool(null);
     const both = (p, q, fn) => { const r = {}; new Set(Object.keys(p).concat(Object.keys(q))).forEach(k => { r[k] = fn(p[k], q[k]); }); return r; };
     out.reached = x.reached || y.reached; out.welcomed = x.welcomed || y.welcomed;
-    out.seated = Math.max(x.seated, y.seated);
+    out.seated = Math.max(x.seated, y.seated); out.water = Math.max(x.water, y.water);
     out.lessons = both(x.lessons, y.lessons, (p, q) => {
       if (!p || !q) return Object.assign({}, p || q);
       const late = q.d > p.d ? q : p, r = Object.assign({}, late, { n: Math.max(p.n, q.n), b: Math.max(p.b, q.b), knew: p.knew || q.knew ? 1 : 0,
@@ -7943,6 +7980,8 @@ const Store = (() => {
       delete r.pend;
       if (!r.out && (p.pend || q.pend)) r.pend = !p.pend || !q.pend ? (p.pend || q.pend).slice()
         : [Math.min(p.pend[0], q.pend[0]), Math.max(p.pend[1], q.pend[1]), Math.max(p.pend[2], q.pend[2])];
+      /* the later watering says how long to wait; a flower grown on either stays grown */
+      if (p.w || q.w){ const pw = p.w || [0, 0, 0], qw = q.w || [0, 0, 0], l = qw[0] > pw[0] ? qw : pw; r.w = [l[0], l[1], Math.max(pw[2], qw[2])]; }
       return r;
     });
     out.units = both(x.units, y.units, (p, q) => !p || !q ? Object.assign({}, p || q)
@@ -23549,18 +23588,22 @@ const School = (() => {
   const NEWS = { text: '🏫 シールが ぜんぶ そろったよ！ しょうがっこうの もんが ひらいたよ！', say: 'シールが、全部そろったよ！小学校の門が、開いたよ！' };
   /** every classmate the record says is seated is on the shelf (a joined backup brings the record) */
   function syncStickers(){ lessons().forEach(l => { if (mateState(l.id) === 'out') Store.addSchoolSticker(stickerKey(l.id)); }); }
+  /** whose flowers want water today: none once today's watering is done */
+  const thirsty = () => unlocked() && rec().water !== Store.dayNumber() ? SchoolWater.pick(rec().lessons, id => lessons()[id] ? lessons()[id].unit : -1, Store.dayNumber()).filter(id => lessons()[id]) : [];
+  const flowerNode = id => el('span.sc-flower', { text: SchoolWater.flower(lessonRec(id)).e, 'aria-hidden': 'true' });
+  const mateImg = id => el('img', { src: PokemonStickers.reward(stickerKey(id)).image, alt: '', draggable: 'false' });
   const mateName = id => PokemonStickers.reward(stickerKey(id)).name;
   const mateArt = (id, silhouette) => PokemonStickers.artwork(stickerKey(id), { silhouette, name: false, rarity: false });
 
   /* ---------------- the door on the home screen ---------------- */
   function door(){
-    const open = unlocked(), p = Rounds.progress(2), fresh = open && !rec().welcomed, second = !!Store.roundData(2);
+    const open = unlocked(), p = Rounds.progress(2), fresh = open && !rec().welcomed, dry = open && !fresh && thirsty().length > 0, second = !!Store.roundData(2);
     return el('button.school-door' + (open ? '.open' : '') + (fresh ? '.fresh' : ''), { type: 'button',
       'aria-label': 'しょうがっこうの さんすう　' + (open ? 'クラスは いま ' + ninText(seated()) : '２しゅうめの シール156まいで ひらくよ'),
       onclick(){ Sound.sfx.tap(); if (unlocked()) openSchool(); else lockedSay(); } },
       el('span.round-choice-icon', { 'aria-hidden': 'true', text: open ? '🏫' : '🔒' }),
       el('span.round-choice-copy', null, el('strong', { text: 'しょうがっこう' }),
-        el('small', { text: fresh ? 'もんが ひらいたよ！' : open ? 'さんすうの クラス' : '２しゅうめの つぎ' })),
+        el('small', { text: fresh ? 'もんが ひらいたよ！' : dry ? '💧 おはなに みずやり' : open ? 'さんすうの クラス' : '２しゅうめの つぎ' })),
       el('span.round-choice-progress', { text: fresh ? 'NEW' : open ? seated() + '／' + DESKS + 'にん'
         : second ? 'あと ' + p.missing.length + 'まい' : 'まだ' }));
   }
@@ -23671,7 +23714,7 @@ const School = (() => {
     stop(); run = null; panel('room'); drawnDay = Store.dayNumber();
     titleEl.textContent = '🏫　しょうがっこうの さんすう';
     clear(roomEl); roomEl.className = 'sc-room';
-    const n = seated(), before = rec().seated, plan = timetable();
+    const n = seated(), before = rec().seated, plan = timetable(), dry = thirsty(), allDone = !plan.length && (!everyone() || !!rec().photo);
     const table = el('div.sc-table', { role: 'group', 'aria-label': 'じかんわり' });
     plan.forEach((x, i) => table.append(el('button.sc-period' + (i ? '' : '.now'), { type: 'button', dataset: { kind: x.kind, id: String(x.id) },
       onclick(){ Sound.sfx.tap(); x.go(); } },
@@ -23684,11 +23727,14 @@ const School = (() => {
     const desks = el('div.sc-desks', { role: 'group', 'aria-label': 'クラスの せき　40の つくえに ' + ninText(n) });
     for (let r = 0; r < DESKS / 10; r++){
       const line = el('div.sc-line');
-      for (let c = 0; c < 10; c++) line.append(desk(r * 10 + c, before));
+      for (let c = 0; c < 10; c++) line.append(desk(r * 10 + c, before, dry));
       desks.append(line);
     }
     /* each place with its light on has put one thing in the classroom */
     roomEl.append(table,
+      ...(dry.length ? [el('button.sc-water' + (allDone ? '.now' : ''), { type: 'button', 'aria-label': 'おはなの みずやり　' + dry.length + 'もん', onclick(){ Sound.sfx.tap(); start('water'); } },
+        el('span.ico', { text: '💧', 'aria-hidden': 'true' }), el('span.copy', null, el('b', { text: 'おはなの みずやり' }), el('small', { text: dry.length + 'もん' })),
+        el('span.who', { 'aria-hidden': 'true' }, dry.map(id => el('span', null, mateImg(id), flowerNode(id)))), el('span.go', { text: '▶', 'aria-hidden': 'true' }))] : []),
       el('div.sc-count', null, el('span', { text: 'クラスは いま ' }), el('b', { text: ninText(n) }),
         PLACES.filter((p, u) => p.deco && unitDone(u)).map(p => el('span.sc-deco', { text: p.deco, title: p.name }))),
       desks,
@@ -23696,20 +23742,20 @@ const School = (() => {
         el('button.btn.sc-mapbtn', { type: 'button', onclick(){ Sound.sfx.tap(); view = 'map'; map(); } }, '🗺️ がっこうの ちず'),
         el('button.btn', { type: 'button', onclick(){ Sound.sfx.tap(); leave(); } }, '🚀 1・2しゅうめへ')));
     if (n !== before){ rec().seated = n; Store.saveSchool(); }
-    const next = plan.length ? '光っているボタンが、次の勉強だよ。' : everyone() && !rec().photo ? '四十人、全員、揃ったよ！クラス写真を撮ろう。' : '';
+    const next = plan.length || (allDone && dry.length) ? '光っているボタンが、次の勉強だよ。' : everyone() && !rec().photo ? '四十人、全員、揃ったよ！クラス写真を撮ろう。' : '';
     roomSpeech = first ? 'ここが、きみの教室だよ。机が、四十、並んでいるね。レッスンをすると、一人ずつ、クラスの仲間が増えるよ。' + next
       : (n ? 'クラスは、いま、' + ninKana(n) + '。' : '机は、まだ空っぽだよ。') + (n > before ? '仲間が、増えたね！' : '') + next;
     if (UI.currentName() !== 'school') UI.show('school');
     Sound.say(roomSpeech, { delay: 160 });
   }
-  function desk(i, before){
+  function desk(i, before, dry){
     const l = lessons()[i], st = l ? mateState(i) : 'none';
     if (st === 'none') return el('span.sc-desk' + (l ? '' : '.later'), { dataset: { seat: String(i) }, 'aria-hidden': 'true' }, el('span', { text: '🪑' }));
     const nth = lessons().slice(0, i + 1).filter(x => mateState(x.id) === 'out').length;
     return el('button.sc-desk.' + st + (st === 'out' && nth > before ? '.new' : ''), { type: 'button', dataset: { seat: String(i) },
-      'aria-label': mateName(i) + (st === 'ball' ? '　ボールの なか' : ''),
+      'aria-label': mateName(i) + (st === 'ball' ? '　ボールの なか' : '　' + SchoolWater.flower(lessonRec(i)).n + (dry.includes(i) ? '　おみずが ほしい' : '')),
       onclick(){ Sound.sfx.tap(); openLesson(i); } },
-      st === 'ball' ? el('span.pokeball', { 'aria-hidden': 'true' }) : el('img', { src: PokemonStickers.reward(stickerKey(i)).image, alt: '', draggable: 'false' }));
+      ...(st === 'ball' ? [el('span.pokeball', { 'aria-hidden': 'true' })] : [mateImg(i), flowerNode(i), ...(dry.includes(i) ? [el('span.sc-drop', { text: '💧', 'aria-hidden': 'true' })] : [])]));
   }
   /** the school's places and every lesson so far, to choose one again */
   function map(){
@@ -23843,21 +23889,25 @@ const School = (() => {
   function start(kind, id){
     stop(); build(); backGuard.reset();
     const l = lessons()[id];
-    if (kind === 'unit' ? !unitReady(id) : !lessonOpen(id)) return;
+    const dry = kind === 'water' ? thirsty() : [];
+    if (kind === 'water' ? !dry.length : kind === 'unit' ? !unitReady(id) : !lessonOpen(id)) return;
     if (kind === 'check' && !due(id)) return;
     let steps;
     const five = () => [0, 1, 2, 3].map(i => step('drill', id, () => l.drill(i), i + 1)).concat(step('use', id, () => l.use()));
     if (kind === 'lesson') steps = [step('warm', id, () => l.warm(0), 1), step('warm', id, () => l.warm(1), 2), step('try', id, () => l.try()), step('find', id, () => l.find())].concat(five());
     else if (kind === 'knew') steps = five();
+    /* the further its flower, the less there is to lean on */
+    else if (kind === 'water') steps = dry.map((x, k) => { const far = SchoolWater.step(lessonRec(x)) >= 2, s = lessons()[x];
+      return step('drill', x, () => far && chance(.34) ? s.use() : s.drill(ri(far ? 2 : 1, 3)), k + 1); });
     else if (kind === 'check') steps = [1, 2, 3].map((i, k) => step('drill', id, () => l.drill(i), k + 1));
     else {
       /* まとめ: three from this place and two from the one before (in the first, all five from here) */
       const own = shuffle(unitLessons(id)), old = id ? shuffle(unitLessons(id - 1)).slice(0, 2) : [];
       steps = own.concat(own).slice(0, 5 - old.length).concat(old).map((x, k) => step('drill', x.id, () => x.drill(ri(1, 3)), k + 1));
     }
-    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false, downs: 0,
+    run = { kind, id, steps, at: 0, keys: [], outcomes: [], answered: 0, eased: false, warmMiss: false, downs: 0, watered: [],
       q: null, phase: 'play', say: '', hint: '', bond: Store.buddy() || '' };
-    titleEl.textContent = kind === 'unit' ? PLACES[id].ico + '　' + PLACES[id].name : PLACES[l.unit].ico + '　' + l.title;
+    titleEl.textContent = kind === 'water' ? '💧　おはなの みずやり' : kind === 'unit' ? PLACES[id].ico + '　' + PLACES[id].name : PLACES[l.unit].ico + '　' + l.title;
     panel('play');
     steps.forEach(() => pipsEl.append(el('div.pip')));
     clear(buddyEl);
@@ -23877,11 +23927,11 @@ const School = (() => {
     const main = run.steps.slice(0, run.at).filter(x => !x.extra).length;
     $$('.pip', pipsEl).forEach((p, i) => { p.classList.toggle('now', i === main); p.classList.toggle('done', i < main); });
     clear(stageEl); clear(controlsEl); clear(padEl); showHint(null);
-    const st = STAGE[s.stage], alone = run.kind === 'check' || run.kind === 'unit';
+    const st = STAGE[s.stage], water = run.kind === 'water', alone = water || run.kind === 'check' || run.kind === 'unit';
     bandEl.className = 'sc-band ' + s.stage;
     clear(bandEl);
-    bandEl.append(el('span', { text: st.ico, 'aria-hidden': 'true' }),
-      el('b', { text: s.stage !== 'drill' ? st.t : run.kind === 'check' ? 'べつの ひの たしかめ' : run.kind === 'unit' ? 'まとめ' : st.t }),
+    bandEl.append(water ? el('span.sc-who', { 'aria-hidden': 'true' }, mateImg(s.id), flowerNode(s.id)) : el('span', { text: st.ico, 'aria-hidden': 'true' }),
+      el('b', { text: s.stage !== 'drill' ? st.t : water ? mateName(s.id) + 'の おはな' : run.kind === 'check' ? 'べつの ひの たしかめ' : run.kind === 'unit' ? 'まとめ' : st.t }),
       // '' and not null: the browser's own append() writes a null out as the word
       s.stage === 'drill' ? el('small', { text: s.n + '／' + run.steps.filter(x => x.stage === 'drill').length }) : '');
     const was = run.at ? run.steps[run.at - 1].stage : '';
@@ -24028,6 +24078,12 @@ const School = (() => {
     api.note(null); Coach.hide(); showHint(null);
     const s = cur();
     if (counted()) run.outcomes.push(run.helped ? 'supported' : run.misses ? 'revised' : 'independent');
+    /* kept at once, so that leaving halfway keeps what has been watered */
+    if (run.kind === 'water' && counted()){
+      const grew = SchoolWater.give(lessonRec(s.id), run.outcomes[run.outcomes.length - 1], Store.dayNumber()), f = $('.sc-flower', bandEl);
+      Store.saveSchool(); run.watered.push({ id: s.id, grew });
+      if (f){ f.textContent = SchoolWater.flower(lessonRec(s.id)).e; f.classList.add(grew ? 'grew' : 'wet'); }
+    }
     Sound.sfx.correct(); UI.bigMark('◯');
     $$('.lab-key, .lab-choice', padEl).concat($$('button', controlsEl)).forEach(b => { b.disabled = true; });
     if (run.bond){ const after = Buddy.addBond(run.bond, 1); if (after.grew) Buddy.floatHeart($('img', buddyEl)); }
@@ -24087,7 +24143,15 @@ const School = (() => {
     const berry = Store.earnBerry(), enough = Store.todayCount() >= ENOUGH;
     run.phase = 'end'; run.q = null; want = null;
     let head, text, say, art, party;
-    if (kind === 'unit'){
+    if (kind === 'water'){
+      const grew = run.watered.filter(x => x.grew).length;
+      rec().water = Store.dayNumber(); Store.saveSchool();
+      head = 'みずやり できたね！';
+      text = grew ? 'おはなが そだったよ' : 'おはなが げんきに なったよ。また みずを あげに こよう';
+      say = '最後まで、できたね！' + (clean ? '自分で、' + numKana(clean) + 'もん、できたよ。' : '');
+      art = el('div.sc-garden', null, run.watered.map(x => el('span' + (x.grew ? '.grew' : ''), { role: 'img', 'aria-label': mateName(x.id) + '　' + SchoolWater.flower(lessonRec(x.id)).n }, mateImg(x.id), flowerNode(x.id))));
+      party = grew ? 50 : 20;
+    } else if (kind === 'unit'){
       const S = rec(), u = S.units[id] || (S.units[id] = { n: 0, b: 0, d: 0 }), first = !u.n, p = PLACES[id];
       u.n++; u.b = Math.max(u.b, clean); u.d = Store.dayNumber(); Store.saveSchool();
       head = p.name + 'の まとめ できたね！';
@@ -24188,6 +24252,7 @@ const School = (() => {
       body: '日をおいて3問中2問を自力で初回正解すると、クラスの仲間が席につきます。' + (ready.length ? 'きょうできるのは' + ready.length + 'レッスンです。' : 'あす以降にできます。') });
     if (!out.length) out.push({ mark: '◎', head: '40レッスンを、すべて終えています',
       body: 'クラスの仲間が40人そろいました。あとは「きょうの れんしゅう」を1日1回。学校で同じ単元に入ったときに、レッスンをもう一度やってみるのもよい復習です。' });
+    if (thirsty().length) out.push(SchoolHome.water(thirsty().length));
     return out;
   }
   /** for「入学まで」: where the third lap stands beside the school's own year */
@@ -24208,6 +24273,7 @@ const School = (() => {
         el('span.sp-dots', { 'aria-hidden': 'true' }, r ? r.last.flatMap((n, k) => Array.from({ length: n }, () => el('i.k' + k))) : null)),
       el('div.sp-more', null, el('p', { text: SchoolHome.aim(l.id) }),
         el('p.sp-home', null, el('b', { text: 'おうちで' }), SchoolHome.home(l.id)),
+        r && r.out ? el('p.sp-water', { text: SchoolHome.watered(r) }) : null,
         down ? el('p', { text: '一段やさしい問題（' + l.below + '）に下りた回数：' + down + '回' }) : null));
   }
   function parentSummary(){
@@ -24238,6 +24304,7 @@ const School = (() => {
     box.append(el('details.lab-parent-more', null, el('summary', { text: 'くわしく（進め方・シールの決まり）' }),
       el('p', { text: '1レッスンは9問です（準備2・試す1・見つける1・練習4・使う1）。準備でまちがえると、やさしい問題などが3問増えます。練習で3回まちがえると（1レッスン2回まで）、一段やさしい問題を2問してから、同じ問題に戻ります。' }),
       el('p', { text: '記録に数えるのは後ろの5問だけです。5問中3問をヒントなしで初回正解するとボールに入り、別の日の3問中2問で席につきます（5問全部なら、その日に席につきます）。「もう しってるよ！」は5問中4問で合格です。3回取り組めば、届かなくても次のレッスンが開きます。' }),
+      el('p', { text: SchoolHome.waterNote }),
       el('p', { text: '単元の順番とねらいは東京書籍の年間指導計画（前期）に合わせ、問題と絵はすべて自作です。1・2周目の星・シールの枚数・まちがいの記録には影響しません。' })));
     return box;
   }
@@ -24246,7 +24313,7 @@ const School = (() => {
 
   return {
     door, justOpened, NEWS, open: openSchool, openLesson, unlocked, greeting, collection, parentSummary, parentWeek, parentPace, stickerInfo, newDay, mateState, lessonOpen,
-    photo, unitReady, unitDone, seated, due, timetable, stickerKey, PLACES,
+    photo, unitReady, unitDone, seated, due, thirsty, timetable, stickerKey, PLACES,
     get state(){ return run ? { kind: run.kind, id: run.id, at: run.at, stage: cur() ? cur().stage : null, phase: run.phase, misses: run.misses, part: Object.assign({}, run.part), returned: run.returned,
       helped: run.helped, outcomes: run.outcomes.slice(), steps: run.steps.map(s => s.stage), got: run.got, key: run.q ? run.q.key : null }
       : { phase: roomEl && !roomEl.hidden ? 'room' : 'none' }; },
@@ -26757,6 +26824,58 @@ const SchoolUnits = (() => {
   function num10(a){ return numKana(a) + 'と、いくつで、十になるかな？'; }
   const lessons = list.map((l, id) => Object.assign({ id }, l));
   return { lessons };
+})();
+
+/* ---- 89-schoolwater.js ---- */
+/* ===========================================================
+   89 — しょうがっこうの さんすう: おはなの みずやり
+   =========================================================== */
+'use strict';
+
+/* A classmate in its seat was the end of its lesson: nothing ever asked it again, and what is
+   not asked again is forgotten. Each seated classmate has a flower on its desk. Days later it
+   wants water, and one question of its lesson waters it; answered alone, it grows, and the wait
+   until the next time is longer. Recalling a thing after a gap keeps it far longer than asking
+   it again at once (Cepeda et al. 2006).
+
+   Three questions a day at most, from different places of the school where there are any, so
+   which way to work has to be seen again each time (mixed practice: Rohrer 2012). A flower never
+   withers and never goes back: a miss only brings it round again sooner. Leaving it for a month
+   costs nothing: it is still three a day.
+
+   Here is only the reckoning, on a lesson's record: `w` = [day last watered, step, most steps].
+   The screen is in 89-school.js, the words for the grown-up in 91-parent-school.js. */
+const SchoolWater = (() => {
+  const WAIT = [2, 5, 12, 25, 40], MOST = 3;
+  const FLOWERS = [{ e: '🌱', n: 'め' }, { e: '🌿', n: 'はっぱ' }, { e: '🌷', n: 'チューリップ' }, { e: '🌻', n: 'ひまわり' }];
+  const w = r => r && r.w || [0, 0, 0];
+  const step = r => w(r)[1];
+  const flower = r => FLOWERS[Math.min(FLOWERS.length - 1, w(r)[2])];
+  /** the day it was last met, in the lesson itself or here */
+  const last = r => Math.max(r.out, r.d, w(r)[0]);
+  /** days still to wait; 0 or less = it wants water */
+  const left = (r, today) => last(r) + WAIT[step(r)] - today;
+  /** how far past its time, against how long its wait was: 1 = just due */
+  const thirst = (r, today) => (today - last(r)) / WAIT[step(r)];
+  /** who is asked today: lesson ids, those furthest past their time, from different units if it can be */
+  function pick(recs, unitOf, today){
+    const due = Object.keys(recs).map(Number).filter(i => recs[i].out && left(recs[i], today) <= 0)
+      .sort((a, b) => thirst(recs[b], today) - thirst(recs[a], today) || a - b);
+    const out = [];
+    while (out.length < MOST && due.length){
+      const k = due.findIndex(i => !out.some(j => unitOf(j) === unitOf(i)));
+      out.push(due.splice(Math.max(0, k), 1)[0]);
+    }
+    return out;
+  }
+  /** one question answered: 'independent', 'revised' or 'supported'. true when the flower grew */
+  function give(r, how, today){
+    const [, s, best] = w(r), was = flower(r);
+    const next = how === 'independent' ? Math.min(WAIT.length - 1, s + 1) : how === 'revised' ? Math.max(0, s - 1) : 0;
+    r.w = [today, next, Math.max(best, next)];
+    return flower(r) !== was;
+  }
+  return { WAIT, MOST, FLOWERS, step, flower, left, pick, give };
 })();
 
 /* ---- 89-seasons.js ---- */
@@ -34673,7 +34792,16 @@ const SchoolHome = (() => {
     ['形の違う入れ物は、同じ入れ物に移して高さで比べるか、片方からもう片方へ直接移して比べます。', '形の違う空き容器2つに水を入れ、「どうやったら比べられる？」。同じコップを2つ、そばに置いておきます。'],
     ['同じコップの「何杯分」で表すと、どれだけ多いかまで数で言えます。', '水筒とペットボトルに、同じコップで何杯入るか。先に予想してから、数えながら入れてみます。']
   ];
-  return { aim: id => TIPS[id][0], home: id => TIPS[id][1], count: TIPS.length };
+  /* おはなの みずやり (89-schoolwater.js) */
+  const water = n => ({ mark: '○', head: '復習　「おはなの みずやり」' + n + '問',
+    body: '席についた仲間のレッスンから、忘れかけたころの問題を1日3問まで出します。「しょうがっこう」の教室にある💧のボタンから始められます。' });
+  const watered = r => {
+    const today = Store.dayNumber(), ago = r.w ? today - r.w[0] : 0, days = SchoolWater.left(r, today);
+    return '復習（おはなの みずやり）：' + SchoolWater.flower(r).e + '　' + (r.w ? (ago > 0 ? '最後は' + ago + '日前です。' : '今日やりました。') : 'まだ出ていません。')
+      + (days > 0 ? '次は' + days + '日後から出ます。' : 'そろそろ出るころです。');
+  };
+  const waterNote = '席についた仲間の机には花があります。日をおいて「おはなの みずやり」で1問ずつ復習し、ヒントなしで初回正解すると花が育ちます。次に出るまでの間は、2日・5日・12日・25日・40日と延びていきます。まちがえても花はしぼまず、早めにもう一度出ます。1日に3問までです。';
+  return { water, watered, waterNote, aim: id => TIPS[id][0], home: id => TIPS[id][1], count: TIPS.length };
 })();
 
 /* ---- 91-parent.js ---- */
@@ -35891,7 +36019,7 @@ const Parent = (() => {
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, SchoolSums, SchoolMeasure, SchoolTens, SchoolTime, SchoolThree, SchoolPour, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, SchoolSums, SchoolMeasure, SchoolTens, SchoolTime, SchoolThree, SchoolWater, SchoolPour, Progress, Coach, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,
