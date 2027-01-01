@@ -482,7 +482,10 @@ const DAY = at => { const D = Date, o = new D(at).getTime() - D.now();
         o.lit = times(() => { show(21, 1); H.wrong(); H.wrong(); const n = q('.sc-prompt').textContent.match(/\d+/g).map(Number), bars = all('#school .sk-aid .sk-bar').map(d => d.children.length), lit = all('#school .sk-aid .coachpulse').length; return bars[0] === n[0] && bars[1] === n[1] && lit === Math.abs(n[0] - n[1]); });
         // five in a ring, laid out in one row by the second hint: the row is inside the board
         const row = [];
-        for (const layout of ['ring', 'scatter', 'dice']){ H.show(1, () => K.SchoolKit.countQ({ n: 5, layout, max: 5 })); await sleep(80); H.wrong(); H.wrong(); await sleep(120); const b = q('#school .sc-stage').getBoundingClientRect(); row.push(all('#school .sk-thing').every(t => { const x = t.getBoundingClientRect(); return x.left >= b.left - 3 && x.right <= b.right + 3; }) && all('#school .sk-thing').every(t => Math.abs(t.getBoundingClientRect().top - q('#school .sk-thing').getBoundingClientRect().top) < 2)); }
+        for (const layout of ['ring', 'scatter', 'dice']){ H.show(1, () => K.SchoolKit.countQ({ n: 5, layout, max: 5 })); await sleep(80); H.wrong(); H.wrong();
+          // the row is sized to the board on the next frame, which a busy machine may be late with
+          row.push(await until(() => { const b = q('#school .sc-stage').getBoundingClientRect(), t = all('#school .sk-thing').map(x => x.getBoundingClientRect());
+            return t.length === 5 && t.every(x => x.left >= b.left - 3 && x.right <= b.right + 3 && Math.abs(x.top - t[0].top) < 2); }, 60)); }
         o.row = row;
         o.bent = half(times(() => { show(23, 1); return H.want.i === 0; }));
         o.column = new Set(Array.from({ length: N }, () => { show(19, 0); return H.want.key; })).size;
