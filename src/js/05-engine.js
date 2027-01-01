@@ -1126,6 +1126,7 @@ const Session = (() => {
           first mistake rather than never */
       newPart(){
         if (stale()) return;
+        Mine.clear(); mineFn = null;
         if (hintShown){ hintShown = false; hintAfter = wrongThisQ + 1; }
         walked = false; hintSpeech = '';
         /* the first-time demonstration walks from part to part by itself: stopping its
@@ -1134,6 +1135,10 @@ const Session = (() => {
         endWalk();
         if (!quitArmed) clearFeedback();     // the 💡 line was about the part before
       },
+      /** How this question draws an answer that was not right (08-mine.js): fn(given) puts
+          it on the board at the first mistake, and returns true when the picture shows an
+          amount, so that「ちょっと おおい／たりない みたい」can be said over it. */
+      mine(fn){ if (!stale()) mineFn = fn; },
       coach(c){
         if (stale() || !c) return;
         coach = Object.assign({}, coach || {}, c);
@@ -1200,6 +1205,7 @@ const Session = (() => {
             if (val === answer){
               if (settled) return;
               settled = true;
+              Mine.clear();
               b.classList.add('correct');
               keys.forEach(x => { if (x !== b) x.disabled = true; });
               if (o.onPick && o.onPick(val, b) === false) return;
@@ -1266,6 +1272,7 @@ const Session = (() => {
                  blank) gets a fresh one. */
               if (settled) return;
               settled = true;
+              Mine.clear();
               b.classList.add('correct');
               $$('.choice', choicesEl).forEach(x => { if (x !== b) x.disabled = true; });
               if (o.onPick && o.onPick(val, b) === false) return;
@@ -1305,6 +1312,7 @@ const Session = (() => {
   }
 
   function resetSurface(){
+    Mine.clear(); mineFn = null;
     locked = false; hintBtns = []; hintExtras = []; hintShown = false;
     hintAfter = 2; extrasShown = false;
     coach = null; hintSpeech = ''; walked = false; endWalk();
@@ -1510,6 +1518,7 @@ const Session = (() => {
 
   /** First rung: the game's tool, in words the child hears. */
   function hint(prefix){
+    Mine.clear();                     // the tools work on the same board
     hintShown = true;
     helped = true;
     const c = coach || {};
@@ -1680,6 +1689,7 @@ const Session = (() => {
   function teach(){
     if (locked || taught) return;
     taught = true; taughtQ = true;
+    Mine.clear();
     // stop the child racking up misses on a board that is already being answered
     $$('.choice', choicesEl).forEach(b => { if (b !== answerBtn) b.disabled = true; });
     const tb = $('.teachbtn', choicesEl);
@@ -1697,7 +1707,7 @@ const Session = (() => {
     press();
   }
 
-  let missedEl = null, missedAt = 0;
+  let missedEl = null, missedAt = 0, mineFn = null;
   function onWrong(target, given, own){
     // once the answer is being shown, taps on the old surface are not attempts
     if (locked || taught) return true;
@@ -1706,6 +1716,7 @@ const Session = (() => {
     const now = performance.now(), ev = window.event;
     if (target && target === missedEl && now - missedAt < 400 && ev && ev.isTrusted) return true;
     missedEl = target || null; missedAt = now;
+    if (!own) Mine.clear();           // the answer before this one
     /* an answer means the child is still playing: stand the ← down, or its timer
        clears the bubble 2.6 s later and takes this mistake's hint with it */
     disarmQuit();
@@ -1751,7 +1762,20 @@ const Session = (() => {
     /* Before the hint: name the mistake if we can read it. 「1つ多く数えた」 and
        「見えている方を言った」 need different words, and the generic line said neither. */
     if (own){ showFeedback('oops', own.text); Sound.say(own.say, { delay: 280 }); return; }
-    const line = missChild(missType, hasCountables());
+    /* and show it: their own answer, on the board (08-mine.js) */
+    let amount = false;
+    const pointable = hasCountables();   // before the picture brings its own things to count
+    if (mineFn && given != null && !hintShown && !demoRunning){
+      try{ amount = mineFn(given) === true; }catch(e){ console.error('own answer failed', e); Mine.clear(); }
+    }
+    const off = Number(given) - Number(curAnswer);
+    if (amount && Math.abs(off) <= 2 && (!missType || missType === 'far' || (!pointable && /^(up|down)$/.test(missType)))){
+      /* one out, with things on the board:「ゆびで さしながら」says how, so that stays */
+      showFeedback('oops', off > 0 ? 'ちょっと おおいみたい' : 'ちょっと たりないみたい');
+      Sound.say(off > 0 ? 'ちょっと多いみたい。' : 'ちょっと足りないみたい。', { delay: 260 });
+      return;
+    }
+    const line = missChild(missType, pointable);
     showFeedback('oops', line || 'もういちど やってみよう');
     Sound.say(line ? line.replace(/\s+/g, '') : '惜しいね。もう一度やってみよう。', { delay: 260 });
   }
@@ -1759,6 +1783,7 @@ const Session = (() => {
   function onCorrect(o){
     if (locked) return;
     locked = true;
+    Mine.clear();
     disarmQuit();
     markResponse();
     clearFeedback();

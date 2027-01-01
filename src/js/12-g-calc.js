@@ -80,6 +80,8 @@ function decompose(api, whole, pad){
   };
   if (pad) api.buildPad(ans, showParts);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, whole))), ans, showParts);
+  // at the top level too the frame is there from the first mistake: with their own number in it
+  api.mine(v => { showFrame(); return Mine.fill(api, v, { known, box: $('.part.unknown', bond), cells: () => $$('.cell', frame) }); });
   /* The empty cells become the child's to fill, counting on from the part they can
      see. What they added is the answer, in red, made with their own taps. */
   let walking = false;
@@ -124,6 +126,7 @@ function compose(api, maxWhole, pad){
   const reveal = revealed(() => { fillBlank(box, ans); showFrame(); }, { delay: 1400 });
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, maxWhole + 2))), ans, reveal);
+  api.mine(v => { showFrame(); return Mine.cover(api, v, { box, nodes: () => $$('.dot', f) }); });
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', f)));
   api.coach({
     text: 'あおと あかを ぜんぶ かぞえよう',
@@ -282,6 +285,7 @@ function fillToTen(api){
              was added is on the board in red, to be counted. */
           api.newPart();
           readout.textContent = 'いま 10こ';
+          api.mine(v => Mine.cover(api, v, { nodes: () => $$('.dot.b', f) }));
           const added = Coach.once(() => Coach.countable(api, $$('.dot.b', f)));
           api.coach({
             text: 'あかい まるが たした かず。タップして かぞえよう',
@@ -341,6 +345,7 @@ function partnerOfTen(api, pad){
   };
   if (pad) api.buildPad(ans, revealed(fillIn, { delay: 1500 }));
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, 9))), ans, revealed(fillIn, { delay: 1500 }));
+  api.mine(v => { showFrame(); return Mine.fill(api, v, { known: a, box, cells: () => cells }); });
   let walking = false;
   const fill = Coach.once(() => Coach.fillable(api, cells, { from: a,
     onDone(){ if (walking) return; Coach.pulse($$('.dot.b', f)); Sound.say('赤い丸は、いくつ？', { delay: 80 }); } }));
@@ -387,6 +392,7 @@ function pairHunt(api){
         if (sum === 10){ picked.forEach(p => p.classList.add('correct')); api.correct(); }
         else {
           picked.forEach(p => { p.classList.add('wrong'); p.style.borderColor = ''; api.later(() => p.classList.remove('wrong'), 460); });
+          Mine.total(api, picked.map(p => Number(p.textContent)));
           api.wrong(null, null, { text: `あわせて ${sum}に なったよ`, say: `合わせて${numKana(sum)}になったよ。` });
           picked.length = 0;
         }
@@ -477,6 +483,8 @@ function threeMakeTen(api){
         b.classList.add('correct');
         api.correct({ delay: 1400 });
       } else {
+        // the hint's own frame already shows it; on a narrow screen the three slots leave no room
+        if (!frame && window.innerWidth >= 480) Mine.total(api, picked);
         api.wrong(b, null, { text: `あわせると ${sum}だね。10に なるように かえて みよう`, say: `合わせると${numKana(sum)}だね。10になるように変えてみよう。` });
         api.later(() => { picked.length = 0; accepting = true; redraw(); }, 650);
       }
@@ -612,6 +620,7 @@ function addStory(api, max){
     // the child's answer belongs inside the sentence, not next to it
     api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, max + 2, 2))), ans,
       revealed(() => fillBlank($('.box', eq), ans)));
+    api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$('.actor', api.field) }));
     // the picture is still there after the story: count it, both groups together
     const cnt = Coach.once(() => Coach.countable(api, $$('.actor', api.field)));
     api.coach({
@@ -638,6 +647,7 @@ function subStory(api, max){
     api.field.append(eq);
     api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 0, max, 2))), ans,
       revealed(() => fillBlank($('.box', eq), ans)));
+    api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$('.actor.g1', api.field) }));
     /* The ones that left come back faint, so what is left can be told apart from
        what went and counted — the difference between「のこり」and「ぜんぶ」 on screen. */
     const back = () => $$('.actor.g2', api.field).forEach(x => {
@@ -684,6 +694,7 @@ function symbolCalc(api, op, max, pad){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
+  api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$(op === '+' ? '.dot' : '.dot:not(.b)', frame()) }));
   /* Everything is taken: there is no「のこり」to count, only faint dots and a hand with
      nothing to do. So the taking away is what is done — all there, and one by one gone. */
   if (op === '-' && ans === 0){
@@ -752,6 +763,7 @@ function differenceQ(api, max, pad){
   // the longer row's items past the shorter row's length are what does not pair up
   const rowsEl = $$('.mrow', board);
   const moreItems = () => $$('.item', rowsEl[under ? 1 : 0]), lessItems = () => $$('.item', rowsEl[under ? 0 : 1]);
+  api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => moreItems().slice(b) }));
   const cnt = Coach.once(() => {
     const left = moreItems().slice(b);
     left.forEach(x => x.classList.add('coachleft'));

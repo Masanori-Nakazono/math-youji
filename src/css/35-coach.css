@@ -149,3 +149,43 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 }
 .newsticker.confirmed{ border-color: var(--good); border-style: solid; }
 .todochip.pending{ border-style: dashed; }
+
+/* ===========================================================
+   The child's own answer, drawn on the board (08-mine.js)
+   One look for all of it: purple, in pencil.
+   =========================================================== */
+.minemark{
+  position: absolute; inset: -.1em; z-index: 1; pointer-events: none; box-sizing: border-box;
+  border: max(2.5px, calc(var(--u)*.26)) solid var(--c-purple); border-radius: 50%;
+}
+/* a thing to count is as big as a finger, the picture in it smaller: the ring goes round the picture */
+.obj > .minemark{ inset: 9%; }
+.item > .minemark, .pairitem > .minemark{ border-radius: 34%; }
+.dot > .minemark{ inset: -15%; border-width: max(3px, calc(var(--u)*.34)); }
+.pairitem > .minemark{ inset: calc(var(--u)*-.1); }
+.minemark.over{ position: static; display: inline-block; border-style: dashed; }
+.dot.mine{ background: var(--card); box-shadow: inset 0 0 0 max(3px, calc(var(--u)*.5)) var(--c-purple); }
+.minemark.over, .mineover > .dot.mine{ flex: 0 0 auto; width: calc(var(--u)*2); height: calc(var(--u)*2); }
+.mineline{
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.3) calc(var(--u)*1.4);
+  max-width: 100%; box-sizing: border-box; padding: calc(var(--u)*.35) calc(var(--u)*1.2);
+  border: max(2px, calc(var(--u)*.2)) dashed var(--c-purple); border-radius: calc(var(--u)*1.2); background: var(--card); color: var(--ink);
+}
+.minesaid{ font-weight: 800; font-size: max(14px, calc(var(--u)*1.7)); line-height: 1.25; white-space: nowrap; }
+.minerest, .mineover{ display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.35); }
+.minegone{ opacity: .35; box-shadow: 0 0 0 max(2.5px, calc(var(--u)*.3)) var(--c-purple); }
+.box.mine, .nn.gap.now.mine, .bond .part.unknown.mine{ transform: none; border: max(2.5px, calc(var(--u)*.3)) dashed var(--c-purple); background: var(--card); color: var(--ink); animation: none; }
+.mineclocks{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*2.4); }
+.mineclock{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); padding: calc(var(--u)*.8);
+  border: max(2px, calc(var(--u)*.2)) dashed var(--c-purple); border-radius: calc(var(--u)*1.6); background: var(--card); }
+.mineclock > svg{ width: calc(var(--u)*14); height: calc(var(--u)*14); }
+/* the narrowest screen: the question and its line of words leave the board little height */
+@media (max-width: 360px){ .mineline{ padding-block: 0; border-width: 1.5px; } .minesaid{ font-size: max(13px, calc(var(--u)*1.6)); line-height: 1.1; } .bond:has(.mine){ gap: 0; } .bond:has(.mine) .legs{ height: calc(var(--u)*1.2); } .cell.tappable > .dot > .minemark{ inset: 0; } }
+/* there the words after a mistake had a third of the width and ran to eight lines, over a
+   board 75px high: below the question, the whole width, they take two */
+@media (max-width: 360px){
+  #play .prompt{ flex-wrap: wrap; }
+  #play .prompt .txtwrap{ display: contents; }
+  #play .prompt .txt{ flex: 1 1 0; min-width: 0; }
+  #play .prompt .feedback{ order: 5; flex: 1 1 100%; border-radius: 16px; }
+}

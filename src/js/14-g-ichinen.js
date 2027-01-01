@@ -80,6 +80,7 @@ function collectSame(api){
     api.buildChoices(shuffle([n].concat(distractors(n, 2, 1, n + 3))), n);
     const counted = objs.filter(o => o.classList.contains('counted'))
       .sort((p, q) => Number(($('.tag', p) || {}).textContent) - Number(($('.tag', q) || {}).textContent));
+    api.mine(v => Mine.cover(api, v, { nodes: () => counted }));
     api.coach({
       text: 'あつめた かずを もういちど みよう',
       say: '集めた数を、もう一度見よう。',
@@ -163,6 +164,7 @@ function groupChart(api){
   /* Putting each row's count at its end answered both kinds of question. Counting
      one row is the child's to do; comparing is done by the rows' ends. */
   if (asCount){
+    api.mine(v => Mine.cover(api, v, { nodes: () => $$('.item', target.el) }));
     const cnt = Coach.once(() => Coach.countable(api, $$('.item', target.el)));
     api.coach({
       text: `${target.cat.lbl}の れつを かぞえよう`,
@@ -454,6 +456,7 @@ function pairHowManyMore(api){
         if (!$('.tag, .ctag', x)) x.append(el('span.tag.left', { text: String(i + 1) }));
       });
     }, { delay: 1500 }));
+    api.mine(v => Mine.cover(api, v, { box, nodes: () => $$('.pairitem.leftover', made.board) }));
     // the leftovers used to arrive numbered; now they are the child's to count
     const cnt = Coach.once(() => Coach.countable(api, $$('.pairitem.leftover', made.board)));
     api.coach({
@@ -555,6 +558,7 @@ function pairMakeSame(api){
           api.later(even, need * 200 + 350);
         }
       });
+      api.mine(v => Mine.cover(api, v, { nodes: () => $$('.pairitem.leftover', made.board) }));
       const cnt = Coach.once(() => Coach.countable(api, $$('.pairitem.leftover', made.board)));
       api.coach({
         text: 'あまって いる ぶんが たりない かずだよ',
@@ -612,6 +616,7 @@ function tenAndSome(api){
       el('span.op', { text: 'で' }), box));
   api.buildPad(total, revealed(() => fillBlank(box, total), { lo: 10, hi: 20 }));
   const [ten, rest] = $$('.tenframe', frames);
+  api.mine(v => Mine.cover(api, v, { box, from: 10, nodes: () => $$('.dot', rest) }));
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', rest), { from: 10 }));
   api.coach({
     // the frames stand side by side or one above the other: they are told apart by what is in them
@@ -635,6 +640,7 @@ function teenSplit(api){
       el('span.op', { text: 'と' }), box));
   api.buildPad(ones, revealed(() => fillBlank(box, ones), { lo: 0, hi: 10 }));
   const [ten, rest] = $$('.tenframe', frames);
+  api.mine(v => Mine.cover(api, v, { box, nodes: () => $$('.dot', rest) }));
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', rest)));
   api.coach({
     text: 'いっぱいの わくは 10。あかい まるを かぞえよう',
@@ -662,6 +668,13 @@ function teenCalc(api){
     el('span.op', { text: '＝' }), box));
   api.buildPad(ans, revealed(() => fillBlank(box, ans), { lo: 10, hi: 20 }));
   const frames = Coach.once(() => { const s = teenFrames(a, { mute: true }); api.field.prepend(s); return s; });
+  /* what their answer would have put in, or taken out:「12と 2で 14」,「17から 2 とると 15」*/
+  api.mine(v => {
+    const rest = $$('.tenframe', frames())[1], dots = $$('.dot', rest);
+    if (plus && v >= a) return Mine.fill(api, v - a, { known: a, total: v, box, cells: () => $$('.cell', rest) });
+    if (!plus && v <= a) return Mine.take(api, dots.slice(v - 10), `${a}から ${a - v} とると ${v}`, box, v);
+    return Mine.cover(api, v, { box, from: 10, nodes: () => dots });
+  });
   /* What is added has to be on the board too. The hint said「4を たそう」over a
      board of fifteen, and the hand counted 16〜19 pointing at the「4」in the sum: a
      child who counted the picture got 15. Now just b empty cells light up, and each
@@ -840,7 +853,9 @@ function plusOrMinus(api){
         /* the number half has a hint of its own: the sign's「もらった → ＋」came back
            here, with nothing on the board to count */
         api.newPart();
-        api.coach(countHint(api, a, b, plus));
+        const help = countHint(api, a, b, plus);
+        api.coach(help);
+        api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: help.things }));
         api.buildPad(ans, revealed(() => fillBlank($('.box', eq), ans)));
       }, 420);
       return false;                    // the operation was only half the question
@@ -904,8 +919,10 @@ function countHint(api, a, b, plus){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
-  const cnt = Coach.once(() => Coach.countable(api, $$(plus ? '.dot' : '.dot:not(.b)', frame())));
+  const things = () => $$(plus ? '.dot' : '.dot:not(.b)', frame());
+  const cnt = Coach.once(() => Coach.countable(api, things()));
   return {
+    things,
     text: plus ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは へった ぶん。のこりを かぞえよう',
     say: plus ? '青と赤を、合わせて数えよう。' : '薄い丸は、減った分。残りを、数えよう。',
     tool(){ cnt(); },

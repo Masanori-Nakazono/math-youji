@@ -688,6 +688,7 @@ function readClock(api, half){
       return hh + 'じ' + (mm === '30' ? 'はん' : '');
     }
   });
+  api.mine(v => { Mine.clock(v, c); });
   const handH = $('.hand-h', c), handM = $('.hand-m', c);
   const numEl = v => $$('text', c).find(t => t.textContent === String(v));
   api.coach({

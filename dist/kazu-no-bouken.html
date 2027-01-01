@@ -2666,6 +2666,46 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
 .newsticker.confirmed{ border-color: var(--good); border-style: solid; }
 .todochip.pending{ border-style: dashed; }
 
+/* ===========================================================
+   The child's own answer, drawn on the board (08-mine.js)
+   One look for all of it: purple, in pencil.
+   =========================================================== */
+.minemark{
+  position: absolute; inset: -.1em; z-index: 1; pointer-events: none; box-sizing: border-box;
+  border: max(2.5px, calc(var(--u)*.26)) solid var(--c-purple); border-radius: 50%;
+}
+/* a thing to count is as big as a finger, the picture in it smaller: the ring goes round the picture */
+.obj > .minemark{ inset: 9%; }
+.item > .minemark, .pairitem > .minemark{ border-radius: 34%; }
+.dot > .minemark{ inset: -15%; border-width: max(3px, calc(var(--u)*.34)); }
+.pairitem > .minemark{ inset: calc(var(--u)*-.1); }
+.minemark.over{ position: static; display: inline-block; border-style: dashed; }
+.dot.mine{ background: var(--card); box-shadow: inset 0 0 0 max(3px, calc(var(--u)*.5)) var(--c-purple); }
+.minemark.over, .mineover > .dot.mine{ flex: 0 0 auto; width: calc(var(--u)*2); height: calc(var(--u)*2); }
+.mineline{
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.3) calc(var(--u)*1.4);
+  max-width: 100%; box-sizing: border-box; padding: calc(var(--u)*.35) calc(var(--u)*1.2);
+  border: max(2px, calc(var(--u)*.2)) dashed var(--c-purple); border-radius: calc(var(--u)*1.2); background: var(--card); color: var(--ink);
+}
+.minesaid{ font-weight: 800; font-size: max(14px, calc(var(--u)*1.7)); line-height: 1.25; white-space: nowrap; }
+.minerest, .mineover{ display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.35); }
+.minegone{ opacity: .35; box-shadow: 0 0 0 max(2.5px, calc(var(--u)*.3)) var(--c-purple); }
+.box.mine, .nn.gap.now.mine, .bond .part.unknown.mine{ transform: none; border: max(2.5px, calc(var(--u)*.3)) dashed var(--c-purple); background: var(--card); color: var(--ink); animation: none; }
+.mineclocks{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*2.4); }
+.mineclock{ display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*.5); padding: calc(var(--u)*.8);
+  border: max(2px, calc(var(--u)*.2)) dashed var(--c-purple); border-radius: calc(var(--u)*1.6); background: var(--card); }
+.mineclock > svg{ width: calc(var(--u)*14); height: calc(var(--u)*14); }
+/* the narrowest screen: the question and its line of words leave the board little height */
+@media (max-width: 360px){ .mineline{ padding-block: 0; border-width: 1.5px; } .minesaid{ font-size: max(13px, calc(var(--u)*1.6)); line-height: 1.1; } .bond:has(.mine){ gap: 0; } .bond:has(.mine) .legs{ height: calc(var(--u)*1.2); } .cell.tappable > .dot > .minemark{ inset: 0; } }
+/* there the words after a mistake had a third of the width and ran to eight lines, over a
+   board 75px high: below the question, the whole width, they take two */
+@media (max-width: 360px){
+  #play .prompt{ flex-wrap: wrap; }
+  #play .prompt .txtwrap{ display: contents; }
+  #play .prompt .txt{ flex: 1 1 0; min-width: 0; }
+  #play .prompt .feedback{ order: 5; flex: 1 1 100%; border-radius: 16px; }
+}
+
 /* The next adventure: rainbow-foil medals, clearly separate from gold mastery. */
 .transfer-sticker{
   --medal-size: 106px;
@@ -11584,6 +11624,7 @@ const Session = (() => {
           first mistake rather than never */
       newPart(){
         if (stale()) return;
+        Mine.clear(); mineFn = null;
         if (hintShown){ hintShown = false; hintAfter = wrongThisQ + 1; }
         walked = false; hintSpeech = '';
         /* the first-time demonstration walks from part to part by itself: stopping its
@@ -11592,6 +11633,10 @@ const Session = (() => {
         endWalk();
         if (!quitArmed) clearFeedback();     // the 💡 line was about the part before
       },
+      /** How this question draws an answer that was not right (08-mine.js): fn(given) puts
+          it on the board at the first mistake, and returns true when the picture shows an
+          amount, so that「ちょっと おおい／たりない みたい」can be said over it. */
+      mine(fn){ if (!stale()) mineFn = fn; },
       coach(c){
         if (stale() || !c) return;
         coach = Object.assign({}, coach || {}, c);
@@ -11658,6 +11703,7 @@ const Session = (() => {
             if (val === answer){
               if (settled) return;
               settled = true;
+              Mine.clear();
               b.classList.add('correct');
               keys.forEach(x => { if (x !== b) x.disabled = true; });
               if (o.onPick && o.onPick(val, b) === false) return;
@@ -11724,6 +11770,7 @@ const Session = (() => {
                  blank) gets a fresh one. */
               if (settled) return;
               settled = true;
+              Mine.clear();
               b.classList.add('correct');
               $$('.choice', choicesEl).forEach(x => { if (x !== b) x.disabled = true; });
               if (o.onPick && o.onPick(val, b) === false) return;
@@ -11763,6 +11810,7 @@ const Session = (() => {
   }
 
   function resetSurface(){
+    Mine.clear(); mineFn = null;
     locked = false; hintBtns = []; hintExtras = []; hintShown = false;
     hintAfter = 2; extrasShown = false;
     coach = null; hintSpeech = ''; walked = false; endWalk();
@@ -11968,6 +12016,7 @@ const Session = (() => {
 
   /** First rung: the game's tool, in words the child hears. */
   function hint(prefix){
+    Mine.clear();                     // the tools work on the same board
     hintShown = true;
     helped = true;
     const c = coach || {};
@@ -12138,6 +12187,7 @@ const Session = (() => {
   function teach(){
     if (locked || taught) return;
     taught = true; taughtQ = true;
+    Mine.clear();
     // stop the child racking up misses on a board that is already being answered
     $$('.choice', choicesEl).forEach(b => { if (b !== answerBtn) b.disabled = true; });
     const tb = $('.teachbtn', choicesEl);
@@ -12155,7 +12205,7 @@ const Session = (() => {
     press();
   }
 
-  let missedEl = null, missedAt = 0;
+  let missedEl = null, missedAt = 0, mineFn = null;
   function onWrong(target, given, own){
     // once the answer is being shown, taps on the old surface are not attempts
     if (locked || taught) return true;
@@ -12164,6 +12214,7 @@ const Session = (() => {
     const now = performance.now(), ev = window.event;
     if (target && target === missedEl && now - missedAt < 400 && ev && ev.isTrusted) return true;
     missedEl = target || null; missedAt = now;
+    if (!own) Mine.clear();           // the answer before this one
     /* an answer means the child is still playing: stand the ← down, or its timer
        clears the bubble 2.6 s later and takes this mistake's hint with it */
     disarmQuit();
@@ -12209,7 +12260,20 @@ const Session = (() => {
     /* Before the hint: name the mistake if we can read it. 「1つ多く数えた」 and
        「見えている方を言った」 need different words, and the generic line said neither. */
     if (own){ showFeedback('oops', own.text); Sound.say(own.say, { delay: 280 }); return; }
-    const line = missChild(missType, hasCountables());
+    /* and show it: their own answer, on the board (08-mine.js) */
+    let amount = false;
+    const pointable = hasCountables();   // before the picture brings its own things to count
+    if (mineFn && given != null && !hintShown && !demoRunning){
+      try{ amount = mineFn(given) === true; }catch(e){ console.error('own answer failed', e); Mine.clear(); }
+    }
+    const off = Number(given) - Number(curAnswer);
+    if (amount && Math.abs(off) <= 2 && (!missType || missType === 'far' || (!pointable && /^(up|down)$/.test(missType)))){
+      /* one out, with things on the board:「ゆびで さしながら」says how, so that stays */
+      showFeedback('oops', off > 0 ? 'ちょっと おおいみたい' : 'ちょっと たりないみたい');
+      Sound.say(off > 0 ? 'ちょっと多いみたい。' : 'ちょっと足りないみたい。', { delay: 260 });
+      return;
+    }
+    const line = missChild(missType, pointable);
     showFeedback('oops', line || 'もういちど やってみよう');
     Sound.say(line ? line.replace(/\s+/g, '') : '惜しいね。もう一度やってみよう。', { delay: 260 });
   }
@@ -12217,6 +12281,7 @@ const Session = (() => {
   function onCorrect(o){
     if (locked) return;
     locked = true;
+    Mine.clear();
     disarmQuit();
     markResponse();
     clearFeedback();
@@ -12867,6 +12932,126 @@ const Coach = (() => {
   return { point, hide, pulse, glow, tag, once, countable, fillable, countAlong, readAlong, ticks };
 })();
 
+/* ---- 08-mine.js ---- */
+/* ===========================================================
+   08 — the child's own answer, as a picture
+   ===========================================================
+   The first mistake used to be met with words alone, and on「しきだけで」with words over
+   a bare sum: nothing on the screen said how the answer was wrong. Here the answer the
+   child gave is drawn on the board — a ring for each one they said there were, a dot for
+   each they put with the four. Then it can be seen that a ring is left over, or that one
+   of the fish has none, and put right by looking. What the answer is is never written.
+
+   It stands between the first mistake and the next thing that happens: another answer,
+   the hint (whose tools use the same board), 👀, or the right answer.
+   =========================================================== */
+'use strict';
+
+const Mine = (() => {
+  let undo = [];
+
+  /** take it all off the board again */
+  function clear(){
+    const u = undo.reverse();
+    undo = [];
+    u.forEach(f => { try{ f(); }catch(e){ console.error('own answer left behind', e); } });
+  }
+  function add(parent, node){ parent.append(node); undo.push(() => node.remove()); return node; }
+  const ring = cls => el('i.minemark' + (cls || ''), { 'aria-hidden': 'true' });
+
+  /** the child's number where theirs goes in the sentence, in pencil */
+  function write(box, v){
+    if (!box || box.classList.contains('filled')) return;
+    const was = box.textContent;
+    box.textContent = String(v);
+    box.classList.add('mine');
+    undo.push(() => {
+      box.classList.remove('mine');
+      if (!box.classList.contains('filled')) box.textContent = was;
+    });
+  }
+
+  /** the line under the board: what they said, and what had nowhere to go */
+  function line(api, text, over, dot){
+    const l = el('div.mineline', { role: 'img', 'aria-label': text + (over > 0 ? '。' + over + 'こ あまり' : '') },
+      el('span.minesaid', { text: '✏️ ' + text }));
+    if (over > 0){
+      const rest = el('span.mineover');
+      for (let i = 0; i < over; i++) rest.append(dot ? el('i.dot.mine') : ring('.over'));
+      l.append(el('span.minerest', null, rest, el('span.minesaid', { text: 'あまり' })));
+    }
+    /* On the narrowest screen a long question leaves the board a hand's height: then the
+       rings and the words say it, rather than a line cut off at the foot. */
+    if (window.innerWidth <= 360) api.later(() => {
+      if (l.isConnected && l.getBoundingClientRect().bottom > api.field.getBoundingClientRect().bottom + 2) l.remove();
+    }, 90);
+    return add(api.field, l);
+  }
+
+  /** A ring on as many of the things as the child said there are. `from`: how many are
+      already counted (the full ten). */
+  function cover(api, given, o){
+    const nodes = o.nodes(), n = Math.max(0, given - (o.from || 0));
+    nodes.slice(0, n).forEach(x => {
+      if (getComputedStyle(x).position === 'static'){
+        const had = x.style.position;
+        x.style.position = 'relative';
+        undo.push(() => { x.style.position = had; });
+      }
+      add(x, ring());
+    });
+    write(o.box, given);
+    line(api, 'きみの こたえ ' + given, n - nodes.length);
+    Coach.pulse(nodes.slice(n));           // the ones the answer did not reach
+    return true;
+  }
+
+  /** As many dots as the child said, put in after the ones that are there */
+  function fill(api, given, o){
+    const cells = o.cells().filter(c => !c.firstChild);
+    cells.slice(0, given).forEach(c => add(c, el('div.dot.mine')));
+    write(o.box, o.total == null ? given : o.total);
+    const sum = o.total == null ? o.known + given : o.total;
+    line(api, o.known + 'と ' + given + 'で ' + sum, given - cells.length, true);
+    return true;
+  }
+
+  /** the ones their answer would have taken away, crossed out */
+  function take(api, dots, text, box, given){
+    dots.forEach(d => { d.classList.add('minegone'); undo.push(() => d.classList.remove('minegone')); });
+    write(box, given);
+    line(api, text, 0);
+    return true;
+  }
+
+  /** the numbers chosen, together in a ten: what is empty is missing, what is outside is too many */
+  function total(api, nums){
+    clear();
+    const dots = [];
+    nums.forEach((v, i) => { for (let k = 0; k < v; k++) dots.push(i); });
+    const ten = el('div.tenframe', { style: { '--cols': 5 } });
+    for (let i = 0; i < 10; i++){
+      ten.append(el('div.cell' + (i < dots.length ? '' : '.hole'), null, i < dots.length ? el('div.dot.three.c' + dots[i]) : null));
+    }
+    const over = el('div.three-over');
+    dots.slice(10).forEach(i => over.append(el('div.dot.three.c' + i)));
+    add(api.field, el('div.frameset.minetotal', null, ten, dots.length > 10 ? over : null));
+    line(api, nums.join('と ') + 'で ' + dots.length, 0);
+  }
+
+  /** the time they read, on a clock of its own beside the one they read it from */
+  function clock(given, real){
+    const t = String(given).split(':').map(Number);
+    const pair = el('div.mineclocks');
+    real.replaceWith(pair);
+    pair.append(real, el('div.mineclock', { role: 'img', 'aria-label': 'きみの こたえの とけい' },
+      clockSVG(t[0], t[1]), el('span.minesaid', { text: '✏️ ' + t[0] + 'じ' + (t[1] === 30 ? 'はん' : '') })));
+    undo.push(() => pair.replaceWith(real));
+  }
+
+  return { clear, cover, fill, take, total, clock, write, get on(){ return undo.length > 0; } };
+})();
+
 /* ---- 10-g-number.js ---- */
 /* ===========================================================
    10 — WORLD 1「かずの しま」 数える・すうじ・じゅんばん・なぞりがき
@@ -13065,6 +13250,9 @@ function countQuestion(api, lo, hi, layout){
     const n = hi <= 5 ? 3 : 4;
     const vals = shuffle([count].concat(distractors(count, n - 1, 1, Math.max(hi + 2, 6))));
     api.buildChoices(vals, count);
+    // in the order they were counted, so the one without a ring is the last one counted
+    const tagged = o => Number(($('.tag', o) || {}).textContent) || 99;
+    api.mine(v => Mine.cover(api, v, { nodes: () => objs.slice().sort((p, q) => tagged(p) - tagged(q)) }));
     /* The hint is counting again, not being told: the badges come off, the child
        goes round once more, and the last thing touched glows — the last number said
        is how many there are. */
@@ -13405,6 +13593,7 @@ function qtyToNum(api, lo, hi){        // group shown → pick the numeral
   api.field.append(wrap);
   const c = hi <= 5 ? 3 : 4;
   api.buildChoices(shuffle([n].concat(distractors(n, c - 1, 1, hi + 3))), n);
+  api.mine(v => Mine.cover(api, v, { nodes: () => $$('.item', wrap) }));
   const cnt = Coach.once(() => Coach.countable(api, $$('.item', wrap)));
   api.coach({
     text: 'ひとつずつ タップして かぞえよう',
@@ -13437,6 +13626,8 @@ function teenQuestion(api){            // 11-20 with a filled ten-frame + loose 
   box.append(rest);
   api.field.append(box, el('div.hintline', { text: '10の わくが いっぱい ＋ のこり' }));
   api.buildChoices(shuffle([n].concat(distractors(n, 3, 10, 20))), n);
+  // the frame is ten whatever was said: the rings are for the loose ones
+  api.mine(v => Mine.cover(api, v, { from: 10, nodes: () => $$('.item', rest) }));
   // the full frame is said once, as ten; the rest is counted on from there
   const frame = $('.tenframe', box);
   const cnt = Coach.once(() => Coach.countable(api, $$('.item', rest), { from: 10 }));
@@ -13506,6 +13697,8 @@ function lineFill(api, lo, hi, gaps){
         return true;               // last hole — let the engine finish the question
       }
     });
+    // their number in its place in the row, to be read through
+    api.mine(v => Mine.write(cells[target], v));
     api.coach({
       /* not「ひだりの かず」: a hole that starts the second row has nothing on its left */
       text: `${target - 1}の つぎは？ じゅんばんに かぞえて みよう`,
@@ -13538,6 +13731,7 @@ function nextBefore(api, hi){
   // the answer belongs in the line, where the child can see the run read straight
   api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, hi))), ans,
     revealed(() => fillBlank(hole, ans)));
+  api.mine(v => Mine.write(hole, v));
   api.coach({
     text: mode === 'next' ? 'つぎは 1つ おおきい かず' : mode === 'before' ? 'まえは 1つ ちいさい かず' : 'ふたつの あいだに はいる かず',
     say: mode === 'next' ? '次は、一つ大きい数。' : mode === 'before' ? '前は、一つ小さい数。' : '二つの間に入る数。',
@@ -13564,6 +13758,7 @@ function skipCount(api){
   api.field.append(line);
   api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, ans + step * 2, step))), ans,
     revealed(() => fillBlank(cells[3], ans)));
+  api.mine(v => Mine.write(cells[3], v));
   api.coach({
     text: `${step}ずつ ふえて いるよ`,
     say: `${numKana(step)}ずつ、増えているよ。`,
@@ -13591,6 +13786,7 @@ function countBack(api){
   api.field.append(line, el('div.hintline', { text: 'ぎゃくむきに かぞえて みよう' }));
   api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, start + 2))), ans,
     revealed(() => fillBlank(cells[3], ans)));
+  api.mine(v => Mine.write(cells[3], v));
   api.coach({
     text: numKana(start) + '、' + numKana(start - 1) + '、' + numKana(start - 2) + '、… つぎは？',
     say: `${numKana(start)}、${numKana(start - 1)}、${numKana(start - 2)}、…つぎは？`,
@@ -14578,6 +14774,8 @@ function decompose(api, whole, pad){
   };
   if (pad) api.buildPad(ans, showParts);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, whole))), ans, showParts);
+  // at the top level too the frame is there from the first mistake: with their own number in it
+  api.mine(v => { showFrame(); return Mine.fill(api, v, { known, box: $('.part.unknown', bond), cells: () => $$('.cell', frame) }); });
   /* The empty cells become the child's to fill, counting on from the part they can
      see. What they added is the answer, in red, made with their own taps. */
   let walking = false;
@@ -14622,6 +14820,7 @@ function compose(api, maxWhole, pad){
   const reveal = revealed(() => { fillBlank(box, ans); showFrame(); }, { delay: 1400 });
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, maxWhole + 2))), ans, reveal);
+  api.mine(v => { showFrame(); return Mine.cover(api, v, { box, nodes: () => $$('.dot', f) }); });
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', f)));
   api.coach({
     text: 'あおと あかを ぜんぶ かぞえよう',
@@ -14780,6 +14979,7 @@ function fillToTen(api){
              was added is on the board in red, to be counted. */
           api.newPart();
           readout.textContent = 'いま 10こ';
+          api.mine(v => Mine.cover(api, v, { nodes: () => $$('.dot.b', f) }));
           const added = Coach.once(() => Coach.countable(api, $$('.dot.b', f)));
           api.coach({
             text: 'あかい まるが たした かず。タップして かぞえよう',
@@ -14839,6 +15039,7 @@ function partnerOfTen(api, pad){
   };
   if (pad) api.buildPad(ans, revealed(fillIn, { delay: 1500 }));
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, 9))), ans, revealed(fillIn, { delay: 1500 }));
+  api.mine(v => { showFrame(); return Mine.fill(api, v, { known: a, box, cells: () => cells }); });
   let walking = false;
   const fill = Coach.once(() => Coach.fillable(api, cells, { from: a,
     onDone(){ if (walking) return; Coach.pulse($$('.dot.b', f)); Sound.say('赤い丸は、いくつ？', { delay: 80 }); } }));
@@ -14885,6 +15086,7 @@ function pairHunt(api){
         if (sum === 10){ picked.forEach(p => p.classList.add('correct')); api.correct(); }
         else {
           picked.forEach(p => { p.classList.add('wrong'); p.style.borderColor = ''; api.later(() => p.classList.remove('wrong'), 460); });
+          Mine.total(api, picked.map(p => Number(p.textContent)));
           api.wrong(null, null, { text: `あわせて ${sum}に なったよ`, say: `合わせて${numKana(sum)}になったよ。` });
           picked.length = 0;
         }
@@ -14975,6 +15177,8 @@ function threeMakeTen(api){
         b.classList.add('correct');
         api.correct({ delay: 1400 });
       } else {
+        // the hint's own frame already shows it; on a narrow screen the three slots leave no room
+        if (!frame && window.innerWidth >= 480) Mine.total(api, picked);
         api.wrong(b, null, { text: `あわせると ${sum}だね。10に なるように かえて みよう`, say: `合わせると${numKana(sum)}だね。10になるように変えてみよう。` });
         api.later(() => { picked.length = 0; accepting = true; redraw(); }, 650);
       }
@@ -15110,6 +15314,7 @@ function addStory(api, max){
     // the child's answer belongs inside the sentence, not next to it
     api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, max + 2, 2))), ans,
       revealed(() => fillBlank($('.box', eq), ans)));
+    api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$('.actor', api.field) }));
     // the picture is still there after the story: count it, both groups together
     const cnt = Coach.once(() => Coach.countable(api, $$('.actor', api.field)));
     api.coach({
@@ -15136,6 +15341,7 @@ function subStory(api, max){
     api.field.append(eq);
     api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 0, max, 2))), ans,
       revealed(() => fillBlank($('.box', eq), ans)));
+    api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$('.actor.g1', api.field) }));
     /* The ones that left come back faint, so what is left can be told apart from
        what went and counted — the difference between「のこり」and「ぜんぶ」 on screen. */
     const back = () => $$('.actor.g2', api.field).forEach(x => {
@@ -15182,6 +15388,7 @@ function symbolCalc(api, op, max, pad){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
+  api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$(op === '+' ? '.dot' : '.dot:not(.b)', frame()) }));
   /* Everything is taken: there is no「のこり」to count, only faint dots and a hand with
      nothing to do. So the taking away is what is done — all there, and one by one gone. */
   if (op === '-' && ans === 0){
@@ -15250,6 +15457,7 @@ function differenceQ(api, max, pad){
   // the longer row's items past the shorter row's length are what does not pair up
   const rowsEl = $$('.mrow', board);
   const moreItems = () => $$('.item', rowsEl[under ? 1 : 0]), lessItems = () => $$('.item', rowsEl[under ? 0 : 1]);
+  api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => moreItems().slice(b) }));
   const cnt = Coach.once(() => {
     const left = moreItems().slice(b);
     left.forEach(x => x.classList.add('coachleft'));
@@ -15979,6 +16187,7 @@ function readClock(api, half){
       return hh + 'じ' + (mm === '30' ? 'はん' : '');
     }
   });
+  api.mine(v => { Mine.clock(v, c); });
   const handH = $('.hand-h', c), handM = $('.hand-m', c);
   const numEl = v => $$('text', c).find(t => t.textContent === String(v));
   api.coach({
@@ -16286,6 +16495,7 @@ function collectSame(api){
     api.buildChoices(shuffle([n].concat(distractors(n, 2, 1, n + 3))), n);
     const counted = objs.filter(o => o.classList.contains('counted'))
       .sort((p, q) => Number(($('.tag', p) || {}).textContent) - Number(($('.tag', q) || {}).textContent));
+    api.mine(v => Mine.cover(api, v, { nodes: () => counted }));
     api.coach({
       text: 'あつめた かずを もういちど みよう',
       say: '集めた数を、もう一度見よう。',
@@ -16369,6 +16579,7 @@ function groupChart(api){
   /* Putting each row's count at its end answered both kinds of question. Counting
      one row is the child's to do; comparing is done by the rows' ends. */
   if (asCount){
+    api.mine(v => Mine.cover(api, v, { nodes: () => $$('.item', target.el) }));
     const cnt = Coach.once(() => Coach.countable(api, $$('.item', target.el)));
     api.coach({
       text: `${target.cat.lbl}の れつを かぞえよう`,
@@ -16660,6 +16871,7 @@ function pairHowManyMore(api){
         if (!$('.tag, .ctag', x)) x.append(el('span.tag.left', { text: String(i + 1) }));
       });
     }, { delay: 1500 }));
+    api.mine(v => Mine.cover(api, v, { box, nodes: () => $$('.pairitem.leftover', made.board) }));
     // the leftovers used to arrive numbered; now they are the child's to count
     const cnt = Coach.once(() => Coach.countable(api, $$('.pairitem.leftover', made.board)));
     api.coach({
@@ -16761,6 +16973,7 @@ function pairMakeSame(api){
           api.later(even, need * 200 + 350);
         }
       });
+      api.mine(v => Mine.cover(api, v, { nodes: () => $$('.pairitem.leftover', made.board) }));
       const cnt = Coach.once(() => Coach.countable(api, $$('.pairitem.leftover', made.board)));
       api.coach({
         text: 'あまって いる ぶんが たりない かずだよ',
@@ -16818,6 +17031,7 @@ function tenAndSome(api){
       el('span.op', { text: 'で' }), box));
   api.buildPad(total, revealed(() => fillBlank(box, total), { lo: 10, hi: 20 }));
   const [ten, rest] = $$('.tenframe', frames);
+  api.mine(v => Mine.cover(api, v, { box, from: 10, nodes: () => $$('.dot', rest) }));
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', rest), { from: 10 }));
   api.coach({
     // the frames stand side by side or one above the other: they are told apart by what is in them
@@ -16841,6 +17055,7 @@ function teenSplit(api){
       el('span.op', { text: 'と' }), box));
   api.buildPad(ones, revealed(() => fillBlank(box, ones), { lo: 0, hi: 10 }));
   const [ten, rest] = $$('.tenframe', frames);
+  api.mine(v => Mine.cover(api, v, { box, nodes: () => $$('.dot', rest) }));
   const cnt = Coach.once(() => Coach.countable(api, $$('.dot', rest)));
   api.coach({
     text: 'いっぱいの わくは 10。あかい まるを かぞえよう',
@@ -16868,6 +17083,13 @@ function teenCalc(api){
     el('span.op', { text: '＝' }), box));
   api.buildPad(ans, revealed(() => fillBlank(box, ans), { lo: 10, hi: 20 }));
   const frames = Coach.once(() => { const s = teenFrames(a, { mute: true }); api.field.prepend(s); return s; });
+  /* what their answer would have put in, or taken out:「12と 2で 14」,「17から 2 とると 15」*/
+  api.mine(v => {
+    const rest = $$('.tenframe', frames())[1], dots = $$('.dot', rest);
+    if (plus && v >= a) return Mine.fill(api, v - a, { known: a, total: v, box, cells: () => $$('.cell', rest) });
+    if (!plus && v <= a) return Mine.take(api, dots.slice(v - 10), `${a}から ${a - v} とると ${v}`, box, v);
+    return Mine.cover(api, v, { box, from: 10, nodes: () => dots });
+  });
   /* What is added has to be on the board too. The hint said「4を たそう」over a
      board of fifteen, and the hand counted 16〜19 pointing at the「4」in the sum: a
      child who counted the picture got 15. Now just b empty cells light up, and each
@@ -17046,7 +17268,9 @@ function plusOrMinus(api){
         /* the number half has a hint of its own: the sign's「もらった → ＋」came back
            here, with nothing on the board to count */
         api.newPart();
-        api.coach(countHint(api, a, b, plus));
+        const help = countHint(api, a, b, plus);
+        api.coach(help);
+        api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: help.things }));
         api.buildPad(ans, revealed(() => fillBlank($('.box', eq), ans)));
       }, 420);
       return false;                    // the operation was only half the question
@@ -17110,8 +17334,10 @@ function countHint(api, a, b, plus){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
-  const cnt = Coach.once(() => Coach.countable(api, $$(plus ? '.dot' : '.dot:not(.b)', frame())));
+  const things = () => $$(plus ? '.dot' : '.dot:not(.b)', frame());
+  const cnt = Coach.once(() => Coach.countable(api, things()));
   return {
+    things,
     text: plus ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは へった ぶん。のこりを かぞえよう',
     say: plus ? '青と赤を、合わせて数えよう。' : '薄い丸は、減った分。残りを、数えよう。',
     tool(){ cnt(); },

@@ -195,6 +195,9 @@ function countQuestion(api, lo, hi, layout){
     const n = hi <= 5 ? 3 : 4;
     const vals = shuffle([count].concat(distractors(count, n - 1, 1, Math.max(hi + 2, 6))));
     api.buildChoices(vals, count);
+    // in the order they were counted, so the one without a ring is the last one counted
+    const tagged = o => Number(($('.tag', o) || {}).textContent) || 99;
+    api.mine(v => Mine.cover(api, v, { nodes: () => objs.slice().sort((p, q) => tagged(p) - tagged(q)) }));
     /* The hint is counting again, not being told: the badges come off, the child
        goes round once more, and the last thing touched glows — the last number said
        is how many there are. */
@@ -535,6 +538,7 @@ function qtyToNum(api, lo, hi){        // group shown → pick the numeral
   api.field.append(wrap);
   const c = hi <= 5 ? 3 : 4;
   api.buildChoices(shuffle([n].concat(distractors(n, c - 1, 1, hi + 3))), n);
+  api.mine(v => Mine.cover(api, v, { nodes: () => $$('.item', wrap) }));
   const cnt = Coach.once(() => Coach.countable(api, $$('.item', wrap)));
   api.coach({
     text: 'ひとつずつ タップして かぞえよう',
@@ -567,6 +571,8 @@ function teenQuestion(api){            // 11-20 with a filled ten-frame + loose 
   box.append(rest);
   api.field.append(box, el('div.hintline', { text: '10の わくが いっぱい ＋ のこり' }));
   api.buildChoices(shuffle([n].concat(distractors(n, 3, 10, 20))), n);
+  // the frame is ten whatever was said: the rings are for the loose ones
+  api.mine(v => Mine.cover(api, v, { from: 10, nodes: () => $$('.item', rest) }));
   // the full frame is said once, as ten; the rest is counted on from there
   const frame = $('.tenframe', box);
   const cnt = Coach.once(() => Coach.countable(api, $$('.item', rest), { from: 10 }));
@@ -636,6 +642,8 @@ function lineFill(api, lo, hi, gaps){
         return true;               // last hole — let the engine finish the question
       }
     });
+    // their number in its place in the row, to be read through
+    api.mine(v => Mine.write(cells[target], v));
     api.coach({
       /* not「ひだりの かず」: a hole that starts the second row has nothing on its left */
       text: `${target - 1}の つぎは？ じゅんばんに かぞえて みよう`,
@@ -668,6 +676,7 @@ function nextBefore(api, hi){
   // the answer belongs in the line, where the child can see the run read straight
   api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, hi))), ans,
     revealed(() => fillBlank(hole, ans)));
+  api.mine(v => Mine.write(hole, v));
   api.coach({
     text: mode === 'next' ? 'つぎは 1つ おおきい かず' : mode === 'before' ? 'まえは 1つ ちいさい かず' : 'ふたつの あいだに はいる かず',
     say: mode === 'next' ? '次は、一つ大きい数。' : mode === 'before' ? '前は、一つ小さい数。' : '二つの間に入る数。',
@@ -694,6 +703,7 @@ function skipCount(api){
   api.field.append(line);
   api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, ans + step * 2, step))), ans,
     revealed(() => fillBlank(cells[3], ans)));
+  api.mine(v => Mine.write(cells[3], v));
   api.coach({
     text: `${step}ずつ ふえて いるよ`,
     say: `${numKana(step)}ずつ、増えているよ。`,
@@ -721,6 +731,7 @@ function countBack(api){
   api.field.append(line, el('div.hintline', { text: 'ぎゃくむきに かぞえて みよう' }));
   api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, start + 2))), ans,
     revealed(() => fillBlank(cells[3], ans)));
+  api.mine(v => Mine.write(cells[3], v));
   api.coach({
     text: numKana(start) + '、' + numKana(start - 1) + '、' + numKana(start - 2) + '、… つぎは？',
     say: `${numKana(start)}、${numKana(start - 1)}、${numKana(start - 2)}、…つぎは？`,
