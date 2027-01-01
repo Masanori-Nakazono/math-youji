@@ -4858,6 +4858,23 @@ button.sticker:active{ transform: scale(.96); }
 /* no sum underneath here, so the story's animals can be bigger than in a question */
 .tc-stage .actor{ font-size: 8.5cqw; }
 .actor.tc-going{ opacity: .45; filter: grayscale(.4); }
+/* かずぴょん counts: his numbers stand at the upper left, the child's own at the lower right */
+.tc-pic{ display: inline-block; line-height: inherit; }
+.actor.tc-gone{ filter: none; }
+.actor.tc-gone .tc-pic{ opacity: .32; filter: grayscale(.6); }
+.tc-ktags{ position: absolute; top: -.3em; left: -.3em; display: flex; gap: .1em; font-size: max(11px, .34em); z-index: 2; pointer-events: none; }
+.tc-stage .actor > .ctag{ top: auto; bottom: -.3em; font-size: max(11px, .34em); }
+.tc-ktags b{
+  min-width: 1.5em; height: 1.5em; padding: 0 .2em; display: grid; place-items: center; border-radius: 999px;
+  background: var(--c-blue); color: var(--on-crayon); font-family: var(--fs-num); font-weight: 900; line-height: 1;
+  box-shadow: 0 0 0 .12em var(--card); animation: tcTag .3s cubic-bezier(.3,1.5,.5,1) 1;
+}
+@keyframes tcTag{ from{ transform: scale(.3); } to{ transform: none; } }
+@media (prefers-reduced-motion: reduce){ .tc-ktags b{ animation: none; } }
+.actor.tc-here .tc-pic{ outline: max(3px, calc(var(--u)*.32)) dashed var(--c-blue); outline-offset: .04em; border-radius: .2em; }
+.actor.tc-gone.tc-here .tc-pic{ opacity: .5; }
+.tc-why{ width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.5); font-weight: 800; font-size: calc(var(--u)*1.4); }
+.tc-again{ font-size: max(13px, calc(var(--u)*1.1)); min-height: var(--tap); padding: 0 calc(var(--u)*.9); }
 .actor.tc-countable{ cursor: pointer; }
 .actor.counted{ filter: drop-shadow(0 0 calc(var(--u)*.4) var(--good)); }
 .tc-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.8); min-height: calc(var(--u)*7); }
@@ -32041,6 +32058,12 @@ const Sugoroku = (() => {
    that is promised here: it is a turn of the tables that the rest of the app does
    not have, with the people who are there.
 
+   かずぴょん counts where the child can see it: a number goes on each animal as he says
+   it, and when he is wrong it is there to be found — one left out, one counted twice, the
+   ones who came forgotten, the ones who went home counted too. Watching someone else
+   count and saying what went wrong is how children show what they know of counting
+   (Gelman & Meck, 1983); an answer out of the air gave them nothing to look at.
+
    Nothing is recorded but a berry for three questions set (within the island's
    daily limit), and a little friendship when the companion was the story's star.
    No stars, stickers, facts or today's count. */
@@ -32157,7 +32180,7 @@ const Teacher = (() => {
   function begin(){
     stopTimers();
     q = { a: 0, b: 0, phase: 'first', thing: thingOf(opts.mon || cast()[0]), kind: opts.kind, who: opts.who,
-          given: null, judged: null, counted: 0, line: '' };
+          given: null, judged: null, counted: 0, line: '', plan: null, show: 0 };
     setupEl.hidden = true; workEl.hidden = false;
     step();
   }
@@ -32170,6 +32193,13 @@ const Teacher = (() => {
     if (say && !quiet) Sound.say(say, { delay: 80 });
   }
 
+  /** straight columns with room between them for a number on every animal (two on the one
+      counted twice); for going home, rows of five, so that ten are seen as five and five */
+  function spots(n, cx, cols, dx, dy){
+    const per = Math.min(cols, n), rows = Math.ceil(n / cols);
+    return Array.from({ length: n }, (_, i) => [cx + (i % cols - (per - 1) / 2) * dx,
+      50 + (Math.floor(i / cols) - (rows - 1) / 2) * dy]);
+  }
   /** draw the picture as it stands; `story` puts the second group where the story
       starts (outside, or still at home) so it can be played out */
   function drawScene(story){
@@ -32177,17 +32207,17 @@ const Teacher = (() => {
     const scene = el('div.scene.tc-scene');
     scene.append(el('div.ground'));
     const t = q.thing, add = q.kind === '+';
-    const first = clusterSpots(Math.max(q.a, 0), add ? 30 : 50);
+    const first = add ? spots(q.a, 27, 3, 13, 30) : spots(q.a, 50, 5, 14, 36);
     first.forEach((p, i) => {
       const going = !add && i >= q.a - q.b;
       const n = el('div.actor.' + (going ? 'g2' : 'g1') + (going && q.phase !== 'story' && !story ? '.tc-going' : ''),
-        { style: { left: p[0] + '%', top: p[1] + '%' }, dataset: { i: String(i) } }, thingFace(t));
+        { style: { left: p[0] + '%', top: p[1] + '%' }, dataset: { i: String(i) } }, el('span.tc-pic', null, thingFace(t)));
       scene.append(n);
     });
     if (add){
-      clusterSpots(q.b, 72).forEach((p, i) => {
+      spots(q.b, 73, 3, 13, 30).forEach((p, i) => {
         const n = el('div.actor.g2', { style: { left: (story ? 112 : p[0]) + '%', top: p[1] + '%' },
-          dataset: { home: p[0] + '%', i: String(q.a + i) } }, thingFace(t));
+          dataset: { home: p[0] + '%', i: String(q.a + i) } }, el('span.tc-pic', null, thingFace(t)));
         scene.append(n);
       });
     }
@@ -32277,10 +32307,14 @@ const Teacher = (() => {
     q.phase = 'answer';
     clear(controlsEl);
     if (q.who === 'kazu'){
-      controlsEl.append(el('div.tc-thinking', null, el('span.tc-face', null, mascotSVG('idle')), el('span', { text: 'かずぴょん かんがえちゅう…' })));
+      controlsEl.append(el('div.tc-thinking', null, el('span.tc-face', null, mascotSVG('idle')), el('span', { text: 'かずぴょんが かぞえて いるよ…' })));
+      q.plan = kazuPlan();
       // leaving hushes the voice, which runs this at once: it must not answer on the home screen
       const mine = q;
-      Sound.afterSpeech(() => { if (q === mine) later(() => { if (q === mine) given(kazuAnswer()); }, 1400); });
+      Sound.afterSpeech(() => { if (q === mine) later(() => { if (q !== mine) return;
+        showGone();
+        later(() => { if (q === mine) kazuCounts(() => given(q.plan.value)); }, 500);
+      }, 500); });
       return;
     }
     const pad = el('div.tc-pad');
@@ -32288,14 +32322,99 @@ const Teacher = (() => {
       onclick(){ Sound.sfx.tap(); given(v); } }));
     controlsEl.append(el('div.tc-padlabel', { text: '🧑 おうちのひとが こたえてね' }), pad);
   }
-  /** right about half the time; otherwise the slips children make with stories */
+  /* ---------------- how かずぴょん counts ---------------- */
+  const WHY = {
+    skip:  'かずぴょんは 1ぴき とばして いたんだね',
+    twice: 'かずぴょんは おなじ こを 2かい かぞえて いたんだね',
+    first: 'かずぴょんは あとから きた こを わすれて いたんだね',
+    came:  'かずぴょんは はじめから いた こを わすれて いたんだね',
+    gone:  'かずぴょんは かえった こを かぞえて いたんだね',
+    all:   'かずぴょんは かえった こまで かぞえて いたんだね'
+  };
+  const range = (from, to) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
+  /** the animals he counts, in order, for each way of counting; null when it cannot
+      happen in this story or would come out right by luck */
+  function pathOf(kind){
+    const ans = sum(), add = q.kind === '+', here = range(0, ans);
+    let path = null;
+    if (kind === 'right') return here;
+    // the one left out is inside the row where there is an inside: the last one left out looks like stopping
+    if (kind === 'skip' && ans >= 2){ const out = ans >= 3 ? ri(1, ans - 2) : 1; path = here.filter(i => i !== out); }
+    if (kind === 'twice' && ans >= 1 && ans < MAX){ const again = ri(0, ans - 1); path = here.flatMap(i => i === again ? [i, i] : [i]); }
+    if (kind === 'first' && add) path = range(0, q.a);
+    if (kind === 'came' && add) path = range(q.a, ans);
+    if (kind === 'gone' && !add) path = range(ans, q.a);
+    if (kind === 'all' && !add) path = range(0, q.a);
+    return path && path.length && path.length !== ans ? path : null;
+  }
+  const slipsHere = () => Object.keys(WHY).map(kind => ({ kind, path: pathOf(kind) })).filter(p => p.path);
+  /* right twice in every four, in any order, and never three times alike: with a toss each
+     time he could be right five times running, and「あってる」pressed unseen was right too */
+  let turns = [], past = [], lastSlip = '';
+  function nextTurn(){
+    if (!turns.length) do turns = shuffle([true, true, false, false]);
+      while (past.length > 1 && past[0] === past[1] && turns[0] === past[0]
+        || past.length && turns[0] === turns[1] && past[past.length - 1] === turns[0]);
+    const t = turns.shift();
+    past = past.concat(t).slice(-2);
+    return t;
+  }
   let forcedKazu = null;
-  function kazuAnswer(){
-    const ans = sum();
-    if (forcedKazu != null){ const v = forcedKazu; forcedKazu = null; return v; }
-    if (Math.random() < .5) return ans;
-    const slips = [ans - 1, ans + 1, q.a, q.b].filter(v => v >= 0 && v <= MAX && v !== ans);
-    return slips[Math.floor(Math.random() * slips.length)];
+  function kazuPlan(){
+    const ans = sum(), right = { kind: 'right', path: pathOf('right'), value: ans };
+    const made = p => ({ kind: p.kind, path: p.path, value: p.path.length });
+    if (forcedKazu != null){
+      const f = forcedKazu; forcedKazu = null;
+      if (f === ans || f === 'right') return right;
+      const p = slipsHere().find(x => x.kind === f || x.path.length === f);
+      return p ? made(p) : typeof f === 'number' ? { kind: '', path: [], value: f } : right;
+    }
+    if (nextTurn()) return right;
+    const slips = slipsHere(), fresh = slips.filter(p => p.kind !== lastSlip);
+    if (!slips.length) return right;
+    const p = pick(fresh.length ? fresh : slips);
+    lastSlip = p.kind;
+    return made(p);
+  }
+  const actorAt = i => $('.scene .actor[data-i="' + i + '"]', sceneWrap);
+  /** the ones who went home stand in their places again, pale: how many they were can be seen */
+  function showGone(){
+    if (q.kind === '-') $$('.scene .actor.leaving', sceneWrap).forEach(n => {
+      n.classList.remove('leaving'); n.classList.add('tc-gone'); n.style.transform = 'translate(-50%,-50%)';
+    });
+  }
+  function wipe(){ $$('.tc-ktags', sceneWrap).forEach(n => n.remove()); }
+  function numberOn(i, n){
+    const at = actorAt(i);
+    if (!at) return;
+    let tags = $('.tc-ktags', at);
+    if (!tags){ tags = el('span.tc-ktags', { 'aria-hidden': 'true' }); at.append(tags); }
+    tags.append(el('b', { text: String(n) }));
+  }
+  /** he counts aloud, one number on each as he says it */
+  function kazuCounts(then){
+    const mine = q, show = ++q.show, path = q.plan.path;
+    wipe();
+    const on = k => {
+      if (q !== mine || q.show !== show) return;
+      if (k === path.length){ if (then) then(); return; }
+      numberOn(path[k], k + 1);
+      Sound.sfx.count(k);
+      Sound.say(countUpKana(k + 1), { delay: 0, rate: 1.08 });
+      later(() => on(k + 1), k === path.length - 1 ? 1000 : 720);
+    };
+    on(0);
+  }
+  /** where it went wrong, ringed in the picture, with his numbers on those */
+  function showSlip(){
+    wipe();
+    const { kind, path } = q.plan, all = range(0, q.kind === '+' ? q.a + q.b : q.a);
+    const twice = path.filter((v, k) => path.indexOf(v) !== k);
+    const spots = kind === 'twice' ? twice
+      : kind === 'gone' || kind === 'all' ? range(sum(), q.a)
+      : all.filter(i => i < sum() && !path.includes(i));
+    spots.forEach(i => { const n = actorAt(i); if (n) n.classList.add('tc-here'); });
+    path.forEach((i, k) => { if (spots.includes(i)) numberOn(i, k + 1); });
   }
 
   function given(v){
@@ -32309,7 +32428,9 @@ const Teacher = (() => {
     controlsEl.append(
       el('div.spot-says.tc-says', null,
         q.who === 'kazu' ? el('span.tc-face', null, mascotSVG('idle')) : el('span.tc-emoji', { text: '🧑' }),
-        el('span.spot-lead', { text: whoName() + 'の こたえ' }), el('b.spot-value', { text: String(v) })),
+        el('span.spot-lead', { text: whoName() + 'の こたえ' }), el('b.spot-value', { text: String(v) }),
+        q.plan && q.plan.path.length ? el('button.btn.tc-again', { type: 'button', dataset: { repeat: 'again' },
+          onclick(){ if (q && q.phase === 'judge') kazuCounts(); } }, '👀 もういちど みる') : null),
       el('div.spot-btns', null, judge(true, '◯', 'あってる'), judge(false, '✕', 'ちがうよ')));
     guide(storyLine().text + '　せんせい、あってるかな？', whoName() + 'は、' + numKana(v) + 'だって。先生、合ってるかな？');
   }
@@ -32318,9 +32439,11 @@ const Teacher = (() => {
     if (!q || q.phase !== 'judge') return;
     const right = q.given === sum();
     q.judged = saysRight;
+    q.show++;                     // his counting, if it was being watched again, stops here
     Sound.sfx.tap();
     if (saysRight === right && right){
       Sound.sfx.correct();
+      if (q.plan){ wipe(); q.plan.path.forEach((i, k) => numberOn(i, k + 1)); }   // all of them, if it was stopped half way
       return done('ほんとだ、あってたね！', '本当だ、合ってたね！');
     }
     // caught a slip, or not sure yet: either way the answer is found by counting
@@ -32333,10 +32456,8 @@ const Teacher = (() => {
   function count(line){
     q.phase = 'count'; q.counted = 0;
     clear(controlsEl);
-    const targets = $$('.scene .actor', sceneWrap).filter(n => !n.classList.contains('leaving'));
-    if (q.kind === '-') $$('.scene .actor.leaving', sceneWrap).forEach(n => {
-      n.classList.remove('leaving'); n.classList.add('coachgone'); n.style.transform = 'translate(-50%,-50%)';
-    });
+    wipe(); showGone();           // his numbers go: the child's own are put on
+    const targets = $$('.scene .actor', sceneWrap).filter(n => !n.classList.contains('tc-gone'));
     targets.forEach(n => {
       n.classList.add('tc-countable');
       n.setAttribute('role', 'button');
@@ -32371,13 +32492,17 @@ const Teacher = (() => {
     const add = q.kind === '+', ans = sum();
     const eq = el('div.eq.tc-eq', null, el('span.n1', { text: String(q.a) }), el('span.op', { text: add ? '＋' : '−' }),
       el('span.n2', { text: String(q.b) }), el('span.op', { text: '＝' }), el('span.box.filled', { text: String(ans) }));
-    let news = null;
+    let news = null, why = null;
+    if (q.plan && q.given !== ans && WHY[q.plan.kind]){
+      showSlip();
+      why = el('div.tc-why', { dataset: { slip: q.plan.kind } }, el('span.tc-face', null, mascotSVG('happy')), el('span', { text: WHY[q.plan.kind] }));
+    }
     if (q.thing.img && opts.mon && opts.mon.key) Buddy.addBond(opts.mon.key, 1);
     if (made >= BERRY_AFTER && !berryGiven){
       berryGiven = true;
       if (Store.earnBerry()) news = el('div.tc-news', { text: '🍓 ' + BERRY_AFTER + 'もん だしたね！ きのみを 1こ もらったよ' });
     }
-    controlsEl.append(...[eq, news,
+    controlsEl.append(...[why, eq, news,
       el('div.tc-actions', null,
         btn('🔄 もう 1もん つくる', () => begin(), 'btn-accent'),
         btn('⚙️ えらびなおす', () => { q = null; renderSetup(); }),
@@ -32389,11 +32514,12 @@ const Teacher = (() => {
   return {
     homeCard, open, build, ready,
     get state(){ return q ? { a: q.a, b: q.b, kind: q.kind, who: q.who, phase: q.phase, given: q.given,
-      counted: q.counted, made, berryGiven } : { phase: 'setup', made, berryGiven }; },
+      counted: q.counted, slip: q.plan && q.plan.kind, path: q.plan && q.plan.path.slice(), made, berryGiven } : { phase: 'setup', made, berryGiven }; },
     _test: {
       pick(o){ Object.assign(opts, o); },
       begin, more(which){ grow(which); }, next(){ const b = $('.tc-next', controlsEl); if (b) b.click(); },
-      kazuSays(v){ forcedKazu = v; }, answer: given, judge: judged,
+      kazuSays(v){ forcedKazu = v; },      // a number, or a way of counting ('skip', 'twice', …)
+      plan(a, b, kind, how){ const was = q; if (how) forcedKazu = how; q = { a, b, kind }; const p = kazuPlan(); q = was; return p; }, answer: given, judge: judged,
       instant(on){ instant = !!on; },
       /** tap every picture that is waiting to be counted */
       countAll(){ $$('.scene .actor.tc-countable:not(.counted)', sceneWrap).forEach(n => n.click()); },

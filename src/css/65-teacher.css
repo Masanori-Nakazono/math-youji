@@ -41,6 +41,23 @@
 /* no sum underneath here, so the story's animals can be bigger than in a question */
 .tc-stage .actor{ font-size: 8.5cqw; }
 .actor.tc-going{ opacity: .45; filter: grayscale(.4); }
+/* かずぴょん counts: his numbers stand at the upper left, the child's own at the lower right */
+.tc-pic{ display: inline-block; line-height: inherit; }
+.actor.tc-gone{ filter: none; }
+.actor.tc-gone .tc-pic{ opacity: .32; filter: grayscale(.6); }
+.tc-ktags{ position: absolute; top: -.3em; left: -.3em; display: flex; gap: .1em; font-size: max(11px, .34em); z-index: 2; pointer-events: none; }
+.tc-stage .actor > .ctag{ top: auto; bottom: -.3em; font-size: max(11px, .34em); }
+.tc-ktags b{
+  min-width: 1.5em; height: 1.5em; padding: 0 .2em; display: grid; place-items: center; border-radius: 999px;
+  background: var(--c-blue); color: var(--on-crayon); font-family: var(--fs-num); font-weight: 900; line-height: 1;
+  box-shadow: 0 0 0 .12em var(--card); animation: tcTag .3s cubic-bezier(.3,1.5,.5,1) 1;
+}
+@keyframes tcTag{ from{ transform: scale(.3); } to{ transform: none; } }
+@media (prefers-reduced-motion: reduce){ .tc-ktags b{ animation: none; } }
+.actor.tc-here .tc-pic{ outline: max(3px, calc(var(--u)*.32)) dashed var(--c-blue); outline-offset: .04em; border-radius: .2em; }
+.actor.tc-gone.tc-here .tc-pic{ opacity: .5; }
+.tc-why{ width: 100%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.5); font-weight: 800; font-size: calc(var(--u)*1.4); }
+.tc-again{ font-size: max(13px, calc(var(--u)*1.1)); min-height: var(--tap); padding: 0 calc(var(--u)*.9); }
 .actor.tc-countable{ cursor: pointer; }
 .actor.counted{ filter: drop-shadow(0 0 calc(var(--u)*.4) var(--good)); }
 .tc-controls{ flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u)*.8); min-height: calc(var(--u)*7); }
