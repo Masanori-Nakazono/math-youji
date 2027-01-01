@@ -589,6 +589,23 @@ const Parent = (() => {
     return s;
   }
 
+  /** the numerals written without a line to follow, the first and the latest */
+  function writingSection(){
+    const kept = Store.writing(), have = Writing.ORDER.filter(d => kept[d]);
+    if (!have.length) return null;
+    const left = Writing.ORDER.filter(d => !kept[d]);
+    return el('section.writing-parent', null,
+      el('div.eyebrow', { text: 'handwriting' }), el('h3', { text: '自分で書いた数字' }),
+      el('p', { text: '「すうじを なぞろう」で、なぞる線のないカードに、ヒントなしで書けた数字です。お子さんが書いた線をそのまま残しています。'
+        + (left.length ? 'まだの数字：' + left.join('・') + '。' : '0から9まで、すべて書けました。') }),
+      el('div.write-pairs', null, have.map(d => {
+        const [d0, a, d1, b] = kept[d];
+        const one = (day, ink, name) => el('figure', null, Writing.picture(Writing.unpack(ink), 'mine'), el('figcaption', { text: name + Writing.dayText(day) }));
+        return el('div.write-pair', { role: 'group', 'aria-label': d + 'の字' }, one(d0, a, d1 > d0 ? 'はじめて ' : ''), d1 > d0 ? one(d1, b, '最近 ') : null);
+      })),
+      el('p', { text: '左右が逆の字（鏡文字）や、書く向きのちがいは、この年ごろにはよくあることです。「ちがうよ」と直すより、お手本と並べて「どこが ちがうかな？」と一緒に見てあげてください。' }));
+  }
+
   function planSection(){
     const s = el('section');
     s.append(el('div.eyebrow', { text: 'roadmap' }), el('h3', { text: '入学までの半年、どう進めるか' }),
@@ -1079,6 +1096,7 @@ const Parent = (() => {
       scheduleSection(),
       statsSection(),
       stageSection(),
+      ...[writingSection()].filter(Boolean),
       Rounds.parentSummary(),
       ...(atSchool ? [] : [school]),
       ...[TransferAdventure.parentSummary()].filter(Boolean),

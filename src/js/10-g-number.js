@@ -900,14 +900,172 @@ function traceQuestion(api, digits){
   armIdle();
 }
 
+/** The second time a numeral comes up in a sitting it is the child's own to write
+    (09-write.js). On other days, in the day's practice and the rest, it is from the
+    start, once they have written it without help. A check asks what it always asked. */
+function digitQuestion(api, digits){
+  const d = String(pick(digits)), key = 'trace:' + d;
+  const own = !api.check && (api.answered(key) || (!api.inLevel && !!Store.writing()[d]));
+  if (own) writeQuestion(api, d); else traceQuestion(api, [d]);
+}
+
+function writeQuestion(api, d){
+  const n = Number(d), model = DIGIT_STROKES[d];
+  api.item('trace:' + d, d + ' の かきかた');
+  api.setPrompt(`こんどは ${numTag(d)} を じぶんで かこう`,
+    n ? `今度は、自分でやってみよう。札に、${numKana(n)}を書こう。` : `${numKana(n)}のかきかた。今度は、自分でやってみよう。`);
+
+  const box = el('div.tracebox.writebox', { role: 'img', 'aria-label': d + ' を かく ところ' });
+  const s = svg('svg', { viewBox: '0 0 100 140', preserveAspectRatio: 'xMidYMid meet' });
+  const gCross = svg('g'), gRoad = svg('g'), gInk = svg('g'), gOver = svg('g');
+  // the faint cross of a school notebook: somewhere to put the middle
+  gCross.append(svg('path', { d: 'M50 -4V144M-22 70H122', class: 'write-cross', fill: 'none' }));
+  s.append(gCross, gRoad, gInk, gOver);
+  box.append(s);
+  const note = el('div.hintline.write-note', { role: 'status', 'aria-live': 'polite' });
+  api.field.append(el('div.writerow', null,
+    el('div.write-model', null, el('span', { text: 'おてほん' }), Writing.picture(model)), box), note);
+
+  let ink = [], line = null, finger = null, comparing = false, road = false, misses = 0;
+  const wipe = el('button.btn.btn-ghost.write-wipe', { type: 'button', text: '🧽 けす', onclick(){
+    if (api.locked || comparing) return;
+    Sound.sfx.tap(); rub();
+  } });
+  const done = el('button.btn.btn-accent.write-done', { type: 'button', text: 'できた！', onclick(){ if (!api.locked && !comparing) look(); } });
+  const again = el('button.btn.btn-accent.write-again', { type: 'button', text: '✏️ もういちど かく',
+    onclick(){ if (!api.locked && comparing){ Sound.sfx.tap(); retry(); } } });
+
+  const tell = (text, say) => { note.textContent = text; if (say) Sound.say(say, { delay: 120 }); };
+  function buttons(){
+    /* taken off, not hidden: a double tap on「できた！」must not press what comes in its place */
+    const on = comparing ? [again] : [wipe, done];
+    if (!on[0].isConnected){ [wipe, done, again].forEach(b => b.remove()); api.choices.prepend(...on); }
+    wipe.disabled = done.disabled = !ink.length;
+  }
+  function rub(){ ink = []; line = null; finger = null; clear(gInk); buttons(); }
+  /** the model's strokes, one after another as they are written */
+  function strokesOf(list, cls, into){
+    list.forEach((st, i) => into.append(svg('path', { d: toPath(st), class: cls, fill: 'none', pathLength: 1,
+      style: '--i:' + i, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
+  }
+  function starts(list, into){
+    list.forEach((st, i) => {
+      const p = st[0];
+      into.append(svg('circle', { cx: p[0], cy: p[1], r: 6.5, class: 'trace-start' }),
+        svg('text', { x: p[0], y: p[1] + 2.6, 'text-anchor': 'middle', fill: '#fff',
+          'font-size': 7.5, 'font-weight': 800, 'font-family': 'var(--fs-num)' }, String(i + 1)));
+    });
+  }
+  /** a dotted road under the pencil */
+  function showRoad(){
+    clear(gRoad); road = true;
+    model.forEach(st => gRoad.append(svg('path', { d: toPath(st), class: 'write-road', fill: 'none' })));
+    strokesOf(model, 'write-way', gRoad);
+    starts(model, gRoad);
+  }
+
+  function pt(e){
+    const m = s.getScreenCTM();
+    if (!m) return null;
+    const p = s.createSVGPoint();
+    p.x = e.clientX; p.y = e.clientY;
+    const q = p.matrixTransform(m.inverse());
+    return [q.x, q.y];
+  }
+  const path = st => st.length > 1 ? toPath(st) : toPath([st[0], [st[0][0] + .1, st[0][1]]]);
+  function onDown(e){
+    // a palm that comes down beside the finger is not a second pencil
+    if (api.locked || comparing || finger !== null) return;
+    const p = pt(e); if (!p) return;
+    e.preventDefault();
+    finger = e.pointerId;
+    try{ box.setPointerCapture(e.pointerId); }catch(err){}
+    const st = [p];
+    line = { st, at: svg('path', { d: path(st), class: 'write-ink', fill: 'none' }) };
+    ink.push(st); gInk.append(line.at);
+    buttons();
+  }
+  function onMove(e){
+    if (e.pointerId !== finger || !line || api.locked) return;
+    e.preventDefault();
+    const many = e.getCoalescedEvents ? e.getCoalescedEvents() : [], st = line.st;
+    for (const ev of many.length ? many : [e]){
+      const p = pt(ev), q = st[st.length - 1];
+      if (p && st.length < 1500 && dist(p[0], p[1], q[0], q[1]) > .8) st.push(p);
+    }
+    line.at.setAttribute('d', path(st));
+  }
+  function onUp(e){ if (e.pointerId === finger){ finger = null; line = null; } }
+  box.addEventListener('pointerdown', onDown);
+  box.addEventListener('pointermove', onMove);
+  box.addEventListener('pointerup', onUp);
+  box.addEventListener('pointercancel', onUp);
+  box.addEventListener('lostpointercapture', onUp);
+
+  function look(){
+    if (!ink.length) return;
+    finger = null; line = null;
+    const r = Writing.judge(d, ink);
+    if (r.ok){
+      comparing = false; wipe.disabled = done.disabled = true;
+      note.textContent = '';
+      $$('.write-ink', gInk).forEach(p => p.classList.add('done'));
+      if (!road) Store.noteWriting(d, Writing.pack(ink));
+      Sound.sfx.place();
+      api.later(() => api.correct(), 260);
+      return;
+    }
+    misses++; comparing = true;
+    const on = Writing.over(d, ink);
+    $$('.write-ink', gInk).forEach(p => p.classList.add('was'));
+    clear(gRoad); clear(gOver);
+    strokesOf(on, 'write-over', gOver);
+    if (r.why === 'order') starts(on, gOver);
+    buttons();
+    if (r.why === 'order') tell('かたちは おてほんと おなじ！ こんどは あかい まるから', 'お手本と、同じだね！赤い丸から、なぞってね。');
+    else if (r.why === 'mirror') tell('おてほんを かさねて みたよ。むきも よく みてね', 'お手本を、重ねてみたよ。向きも、よく見てね。');
+    else tell('おてほんを かさねて みたよ。くらべて みよう', 'お手本を、重ねてみたよ。お手本と、比べてみよう。');
+  }
+  function retry(){
+    comparing = false;
+    clear(gOver); rub();
+    if (misses > 1){                    // twice: the road they know, one line at a time
+      clear(api.field); [wipe, done, again].forEach(b => b.remove());
+      api.coach({ walk: null });
+      traceQuestion(api, [d]);
+      return;
+    }
+    showRoad();
+    tell('あかい まるから なぞってね', '赤い丸から、なぞってね。');
+  }
+
+  api.coach({
+    text: 'あかい まるから、せんの うえを なぞろう', say: '赤い丸から、線の上を、なぞろう。',
+    tool(){
+      if (comparing){ comparing = false; clear(gOver); rub(); }
+      note.textContent = ''; showRoad();
+    },
+    walk(){
+      if (comparing){ comparing = false; clear(gOver); }
+      rub(); showRoad(); clear(gOver);
+      return model.map((st, i) => ({ act(){
+        const p = svg('path', { d: toPath(st), class: 'write-over alone', fill: 'none', pathLength: 1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        if (!i) clear(gOver);
+        gOver.append(p);
+      }, ms: 1700 })).concat({ act(){ clear(gOver); }, ms: 200 });
+    }
+  });
+  buttons();
+}
+
 Games.add({
   id: 'trace', name: 'すうじを なぞろう', ico: '✏️', world: 'shima', color: 'var(--c-blue)',
   // the start dot, its arrow and the idle guide already show the way; a hand cannot trace for a finger
   intro: false,
-  aim: '数字を<b>正しい書き順・向き</b>で書く運筆。左右反転（鏡文字）は年長ではよくあることですが、入学前に始点と向きを体で覚えておくと、算数の時間を「書く練習」に取られずに済みます。',
+  aim: '数字を<b>正しい書き順・向き</b>で書く運筆。左右反転（鏡文字）は年長ではよくあることですが、入学前に始点と向きを体で覚えておくと、算数の時間を「書く練習」に取られずに済みます。同じ数字の2回目は、線のないカードに<b>自分で</b>書きます。形がちがうときは、お子さんの字にお手本を重ねて見せます（減点はしません）。',
   levels: [
-    { t: '1・2・3', d: 'かんたんな せん', n: 6, make: api => traceQuestion(api, [1, 2, 3]) },
-    { t: '4・5・6・7', d: '2かくの すうじも', n: 6, make: api => traceQuestion(api, [4, 5, 6, 7]) },
-    { t: '8・9・0', d: 'まるい すうじ', n: 6, make: api => traceQuestion(api, [8, 9, 0]) }
+    { t: '1・2・3', d: 'かんたんな せん', n: 6, make: api => digitQuestion(api, [1, 2, 3]) },
+    { t: '4・5・6・7', d: '2かくの すうじも', n: 6, make: api => digitQuestion(api, [4, 5, 6, 7]) },
+    { t: '8・9・0', d: 'まるい すうじ', n: 6, make: api => digitQuestion(api, [8, 9, 0]) }
   ]
 });

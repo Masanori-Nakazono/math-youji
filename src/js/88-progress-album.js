@@ -21,6 +21,8 @@ const ProgressAlbum = (() => {
     build(); clear(cards);
     const entries = Store.milestones();
     cards.append(Growth.section());
+    const wrote = Writing.shelf();
+    if (wrote) cards.append(wrote);
     const flowers = Explain.albumCards();
     Explain.noteSeen();
     flowers.forEach(c => cards.append(c));

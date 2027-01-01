@@ -1646,6 +1646,53 @@ body::before{
   font-size: calc(var(--u)*1.6); color: var(--ink-soft);
 }
 
+/* じぶんで かこう: an empty card, a small model beside it, and the child's own line */
+.writerow{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1); max-width: 100%; }
+.writebox{ flex: 0 1 auto; min-width: 0; aspect-ratio: 1; height: auto; border-style: dashed; cursor: crosshair; }
+.write-model{ flex: none; display: grid; justify-items: center; gap: calc(var(--u)*.3); padding: calc(var(--u)*.6) calc(var(--u)*.8);
+  background: var(--card); border: calc(var(--u)*.16) solid var(--card-edge); border-radius: var(--wob-b);
+  font-weight: 800; font-size: max(13px, calc(var(--u)*1.1)); color: var(--ink-soft); white-space: nowrap; }
+.write-model svg{ height: calc(var(--u)*9); width: auto; }
+.write-model path{ stroke: var(--ink); }
+.write-cross{ stroke: var(--card-edge); stroke-width: 1; stroke-dasharray: 3 4; }
+.write-road{ stroke: var(--trace-guide); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; }
+.write-way{ stroke: var(--ink-faint); stroke-width: 2.4; }
+.write-ink{ stroke: var(--accent); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.write-ink.done{ stroke: var(--c-blue); }
+.write-ink.was{ opacity: .5; }
+.write-over{ stroke: var(--c-blue); stroke-width: 4; }
+/* drawn as it is written, one stroke after another */
+.write-way, .write-over{ stroke-dasharray: 1; animation: writeDraw 1.1s ease-in-out both; animation-delay: calc(var(--i, 0)*1.15s + .15s); }
+@keyframes writeDraw{ from{ stroke-dashoffset: 1; opacity: 0 } 4%{ opacity: 1 } to{ stroke-dashoffset: 0; opacity: 1 } }
+.write-note:empty{ visibility: hidden; }
+@media (max-height: 480px){ .writebox{ width: calc(var(--u)*24); } .write-note:empty{ display: none; } }
+.write-shelf{ display: grid; gap: calc(var(--u)*.6); padding: calc(var(--u)*.8) calc(var(--u)*1);
+  border: calc(var(--u)*.2) solid var(--c-blue); border-radius: var(--wob-a); background: color-mix(in srgb, var(--c-blue) 8%, var(--card)); }
+.write-cells{ display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: calc(var(--u)*.5); }
+.write-cell{ display: grid; place-items: center; min-width: 0; min-height: var(--tap); padding: calc(var(--u)*.3); font: inherit; cursor: pointer;
+  background: var(--card); border: calc(var(--u)*.15) solid var(--card-edge); border-radius: calc(var(--u)*.7); }
+.write-cell svg{ width: 100%; height: calc(var(--u)*5); }
+.write-cell.none{ border-style: dashed; cursor: default; background: transparent; }
+.write-cell.none path{ stroke: var(--card-edge); stroke-width: 5; stroke-dasharray: 1 10; }
+.write-cell[aria-pressed="true"]{ border-color: var(--accent); }
+svg.mine path{ stroke: var(--c-blue); }
+.write-two{ display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*1); }
+.write-two[hidden]{ display: none; }
+.write-big{ margin: 0; display: grid; justify-items: center; gap: calc(var(--u)*.3); font-size: max(14px, calc(var(--u)*1.2)); font-weight: 800; }
+.write-big svg{ height: calc(var(--u)*12); width: auto; background: var(--card); border: calc(var(--u)*.15) solid var(--card-edge); border-radius: var(--wob-b); }
+.write-to{ font-size: calc(var(--u)*1.8); color: var(--ink-soft); }
+.write-pairs{ display: flex; flex-wrap: wrap; gap: calc(var(--u)*.7); }
+.write-pair{ display: flex; gap: calc(var(--u)*.4); padding: calc(var(--u)*.4); border: 1px solid var(--card-edge); border-radius: calc(var(--u)*.7); background: var(--card); }
+.write-pair figure{ margin: 0; display: grid; justify-items: center; font-size: max(12px, calc(var(--u)*.95)); color: var(--ink-soft); white-space: nowrap; }
+.write-pair svg{ height: max(56px, calc(var(--u)*5)); width: auto; }
+@media (max-width: 600px){ .write-cells{ grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 600px), (orientation: portrait){
+  /* the card to write on keeps the width; the model goes above it */
+  .writerow{ flex-direction: column; gap: calc(var(--u)*.6); }
+  .write-model{ grid-auto-flow: column; align-items: center; gap: calc(var(--u)*.8); padding: calc(var(--u)*.2) calc(var(--u)*1); }
+  .write-model svg{ height: calc(var(--u)*5); }
+}
+
 /* ===========================================================
    MEASUREMENT (おおきさくらべ)
    =========================================================== */
@@ -7634,6 +7681,10 @@ const Store = (() => {
     /* はなまる from a grown-up who listened to the child explain how they did a
        question: [{d: day number, k: which of the three, t: the question}]. */
     hanamaru: [],
+    /* じぶんで かこう: each numeral the child wrote with no road to follow, as they wrote
+       it: { '3': [day, ink, day, ink] }, the first and the latest (ink: see Writing.pack).
+       Nothing graded reads it. It belongs to the child across both laps. */
+    writing: {},
     /* how かずの すごろく was last played, for its setup to open on: a choice, not a
        record (null until a game has been started) */
     sugoroku: null,
@@ -8010,6 +8061,18 @@ const Store = (() => {
   /* A mark is taken off nowhere else, and one pushed out by a full post came straight back
      as today's news. There are some 700 different questions to have one for. */
   const GROWTH_MAX = 1000, HANAMARU_MAX = 120;
+  const INK = /^(?=.{4,400}$)(?:[A-Za-z0-9_-]{2}){2,}(?: (?:[A-Za-z0-9_-]{2}){2,})*$/;
+  /** the written numerals that are whole; one that is not is left out, and costs nothing else */
+  function cleanWriting(w){
+    const out = {};
+    if (isRecord(w)) for (const k of Object.keys(w)){
+      const v = w[k];
+      if (/^[0-9]$/.test(k) && Array.isArray(v) && v.length === 4 && isCount(v[0]) && isCount(v[2])
+          && [v[1], v[3]].every(t => typeof t === 'string' && INK.test(t)))
+        out[k] = [Math.floor(v[0]), v[1], Math.floor(v[2]), v[3]];
+    }
+    return out;
+  }
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   /* only choices the setup offers; anything else falls back to the first board */
   const cleanSugoroku = v => {
@@ -8267,6 +8330,7 @@ const Store = (() => {
       if (g.news !== undefined && !isCount(g.news)) return null;
       out.growth = { marks, months, news: Math.floor(g.news || 0) };
     }
+    if (data.writing !== undefined) out.writing = cleanWriting(data.writing);
     if (data.hanamaru !== undefined){
       if (!Array.isArray(data.hanamaru)) return null;
       out.hanamaru = [];
@@ -8616,6 +8680,13 @@ const Store = (() => {
     }
     out.growth = { marks: Array.from(marks.values()).sort((a, b) => a.d - b.d).slice(-GROWTH_MAX),
       months: Object.assign({}, ga.months || {}, gb.months || {}), news: maxNum(gb.news, ga.news) };
+    /* the earlier first and the later latest, whichever record they are in */
+    const wa = cleanWriting(add.writing), wb = cleanWriting(base.writing);
+    out.writing = Object.assign({}, wa, wb);
+    for (const k of Object.keys(wa)) if (wb[k]){
+      const [a, b] = [wa[k], wb[k]], first = a[0] < b[0] ? a : b, last = a[2] > b[2] ? a : b;
+      out.writing[k] = [first[0], first[1], last[2], last[3]];
+    }
     const heard = new Set();
     out.hanamaru = [];
     for (const h of [].concat(add.hanamaru || [], base.hanamaru || [])){
@@ -8975,6 +9046,15 @@ const Store = (() => {
     },
     /** one lesson finished, one more game */
     earnSugoroku(){ record.sugorokuPlays = [dayNo(), Math.min(SUGOROKU_MAX, sugorokuLeft() + 1)]; save(); },
+    writing(){ return cleanWriting(record.writing); },
+    /** a numeral written with no road to follow */
+    noteWriting(d, ink){
+      if (!/^[0-9]$/.test(d) || !INK.test(ink)) return false;
+      const w = cleanWriting(record.writing), was = w[d];
+      w[d] = was ? [was[0], was[1], dayNo(), ink] : [dayNo(), ink, dayNo(), ink];
+      record.writing = w; save();
+      return !was;
+    },
     hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
     addHanamaru(k, t){
       if (![0, 1, 2].includes(k)) return null;
@@ -10662,6 +10742,7 @@ const Session = (() => {
   const QUIT_SECOND_MS = 400;
   let slipAt = 0;
   let usedItems = new Set();      // the shuffle bag for the current session
+  let answered = new Set();       // the facts answered so far in it
   let shaky = [];                 // facts missed this session, for the result screen
   let grown = [];                 // facts missed before and answered alone when they came back
   let sessionOutcomes = [];       // [{ gameId, levelIndex, clean }] for diagnostic/recommendation
@@ -11585,7 +11666,7 @@ const Session = (() => {
     disarmQuit();
     idx = 0; mistakes = 0; firstTryRight = 0; swiftCount = 0; streak = 0;
     if (mode !== 'focus') focusKeys = [];
-    usedItems = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
+    usedItems = new Set(); answered = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
     clear(pipsEl);
     checkTally = {}; announced = new Set();
     plan.forEach(p => pipsEl.append(el('div.pip' + (p.intro ? '.intro' : p.check ? '.check' : ''))));
@@ -11639,6 +11720,10 @@ const Session = (() => {
           A generator that reads this hits the requested fact on its first build.
           One that ignores it still works: the engine re-rolls it and settles for
           the same level, which is the right topic if not the exact fact. */
+      /** this fact (its key as given to `item`) has been answered already in this sitting */
+      answered(key){ return answered.has(a.game.id + ':' + key); },
+      /** a level being played, rather than the day's practice and the like */
+      get inLevel(){ return mode === 'level'; },
       /** A check question on another day. A generator with a two-way format (two
           plates, おなじ／かわった) asks it with three instead: a coin toss confirms nothing. */
       get check(){ return !!(plan[idx] && plan[idx].check); },
@@ -12320,6 +12405,7 @@ const Session = (() => {
   function onCorrect(o){
     if (locked) return;
     locked = true;
+    if (curItem) answered.add(curItem);
     Mine.clear();
     disarmQuit();
     markResponse();
@@ -13089,6 +13175,219 @@ const Mine = (() => {
   }
 
   return { clear, cover, fill, take, total, clock, write, get on(){ return undo.length > 0; } };
+})();
+
+/* ---- 09-write.js ---- */
+/* ===========================================================
+   09 — じぶんで かこう: a numeral written by the child, not traced
+   ===========================================================
+   すうじを なぞろう ended where the tracing ended. The line that appeared under the
+   finger was the model's own, so a child had never once seen a numeral of theirs, and
+   never had to know how it goes: the road was always there. Children who copied a letter
+   after studying it and wrote it themselves learned its form better than those who only
+   traced it, and the road was best taken away step by step.
+
+   So the second time a numeral comes up in a sitting it is written on an empty card,
+   with a small model to look at. What the child wrote stays as they wrote it. When it is
+   not the numeral yet, nobody says ✕: the model is laid over their own line, where the
+   difference can be seen; then the card has a dotted road to write along; and if that is
+   still hard, the tracing they know comes back. Nothing here takes a star away — a hand
+   that is not ready is not a mistake about numbers.
+
+   `Writing.judge` is the eye that looks at the line. It is a kind one: big or small,
+   leaning, wobbly, lifted halfway are all fine. It looks for the shape, which way it
+   faces, and whether it was begun where a numeral is begun.
+   =========================================================== */
+'use strict';
+
+const Writing = (() => {
+  const H = 140, W = 100, N = 48;
+  const NEAR = 14;                // how far off the model a line may lie, of 140 high, and still be it
+  const SHAPE = 12;               // the same for the ink alone, whatever order it was drawn in
+  const SMALL = 14;               // less than this from end to end is a tap, not a numeral
+  const SAME_EITHER_WAY = [0, 1, 8];   // nothing to say about which way these face
+
+  const lenOf = pts => { let s = 0; for (let i = 1; i < pts.length; i++) s += dist(pts[i][0], pts[i][1], pts[i - 1][0], pts[i - 1][1]); return s; };
+  const boxOf = pts => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of pts){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  };
+  /** n points evenly along the ink, stroke after stroke (the jump between two is not ink) */
+  function along(strokes, n){
+    const total = strokes.reduce((s, st) => s + lenOf(st), 0), out = [];
+    if (!total) return strokes.length ? Array.from({ length: n }, () => strokes[0][0].slice()) : [];
+    let k = 0, done = 0;
+    for (const st of strokes){
+      for (let i = 1; i < st.length; i++){
+        const [ax, ay] = st[i - 1], [bx, by] = st[i], d = dist(ax, ay, bx, by);
+        while (k < n && k * total / (n - 1) <= done + d + 1e-6){
+          const t = d ? Math.max(0, Math.min(1, (k * total / (n - 1) - done) / d)) : 0;
+          out.push([ax + (bx - ax) * t, ay + (by - ay) * t]); k++;
+        }
+        done += d;
+      }
+    }
+    const last = strokes[strokes.length - 1];
+    while (out.length < n) out.push(last[last.length - 1].slice());
+    return out;
+  }
+  /** how far the child's line is from a model, measured by `how` after it is moved and
+      stretched onto it. One scale for the height; the width may be up to 1.6 times off it,
+      as children's numerals are thin or fat, but the more it is the further off it counts:
+      squeezed for nothing, a 7 was as good a 1 as a 1 */
+  function apart(pts, m, how){
+    const a = boxOf(pts), to = m.box, s = a.h > a.w * .35 ? to.h / a.h : Math.max(to.w, to.h) / Math.max(a.w, a.h, 1);
+    const bar = to.w < to.h * .25 && a.w < a.h * .3;          // an upright 1 has no width to match
+    const sx = bar ? s : Math.max(s / 1.6, Math.min(s * 1.6, to.w / Math.max(a.w, 1)));
+    return how(pts.map(([x, y]) => [to.cx + (x - a.cx) * sx, to.cy + (y - a.cy) * s]), m.pts) + 10 * Math.abs(Math.log(sx / s));
+  }
+  /** the mean distance between two lines walked from their beginnings, at any pace */
+  function walkBoth(a, b){
+    const n = a.length, band = 11, INF = 1e9;
+    let prev = new Array(n).fill(INF), steps = new Array(n).fill(1);
+    for (let i = 0; i < n; i++){
+      const row = new Array(n).fill(INF), cnt = new Array(n).fill(1);
+      for (let j = Math.max(0, i - band); j <= Math.min(n - 1, i + band); j++){
+        const d = dist(a[i][0], a[i][1], b[j][0], b[j][1]);
+        if (!i && !j){ row[j] = d; cnt[j] = 1; continue; }
+        let best = INF, c = 1;
+        if (i && prev[j] < best){ best = prev[j]; c = steps[j]; }
+        if (j && row[j - 1] < best){ best = row[j - 1]; c = cnt[j - 1]; }
+        if (i && j && prev[j - 1] <= best){ best = prev[j - 1]; c = steps[j - 1]; }
+        row[j] = best + d; cnt[j] = c + 1;
+      }
+      prev = row; steps = cnt;
+    }
+    return prev[n - 1] / steps[n - 1];
+  }
+  /** how far apart two drawings are as ink alone: no order, no direction */
+  function inkApart(a, b){
+    const one = (p, q) => p.reduce((s, [x, y]) => s + Math.min(...q.map(([u, v]) => dist(x, y, u, v))), 0) / p.length;
+    return Math.max(one(a, b), one(b, a));
+  }
+
+  /* The ways a numeral is properly written. The model first; then the forms seen in
+     schoolbooks and in grown-ups' hands: a plain bar for 1, 7 with its short first stroke,
+     9 with a straight leg, 4 and 5 with straight corners. */
+  const also = {
+    1: [[[[52,16],[52,126]]]],
+    4: [[[[60,16],[18,86],[88,86]], [[62,50],[62,126]]], [[[40,18],[20,80],[88,80]], [[62,30],[62,126]]]],
+    5: [[[[32,22],[30,66],[56,58],[76,78],[72,108],[50,124],[24,114]], [[32,22],[78,22]]]],
+    7: [[[[22,26],[22,46]], [[22,26],[80,26],[62,66],[44,126]]], [[[22,46],[22,26],[80,26],[62,66],[44,126]]], [[[22,26],[80,26],[40,126]]]],
+    9: [[[[68,34],[52,20],[32,28],[28,48],[42,64],[60,58],[68,36],[68,80],[66,126]]]],
+    3: [[[[24,30],[46,18],[70,30],[64,54],[44,66],[72,78],[78,102],[54,124],[24,112]]]],
+    2: [[[[24,38],[46,18],[72,32],[68,58],[44,88],[22,120],[50,120],[82,120]]]]
+  };
+  let models = null;
+  function build(){
+    if (models) return models;
+    models = {};
+    const entry = (strokes, flip) => {
+      const s = flip ? strokes.map(st => st.map(([x, y]) => [W - x, y])) : strokes;
+      const pts = along(s, N);
+      return { pts, box: boxOf(pts) };
+    };
+    for (const d in DIGIT_STROKES){
+      const forms = [DIGIT_STROKES[d]].concat((also[d] || []).map(f => f.map(c => c.length > 3 && d !== '4' ? smooth(c, 10) : c)));
+      models[d] = { right: forms.map(f => entry(f)), flipped: forms.map(f => entry(f, true)) };
+    }
+    return models;
+  }
+  const nearest = (pts, forms, how) => Math.min(...forms.map(m => apart(pts, m, how)));
+
+  /** { ok } or { ok: false, why }: 'empty', 'small', 'mirror' (the other way round),
+      'order' (the right shape, begun or turned the other way), 'shape' */
+  function judge(d, strokes){
+    const M = build(), ink = strokes.filter(s => s.length);
+    if (!ink.length) return { ok: false, why: 'empty' };
+    const box = boxOf([].concat(...ink));
+    if (Math.max(box.w, box.h) < SMALL) return { ok: false, why: 'small' };
+    // a spot left by a resting finger is not part of the numeral
+    const big = ink.filter(s => lenOf(s) >= Math.max(box.w, box.h) * .07);
+    const pts = along(big.length ? big : ink, N);
+    const mine = nearest(pts, M[d].right, walkBoth);
+    const turned = SAME_EITHER_WAY.includes(Number(d)) ? Infinity : nearest(pts, M[d].flipped, walkBoth);
+    let other = Infinity;
+    for (const k in M) if (k !== String(d)) other = Math.min(other, nearest(pts, M[k].right, walkBoth));
+    /* between two it could be, it is the one that was asked for; but any numeral drawn thin
+       is nearly a 1, so a 1 has to be the nearest */
+    if (mine <= NEAR && mine <= other + (String(d) === '1' ? 0 : 2.5) && mine <= turned) return { ok: true, far: mine };
+    const shape = nearest(pts, M[d].right, inkApart);
+    const shapeTurned = SAME_EITHER_WAY.includes(Number(d)) ? Infinity : nearest(pts, M[d].flipped, inkApart);
+    if (shapeTurned <= SHAPE && shapeTurned < shape * .8) return { ok: false, why: 'mirror', far: mine };
+    let otherShape = Infinity;
+    for (const k in M) if (k !== String(d)) otherShape = Math.min(otherShape, nearest(pts, M[k].right, inkApart));
+    if (shape <= SHAPE && shape <= otherShape) return { ok: false, why: 'order', far: mine };
+    return { ok: false, why: 'shape', far: mine };
+  }
+
+  /** the model laid over what the child wrote: as big as theirs, where theirs is */
+  function over(d, strokes){
+    const a = boxOf([].concat(...strokes)), m = boxOf([].concat(...DIGIT_STROKES[d]));
+    const s = Math.max(.25, Math.min(1.5, Math.max(a.h / m.h, Math.min(1, a.w / Math.max(m.w, 1)))));
+    return DIGIT_STROKES[d].map(st => st.map(([x, y]) => [a.cx + (x - m.cx) * s, a.cy + (y - m.cy) * s]));
+  }
+
+  /* ---------- kept in the child's record ----------
+     A point is two characters, 64 steps each way over the card (about two hundredths of
+     its height); a space between strokes. */
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const X0 = -40, XW = 180;
+  function pack(strokes){
+    const total = strokes.reduce((s, st) => s + lenOf(st), 0), gap = Math.max(3.4, total / 100);
+    const at = (v, lo, size) => ABC[Math.max(0, Math.min(63, Math.round((v - lo) / size * 63)))];
+    return strokes.filter(s => s.length).slice(0, 8).map(st => {
+      const n = Math.max(2, Math.min(110, Math.round(lenOf(st) / gap) + 1));
+      return along([st.length > 1 ? st : [st[0], st[0]]], n).map(([x, y]) => at(x, X0, XW) + at(y, 0, H)).join('');
+    }).join(' ').slice(0, 400);
+  }
+  function unpack(text){
+    return String(text || '').split(' ').filter(s => s.length > 1).map(s => {
+      const out = [];
+      for (let i = 0; i + 1 < s.length; i += 2) out.push([X0 + ABC.indexOf(s[i]) / 63 * XW, ABC.indexOf(s[i + 1]) / 63 * H]);
+      // the steps of the grid rounded off again; the two ends stay where they are
+      return out.map((p, k) => k && k < out.length - 1 ? [0, 1].map(j => (out[k - 1][j] + 2 * p[j] + out[k + 1][j]) / 4) : p);
+    });
+  }
+  /** a small picture of a numeral: the child's own ink, or the model's */
+  function picture(strokes, cls){
+    const b = boxOf([].concat(...strokes)), m = 11, size = Math.max(b.h, b.w * 1.1, 40) + m * 2;
+    return svg('svg', { viewBox: [b.cx - size * .42, b.cy - size / 2, size * .84, size].map(v => v.toFixed(1)).join(' '), class: cls || '', 'aria-hidden': 'true' },
+      strokes.map(st => svg('path', { d: toPath(st), fill: 'none', 'stroke-width': 11, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
+  }
+
+  /* ---------- where they are kept ---------- */
+  const ORDER = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+  const dayText = d => { const t = Store.dateOfDay(d); return (t.getMonth() + 1) + '/' + t.getDate(); };
+  /** the numerals written so far, in the album: each in the child's own hand. Touched, the
+      first one written and the latest stand side by side */
+  function shelf(){
+    const kept = Store.writing(), have = ORDER.filter(d => kept[d]);
+    if (!have.length) return null;
+    const two = el('div.write-two', { hidden: true }), cells = {};
+    const show = d => {
+      const [d0, a, d1, b] = kept[d], on = two.dataset.d === d && !two.hidden;
+      ORDER.forEach(k => { if (cells[k]) cells[k].setAttribute('aria-pressed', String(k === d && !on)); });
+      clear(two); two.hidden = on; two.dataset.d = d;
+      if (on) return;
+      const card = (name, day, ink) => el('figure.write-big', null, picture(unpack(ink), 'mine'),
+        el('figcaption', null, el('b', { text: name }), ' ' + dayText(day)));
+      two.append(card(d1 > d0 ? 'はじめて' : 'じぶんで', d0, a));
+      if (d1 > d0) two.append(el('span.write-to', { text: '▶', 'aria-hidden': 'true' }), card('いま', d1, b));
+      Sound.say(d === '0' ? '自分で、できたね。' : numKana(Number(d)) + '、書けたね。', { delay: 60 });
+    };
+    return el('section.write-shelf', { 'aria-label': 'じぶんで かいた すうじ' },
+      el('div.growth-head', null, el('span', { text: '✏️', 'aria-hidden': 'true' }), el('b', { text: 'じぶんで かいた すうじ' }),
+        el('small', { text: have.length + '／10' })),
+      el('div.write-cells', null, ORDER.map(d => kept[d]
+        ? (cells[d] = el('button.write-cell', { type: 'button', 'aria-label': 'じぶんで かいた ' + d, 'aria-pressed': 'false',
+            onclick(){ Sound.sfx.tap(); show(d); } }, picture(unpack(kept[d][3]), 'mine')))
+        : el('div.write-cell.none', { role: 'img', 'aria-label': d + ' は まだ' }, picture(DIGIT_STROKES[d])))),
+      two);
+  }
+
+  return { judge, over, pack, unpack, picture, shelf, ORDER, dayText, _test: { along, boxOf } };
 })();
 
 /* ---- 10-g-number.js ---- */
@@ -13994,15 +14293,173 @@ function traceQuestion(api, digits){
   armIdle();
 }
 
+/** The second time a numeral comes up in a sitting it is the child's own to write
+    (09-write.js). On other days, in the day's practice and the rest, it is from the
+    start, once they have written it without help. A check asks what it always asked. */
+function digitQuestion(api, digits){
+  const d = String(pick(digits)), key = 'trace:' + d;
+  const own = !api.check && (api.answered(key) || (!api.inLevel && !!Store.writing()[d]));
+  if (own) writeQuestion(api, d); else traceQuestion(api, [d]);
+}
+
+function writeQuestion(api, d){
+  const n = Number(d), model = DIGIT_STROKES[d];
+  api.item('trace:' + d, d + ' の かきかた');
+  api.setPrompt(`こんどは ${numTag(d)} を じぶんで かこう`,
+    n ? `今度は、自分でやってみよう。札に、${numKana(n)}を書こう。` : `${numKana(n)}のかきかた。今度は、自分でやってみよう。`);
+
+  const box = el('div.tracebox.writebox', { role: 'img', 'aria-label': d + ' を かく ところ' });
+  const s = svg('svg', { viewBox: '0 0 100 140', preserveAspectRatio: 'xMidYMid meet' });
+  const gCross = svg('g'), gRoad = svg('g'), gInk = svg('g'), gOver = svg('g');
+  // the faint cross of a school notebook: somewhere to put the middle
+  gCross.append(svg('path', { d: 'M50 -4V144M-22 70H122', class: 'write-cross', fill: 'none' }));
+  s.append(gCross, gRoad, gInk, gOver);
+  box.append(s);
+  const note = el('div.hintline.write-note', { role: 'status', 'aria-live': 'polite' });
+  api.field.append(el('div.writerow', null,
+    el('div.write-model', null, el('span', { text: 'おてほん' }), Writing.picture(model)), box), note);
+
+  let ink = [], line = null, finger = null, comparing = false, road = false, misses = 0;
+  const wipe = el('button.btn.btn-ghost.write-wipe', { type: 'button', text: '🧽 けす', onclick(){
+    if (api.locked || comparing) return;
+    Sound.sfx.tap(); rub();
+  } });
+  const done = el('button.btn.btn-accent.write-done', { type: 'button', text: 'できた！', onclick(){ if (!api.locked && !comparing) look(); } });
+  const again = el('button.btn.btn-accent.write-again', { type: 'button', text: '✏️ もういちど かく',
+    onclick(){ if (!api.locked && comparing){ Sound.sfx.tap(); retry(); } } });
+
+  const tell = (text, say) => { note.textContent = text; if (say) Sound.say(say, { delay: 120 }); };
+  function buttons(){
+    /* taken off, not hidden: a double tap on「できた！」must not press what comes in its place */
+    const on = comparing ? [again] : [wipe, done];
+    if (!on[0].isConnected){ [wipe, done, again].forEach(b => b.remove()); api.choices.prepend(...on); }
+    wipe.disabled = done.disabled = !ink.length;
+  }
+  function rub(){ ink = []; line = null; finger = null; clear(gInk); buttons(); }
+  /** the model's strokes, one after another as they are written */
+  function strokesOf(list, cls, into){
+    list.forEach((st, i) => into.append(svg('path', { d: toPath(st), class: cls, fill: 'none', pathLength: 1,
+      style: '--i:' + i, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
+  }
+  function starts(list, into){
+    list.forEach((st, i) => {
+      const p = st[0];
+      into.append(svg('circle', { cx: p[0], cy: p[1], r: 6.5, class: 'trace-start' }),
+        svg('text', { x: p[0], y: p[1] + 2.6, 'text-anchor': 'middle', fill: '#fff',
+          'font-size': 7.5, 'font-weight': 800, 'font-family': 'var(--fs-num)' }, String(i + 1)));
+    });
+  }
+  /** a dotted road under the pencil */
+  function showRoad(){
+    clear(gRoad); road = true;
+    model.forEach(st => gRoad.append(svg('path', { d: toPath(st), class: 'write-road', fill: 'none' })));
+    strokesOf(model, 'write-way', gRoad);
+    starts(model, gRoad);
+  }
+
+  function pt(e){
+    const m = s.getScreenCTM();
+    if (!m) return null;
+    const p = s.createSVGPoint();
+    p.x = e.clientX; p.y = e.clientY;
+    const q = p.matrixTransform(m.inverse());
+    return [q.x, q.y];
+  }
+  const path = st => st.length > 1 ? toPath(st) : toPath([st[0], [st[0][0] + .1, st[0][1]]]);
+  function onDown(e){
+    // a palm that comes down beside the finger is not a second pencil
+    if (api.locked || comparing || finger !== null) return;
+    const p = pt(e); if (!p) return;
+    e.preventDefault();
+    finger = e.pointerId;
+    try{ box.setPointerCapture(e.pointerId); }catch(err){}
+    const st = [p];
+    line = { st, at: svg('path', { d: path(st), class: 'write-ink', fill: 'none' }) };
+    ink.push(st); gInk.append(line.at);
+    buttons();
+  }
+  function onMove(e){
+    if (e.pointerId !== finger || !line || api.locked) return;
+    e.preventDefault();
+    const many = e.getCoalescedEvents ? e.getCoalescedEvents() : [], st = line.st;
+    for (const ev of many.length ? many : [e]){
+      const p = pt(ev), q = st[st.length - 1];
+      if (p && st.length < 1500 && dist(p[0], p[1], q[0], q[1]) > .8) st.push(p);
+    }
+    line.at.setAttribute('d', path(st));
+  }
+  function onUp(e){ if (e.pointerId === finger){ finger = null; line = null; } }
+  box.addEventListener('pointerdown', onDown);
+  box.addEventListener('pointermove', onMove);
+  box.addEventListener('pointerup', onUp);
+  box.addEventListener('pointercancel', onUp);
+  box.addEventListener('lostpointercapture', onUp);
+
+  function look(){
+    if (!ink.length) return;
+    finger = null; line = null;
+    const r = Writing.judge(d, ink);
+    if (r.ok){
+      comparing = false; wipe.disabled = done.disabled = true;
+      note.textContent = '';
+      $$('.write-ink', gInk).forEach(p => p.classList.add('done'));
+      if (!road) Store.noteWriting(d, Writing.pack(ink));
+      Sound.sfx.place();
+      api.later(() => api.correct(), 260);
+      return;
+    }
+    misses++; comparing = true;
+    const on = Writing.over(d, ink);
+    $$('.write-ink', gInk).forEach(p => p.classList.add('was'));
+    clear(gRoad); clear(gOver);
+    strokesOf(on, 'write-over', gOver);
+    if (r.why === 'order') starts(on, gOver);
+    buttons();
+    if (r.why === 'order') tell('かたちは おてほんと おなじ！ こんどは あかい まるから', 'お手本と、同じだね！赤い丸から、なぞってね。');
+    else if (r.why === 'mirror') tell('おてほんを かさねて みたよ。むきも よく みてね', 'お手本を、重ねてみたよ。向きも、よく見てね。');
+    else tell('おてほんを かさねて みたよ。くらべて みよう', 'お手本を、重ねてみたよ。お手本と、比べてみよう。');
+  }
+  function retry(){
+    comparing = false;
+    clear(gOver); rub();
+    if (misses > 1){                    // twice: the road they know, one line at a time
+      clear(api.field); [wipe, done, again].forEach(b => b.remove());
+      api.coach({ walk: null });
+      traceQuestion(api, [d]);
+      return;
+    }
+    showRoad();
+    tell('あかい まるから なぞってね', '赤い丸から、なぞってね。');
+  }
+
+  api.coach({
+    text: 'あかい まるから、せんの うえを なぞろう', say: '赤い丸から、線の上を、なぞろう。',
+    tool(){
+      if (comparing){ comparing = false; clear(gOver); rub(); }
+      note.textContent = ''; showRoad();
+    },
+    walk(){
+      if (comparing){ comparing = false; clear(gOver); }
+      rub(); showRoad(); clear(gOver);
+      return model.map((st, i) => ({ act(){
+        const p = svg('path', { d: toPath(st), class: 'write-over alone', fill: 'none', pathLength: 1, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        if (!i) clear(gOver);
+        gOver.append(p);
+      }, ms: 1700 })).concat({ act(){ clear(gOver); }, ms: 200 });
+    }
+  });
+  buttons();
+}
+
 Games.add({
   id: 'trace', name: 'すうじを なぞろう', ico: '✏️', world: 'shima', color: 'var(--c-blue)',
   // the start dot, its arrow and the idle guide already show the way; a hand cannot trace for a finger
   intro: false,
-  aim: '数字を<b>正しい書き順・向き</b>で書く運筆。左右反転（鏡文字）は年長ではよくあることですが、入学前に始点と向きを体で覚えておくと、算数の時間を「書く練習」に取られずに済みます。',
+  aim: '数字を<b>正しい書き順・向き</b>で書く運筆。左右反転（鏡文字）は年長ではよくあることですが、入学前に始点と向きを体で覚えておくと、算数の時間を「書く練習」に取られずに済みます。同じ数字の2回目は、線のないカードに<b>自分で</b>書きます。形がちがうときは、お子さんの字にお手本を重ねて見せます（減点はしません）。',
   levels: [
-    { t: '1・2・3', d: 'かんたんな せん', n: 6, make: api => traceQuestion(api, [1, 2, 3]) },
-    { t: '4・5・6・7', d: '2かくの すうじも', n: 6, make: api => traceQuestion(api, [4, 5, 6, 7]) },
-    { t: '8・9・0', d: 'まるい すうじ', n: 6, make: api => traceQuestion(api, [8, 9, 0]) }
+    { t: '1・2・3', d: 'かんたんな せん', n: 6, make: api => digitQuestion(api, [1, 2, 3]) },
+    { t: '4・5・6・7', d: '2かくの すうじも', n: 6, make: api => digitQuestion(api, [4, 5, 6, 7]) },
+    { t: '8・9・0', d: 'まるい すうじ', n: 6, make: api => digitQuestion(api, [8, 9, 0]) }
   ]
 });
 
@@ -17996,6 +18453,8 @@ const ProgressAlbum = (() => {
     build(); clear(cards);
     const entries = Store.milestones();
     cards.append(Growth.section());
+    const wrote = Writing.shelf();
+    if (wrote) cards.append(wrote);
     const flowers = Explain.albumCards();
     Explain.noteSeen();
     flowers.forEach(c => cards.append(c));
@@ -35412,6 +35871,23 @@ const Parent = (() => {
     return s;
   }
 
+  /** the numerals written without a line to follow, the first and the latest */
+  function writingSection(){
+    const kept = Store.writing(), have = Writing.ORDER.filter(d => kept[d]);
+    if (!have.length) return null;
+    const left = Writing.ORDER.filter(d => !kept[d]);
+    return el('section.writing-parent', null,
+      el('div.eyebrow', { text: 'handwriting' }), el('h3', { text: '自分で書いた数字' }),
+      el('p', { text: '「すうじを なぞろう」で、なぞる線のないカードに、ヒントなしで書けた数字です。お子さんが書いた線をそのまま残しています。'
+        + (left.length ? 'まだの数字：' + left.join('・') + '。' : '0から9まで、すべて書けました。') }),
+      el('div.write-pairs', null, have.map(d => {
+        const [d0, a, d1, b] = kept[d];
+        const one = (day, ink, name) => el('figure', null, Writing.picture(Writing.unpack(ink), 'mine'), el('figcaption', { text: name + Writing.dayText(day) }));
+        return el('div.write-pair', { role: 'group', 'aria-label': d + 'の字' }, one(d0, a, d1 > d0 ? 'はじめて ' : ''), d1 > d0 ? one(d1, b, '最近 ') : null);
+      })),
+      el('p', { text: '左右が逆の字（鏡文字）や、書く向きのちがいは、この年ごろにはよくあることです。「ちがうよ」と直すより、お手本と並べて「どこが ちがうかな？」と一緒に見てあげてください。' }));
+  }
+
   function planSection(){
     const s = el('section');
     s.append(el('div.eyebrow', { text: 'roadmap' }), el('h3', { text: '入学までの半年、どう進めるか' }),
@@ -35902,6 +36378,7 @@ const Parent = (() => {
       scheduleSection(),
       statsSection(),
       stageSection(),
+      ...[writingSection()].filter(Boolean),
       Rounds.parentSummary(),
       ...(atSchool ? [] : [school]),
       ...[TransferAdventure.parentSummary()].filter(Boolean),
@@ -36035,7 +36512,7 @@ const Parent = (() => {
 window.KazuApp = {
   Games, WORLDS, Store, Sound, UI, Session, Home, Levels, Result, Book, Parent, Orientation,
   Diagnostic, Missions, StickerMissions, Adventures, FirstSteps, ProgressAlbum, IslandJobs,
-  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, SchoolSums, SchoolMeasure, SchoolTens, SchoolTime, SchoolThree, SchoolWater, SchoolPour, Progress, Coach, stageOpen, levelOpen,
+  StickerWorld, Sugoroku, Teacher, Move, Labs, LabHakaru, LabIroita, LabWakeru, LabHako, LabMichi, LabTonneru, Growth, Explain, Seasons, EventCalendar, FestivalArt, Treasures, TransferAdventure, TextbookReview, Rounds, School, SchoolUnits, SchoolKit, SchoolSums, SchoolMeasure, SchoolTens, SchoolTime, SchoolThree, SchoolWater, SchoolPour, Progress, Coach, Writing, stageOpen, levelOpen,
   classifyMiss, missChild,
   el, svg, clear, $, $$,
   STICKER_POOL, stickerFor, PokemonStickers, Buddy,

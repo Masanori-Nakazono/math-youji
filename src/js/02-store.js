@@ -105,6 +105,10 @@ const Store = (() => {
     /* はなまる from a grown-up who listened to the child explain how they did a
        question: [{d: day number, k: which of the three, t: the question}]. */
     hanamaru: [],
+    /* じぶんで かこう: each numeral the child wrote with no road to follow, as they wrote
+       it: { '3': [day, ink, day, ink] }, the first and the latest (ink: see Writing.pack).
+       Nothing graded reads it. It belongs to the child across both laps. */
+    writing: {},
     /* how かずの すごろく was last played, for its setup to open on: a choice, not a
        record (null until a game has been started) */
     sugoroku: null,
@@ -481,6 +485,18 @@ const Store = (() => {
   /* A mark is taken off nowhere else, and one pushed out by a full post came straight back
      as today's news. There are some 700 different questions to have one for. */
   const GROWTH_MAX = 1000, HANAMARU_MAX = 120;
+  const INK = /^(?=.{4,400}$)(?:[A-Za-z0-9_-]{2}){2,}(?: (?:[A-Za-z0-9_-]{2}){2,})*$/;
+  /** the written numerals that are whole; one that is not is left out, and costs nothing else */
+  function cleanWriting(w){
+    const out = {};
+    if (isRecord(w)) for (const k of Object.keys(w)){
+      const v = w[k];
+      if (/^[0-9]$/.test(k) && Array.isArray(v) && v.length === 4 && isCount(v[0]) && isCount(v[2])
+          && [v[1], v[3]].every(t => typeof t === 'string' && INK.test(t)))
+        out[k] = [Math.floor(v[0]), v[1], Math.floor(v[2]), v[3]];
+    }
+    return out;
+  }
   const GROWTH_KINDS = ['then', 'fact', 'month'];
   /* only choices the setup offers; anything else falls back to the first board */
   const cleanSugoroku = v => {
@@ -738,6 +754,7 @@ const Store = (() => {
       if (g.news !== undefined && !isCount(g.news)) return null;
       out.growth = { marks, months, news: Math.floor(g.news || 0) };
     }
+    if (data.writing !== undefined) out.writing = cleanWriting(data.writing);
     if (data.hanamaru !== undefined){
       if (!Array.isArray(data.hanamaru)) return null;
       out.hanamaru = [];
@@ -1087,6 +1104,13 @@ const Store = (() => {
     }
     out.growth = { marks: Array.from(marks.values()).sort((a, b) => a.d - b.d).slice(-GROWTH_MAX),
       months: Object.assign({}, ga.months || {}, gb.months || {}), news: maxNum(gb.news, ga.news) };
+    /* the earlier first and the later latest, whichever record they are in */
+    const wa = cleanWriting(add.writing), wb = cleanWriting(base.writing);
+    out.writing = Object.assign({}, wa, wb);
+    for (const k of Object.keys(wa)) if (wb[k]){
+      const [a, b] = [wa[k], wb[k]], first = a[0] < b[0] ? a : b, last = a[2] > b[2] ? a : b;
+      out.writing[k] = [first[0], first[1], last[2], last[3]];
+    }
     const heard = new Set();
     out.hanamaru = [];
     for (const h of [].concat(add.hanamaru || [], base.hanamaru || [])){
@@ -1446,6 +1470,15 @@ const Store = (() => {
     },
     /** one lesson finished, one more game */
     earnSugoroku(){ record.sugorokuPlays = [dayNo(), Math.min(SUGOROKU_MAX, sugorokuLeft() + 1)]; save(); },
+    writing(){ return cleanWriting(record.writing); },
+    /** a numeral written with no road to follow */
+    noteWriting(d, ink){
+      if (!/^[0-9]$/.test(d) || !INK.test(ink)) return false;
+      const w = cleanWriting(record.writing), was = w[d];
+      w[d] = was ? [was[0], was[1], dayNo(), ink] : [dayNo(), ink, dayNo(), ink];
+      record.writing = w; save();
+      return !was;
+    },
     hanamaru(){ return Array.isArray(record.hanamaru) ? record.hanamaru.slice() : []; },
     addHanamaru(k, t){
       if (![0, 1, 2].includes(k)) return null;

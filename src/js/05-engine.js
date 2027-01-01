@@ -125,6 +125,7 @@ const Session = (() => {
   const QUIT_SECOND_MS = 400;
   let slipAt = 0;
   let usedItems = new Set();      // the shuffle bag for the current session
+  let answered = new Set();       // the facts answered so far in it
   let shaky = [];                 // facts missed this session, for the result screen
   let grown = [];                 // facts missed before and answered alone when they came back
   let sessionOutcomes = [];       // [{ gameId, levelIndex, clean }] for diagnostic/recommendation
@@ -1048,7 +1049,7 @@ const Session = (() => {
     disarmQuit();
     idx = 0; mistakes = 0; firstTryRight = 0; swiftCount = 0; streak = 0;
     if (mode !== 'focus') focusKeys = [];
-    usedItems = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
+    usedItems = new Set(); answered = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
     clear(pipsEl);
     checkTally = {}; announced = new Set();
     plan.forEach(p => pipsEl.append(el('div.pip' + (p.intro ? '.intro' : p.check ? '.check' : ''))));
@@ -1102,6 +1103,10 @@ const Session = (() => {
           A generator that reads this hits the requested fact on its first build.
           One that ignores it still works: the engine re-rolls it and settles for
           the same level, which is the right topic if not the exact fact. */
+      /** this fact (its key as given to `item`) has been answered already in this sitting */
+      answered(key){ return answered.has(a.game.id + ':' + key); },
+      /** a level being played, rather than the day's practice and the like */
+      get inLevel(){ return mode === 'level'; },
       /** A check question on another day. A generator with a two-way format (two
           plates, おなじ／かわった) asks it with three instead: a coin toss confirms nothing. */
       get check(){ return !!(plan[idx] && plan[idx].check); },
@@ -1783,6 +1788,7 @@ const Session = (() => {
   function onCorrect(o){
     if (locked) return;
     locked = true;
+    if (curItem) answered.add(curItem);
     Mine.clear();
     disarmQuit();
     markResponse();
