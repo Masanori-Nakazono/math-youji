@@ -38,7 +38,8 @@ const Explain = (() => {
   /** the question to explain: one this sitting missed and then answered, that can be asked again */
   function pickFact(r){
     if (!r || !['level', 'daily', 'focus', 'adventure'].includes(r.mode)) return null;
-    for (const x of r.shaky || []){
+    // first the one that came back and was done alone: that is the one worth showing
+    for (const x of (r.grown || []).concat(r.shaky || [])){
       if (x.taught) continue;                  // shown the answer: not one the child worked out
       const from = Store.factOrigin(x.key);
       const m = from && /^([^:]+):(\d+)$/.exec(from);

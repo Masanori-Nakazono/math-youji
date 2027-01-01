@@ -1208,6 +1208,20 @@ const Store = (() => {
     return limit ? out.slice(0, limit) : out;
   }
 
+  /** Facts missed on an earlier day and not yet answered right on two meetings since,
+      newest day first: the ones きょうの れんしゅう opens again. One slip is enough here —
+      this is a second meeting, not a judgement (that is weakFacts). */
+  const MISSED_DAYS = 21;
+  function missedFacts(){
+    const out = [], t = dayNo();
+    for (const k in mem.facts){
+      const f = mem.facts[k], recent = mem.factRecent && mem.factRecent[k] || '';
+      if (!f || !f[4] || !(f[2] < t) || t - f[2] > MISSED_DAYS || recent.slice(-2).indexOf('0') < 0) continue;
+      out.push({ key: k, at: f[4], day: f[2], due: dueOf(k) });
+    }
+    return out.sort((a, b) => b.day - a.day || b.due - a.due);
+  }
+
   function selectRound(next){
     if (![1, 2].includes(next) || (next === 2 && !record.roundTwoReached)) return false;
     if (next === 2 && !record.roundTwo) record.roundTwo = blankProgress();
@@ -1840,6 +1854,7 @@ const Store = (() => {
     isSwift: (g, l) => !!mem.swift[key(g, l)],
     factDue: dueOf,
     weakFacts,
+    missedFacts,
 
     /* ---- recent (windowed) performance ----
        A lifetime average cannot show that a child recovered, and it cannot show

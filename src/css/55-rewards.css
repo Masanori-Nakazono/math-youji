@@ -636,7 +636,7 @@ button.sticker:active{ transform: scale(.96); }
 .spot-judge.wrong{ animation: shake .42s; }
 /* the answer かずぴょん gave stays on the buttons, marked as its own */
 .choice.kazu-pick{ text-decoration: line-through; }
-.feedback.thanks{ background: var(--good-soft); color: var(--good-ink); }
+.feedback.thanks, .feedback.back{ background: var(--good-soft); color: var(--good-ink); }
 .spot-card{ border-color: color-mix(in srgb, var(--accent) 45%, var(--card-edge)); }
 @media (max-width: 700px){
   .spot-panel{ gap: calc(var(--u)*.9); }

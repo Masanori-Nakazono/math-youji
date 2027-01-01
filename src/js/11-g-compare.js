@@ -127,20 +127,22 @@ function compareClose(api){
   platesCompare(api, { counts: [a, b], sizes, least: chance(.35) });
 }
 function compareThree(api){
-  const set = new Set();
+  const w = api.want && /^cmp:(\d+)_(\d+)_(\d+):(most|least)$/.exec(api.want);
+  const set = new Set(w ? [Number(w[1]), Number(w[2]), Number(w[3])] : []);
   for (let g = 0; g < 300 && set.size < 3; g++) set.add(ri(2, 12));
   [2, 7, 12].forEach(v => { if (set.size < 3) set.add(v); });
-  platesCompare(api, { counts: Array.from(set), least: chance(.45) });
+  platesCompare(api, { counts: Array.from(set), least: w ? w[4] === 'least' : chance(.45) });
 }
 function compareNumerals(api){
   // two numerals, or three for a check on another day
-  const nums = [ri(1, 20)];
-  for (let g = 0; g < 400 && nums.length < (api.check ? 3 : 2); g++){
+  const w = api.want && /^numcmp:(\d+(?:_\d+)+):([gl])$/.exec(api.want);
+  const nums = w ? shuffle(w[1].split('_').map(Number)) : [ri(1, 20)];
+  for (let g = 0; g < 400 && !w && nums.length < (api.check ? 3 : 2); g++){
     const v = ri(1, 20);
     if (nums.indexOf(v) < 0) nums.push(v);
   }
   const two = nums.length === 2;
-  const most = chance(.6);
+  const most = w ? w[2] === 'g' : chance(.6);
   const sorted = nums.slice().sort((x, y) => x - y);
   const ans = most ? sorted[sorted.length - 1] : sorted[0];
   api.item('numcmp:' + sorted.join('_') + ':' + (most ? 'g' : 'l'),

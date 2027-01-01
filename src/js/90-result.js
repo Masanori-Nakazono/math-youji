@@ -234,6 +234,9 @@ const Result = (() => {
        43px buttons that all started the same practice and looked like three
        different choices. The way back to them is the one「とっくん」button below. */
     const runFocus = () => { Sound.sfx.tap(); Session.startFocus(aimed, { n: 10 }); };
+    if (r.grown && r.grown.length) inner.append(el('div.grown-back', null,
+      el('div.l', null, el('span', { text: '🌷', 'aria-hidden': 'true' }), ' もういちど やって、じぶんで できたよ'),
+      el('div.shakylist', null, r.grown.map(x => el('span.shakyitem', { text: x.label })))));
     if (r.shaky && r.shaky.length){
       const list = el('div.shakylist');
       r.shaky.forEach(x => list.append(el('span.shakyitem', { text: x.label })));

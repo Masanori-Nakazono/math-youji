@@ -126,6 +126,7 @@ const Session = (() => {
   let slipAt = 0;
   let usedItems = new Set();      // the shuffle bag for the current session
   let shaky = [];                 // facts missed this session, for the result screen
+  let grown = [];                 // facts missed before and answered alone when they came back
   let sessionOutcomes = [];       // [{ gameId, levelIndex, clean }] for diagnostic/recommendation
   let quitArmed = false, quitTimer = null, quitArmedAt = 0;
   /** the last question has been answered and only the praise is left */
@@ -600,7 +601,7 @@ const Session = (() => {
     clear(feedbackEl);
     // the mark and its words are one piece: a long hint left 💡 alone on the first line
     feedbackEl.append(el('span.fbline', null,
-      el('span.mk', { text: kind === 'oops' ? '？' : kind === 'thanks' ? '💛' : '💡' }), el('span.fbtx', { text })));
+      el('span.mk', { text: kind === 'oops' ? '？' : kind === 'thanks' ? '💛' : kind === 'back' ? '🌷' : '💡' }), el('span.fbtx', { text })));
     if (extra) feedbackEl.append(extra);
     feedbackEl.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
       && feedbackEl.animate([{ transform: 'translateX(-.4em)' }, { transform: 'none' }], { duration: 260 });
@@ -727,10 +728,89 @@ const Session = (() => {
     }
     const n = count || 10;
     const checks = checkSteps(null, 2);
-    plan = (checks.length ? shuffle(checks.concat(drawDailyPlan(pool, Math.max(4, n - checks.length))))
-                          : drawDailyPlan(pool, n)).map(p => Object.assign({}, p));
+    const back = missedSteps(checks);
+    plan = arrangeDaily(checks.concat(drawDailyPlan(pool, Math.max(4, n - checks.length), back))
+      .map(p => Object.assign({}, p)));
     titleEl.textContent = 'きょうの れんしゅう';
     begin();
+    back.forEach(p => usedItems.add(p.want));      // its own turn is coming: no other question asks it first
+  }
+
+  /* ---------- a question that was missed comes back ----------
+     Put right and never seen again, a missed question taught only that the last
+     button pressed was the right one. It returns twice: a few questions later in
+     the same sitting — far enough that the answer has to be found, not copied —
+     and, whatever happened then, on the next day of practice. It takes the place of
+     another question, so the sitting is still ten; two at a time, so it never turns
+     into a sitting of everything that went wrong. */
+  const MAX_BACK = 2, BACK_AFTER = 3;
+  /** up to two facts missed on an earlier day, as steps of today's set */
+  function missedSteps(checks){
+    const out = [];
+    for (const f of Store.missedFacts()){
+      const cut = f.at.lastIndexOf(':'), g = Games.byId[f.at.slice(0, cut)], li = Number(f.at.slice(cut + 1));
+      if (!g || !g.levels[li] || !levelOpen(g, li) || !Store.introduced(g.id, li)) continue;
+      // a level with its check today is asked three times already; two facts of one game are one topic
+      if (checks.some(c => c.game === g && c.levelIndex === li) || out.some(p => p.game === g)) continue;
+      out.push({ game: g, level: g.levels[li], levelIndex: li, want: f.key, again: 'before' });
+      if (out.length >= MAX_BACK) break;
+    }
+    return out;
+  }
+  /** this question is the one it came back for (a generator can fail to find it) */
+  const isBack = step => !!step.again && curItem === step.want;
+  /** the question just finished was missed: give it a later place in this sitting */
+  function comeBack(pip){
+    const step = plan[idx];
+    if (step.again === 'now' || plan.filter(p => p.again === 'now').length >= MAX_BACK) return;
+    // never the last place: a sitting ends on something the child can do
+    const free = i => i < plan.length - 1 && !plan[i].check && !plan[i].again;
+    const meets = i => plan[i - 1].game === step.game || plan[i + 1].game === step.game;
+    const places = [];
+    for (let i = idx + BACK_AFTER; i < plan.length - 1; i++) if (free(i)) places.push(i);
+    if (!places.length && free(idx + BACK_AFTER - 1)) places.push(idx + BACK_AFTER - 1);
+    if (!places.length) return;                    // too near the end: it waits for the next day
+    const at = places.find(i => !meets(i)) || places[0];
+    plan[at] = { game: step.game, level: step.level, levelIndex: step.levelIndex, want: curItem, again: 'now', missed: pip };
+    const there = $$('.pip', pipsEl)[at];
+    if (there) there.classList.add('again');
+  }
+  /** it came back, and this time the child did it alone */
+  function backDone(pip){
+    const step = plan[idx];
+    shaky = shaky.filter(x => x.key !== curItem);
+    if (!grown.some(x => x.key === curItem)) grown.push({ key: curItem, label: curLabel || step.game.name });
+    if (pip){ pip.classList.remove('done'); pip.classList.add('grown'); }
+    if (step.missed){ step.missed.classList.remove('miss'); step.missed.classList.add('mended'); }
+  }
+
+  /** The order of the day. Start and end on what this child does best, keep one game
+      from following itself, and have the hard ones early enough to come back. */
+  function arrangeDaily(steps){
+    const ease = p => {
+      if (p.again) return -1;
+      const acc = Store.recentAccuracy(p.game.id, p.levelIndex);
+      return Store.recentCount(p.game.id, p.levelIndex) < 4 ? 0.5 : Math.round(acc * 10) / 10;
+    };
+    const rest = shuffle(steps).sort((a, b) => ease(b) - ease(a));
+    if (rest.length < 3) return rest;
+    const first = rest.shift();
+    // two different games at the two ends, unless that means ending on something hard
+    const other = rest.findIndex(p => p.game !== first.game);
+    const last = rest.splice(other > 0 && ease(rest[other]) >= 0.6 ? other : 0, 1)[0];
+    const cost = order => order.reduce((sum, p, i) => {
+      const before = order[i - 1], hard = ease(p) < 0.6;
+      if (before && before.game === p.game) sum += before.levelIndex === p.levelIndex ? 15 : 10;
+      if (before && hard && ease(before) < 0.6) sum += 1;
+      if (hard && i < order.length - 1 && i >= order.length - BACK_AFTER) sum += 1;
+      return sum;
+    }, 0);
+    let best = null, least = Infinity;
+    for (let t = 0; t < 120 && least > 0; t++){
+      const order = [first].concat(shuffle(rest), last), c = cost(order);
+      if (c < least){ least = c; best = order; }
+    }
+    return best;
   }
 
   /** 「ボールを あけに いこう」: the three check questions for one waiting sticker,
@@ -933,12 +1013,19 @@ const Session = (() => {
     return (0.35 + need * 1.6 + cold * 0.8) * focus * done * start;
   }
 
-  function drawDailyPlan(pool, n){
+  /** `back` = questions that already have a place; they count toward the caps */
+  function drawDailyPlan(pool, n, back){
     const bag = pool.map(p => ({ p, w: dailyWeight(p) }));
     const out = [], perGame = {}, perLevel = {};
     // caps keep an aimed set from turning into a single-topic grind, and keep the
     // ten questions coming from at least four different games
     const MAX_GAME = 3, MAX_LEVEL = 2;
+    (back || []).forEach(p => {
+      const lk = p.game.id + ':' + p.levelIndex;
+      perGame[p.game.id] = (perGame[p.game.id] || 0) + 1;
+      perLevel[lk] = (perLevel[lk] || 0) + 1;
+      out.push(p);
+    });
     for (let guard = 0; out.length < n && guard < n * 40; guard++){
       let total = 0;
       for (const x of bag) total += x.w;
@@ -954,14 +1041,14 @@ const Session = (() => {
       out.push(hit.p);
     }
     while (out.length < n) out.push(pool[ri(0, pool.length - 1)]);
-    return shuffle(out);                   // interleave: the same topic should not run in a block
+    return out;                            // arrangeDaily puts them in order
   }
 
   function begin(){
     disarmQuit();
     idx = 0; mistakes = 0; firstTryRight = 0; swiftCount = 0; streak = 0;
     if (mode !== 'focus') focusKeys = [];
-    usedItems = new Set(); shaky = []; sessionOutcomes = []; visitMilestone = null;
+    usedItems = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
     clear(pipsEl);
     checkTally = {}; announced = new Set();
     plan.forEach(p => pipsEl.append(el('div.pip' + (p.intro ? '.intro' : p.check ? '.check' : ''))));
@@ -1238,8 +1325,10 @@ const Session = (() => {
   const TRIES = 7, PICKY = 2, DUE_ENOUGH = 0.55;
   /* A generator that ignores api.want has to be re-rolled onto the fact. Levels
      name between five and forty-five facts, so this lands most of the time and
-     falls back to the same level when it does not. */
-  const FOCUS_TRIES = 24;
+     falls back to the same level when it does not. Twenty-four was not enough for a
+     level with forty-five facts (「10と 19、どっちが おおきい」came up three times in
+     twenty-five), and a build costs about a millisecond: keep looking for a moment. */
+  const FOCUS_TRIES = 24, FOCUS_MORE = 600, FOCUS_MS = 220;
   /* A level's formats that かずぴょん cannot answer (plates, an open split) come up
      at most half the time, so this is as good as certain to land on one it can. */
   const SPOT_TRIES = 18;
@@ -1249,9 +1338,9 @@ const Session = (() => {
       an earlier draw — we accept the one that is on screen when we stop. */
   function drawQuestion(step){
     const tries = step.want ? FOCUS_TRIES : mode === 'spot' ? SPOT_TRIES : TRIES;
-    const before = curItem;                      // the question just answered
+    const before = curItem, began = performance.now();   // the question just answered
     let more = 12;
-    for (let t = 0; t < tries; t++){
+    for (let t = 0; t < tries || step.want; t++){
       killTimers();
       resetSurface();
       try{
@@ -1275,7 +1364,8 @@ const Session = (() => {
       if (step.want){
         // the shuffle bag is deliberately out of the way here: repeating the fact
         // inside one sitting is the entire point of a 集中練習 session
-        if (curItem === step.want || t === tries - 1) return;
+        if (curItem === step.want) return;
+        if (t >= tries - 1 && (t >= FOCUS_MORE || performance.now() - began > FOCUS_MS)) return;
         continue;
       }
       if (t === tries - 1){
@@ -1343,6 +1433,19 @@ const Session = (() => {
     UI.fitPlayfield(fieldEl);     // size this question to the room it has
     refit();                      // and again next frame, once fonts/SVGs have settled
     if (demo) startIntro();
+    if (isBack(step)){
+      const now = step.again === 'now';
+      titleEl.textContent = '🌱 ' + (now ? 'さっきの' : 'まえの') + ' もんだい　' + step.game.name;
+      const pip = $$('.pip', pipsEl)[idx];
+      if (pip) pip.classList.add('again');
+      if (now) later(() => {
+        if (locked) return;
+        spokenAt = 0;
+        const mine = epoch;
+        Sound.say('さっきの問題に、戻ってきたよ。' + lastSpeech,
+          { delay: 200, onend(){ if (mine === epoch) spokenAt = performance.now(); } });
+      }, 40);
+    }
     if (step.check && !announced.has(step.check)){
       announced.add(step.check);
       later(() => {
@@ -1713,6 +1816,9 @@ const Session = (() => {
     setMood('happy');
     const pip = $$('.pip', pipsEl)[idx];
     if (pip){ pip.classList.remove('now'); pip.classList.add(scaffold ? 'introdone' : clean ? 'done' : 'miss'); }
+    const back = clean && isBack(plan[idx]);
+    if (back) backDone(pip);
+    else if (mode === 'daily' && !clean && curItem && !plan[idx].check) comeBack(pip);
     /* the things on the board are glad too — after the answer, never while the
        child is still thinking */
     fieldEl.classList.add('cheer');
@@ -1738,6 +1844,7 @@ const Session = (() => {
         Sound.say(line[1], { delay: 320 });
         later(() => Sound.sfx.star(1), 200);
       }
+      else if (back){ showFeedback('back', 'もういちど できたね！'); Sound.say('もう一度、できたね！', { delay: 320 }); }
       else if (!met && !opened) Sound.say(STREAK_LINES[streak] || praise, { delay: 320 });
     }
     /* the step that reaches the Pokémon is the peak of the run, and it happens
@@ -1915,7 +2022,7 @@ const Session = (() => {
                   stickers: newStickers, confirmed: confirmed.map(k => ({ key: k, emoji: stickerFor(k) })),
                   /* the ball this sitting set out to open, and that stayed shut */
                   waiting: mode === 'check' ? [] : waiting.filter(k => confirmed.indexOf(k) < 0).map(stickerFor), lapWasOpen,
-                  shaky: mode === 'diagnostic' ? [] : shaky.slice(0, 3),
+                  shaky: mode === 'diagnostic' ? [] : shaky.slice(0, 3), grown: grown.slice(0, 3),
                   focusKeys: focusKeys.slice(), swift, unlockedG1: justOpenedG1,
                   recommended: mode === 'diagnostic' ? Diagnostic.recommendFrom(sessionOutcomes) : null,
                   lastGameId: primaryGameId, rewardTarget, adventureTarget, milestone: visitMilestone,
@@ -1943,6 +2050,7 @@ const Session = (() => {
           drive by clicking (tracing, dragging, turning the clock hand). */
       forceCorrect(){ onCorrect({ quiet: true, delay: 0 }); },
       get shaky(){ return shaky.slice(); },
+      get grown(){ return grown.slice(); },
       get locked(){ return locked; },
       get mistakes(){ return mistakes; },
       get pending(){ return timers.size; },
@@ -1953,6 +2061,7 @@ const Session = (() => {
       get taughtQ(){ return taughtQ; },
       get wrongThisQ(){ return wrongThisQ; },
       get planItems(){ return plan.map(p => p.want || null); },
+      get planAgain(){ return plan.map(p => p.again || null); },
       /** the first-meeting questions are on by default; most of the suite tests the rest */
       intro(on){ introOn = !!on; },
       get introStep(){ return plan[idx] ? plan[idx].intro || null : null; },
