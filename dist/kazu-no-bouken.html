@@ -2753,6 +2753,61 @@ polygon.coachpulse{ animation: polyPulse .9s ease-in-out 3; }
   #play .prompt .feedback{ order: 5; flex: 1 1 100%; border-radius: 16px; }
 }
 
+/* ===========================================================
+   さっきの しき (08-kin.js): the sum just answered, above the one that follows from it
+   =========================================================== */
+.kin{
+  position: relative; flex: 0 0 auto; max-width: 100%; box-sizing: border-box;
+  margin-top: max(9px, calc(var(--u)*.9));
+  padding: calc(var(--u)*.7) calc(var(--u)*1.6) calc(var(--u)*.45);
+  border: max(2px, calc(var(--u)*.2)) solid var(--card-edge); border-radius: calc(var(--u)*1.3);
+  background: var(--card); color: var(--ink);
+}
+.kin-tab{
+  position: absolute; left: calc(var(--u)*1); top: 0; transform: translateY(-55%);
+  padding: 0 .6em; border-radius: 1em; background: var(--c-blue); color: var(--on-crayon);
+  font-weight: 800; font-size: max(13px, calc(var(--u)*1.35)); line-height: 1.45; white-space: nowrap;
+}
+.kin-eq{
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*.7); white-space: nowrap;
+  font-family: var(--fs-num); font-weight: 800; font-size: max(18px, calc(var(--u)*3.3)); line-height: 1.15;
+}
+.kin-eq .kop{ font-size: .8em; }
+/* the colours come with the picture, or once the answer is in: until then it is only numbers */
+.kin.same.k-add .ka, .kin.same.k-sub .ka, .kin.about.k-add .kb, .kin.same.k-dec .kb, .kin.same.k-ten .kb, .kin.about.k-dec .kc, .kin.about.k-ten .kc{ color: var(--c-blue); }
+.kin.same.k-add .kb, .kin.same.k-sub .kb, .kin.about.k-add .ka, .kin.same.k-dec .kc, .kin.same.k-ten .kc, .kin.about.k-dec .kb, .kin.about.k-ten .kb{ color: var(--c-red); }
+.kin-dots{ display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u)*.22); margin-left: calc(var(--u)*.6); }
+.kin-dots i{ width: max(9px, calc(var(--u)*1.35)); height: max(9px, calc(var(--u)*1.35)); box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--card-edge); }
+.kin-dots i.p{ background: var(--c-blue); border-color: var(--c-blue); }
+.kin-dots i.q{ background: var(--c-red); border-color: var(--c-red); }
+.kin-dots i.gone{ opacity: .3; }
+.kin.k-ten.same ~ .eq > span:first-child, .kin.k-ten.about ~ .eq > span:first-child{ color: var(--c-blue); }
+/* what moved, on both sides of the ＝; room under the numbers for the words */
+.kin.settled ~ .eq, .kin.settled ~ .bond{ padding-bottom: max(13px, calc(var(--u)*1.4)); }
+.kin-moved{ position: relative; }
+.kin-moved::after{
+  content: attr(data-kin); position: absolute; left: 50%; top: 100%; transform: translate(-50%, -30%); z-index: 2;
+  padding: 0 .5em; border-radius: 1em; background: var(--ink); color: var(--card);
+  font-family: var(--fs-jp); font-weight: 800; font-size: max(13px, calc(var(--u)*1.35)); line-height: 1.5; white-space: nowrap;
+}
+@media (max-width: 430px){
+  .kin{ padding-block: 7px 1px; margin-top: 8px; } .kin.same ~ .eq .box, .kin.about ~ .eq .box{ height: calc(var(--u)*5.2); }
+  .playfield:has(> .kin){ gap: calc(var(--u)*.7); }
+  /* the words of the hint, under the question and the whole width (as on the narrowest screen) */
+  #play:has(.kin) .prompt{ flex-wrap: wrap; } #play:has(.kin) .prompt .txtwrap{ display: contents; }
+  #play:has(.kin) .prompt .txt{ flex: 1 1 0; min-width: 0; } #play:has(.kin) .prompt .feedback{ order: 5; flex: 1 1 100%; border-radius: 16px; }
+  .kin-eq{ gap: 4px; } .kin-tab{ font-size: 12px; line-height: 1.3; }
+  .kin.same ~ .bond, .kin.about ~ .bond{ gap: 0; } .kin.same ~ .bond .legs, .kin.about ~ .bond .legs{ height: calc(var(--u)*1); }
+}
+/* and at both ends of it, where a narrow screen stops: the words stay under their own number */
+.kin.settled ~ .eq{ padding-inline: max(20px, calc(var(--u)*2.4)); }
+/* a phone on its side: the board is a strip, so the earlier sum stands beside the new one */
+@media (max-height: 480px){
+  .playfield:has(> .kin){ flex-direction: row; gap: calc(var(--u)*1.6); }
+  .kin{ padding-block: 6px 0; margin-top: 7px; } .kin-tab{ font-size: 12px; line-height: 1.25; }
+  .kin ~ .bond{ gap: 0; } .kin ~ .bond .legs{ height: calc(var(--u)*1); }
+}
+
 /* The next adventure: rainbow-foil medals, clearly separate from gold mastery. */
 .transfer-sticker{
   --medal-size: 106px;
@@ -10710,6 +10765,7 @@ const Session = (() => {
      avoid asking the same fact twice in one sitting, steer toward the facts this
      child keeps missing, and tell the parent which ones they are. */
   let curItem = null, curLabel = null;
+  let past = [], curKin = null;   // this level's questions so far, and what this one follows from (08-kin.js)
   /* What the answer was, and what kind of wrong the first mistake was. Right/wrong
      is one bit; it cannot separate 「見えている方を言った」 from 「1つ ずれた」, and those
      are different children. See 06-miss.js. */
@@ -11666,7 +11722,7 @@ const Session = (() => {
     disarmQuit();
     idx = 0; mistakes = 0; firstTryRight = 0; swiftCount = 0; streak = 0;
     if (mode !== 'focus') focusKeys = [];
-    usedItems = new Set(); answered = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
+    usedItems = new Set(); answered = new Set(); past = []; shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
     clear(pipsEl);
     checkTally = {}; announced = new Set();
     plan.forEach(p => pipsEl.append(el('div.pip' + (p.intro ? '.intro' : p.check ? '.check' : ''))));
@@ -11722,6 +11778,12 @@ const Session = (() => {
           the same level, which is the right topic if not the exact fact. */
       /** this fact (its key as given to `item`) has been answered already in this sitting */
       answered(key){ return answered.has(a.game.id + ':' + key); },
+      /** The level's own questions answered so far, [{ key, how }], `how` when it followed from
+          the one before. Null outside a level, in its first-time demonstration and in a check;
+          a check in between leaves a null, so nothing follows from across it. */
+      get past(){ return mode === 'level' && !plan[idx].check && !plan[idx].intro ? past : null; },
+      /** this question follows from the last one; `k.seen`: its answer can be read off it */
+      kin(k){ if (!stale()) curKin = k; },
       /** a level being played, rather than the day's practice and the like */
       get inLevel(){ return mode === 'level'; },
       /** A check question on another day. A generator with a two-way format (two
@@ -11940,7 +12002,7 @@ const Session = (() => {
     coach = null; hintSpeech = ''; walked = false; endWalk();
     demoRunning = false; helped = false;
     askedAt = 0; respondedMs = null; spokenAt = 0; slipAt = 0;
-    curItem = null; curLabel = null; curAnswer = null; missType = null;
+    curItem = null; curLabel = null; curAnswer = null; missType = null; curKin = null;
     hintStrongFns = []; showFn = null; answerBtn = null; answerText = null; taught = false; taughtQ = false;
     clear(fieldEl); clear(choicesEl); delete choicesEl.dataset.built;
     choicesEl.classList.remove('pad', 'spot-judging');
@@ -12425,8 +12487,10 @@ const Session = (() => {
       t.n++;
       if (clean){ t.right++; opened = hitBall(plan[idx].check, t.right); }
     }
+    past.push(graded && curItem ? { key: curItem.slice(curItem.indexOf(':') + 1), how: curKin ? curKin.how : null } : null);
     const g = plan[idx].game;
-    const timed = g.fluent && clean ? respondedMs : null;
+    const readOff = clean && !!(curKin && curKin.seen);   // right, but it was there to be read
+    const timed = g.fluent && clean && !readOff ? respondedMs : null;
     if (graded && timed != null && timed <= FLUENT_FAST_MS) swiftCount++;
     if (slipAt && wrongThisQ === 1 && performance.now() - slipAt < PAD_SLIP_MS
         && (missType === 'up' || missType === 'down')) missType = null;
@@ -12449,7 +12513,7 @@ const Session = (() => {
     }
     if (mode !== 'diagnostic' && !scaffold && !visit){
       Store.noteOutcome(g.id, plan[idx].levelIndex, clean);
-      if (curItem){
+      if (curItem && !readOff){
         /* 'taught' outranks the reading of the first mistake: what matters about
            this question is that the child did not get there on their own. */
         Store.noteFact(curItem, clean, curLabel, g.id + ':' + plan[idx].levelIndex, timed,
@@ -13055,6 +13119,150 @@ const Coach = (() => {
   }
 
   return { point, hide, pulse, glow, tag, once, countable, fillable, countAlong, readAlong, ticks };
+})();
+
+/* ---- 08-kin.js ---- */
+/* ===========================================================
+   08 — さっきの しき: one sum helps with the next
+   ===========================================================
+   At the levels asked in numbers alone the eight questions were eight separate facts:
+   after 5＋3 came 2＋6. That one more makes one more, and that 3＋5 is 5＋3, was never on
+   the screen to be seen. Here two or three of the eight follow from the one just
+   answered — one number moved by one, or the two numbers changed about — and the sum
+   the child has just finished stays above the new one.
+
+   Nobody says what to notice. At a mistake, or with 👀, the earlier sum has its dots
+   beside it as the new one has; once the answer is in, what moved is marked on both
+   sides of the ＝. Sums put in an order like this, rather than at random, helped children
+   see how they hang together (Canobi, 2009).
+
+   Only in a level being played: a check on another day, きょうの れんしゅう and とっくん ask
+   their own questions with nothing above them. When the numbers were changed about, the
+   answer can be read off the earlier sum, so a right answer there is not written down as
+   a fact known by heart (05-engine.js, `seen`).
+   =========================================================== */
+'use strict';
+
+const Kin = (() => {
+  /* how each kind is written in an item key, and how many of a level's questions follow on.
+     `a` is the whole for a split, the first number for a sum. */
+  const KINDS = {
+    '+':   { most: 3, re: /^sum:(\d+)\+(\d+)$/ },
+    '-':   { most: 2, re: /^(?:rest|diff):(\d+)-(\d+)$/ },
+    'dec': { most: 3, re: /^dec:(\d+)-(\d+)$/ },
+    'ten': { most: 3, re: /^ten:(\d+)$/ }
+  };
+  const answer = (kind, a, b) => kind === '+' ? a + b : a - b;
+  const keyOf = (kind, a, b) => kind === '+' ? 'sum:' + a + '+' + b : kind === '-' ? 'rest:' + a + '-' + b
+    : kind === 'dec' ? 'dec:' + a + '-' + b : 'ten:' + b;
+  const inside = (kind, a, b, max) => kind === '+' ? a >= 1 && b >= 1 && a + b <= max
+    : kind === '-' ? a >= 2 && a <= max && b >= 1 && b <= a
+    : b >= 1 && b < a;
+
+  /** the numbers of the question just answered, when this one is to follow from it */
+  function lead(api, kind){
+    const past = api.past, last = past && past[past.length - 1];
+    if (!last || last.how || past.filter(x => x && x.how).length >= KINDS[kind].most) return null;
+    const m = KINDS[kind].re.exec(last.key);
+    return m ? (kind === 'ten' ? [10, +m[1]] : [+m[1], +m[2]]) : null;
+  }
+
+  /** every question one step from a, b that has not been asked in this sitting */
+  function near(api, kind, a, b, max){
+    const out = [], split = kind === 'dec' || kind === 'ten';
+    const add = (how, x, y) => { if (inside(kind, x, y, max) && !api.answered(keyOf(kind, x, y))) out.push({ how, a: x, b: y }); };
+    add('b+', a, b + 1); add('b-', a, b - 1);
+    if (!split){ add('a+', a + 1, b); add('a-', a - 1, b); }
+    const other = kind === '+' ? [b, a] : [a, a - b];
+    if (other[0] !== a || other[1] !== b) add('swap', other[0], other[1]);
+    // 7−3 then 7−4 is both at once, and neither can be seen for the other
+    const swap = out.find(x => x.how === 'swap');
+    return swap && out.some(x => x !== swap && x.a === swap.a && x.b === swap.b)
+      ? out.filter(x => x.a !== swap.a || x.b !== swap.b) : out;
+  }
+
+  /** The question to ask because of the last one, or null for one of its own.
+      No step is used twice in a sitting, and changing about comes once. */
+  function next(api, kind, max){
+    const from = lead(api, kind);
+    if (!from) return null;
+    const used = api.past.filter(x => x && x.how).map(x => x.how);
+    const all = near(api, kind, from[0], from[1], max).filter(x => !used.includes(x.how));
+    if (!all.length) return null;
+    const swaps = all.filter(x => x.how === 'swap'), steps = all.filter(x => x.how !== 'swap');
+    const turn = !steps.length || (swaps.length && (used.length || chance(.35)));
+    return Object.assign(pick(turn ? swaps : steps),
+      { kind, from: { a: from[0], b: from[1] }, first: !used.length, seen: !!turn });
+  }
+
+  /* ---------------- the earlier one, above the new one ---------------- */
+  const num = (cls, v) => el('span.' + cls, { text: String(v) });
+  const op = t => el('span.kop', { text: t });
+  function sentence(kind, a, b){
+    const c = answer(kind, a, b);
+    return kind === 'dec' ? [num('kw', a), op('は'), num('kb', b), op('と'), num('kc', c)]
+      : kind === 'ten' ? [num('kb', b), op('と'), num('kc', c), op('で'), num('kw', a)]
+      : [num('ka', a), op(kind === '+' ? '＋' : '−'), num('kb', b), op('＝'), num('kc', c)];
+  }
+  /** its dots, in the colours and places the ten-frame under the new one has them */
+  function dots(k){
+    const { a, b } = k.from, d = el('span.kin-dots', { 'aria-hidden': 'true' });
+    // changed about, each part keeps the colour it has in the new one
+    const two = k.how === 'swap' && k.kind !== '-' ? ['q', 'p'] : ['p', 'q'];
+    const all = k.kind === '+' ? a + b : a, one = k.kind === '+' ? a : k.kind === '-' ? a - b : b;
+    for (let i = 0; i < 10; i++){
+      const cls = i >= all ? '' : '.' + two[i < one ? 0 : 1] + (k.kind === '-' && i >= one ? '.gone' : '');
+      d.append(el('i' + cls));
+    }
+    return d;
+  }
+
+  /** Put the earlier sum on the board. Returns what the question needs later:
+      `picture()` for a mistake or 👀, `settle(now)` once the answer is in, where `now`
+      holds the new question's own nodes { a, b, c }. */
+  function show(api, k){
+    api.kin(k);
+    const { a, b } = k.from, parts = sentence(k.kind, a, b);
+    const row = el('div.kin-eq', null, parts);
+    const node = el('div.kin.k-' + (k.kind === '+' ? 'add' : k.kind === '-' ? 'sub' : k.kind),
+      { role: 'img', 'aria-label': 'さっきは ' + parts.map(p => p.textContent).join(' ') },
+      el('span.kin-tab', { text: 'さっき' }), row);
+    api.field.append(node);
+    let drawn = false;
+    const color = () => node.classList.add(k.how === 'swap' && k.kind !== '-' ? 'about' : 'same');
+    return {
+      node,
+      picture(){ if (drawn) return; drawn = true; color(); row.append(dots(k)); },
+      settle(now){
+        color();
+        const mark = (n, d) => {
+          if (!n) return;
+          n.classList.add('kin-moved');
+          n.dataset.kin = d > 0 ? '1 ふえた' : d < 0 ? '1 へった' : 'おなじ';
+        };
+        if (k.how !== 'swap'){
+          if (k.a !== a) mark(now.a, k.a - a);
+          if (k.b !== b) mark(now.b, k.b - b);
+          mark(now.c, answer(k.kind, k.a, k.b) - answer(k.kind, a, b));
+        } else if (k.kind === '+') mark(now.c, 0);
+        node.classList.add('settled');
+      }
+    };
+  }
+
+  /** the question's own help, with the earlier sum's dots brought out as well */
+  function coach(shown, c){
+    if (!shown) return c;
+    return Object.assign({}, c, {
+      text: 'さっきと ちがう ところは？ ' + c.text,
+      say: '違うところは、どこかな。' + c.say,
+      tool(){ shown.picture(); c.tool(); }
+    });
+  }
+  /** 「くらべてみよう」 before the first of them in a sitting: the sum above is there for that */
+  const spoken = (k, say) => (k && k.first ? '比べてみよう。' : '') + say;
+
+  return { next, show, coach, spoken, lead, near };
 })();
 
 /* ---- 08-mine.js ---- */
@@ -15231,7 +15439,11 @@ function partFrame(whole, known){
    8. いくつと いくつ — number bonds (decompose & compose)
    ============================================================ */
 /** the ten-frame, back on the board if the question had kept it away */
-function bringFrame(api, frameset){ if (!frameset.isConnected) api.field.prepend(frameset); }
+function bringFrame(api, frameset){
+  if (frameset.isConnected) return;
+  const before = $('.kin', api.field);          // the earlier sum stays on top, its dots over these
+  if (before) before.after(frameset); else api.field.prepend(frameset);
+}
 /** a red dot into each cell still empty, one after another */
 function dropDots(api, cells, gapMs){
   cells.forEach((cell, i) => api.later(() => {
@@ -15243,10 +15455,12 @@ function decompose(api, whole, pad){
   const w = wanted(api, /^dec:(\d+)-(\d+)$/);
   const aim = w && w[0] >= 2 && w[1] >= 1 && w[1] < w[0];
   if (aim) whole = w[0];
-  const known = aim ? w[1] : ri(1, whole - 1), ans = whole - known;
+  const kin = pad && !aim ? Kin.next(api, 'dec', whole) : null;
+  const known = aim ? w[1] : kin ? kin.b : ri(1, whole - 1), ans = whole - known;
   api.item('dec:' + whole + '-' + known, whole + ' は ' + known + ' と ' + ans);
   api.setPrompt(`${numTag(whole)} は ${numTag(known)} と いくつ？`,
-                `${numKana(whole)}は、${numKana(known)}といくつ？`);
+                Kin.spoken(kin, `${numKana(whole)}は、${numKana(known)}といくつ？`));
+  const before = kin && Kin.show(api, kin);      // the one just answered, above this one
   const frame = partFrame(whole, known);
   const frameset = el('div.frameset', null, frame);
   const bond = bondNode(whole, known, null);
@@ -15260,24 +15474,25 @@ function decompose(api, whole, pad){
   api.field.append(bond);
   const showFrame = () => bringFrame(api, frameset);
   const showParts = {
-    correctOpts: { delay: 1500 },
+    correctOpts: { delay: kin ? 2400 : 1500 },
     onPick(){
       showFrame();
       // show the two parts making the whole (scoped to this question's own nodes)
       dropDots(api, $$('.cell', frame).slice(known, whole), 170);
       $('.part.unknown', bond).textContent = String(ans);
+      if (before) before.settle({ b: $('.part.known', bond), c: $('.part.unknown', bond) });
     }
   };
   if (pad) api.buildPad(ans, showParts);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, whole))), ans, showParts);
   // at the top level too the frame is there from the first mistake: with their own number in it
-  api.mine(v => { showFrame(); return Mine.fill(api, v, { known, box: $('.part.unknown', bond), cells: () => $$('.cell', frame) }); });
+  api.mine(v => { showFrame(); if (before) before.picture(); return Mine.fill(api, v, { known, box: $('.part.unknown', bond), cells: () => $$('.cell', frame) }); });
   /* The empty cells become the child's to fill, counting on from the part they can
      see. What they added is the answer, in red, made with their own taps. */
   let walking = false;
   const fill = Coach.once(() => Coach.fillable(api, $$('.cell', frame), { from: known,
     onDone(){ if (walking) return; Coach.pulse($$('.dot.b', frame)); Sound.say('赤い丸は、いくつ？', { delay: 80 }); } }));
-  api.coach({
+  api.coach(Kin.coach(before, {
     text: `あいて いる ところを タップして ${whole}に しよう`,
     say: `空いているところをタップして、${numKana(whole)}にしよう。`,
     tool(){ showFrame(); fill(); },
@@ -15288,7 +15503,7 @@ function decompose(api, whole, pad){
       steps.push({ say: `${numKana(known)}と${numKana(ans)}で、${numKana(whole)}。`, ms: 2100 });
       return steps;
     }
-  });
+  }));
 }
 
 function compose(api, maxWhole, pad){
@@ -15435,7 +15650,8 @@ Games.add({
         ? makeTwoWays(api)
         : chance(.3) ? compose(api, ri(6, 9)) : decompose(api, ri(6, 9)) },
     // the top level asks the child to produce the number, not pick it out of three
-    { t: '10は いくつと いくつ', d: 'すうじを じぶんで えらぶ', make: api => chance(.25) ? compose(api, 10, true) : decompose(api, 10, true) }
+    { t: '10は いくつと いくつ', d: 'すうじを じぶんで えらぶ', make: api => !Kin.lead(api, 'dec') && chance(api.past ? .35 : .25)
+        ? compose(api, 10, true) : decompose(api, 10, true) }
   ]
 });
 
@@ -15509,9 +15725,11 @@ function fillToTen(api){
 
 function partnerOfTen(api, pad){
   const w = wanted(api, /^ten:(\d+)$/);
-  const a = (w && w[0] >= 1 && w[0] <= 9) ? w[0] : ri(1, 9), ans = 10 - a;
+  const kin = pad && !w ? Kin.next(api, 'ten', 10) : null;
+  const a = (w && w[0] >= 1 && w[0] <= 9) ? w[0] : kin ? kin.b : ri(1, 9), ans = 10 - a;
   api.item('ten:' + a, a + ' と ' + ans + ' で 10');
-  api.setPrompt(`${numTag(a)} と いくつで <b>10</b>？`, `${numKana(a)}といくつで、10？`);
+  api.setPrompt(`${numTag(a)} と いくつで <b>10</b>？`, Kin.spoken(kin, `${numKana(a)}といくつで、10？`));
+  const before = kin && Kin.show(api, kin);
   const f = el('div.tenframe', { style: { '--cols': 5 } });
   const cells = [];
   for (let i = 0; i < 10; i++){
@@ -15525,21 +15743,23 @@ function partnerOfTen(api, pad){
   const frameset = el('div.frameset', null, f);
   if (!pad) api.field.append(frameset);
   const box = el('span.box', { text: '?' });
+  const first = el('span', { text: String(a) });
   api.field.append(
-    el('div.eq', null, String(a), el('span.op', { text: 'と' }), box, el('span.op', { text: 'で' }), '10'));
+    el('div.eq', null, first, el('span.op', { text: 'と' }), box, el('span.op', { text: 'で' }), '10'));
   const showFrame = () => bringFrame(api, frameset);
   const fillIn = () => {
     fillBlank(box, ans);
     showFrame();
     dropDots(api, cells.slice(a), 150);
+    if (before) before.settle({ b: first, c: box });
   };
-  if (pad) api.buildPad(ans, revealed(fillIn, { delay: 1500 }));
+  if (pad) api.buildPad(ans, revealed(fillIn, { delay: kin ? 2400 : 1500 }));
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, 9))), ans, revealed(fillIn, { delay: 1500 }));
-  api.mine(v => { showFrame(); return Mine.fill(api, v, { known: a, box, cells: () => cells }); });
+  api.mine(v => { showFrame(); if (before) before.picture(); return Mine.fill(api, v, { known: a, box, cells: () => cells }); });
   let walking = false;
   const fill = Coach.once(() => Coach.fillable(api, cells, { from: a,
     onDone(){ if (walking) return; Coach.pulse($$('.dot.b', f)); Sound.say('赤い丸は、いくつ？', { delay: 80 }); } }));
-  api.coach({
+  api.coach(Kin.coach(before, {
     text: '10に なるまで タップして みよう',
     say: '10になるまで、タップしてみよう。',
     tool(){ showFrame(); fill(); },
@@ -15550,7 +15770,7 @@ function partnerOfTen(api, pad){
       steps.push({ say: `${numKana(a)}と${numKana(ans)}で、10。`, ms: 1900 });
       return steps;
     }
-  });
+  }));
 }
 
 function pairHunt(api){
@@ -15861,16 +16081,22 @@ function symbolCalc(api, op, max, pad){
   const aim = op === '+'
     ? (w && w[0] >= 1 && w[1] >= 1 && w[0] + w[1] <= max)
     : (w && w[0] >= 2 && w[0] <= max && w[1] >= 1 && w[1] <= w[0]);
+  const kin = pad && !aim ? Kin.next(api, op, max) : null;
   if (aim){ a = w[0]; b = w[1]; ans = op === '+' ? a + b : a - b; }
+  else if (kin){ a = kin.a; b = kin.b; ans = op === '+' ? a + b : a - b; }
   else if (op === '+'){ a = ri(1, max - 1); b = ri(1, max - a); ans = a + b; }
   else { a = ri(2, max); b = ri(1, a); ans = a - b; }
   api.item((op === '+' ? 'sum:' + a + '+' + b : 'rest:' + a + '-' + b),
     a + (op === '+' ? ' ＋ ' : ' − ') + b);
   api.setPrompt('しきを みて こたえよう',
-    `${numKana(a)}、${op === '+' ? 'たす' : 'ひく'}、${numKana(b)}は？`);
+    Kin.spoken(kin, `${numKana(a)}、${op === '+' ? 'たす' : 'ひく'}、${numKana(b)}は？`));
+  const before = kin && Kin.show(api, kin);      // the sum just answered, above this one
   const eq = eqNode(a, b, op);
   api.field.append(eq);
-  const reveal = revealed(() => fillBlank($('.box', eq), ans));
+  const reveal = revealed(() => {
+    fillBlank($('.box', eq), ans);
+    if (before) before.settle({ a: $('.n1', eq), b: $('.n2', eq), c: $('.box', eq) });
+  }, kin ? { delay: 2400 } : null);
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 0, max + 2, 2))), ans, reveal);
   const frame = Coach.once(() => {
@@ -15884,7 +16110,10 @@ function symbolCalc(api, op, max, pad){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
-  api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$(op === '+' ? '.dot' : '.dot:not(.b)', frame()) }));
+  api.mine(v => {
+    if (before) before.picture();
+    return Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$(op === '+' ? '.dot' : '.dot:not(.b)', frame()) });
+  });
   /* Everything is taken: there is no「のこり」to count, only faint dots and a hand with
      nothing to do. So the taking away is what is done — all there, and one by one gone. */
   if (op === '-' && ans === 0){
@@ -15899,7 +16128,7 @@ function symbolCalc(api, op, max, pad){
       dots = $$('.dot', frame());
       dots.forEach(d => { d.classList.remove('coachgone'); d.classList.add('coachable'); tappable(d, () => take(d)); });
     };
-    api.coach({
+    api.coach(Kin.coach(before, {
       text: 'まるを ' + b + 'こ とって みよう。いくつ のこるかな？',
       say: `丸を、${koKana(b)}、取ってみよう。いくつ残るかな？`,
       tool: start,
@@ -15908,16 +16137,16 @@ function symbolCalc(api, op, max, pad){
         if (dots.every(x => x.classList.contains('coachgone'))) dots.forEach(d => d.classList.remove('coachgone'));
         return dots.filter(d => !d.classList.contains('coachgone')).map(d => ({ at: d, act(){ take(d); }, ms: 620 }));
       }
-    });
+    }));
     return;
   }
   const cnt = Coach.once(() => Coach.countable(api, $$(op === '+' ? '.dot' : '.dot:not(.b)', frame())));
-  api.coach({
+  api.coach(Kin.coach(before, {
     text: op === '+' ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは ひいた ぶん。のこりを かぞえよう',
     say: op === '+' ? '青と赤を、合わせて数えよう。' : '薄い丸は、引いた分。残りを、数えよう。',
     tool(){ cnt(); },
     walk(){ return cnt().steps(); }
-  });
+  }));
 }
 
 function differenceQ(api, max, pad){
@@ -15972,7 +16201,7 @@ function differenceQ(api, max, pad){
 
 Games.add({
   id: 'add', name: 'たしざん', ico: '➕', world: 'yama', color: 'var(--c-red)', focus: 1.25, fluent: true,
-  aim: '「増えた／合わせた」場面を<b>式に置きかえる</b>力。物語→絵→式の順に抽象度を上げるので、記号だけを丸暗記せずに意味とつながります。',
+  aim: '「増えた／合わせた」場面を<b>式に置きかえる</b>力。物語→絵→式の順に抽象度を上げるので、記号だけを丸暗記せずに意味とつながります。「しきだけで」では、5＋3の次に5＋4や3＋5が出ることがあります。答えを教える前に「さっきと どこが ちがう？」と聞いてみてください。',
   levels: [
     { t: '5まで', d: 'おはなしで かんがえる', make: api => addStory(api, 5) },
     { t: '10まで', d: 'すこし おおきい かず', make: api => addStory(api, 10) },
@@ -15988,7 +16217,8 @@ Games.add({
     // `aim`: what this level is for, where the game's own line is about another one
     { t: '5まで', d: 'いなくなると のこりは', aim: SUB_LEFT_AIM, make: api => subStory(api, 5) },
     { t: '10まで', d: 'すこし おおきい かず', aim: SUB_LEFT_AIM, make: api => subStory(api, 10) },
-    { t: 'ちがいは いくつ', d: 'くらべて ひきざん', make: api => chance(.5) ? differenceQ(api, 10, true) : symbolCalc(api, '-', 10, true) }
+    { t: 'ちがいは いくつ', d: 'くらべて ひきざん', make: api => !Kin.lead(api, '-') && chance(api.past ? .6 : .5)
+        ? differenceQ(api, 10, true) : symbolCalc(api, '-', 10, true) }
   ]
 });
 

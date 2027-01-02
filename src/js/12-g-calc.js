@@ -41,7 +41,11 @@ function partFrame(whole, known){
    8. いくつと いくつ — number bonds (decompose & compose)
    ============================================================ */
 /** the ten-frame, back on the board if the question had kept it away */
-function bringFrame(api, frameset){ if (!frameset.isConnected) api.field.prepend(frameset); }
+function bringFrame(api, frameset){
+  if (frameset.isConnected) return;
+  const before = $('.kin', api.field);          // the earlier sum stays on top, its dots over these
+  if (before) before.after(frameset); else api.field.prepend(frameset);
+}
 /** a red dot into each cell still empty, one after another */
 function dropDots(api, cells, gapMs){
   cells.forEach((cell, i) => api.later(() => {
@@ -53,10 +57,12 @@ function decompose(api, whole, pad){
   const w = wanted(api, /^dec:(\d+)-(\d+)$/);
   const aim = w && w[0] >= 2 && w[1] >= 1 && w[1] < w[0];
   if (aim) whole = w[0];
-  const known = aim ? w[1] : ri(1, whole - 1), ans = whole - known;
+  const kin = pad && !aim ? Kin.next(api, 'dec', whole) : null;
+  const known = aim ? w[1] : kin ? kin.b : ri(1, whole - 1), ans = whole - known;
   api.item('dec:' + whole + '-' + known, whole + ' は ' + known + ' と ' + ans);
   api.setPrompt(`${numTag(whole)} は ${numTag(known)} と いくつ？`,
-                `${numKana(whole)}は、${numKana(known)}といくつ？`);
+                Kin.spoken(kin, `${numKana(whole)}は、${numKana(known)}といくつ？`));
+  const before = kin && Kin.show(api, kin);      // the one just answered, above this one
   const frame = partFrame(whole, known);
   const frameset = el('div.frameset', null, frame);
   const bond = bondNode(whole, known, null);
@@ -70,24 +76,25 @@ function decompose(api, whole, pad){
   api.field.append(bond);
   const showFrame = () => bringFrame(api, frameset);
   const showParts = {
-    correctOpts: { delay: 1500 },
+    correctOpts: { delay: kin ? 2400 : 1500 },
     onPick(){
       showFrame();
       // show the two parts making the whole (scoped to this question's own nodes)
       dropDots(api, $$('.cell', frame).slice(known, whole), 170);
       $('.part.unknown', bond).textContent = String(ans);
+      if (before) before.settle({ b: $('.part.known', bond), c: $('.part.unknown', bond) });
     }
   };
   if (pad) api.buildPad(ans, showParts);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 2, 1, whole))), ans, showParts);
   // at the top level too the frame is there from the first mistake: with their own number in it
-  api.mine(v => { showFrame(); return Mine.fill(api, v, { known, box: $('.part.unknown', bond), cells: () => $$('.cell', frame) }); });
+  api.mine(v => { showFrame(); if (before) before.picture(); return Mine.fill(api, v, { known, box: $('.part.unknown', bond), cells: () => $$('.cell', frame) }); });
   /* The empty cells become the child's to fill, counting on from the part they can
      see. What they added is the answer, in red, made with their own taps. */
   let walking = false;
   const fill = Coach.once(() => Coach.fillable(api, $$('.cell', frame), { from: known,
     onDone(){ if (walking) return; Coach.pulse($$('.dot.b', frame)); Sound.say('赤い丸は、いくつ？', { delay: 80 }); } }));
-  api.coach({
+  api.coach(Kin.coach(before, {
     text: `あいて いる ところを タップして ${whole}に しよう`,
     say: `空いているところをタップして、${numKana(whole)}にしよう。`,
     tool(){ showFrame(); fill(); },
@@ -98,7 +105,7 @@ function decompose(api, whole, pad){
       steps.push({ say: `${numKana(known)}と${numKana(ans)}で、${numKana(whole)}。`, ms: 2100 });
       return steps;
     }
-  });
+  }));
 }
 
 function compose(api, maxWhole, pad){
@@ -245,7 +252,8 @@ Games.add({
         ? makeTwoWays(api)
         : chance(.3) ? compose(api, ri(6, 9)) : decompose(api, ri(6, 9)) },
     // the top level asks the child to produce the number, not pick it out of three
-    { t: '10は いくつと いくつ', d: 'すうじを じぶんで えらぶ', make: api => chance(.25) ? compose(api, 10, true) : decompose(api, 10, true) }
+    { t: '10は いくつと いくつ', d: 'すうじを じぶんで えらぶ', make: api => !Kin.lead(api, 'dec') && chance(api.past ? .35 : .25)
+        ? compose(api, 10, true) : decompose(api, 10, true) }
   ]
 });
 
@@ -319,9 +327,11 @@ function fillToTen(api){
 
 function partnerOfTen(api, pad){
   const w = wanted(api, /^ten:(\d+)$/);
-  const a = (w && w[0] >= 1 && w[0] <= 9) ? w[0] : ri(1, 9), ans = 10 - a;
+  const kin = pad && !w ? Kin.next(api, 'ten', 10) : null;
+  const a = (w && w[0] >= 1 && w[0] <= 9) ? w[0] : kin ? kin.b : ri(1, 9), ans = 10 - a;
   api.item('ten:' + a, a + ' と ' + ans + ' で 10');
-  api.setPrompt(`${numTag(a)} と いくつで <b>10</b>？`, `${numKana(a)}といくつで、10？`);
+  api.setPrompt(`${numTag(a)} と いくつで <b>10</b>？`, Kin.spoken(kin, `${numKana(a)}といくつで、10？`));
+  const before = kin && Kin.show(api, kin);
   const f = el('div.tenframe', { style: { '--cols': 5 } });
   const cells = [];
   for (let i = 0; i < 10; i++){
@@ -335,21 +345,23 @@ function partnerOfTen(api, pad){
   const frameset = el('div.frameset', null, f);
   if (!pad) api.field.append(frameset);
   const box = el('span.box', { text: '?' });
+  const first = el('span', { text: String(a) });
   api.field.append(
-    el('div.eq', null, String(a), el('span.op', { text: 'と' }), box, el('span.op', { text: 'で' }), '10'));
+    el('div.eq', null, first, el('span.op', { text: 'と' }), box, el('span.op', { text: 'で' }), '10'));
   const showFrame = () => bringFrame(api, frameset);
   const fillIn = () => {
     fillBlank(box, ans);
     showFrame();
     dropDots(api, cells.slice(a), 150);
+    if (before) before.settle({ b: first, c: box });
   };
-  if (pad) api.buildPad(ans, revealed(fillIn, { delay: 1500 }));
+  if (pad) api.buildPad(ans, revealed(fillIn, { delay: kin ? 2400 : 1500 }));
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 1, 9))), ans, revealed(fillIn, { delay: 1500 }));
-  api.mine(v => { showFrame(); return Mine.fill(api, v, { known: a, box, cells: () => cells }); });
+  api.mine(v => { showFrame(); if (before) before.picture(); return Mine.fill(api, v, { known: a, box, cells: () => cells }); });
   let walking = false;
   const fill = Coach.once(() => Coach.fillable(api, cells, { from: a,
     onDone(){ if (walking) return; Coach.pulse($$('.dot.b', f)); Sound.say('赤い丸は、いくつ？', { delay: 80 }); } }));
-  api.coach({
+  api.coach(Kin.coach(before, {
     text: '10に なるまで タップして みよう',
     say: '10になるまで、タップしてみよう。',
     tool(){ showFrame(); fill(); },
@@ -360,7 +372,7 @@ function partnerOfTen(api, pad){
       steps.push({ say: `${numKana(a)}と${numKana(ans)}で、10。`, ms: 1900 });
       return steps;
     }
-  });
+  }));
 }
 
 function pairHunt(api){
@@ -671,16 +683,22 @@ function symbolCalc(api, op, max, pad){
   const aim = op === '+'
     ? (w && w[0] >= 1 && w[1] >= 1 && w[0] + w[1] <= max)
     : (w && w[0] >= 2 && w[0] <= max && w[1] >= 1 && w[1] <= w[0]);
+  const kin = pad && !aim ? Kin.next(api, op, max) : null;
   if (aim){ a = w[0]; b = w[1]; ans = op === '+' ? a + b : a - b; }
+  else if (kin){ a = kin.a; b = kin.b; ans = op === '+' ? a + b : a - b; }
   else if (op === '+'){ a = ri(1, max - 1); b = ri(1, max - a); ans = a + b; }
   else { a = ri(2, max); b = ri(1, a); ans = a - b; }
   api.item((op === '+' ? 'sum:' + a + '+' + b : 'rest:' + a + '-' + b),
     a + (op === '+' ? ' ＋ ' : ' − ') + b);
   api.setPrompt('しきを みて こたえよう',
-    `${numKana(a)}、${op === '+' ? 'たす' : 'ひく'}、${numKana(b)}は？`);
+    Kin.spoken(kin, `${numKana(a)}、${op === '+' ? 'たす' : 'ひく'}、${numKana(b)}は？`));
+  const before = kin && Kin.show(api, kin);      // the sum just answered, above this one
   const eq = eqNode(a, b, op);
   api.field.append(eq);
-  const reveal = revealed(() => fillBlank($('.box', eq), ans));
+  const reveal = revealed(() => {
+    fillBlank($('.box', eq), ans);
+    if (before) before.settle({ a: $('.n1', eq), b: $('.n2', eq), c: $('.box', eq) });
+  }, kin ? { delay: 2400 } : null);
   if (pad) api.buildPad(ans, reveal);
   else api.buildChoices(shuffle([ans].concat(distractors(ans, 3, 0, max + 2, 2))), ans, reveal);
   const frame = Coach.once(() => {
@@ -694,7 +712,10 @@ function symbolCalc(api, op, max, pad){
     api.field.append(el('div.frameset', null, f));
     return f;
   });
-  api.mine(v => Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$(op === '+' ? '.dot' : '.dot:not(.b)', frame()) }));
+  api.mine(v => {
+    if (before) before.picture();
+    return Mine.cover(api, v, { box: $('.box', eq), nodes: () => $$(op === '+' ? '.dot' : '.dot:not(.b)', frame()) });
+  });
   /* Everything is taken: there is no「のこり」to count, only faint dots and a hand with
      nothing to do. So the taking away is what is done — all there, and one by one gone. */
   if (op === '-' && ans === 0){
@@ -709,7 +730,7 @@ function symbolCalc(api, op, max, pad){
       dots = $$('.dot', frame());
       dots.forEach(d => { d.classList.remove('coachgone'); d.classList.add('coachable'); tappable(d, () => take(d)); });
     };
-    api.coach({
+    api.coach(Kin.coach(before, {
       text: 'まるを ' + b + 'こ とって みよう。いくつ のこるかな？',
       say: `丸を、${koKana(b)}、取ってみよう。いくつ残るかな？`,
       tool: start,
@@ -718,16 +739,16 @@ function symbolCalc(api, op, max, pad){
         if (dots.every(x => x.classList.contains('coachgone'))) dots.forEach(d => d.classList.remove('coachgone'));
         return dots.filter(d => !d.classList.contains('coachgone')).map(d => ({ at: d, act(){ take(d); }, ms: 620 }));
       }
-    });
+    }));
     return;
   }
   const cnt = Coach.once(() => Coach.countable(api, $$(op === '+' ? '.dot' : '.dot:not(.b)', frame())));
-  api.coach({
+  api.coach(Kin.coach(before, {
     text: op === '+' ? 'あおと あかを あわせて かぞえよう' : 'うすい まるは ひいた ぶん。のこりを かぞえよう',
     say: op === '+' ? '青と赤を、合わせて数えよう。' : '薄い丸は、引いた分。残りを、数えよう。',
     tool(){ cnt(); },
     walk(){ return cnt().steps(); }
-  });
+  }));
 }
 
 function differenceQ(api, max, pad){
@@ -782,7 +803,7 @@ function differenceQ(api, max, pad){
 
 Games.add({
   id: 'add', name: 'たしざん', ico: '➕', world: 'yama', color: 'var(--c-red)', focus: 1.25, fluent: true,
-  aim: '「増えた／合わせた」場面を<b>式に置きかえる</b>力。物語→絵→式の順に抽象度を上げるので、記号だけを丸暗記せずに意味とつながります。',
+  aim: '「増えた／合わせた」場面を<b>式に置きかえる</b>力。物語→絵→式の順に抽象度を上げるので、記号だけを丸暗記せずに意味とつながります。「しきだけで」では、5＋3の次に5＋4や3＋5が出ることがあります。答えを教える前に「さっきと どこが ちがう？」と聞いてみてください。',
   levels: [
     { t: '5まで', d: 'おはなしで かんがえる', make: api => addStory(api, 5) },
     { t: '10まで', d: 'すこし おおきい かず', make: api => addStory(api, 10) },
@@ -798,6 +819,7 @@ Games.add({
     // `aim`: what this level is for, where the game's own line is about another one
     { t: '5まで', d: 'いなくなると のこりは', aim: SUB_LEFT_AIM, make: api => subStory(api, 5) },
     { t: '10まで', d: 'すこし おおきい かず', aim: SUB_LEFT_AIM, make: api => subStory(api, 10) },
-    { t: 'ちがいは いくつ', d: 'くらべて ひきざん', make: api => chance(.5) ? differenceQ(api, 10, true) : symbolCalc(api, '-', 10, true) }
+    { t: 'ちがいは いくつ', d: 'くらべて ひきざん', make: api => !Kin.lead(api, '-') && chance(api.past ? .6 : .5)
+        ? differenceQ(api, 10, true) : symbolCalc(api, '-', 10, true) }
   ]
 });

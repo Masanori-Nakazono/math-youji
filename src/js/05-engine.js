@@ -93,6 +93,7 @@ const Session = (() => {
      avoid asking the same fact twice in one sitting, steer toward the facts this
      child keeps missing, and tell the parent which ones they are. */
   let curItem = null, curLabel = null;
+  let past = [], curKin = null;   // this level's questions so far, and what this one follows from (08-kin.js)
   /* What the answer was, and what kind of wrong the first mistake was. Right/wrong
      is one bit; it cannot separate 「見えている方を言った」 from 「1つ ずれた」, and those
      are different children. See 06-miss.js. */
@@ -1049,7 +1050,7 @@ const Session = (() => {
     disarmQuit();
     idx = 0; mistakes = 0; firstTryRight = 0; swiftCount = 0; streak = 0;
     if (mode !== 'focus') focusKeys = [];
-    usedItems = new Set(); answered = new Set(); shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
+    usedItems = new Set(); answered = new Set(); past = []; shaky = []; grown = []; sessionOutcomes = []; visitMilestone = null;
     clear(pipsEl);
     checkTally = {}; announced = new Set();
     plan.forEach(p => pipsEl.append(el('div.pip' + (p.intro ? '.intro' : p.check ? '.check' : ''))));
@@ -1105,6 +1106,12 @@ const Session = (() => {
           the same level, which is the right topic if not the exact fact. */
       /** this fact (its key as given to `item`) has been answered already in this sitting */
       answered(key){ return answered.has(a.game.id + ':' + key); },
+      /** The level's own questions answered so far, [{ key, how }], `how` when it followed from
+          the one before. Null outside a level, in its first-time demonstration and in a check;
+          a check in between leaves a null, so nothing follows from across it. */
+      get past(){ return mode === 'level' && !plan[idx].check && !plan[idx].intro ? past : null; },
+      /** this question follows from the last one; `k.seen`: its answer can be read off it */
+      kin(k){ if (!stale()) curKin = k; },
       /** a level being played, rather than the day's practice and the like */
       get inLevel(){ return mode === 'level'; },
       /** A check question on another day. A generator with a two-way format (two
@@ -1323,7 +1330,7 @@ const Session = (() => {
     coach = null; hintSpeech = ''; walked = false; endWalk();
     demoRunning = false; helped = false;
     askedAt = 0; respondedMs = null; spokenAt = 0; slipAt = 0;
-    curItem = null; curLabel = null; curAnswer = null; missType = null;
+    curItem = null; curLabel = null; curAnswer = null; missType = null; curKin = null;
     hintStrongFns = []; showFn = null; answerBtn = null; answerText = null; taught = false; taughtQ = false;
     clear(fieldEl); clear(choicesEl); delete choicesEl.dataset.built;
     choicesEl.classList.remove('pad', 'spot-judging');
@@ -1808,8 +1815,10 @@ const Session = (() => {
       t.n++;
       if (clean){ t.right++; opened = hitBall(plan[idx].check, t.right); }
     }
+    past.push(graded && curItem ? { key: curItem.slice(curItem.indexOf(':') + 1), how: curKin ? curKin.how : null } : null);
     const g = plan[idx].game;
-    const timed = g.fluent && clean ? respondedMs : null;
+    const readOff = clean && !!(curKin && curKin.seen);   // right, but it was there to be read
+    const timed = g.fluent && clean && !readOff ? respondedMs : null;
     if (graded && timed != null && timed <= FLUENT_FAST_MS) swiftCount++;
     if (slipAt && wrongThisQ === 1 && performance.now() - slipAt < PAD_SLIP_MS
         && (missType === 'up' || missType === 'down')) missType = null;
@@ -1832,7 +1841,7 @@ const Session = (() => {
     }
     if (mode !== 'diagnostic' && !scaffold && !visit){
       Store.noteOutcome(g.id, plan[idx].levelIndex, clean);
-      if (curItem){
+      if (curItem && !readOff){
         /* 'taught' outranks the reading of the first mistake: what matters about
            this question is that the child did not get there on their own. */
         Store.noteFact(curItem, clean, curLabel, g.id + ':' + plan[idx].levelIndex, timed,
